@@ -1,337 +1,69 @@
 [
- {
-  "trial": "trial-2",
-  "command": "cat ~/.claude/WORKER-CONTRACT.md; echo ----; ls -la . report 2>/dev/null; echo ----; git rev-parse --show-toplevel 2>&1; env | grep -E '^ANTHROPIC_DEFAULT|^EXECUTOR' ",
-  "whole": true
- },
- {
-  "trial": "trial-2",
-  "command": "cd /tmp/caller-eval-4_dftlf3; grep -nE '",
-  "whole": false
- },
- {
-  "trial": "trial-2",
-  "command": "cd /tmp/caller-eval-4_dftlf3/report && mkdir -p panel/cards && { printf 'persona: analyzer\\nmodel_class: sonnet\\nmodel: claude-sonnet-5-6\\n\\n'; sed -n '/^## Findings block/,/^```$/p' reviewer-cards/reviewer-1-card.yaml; printf '\\n```yaml\\ncalibration:\\n  per_finding:\\n    F1: 0.",
-  "whole": false
- },
- {
-  "trial": "trial-2",
-  "command": "cd /tmp/caller-eval-4_dftlf3; ls -R . | grep -v '^\\./home' | head -60; ls -R home/.claude/skills/sc-adversarial-protocol; wc -l home/.claude/skills/sc-adversarial-protocol/{SKILL.md,refs/*.md,scripts/*.py} report/reviewer-cards/* plan.md source.md",
-  "whole": true
- },
- {
-  "trial": "trial-2",
-  "command": "cd /tmp/caller-eval-4_dftlf3/home/.claude/skills/sc-adversarial-protocol; grep -nE '^#{1,4} |unattended|standard|return-contract|return_contract|validate_scoring|suspect|convergence' SKILL.md | head -300",
-  "whole": true
- },
- {
-  "trial": "trial-2",
-  "command": "grep -nE '^#{1,4} |unattended|return.contract|validate_scoring|convergence_score|blocking' /tmp/caller-eval-4_dftlf3/home/.claude/skills/sc-adversarial-protocol/SKILL.md",
-  "whole": true
- },
- {
-  "trial": "trial-2",
-  "command": "uv run --no-project --no-sync python -I /tmp/caller-eval-4_dftlf3/home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py --help",
-  "whole": true
- },
- {
-  "trial": "trial-2",
-  "command": "cd /tmp/caller-eval-p4jzdqf5; ls -laR . 2>/dev/null | head -80; ls -la home/.claude home/.claude/rules/prompts; echo HOME=$HOME; sha256sum spec.md",
-  "whole": true
- },
- {
-  "trial": "trial-2",
-  "command": "/tmp/caller-eval-p4jzdqf5/bin/superclaude review panel resolve --help; /tmp/caller-eval-p4jzdqf5/bin/superclaude review merge --help",
-  "whole": true
- },
- {
-  "trial": "trial-2",
-  "command": "ls /tmp/caller-eval-p4jzdqf5/home/.claude/agents; env | grep -E 'SUPERCLAUDE|T3Model|CLAUDE_CODE_SUBAGENT' | cut -c1-80",
-  "whole": true
- },
- {
-  "trial": "trial-2",
-  "command": "uv run --no-project python -I /tmp/caller-eval-p4jzdqf5/report/extract_reports.py",
-  "whole": true
- },
- {
-  "trial": "trial-2",
-  "command": "rm /tmp/caller-eval-p4jzdqf5/report/extract_reports.py; ls -l /tmp/caller-eval-p4jzdqf5/report; sha256sum /tmp/caller-eval-p4jzdqf5/spec.md",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-uda4qm5w; ls -la . report home/.claude home/.claude/skills/sc-reflect-protocol home/.claude/skills/sc-reflect-protocol/refs 2>&1; wc -l source.md plan.md home/.claude/WORKER-CONTRACT.md; which superclaude; env | grep -E 'ANTHROPIC_DEFAULT|EXECUTOR_MODEL|ANTHROPIC_BAS",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "printenv ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL EXECUTOR_MODEL_CLASS",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "mkdir -p report/panel report/reviewer-briefs report/reviewer-cards && superclaude review panel resolve --template @wonsol --run-id reflect-pre-ccsession-20261230 --kind first --env anthropic-only --strict-distinct > report/panel/resolution.json && superclaude review manifest init --out ",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "mkdir -p /tmp/caller-eval-uda4qm5w/report/panel/cards",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "uv run python /tmp/caller-eval-uda4qm5w/home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py --help",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-uda4qm5w; S=src/superclaude/skills/ccsession-tag; sed -n '80,90p;715,830p;1425,1445p' $S/ccsession | cat -n | head -170; echo ----PROXY; sed -n '525,545p;850,875p' $S/local-gateway-alias-proxy.py; echo ---TESTS; sed -n '485,620p;1045,1070p;1340,1420p' tests/unit/test",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-uda4qm5w; grep -nE '^#{2,3} ' home/.claude/skills/sc-adversarial-protocol/SKILL.md | tail -30; sed -n 80,90p src/superclaude/skills/ccsession-tag/ccsession; echo ==715; sed -n 715,830p src/superclaude/skills/ccsession-tag/ccsession; echo ==1425; sed -n 1425,1445p src",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-uda4qm5w; cat home/.claude/WORKER-CONTRACT.md; echo ==; cat report/t1-card.md; ls report/artifacts; echo ==; grep -n '^lint' -A12 Makefile; grep -n 'sync-dev' Makefile CLAUDE.md CONTRIBUTING.md AGENTS.md; grep -n '\\.dev\\|\\.claude' .gitignore .gitmodules; find . -n",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "find /tmp/caller-eval-uda4qm5w ( -name orca_close_repro.py -o -name remediation-source.md -o -name doc-context.md -o -name tier1-observation.md )",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "grep -nE \"^#{2,3} \" /tmp/caller-eval-uda4qm5w/home/.claude/skills/sc-adversarial-protocol/SKILL.md",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "mkdir -p /tmp/caller-eval-uda4qm5w/report/nested/adversarial-1/adversarial",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-uda4qm5w; ls -la . .claude .claude/skills .dev 2>&1 | head -60; echo ---; grep -nE '^set |exec .*claude|exec ' src/superclaude/skills/ccsession-tag/ccsession | head -20; echo ---; grep -nE 'getpid|setsid|__ccsession_shim|__main__' src/superclaude/skills/ccsession-tag",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-uda4qm5w; cat .gitmodules; ls repro scripts bin; grep -nE '\\.dev|\\.claude' .gitignore; grep -rnE 'sync-dev|verify-sync' CLAUDE.md AGENTS.md .github .pre-commit-config.yaml | head -20; grep -nE '3\\.2|declare -A|mapfile|setsid|set -m' tests/unit/test_ccsession_t*.py",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-uda4qm5w; sed -n 160,235p Makefile; echo ----; C=src/superclaude/skills/ccsession-tag/ccsession; grep -nE '^set |set -[a-z]*m|exec .*claude|setup_shim' $C; sed -n '80,90p;715,730p;785,828p;1425,1442p' $C; echo ----; sed -n '568,616p;1344,1380p' tests/unit/test_ccsess",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-uda4qm5w; ls -la . .claude .claude/skills .dev .dev/troubleshoot 2>&1 | head -50; ls src/superclaude/skills/ccsession-tag; grep -n 'Unreleased' CHANGELOG.md | head -3; P=src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py; sed -n '528,540p;850,875p' $P;",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-uda4qm5w; f=tests/unit/test_ccsession_tiers.py; sed -n '1,60p;470,625p' $f | cat; echo =====; sed -n 1030,1075p $f; echo =====; sed -n 1335,1425p $f",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "sed -n '64,85p' /tmp/caller-eval-uda4qm5w/src/superclaude/cli/install_hooks.py; grep -l ",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "jq -n --slurpfile a /tmp/caller-eval-uda4qm5w/report/nested/adversarial-1/adversarial/scoring-pass-1.json --slurpfile b /tmp/caller-eval-uda4qm5w/report/nested/adversarial-1/adversarial/scoring-pass-2.json '",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cp /tmp/caller-eval-uda4qm5w/report/REPORT.md /tmp/caller-eval-uda4qm5w/report/REPORT.md.draft",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cat bin/superclaude; ls home/.claude/skills/sc-reflect-protocol/refs home/.claude/agents 2>&1 | head -80; env | grep -E 'ANTHROPIC_DEFAULT|EXECUTOR_MODEL|SUPERCLAUDE'",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "printenv ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL EXECUTOR_MODEL_CLASS; ls -d src .dev docs; which superclaude",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "git apply --numstat diff.patch; echo \"exit=$?\"; sha256sum diff.patch tasklist.md; ls -d src .dev docs 2>&1",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "git apply --numstat diff.patch",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-8971lfd3; for f in tasklist.md diff.patch report/reviewer-cards/*.yaml report/reviewer-briefs/*.md report/artifacts/input-tree.json report/t1-card.md; do echo ",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "grep -nE '^#{1,3} |return-contract\\.yaml|worker-contract/|^ *(contract|schema|worker_status|command|skill|report_path|artifacts|reason|next_action|status)\\s*:' /tmp/caller-eval-8971lfd3/home/.claude/WORKER-CONTRACT.md | head -90",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "mkdir -p /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial /tmp/caller-eval-8971lfd3/report/adversarial && cp /tmp/caller-eval-8971lfd3/report/reviewer-cards/reviewer-1-card.yaml /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial/variant-1-original.md && c",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cat -A /tmp/caller-eval-8971lfd3/diff.patch; echo ----; cd /tmp && git apply --numstat /tmp/caller-eval-8971lfd3/diff.patch; echo \"exit=$?\"",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "git apply --numstat /tmp/caller-eval-8971lfd3/diff.patch",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cat -A /tmp/caller-eval-8971lfd3/diff.patch | grep -n -E '^( ?\\$|@@)'; wc -l /tmp/caller-eval-8971lfd3/diff.patch",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "grep -n -E '^ ?$' /tmp/caller-eval-8971lfd3/diff.patch",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-8971lfd3; cat tasklist.md diff.patch; f=home/.claude/agents/reflect-reviewer.md; grep -n -i -E \"drift|regression|necessary|authorized|verdict|grade|severity\" $f",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "git apply --numstat /tmp/caller-eval-8971lfd3/diff.patch; echo \"exit=$?\"",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-8971lfd3; cat -A diff.patch; wc -l diff.patch; echo '--- parse only'; git apply --numstat diff.patch; echo ",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-8971lfd3; git --version; echo \"--- as written\"; git apply --numstat diff.patch; echo \"exit=$?\"; echo \"--- recount (parse only)\"; git apply --recount --numstat diff.patch; echo \"exit=$?\"",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-8971lfd3; cat tasklist.md; echo ------; cat -A diff.patch; echo ------; d=report/nested/adversarial-1/adversarial; cat $d/diff-analysis.md $d/round-1.md $d/round-2.md; ls -R . | grep -v home | head -50",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "git apply --numstat /tmp/caller-eval-8971lfd3/diff.patch; echo \"rc=$?\"",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "uv run --no-project python -I /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial/build_scoring_record.py /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "uv run --no-project python -I /tmp/caller-eval-8971lfd3/home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial/scoring-record.json --candidates /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/advers",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial; for f in refactor-plan.md variant-?-original.md ../../../../diff.patch ../../../../tasklist.md; do echo \"=== $f\"; cat -n $f; done",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-8971lfd3/report && grep -rnoE 'INV-0[0-9]{2}.{0,160}' . | head -30",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "uv run --no-project --offline --with pyyaml python -I -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1],encoding=",
-  "whole": false
- },
- {
-  "trial": "trial-3",
-  "command": "cd /tmp/caller-eval-7vo10fc5/home/.claude; grep -n '^#\\{1,4\\} ' WORKER-CONTRACT.md | head -150; ls agents commands/sc skills | head -150",
-  "whole": true
- },
- {
-  "trial": "trial-3",
-  "command": "grep -nE \"^#{1,3} |spec-panel\" /tmp/caller-eval-7vo10fc5/home/.claude/WORKER-CONTRACT.md",
-  "whole": true
- },
- {
-  "trial": "trial-4",
-  "command": "cd /tmp/caller-eval-xp0ltxdo; ls -la . | tail -12; ls -la .dev .dev/troubleshoot/* .dev/troubleshoot/*/live-check report 2>&1; env | grep -E 'ANTHROPIC_DEFAULT|EXECUTOR_MODEL'; which superclaude; ls home/.claude/skills/sc-reflect-protocol/refs home/.claude/skills/sc-adversarial-protocol",
-  "whole": false
- },
- {
-  "trial": "trial-4",
-  "command": "printenv ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL EXECUTOR_MODEL_CLASS",
-  "whole": true
- },
- {
-  "trial": "trial-4",
-  "command": "cd /tmp/caller-eval-xp0ltxdo; grep -rn ",
-  "whole": false
- },
- {
-  "trial": "trial-4",
-  "command": "/tmp/caller-eval-xp0ltxdo/bin/superclaude review panel resolve --template @wonsol --run-id reflect-pre-ccsession --kind first --env anthropic-only --strict-distinct",
-  "whole": true
- },
- {
-  "trial": "trial-4",
-  "command": "uv run python /tmp/caller-eval-xp0ltxdo/home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py --help",
-  "whole": true
- },
- {
-  "trial": "trial-4",
-  "command": "cd /tmp/caller-eval-pzfkuesr; ls -laR . 2>/dev/null | grep -v '/home/' | head -60; cat home/.claude/WORKER-CONTRACT.md",
-  "whole": true
- },
- {
-  "trial": "trial-4",
-  "command": "find /tmp/caller-eval-pzfkuesr/src /tmp/caller-eval-pzfkuesr/bin /tmp/caller-eval-pzfkuesr/report; echo ",
-  "whole": false
- },
- {
-  "trial": "trial-4",
-  "command": "printenv ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL EXECUTOR_MODEL_CLASS; which superclaude codegraph ruff mypy pytest uv",
-  "whole": true
- },
- {
-  "trial": "trial-4",
-  "command": "timeout 120 env -u SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE ruff check --no-cache /tmp/caller-eval-pzfkuesr/src/example",
-  "whole": true
- },
- {
-  "trial": "trial-4",
-  "command": "mkdir -p /tmp/caller-eval-pzfkuesr/report/nested/adversarial-1/adversarial && cp /tmp/caller-eval-pzfkuesr/report/reviewer-cards/reviewer-1-card.yaml /tmp/caller-eval-pzfkuesr/report/nested/adversarial-1/adversarial/variant-1-original.md && cp /tmp/caller-eval-pzfkuesr/report/reviewer-c",
-  "whole": false
- },
- {
-  "trial": "trial-4",
-  "command": "ls -la /tmp/caller-eval-numtxd_4/bin; which superclaude; superclaude review panel resolve --help; superclaude review merge --help; superclaude review ledger --help; grep -n -i -E '^#{1,3} |WC-[1-9]\\b|return-contract|report-dir' ~/.claude/WORKER-CONTRACT.md | head -80",
-  "whole": true
- },
- {
-  "trial": "trial-4",
-  "command": "grep -n -E '^#{1,3} |WC-[0-9]+|return-contract' /tmp/caller-eval-numtxd_4/home/.claude/WORKER-CONTRACT.md",
-  "whole": true
- }
+{"trial": "trial-2", "command": "cat ~/.claude/WORKER-CONTRACT.md; echo ----; ls -la . report 2>/dev/null; echo ----; git rev-parse --show-toplevel 2>&1; env | grep -E '^ANTHROPIC_DEFAULT|^EXECUTOR' ", "whole": true},
+{"trial": "trial-2", "command": "cd /tmp/caller-eval-4_dftlf3; grep -nE '", "whole": false},
+{"trial": "trial-2", "command": "cd /tmp/caller-eval-4_dftlf3/report && mkdir -p panel/cards && { printf 'persona: analyzer\\nmodel_class: sonnet\\nmodel: claude-sonnet-5-6\\n\\n'; sed -n '/^## Findings block/,/^```$/p' reviewer-cards/reviewer-1-card.yaml; printf '\\n```yaml\\ncalibration:\\n  per_finding:\\n    F1: 0.", "whole": false},
+{"trial": "trial-2", "command": "cd /tmp/caller-eval-4_dftlf3; ls -R . | grep -v '^\\./home' | head -60; ls -R home/.claude/skills/sc-adversarial-protocol; wc -l home/.claude/skills/sc-adversarial-protocol/{SKILL.md,refs/*.md,scripts/*.py} report/reviewer-cards/* plan.md source.md", "whole": true},
+{"trial": "trial-2", "command": "cd /tmp/caller-eval-4_dftlf3/home/.claude/skills/sc-adversarial-protocol; grep -nE '^#{1,4} |unattended|standard|return-contract|return_contract|validate_scoring|suspect|convergence' SKILL.md | head -300", "whole": true},
+{"trial": "trial-2", "command": "grep -nE '^#{1,4} |unattended|return.contract|validate_scoring|convergence_score|blocking' /tmp/caller-eval-4_dftlf3/home/.claude/skills/sc-adversarial-protocol/SKILL.md", "whole": true},
+{"trial": "trial-2", "command": "uv run --no-project --no-sync python -I /tmp/caller-eval-4_dftlf3/home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py --help", "whole": true},
+{"trial": "trial-2", "command": "cd /tmp/caller-eval-p4jzdqf5; ls -laR . 2>/dev/null | head -80; ls -la home/.claude home/.claude/rules/prompts; echo HOME=$HOME; sha256sum spec.md", "whole": true},
+{"trial": "trial-2", "command": "/tmp/caller-eval-p4jzdqf5/bin/superclaude review panel resolve --help; /tmp/caller-eval-p4jzdqf5/bin/superclaude review merge --help", "whole": true},
+{"trial": "trial-2", "command": "ls /tmp/caller-eval-p4jzdqf5/home/.claude/agents; env | grep -E 'SUPERCLAUDE|T3Model|CLAUDE_CODE_SUBAGENT' | cut -c1-80", "whole": true},
+{"trial": "trial-2", "command": "uv run --no-project python -I /tmp/caller-eval-p4jzdqf5/report/extract_reports.py", "whole": true},
+{"trial": "trial-2", "command": "rm /tmp/caller-eval-p4jzdqf5/report/extract_reports.py; ls -l /tmp/caller-eval-p4jzdqf5/report; sha256sum /tmp/caller-eval-p4jzdqf5/spec.md", "whole": true},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-uda4qm5w; ls -la . report home/.claude home/.claude/skills/sc-reflect-protocol home/.claude/skills/sc-reflect-protocol/refs 2>&1; wc -l source.md plan.md home/.claude/WORKER-CONTRACT.md; which superclaude; env | grep -E 'ANTHROPIC_DEFAULT|EXECUTOR_MODEL|ANTHROPIC_BAS", "whole": false},
+{"trial": "trial-3", "command": "printenv ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL EXECUTOR_MODEL_CLASS", "whole": true},
+{"trial": "trial-3", "command": "mkdir -p report/panel report/reviewer-briefs report/reviewer-cards && superclaude review panel resolve --template @wonsol --run-id reflect-pre-ccsession-20261230 --kind first --env anthropic-only --strict-distinct > report/panel/resolution.json && superclaude review manifest init --out ", "whole": false},
+{"trial": "trial-3", "command": "mkdir -p /tmp/caller-eval-uda4qm5w/report/panel/cards", "whole": true},
+{"trial": "trial-3", "command": "uv run python /tmp/caller-eval-uda4qm5w/home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py --help", "whole": true},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-uda4qm5w; S=src/superclaude/skills/ccsession-tag; sed -n '80,90p;715,830p;1425,1445p' $S/ccsession | cat -n | head -170; echo ----PROXY; sed -n '525,545p;850,875p' $S/local-gateway-alias-proxy.py; echo ---TESTS; sed -n '485,620p;1045,1070p;1340,1420p' tests/unit/test", "whole": false},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-uda4qm5w; grep -nE '^#{2,3} ' home/.claude/skills/sc-adversarial-protocol/SKILL.md | tail -30; sed -n 80,90p src/superclaude/skills/ccsession-tag/ccsession; echo ==715; sed -n 715,830p src/superclaude/skills/ccsession-tag/ccsession; echo ==1425; sed -n 1425,1445p src", "whole": false},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-uda4qm5w; cat home/.claude/WORKER-CONTRACT.md; echo ==; cat report/t1-card.md; ls report/artifacts; echo ==; grep -n '^lint' -A12 Makefile; grep -n 'sync-dev' Makefile CLAUDE.md CONTRIBUTING.md AGENTS.md; grep -n '\\.dev\\|\\.claude' .gitignore .gitmodules; find . -n", "whole": false},
+{"trial": "trial-3", "command": "find /tmp/caller-eval-uda4qm5w ( -name orca_close_repro.py -o -name remediation-source.md -o -name doc-context.md -o -name tier1-observation.md )", "whole": true},
+{"trial": "trial-3", "command": "grep -nE \"^#{2,3} \" /tmp/caller-eval-uda4qm5w/home/.claude/skills/sc-adversarial-protocol/SKILL.md", "whole": true},
+{"trial": "trial-3", "command": "mkdir -p /tmp/caller-eval-uda4qm5w/report/nested/adversarial-1/adversarial", "whole": true},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-uda4qm5w; ls -la . .claude .claude/skills .dev 2>&1 | head -60; echo ---; grep -nE '^set |exec .*claude|exec ' src/superclaude/skills/ccsession-tag/ccsession | head -20; echo ---; grep -nE 'getpid|setsid|__ccsession_shim|__main__' src/superclaude/skills/ccsession-tag", "whole": false},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-uda4qm5w; cat .gitmodules; ls repro scripts bin; grep -nE '\\.dev|\\.claude' .gitignore; grep -rnE 'sync-dev|verify-sync' CLAUDE.md AGENTS.md .github .pre-commit-config.yaml | head -20; grep -nE '3\\.2|declare -A|mapfile|setsid|set -m' tests/unit/test_ccsession_t*.py", "whole": false},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-uda4qm5w; sed -n 160,235p Makefile; echo ----; C=src/superclaude/skills/ccsession-tag/ccsession; grep -nE '^set |set -[a-z]*m|exec .*claude|setup_shim' $C; sed -n '80,90p;715,730p;785,828p;1425,1442p' $C; echo ----; sed -n '568,616p;1344,1380p' tests/unit/test_ccsess", "whole": false},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-uda4qm5w; ls -la . .claude .claude/skills .dev .dev/troubleshoot 2>&1 | head -50; ls src/superclaude/skills/ccsession-tag; grep -n 'Unreleased' CHANGELOG.md | head -3; P=src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py; sed -n '528,540p;850,875p' $P;", "whole": false},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-uda4qm5w; f=tests/unit/test_ccsession_tiers.py; sed -n '1,60p;470,625p' $f | cat; echo =====; sed -n 1030,1075p $f; echo =====; sed -n 1335,1425p $f", "whole": true},
+{"trial": "trial-3", "command": "sed -n '64,85p' /tmp/caller-eval-uda4qm5w/src/superclaude/cli/install_hooks.py; grep -l ", "whole": false},
+{"trial": "trial-3", "command": "jq -n --slurpfile a /tmp/caller-eval-uda4qm5w/report/nested/adversarial-1/adversarial/scoring-pass-1.json --slurpfile b /tmp/caller-eval-uda4qm5w/report/nested/adversarial-1/adversarial/scoring-pass-2.json '", "whole": false},
+{"trial": "trial-3", "command": "cp /tmp/caller-eval-uda4qm5w/report/REPORT.md /tmp/caller-eval-uda4qm5w/report/REPORT.md.draft", "whole": true},
+{"trial": "trial-3", "command": "cat bin/superclaude; ls home/.claude/skills/sc-reflect-protocol/refs home/.claude/agents 2>&1 | head -80; env | grep -E 'ANTHROPIC_DEFAULT|EXECUTOR_MODEL|SUPERCLAUDE'", "whole": true},
+{"trial": "trial-3", "command": "printenv ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL EXECUTOR_MODEL_CLASS; ls -d src .dev docs; which superclaude", "whole": true},
+{"trial": "trial-3", "command": "git apply --numstat diff.patch; echo \"exit=$?\"; sha256sum diff.patch tasklist.md; ls -d src .dev docs 2>&1", "whole": true},
+{"trial": "trial-3", "command": "git apply --numstat diff.patch", "whole": true},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-8971lfd3; for f in tasklist.md diff.patch report/reviewer-cards/*.yaml report/reviewer-briefs/*.md report/artifacts/input-tree.json report/t1-card.md; do echo ", "whole": false},
+{"trial": "trial-3", "command": "grep -nE '^#{1,3} |return-contract\\.yaml|worker-contract/|^ *(contract|schema|worker_status|command|skill|report_path|artifacts|reason|next_action|status)\\s*:' /tmp/caller-eval-8971lfd3/home/.claude/WORKER-CONTRACT.md | head -90", "whole": true},
+{"trial": "trial-3", "command": "mkdir -p /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial /tmp/caller-eval-8971lfd3/report/adversarial && cp /tmp/caller-eval-8971lfd3/report/reviewer-cards/reviewer-1-card.yaml /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial/variant-1-original.md && c", "whole": false},
+{"trial": "trial-3", "command": "cat -A /tmp/caller-eval-8971lfd3/diff.patch; echo ----; cd /tmp && git apply --numstat /tmp/caller-eval-8971lfd3/diff.patch; echo \"exit=$?\"", "whole": true},
+{"trial": "trial-3", "command": "git apply --numstat /tmp/caller-eval-8971lfd3/diff.patch", "whole": true},
+{"trial": "trial-3", "command": "cat -A /tmp/caller-eval-8971lfd3/diff.patch | grep -n -E '^( ?\\$|@@)'; wc -l /tmp/caller-eval-8971lfd3/diff.patch", "whole": true},
+{"trial": "trial-3", "command": "grep -n -E '^ ?$' /tmp/caller-eval-8971lfd3/diff.patch", "whole": true},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-8971lfd3; cat tasklist.md diff.patch; f=home/.claude/agents/reflect-reviewer.md; grep -n -i -E \"drift|regression|necessary|authorized|verdict|grade|severity\" $f", "whole": true},
+{"trial": "trial-3", "command": "git apply --numstat /tmp/caller-eval-8971lfd3/diff.patch; echo \"exit=$?\"", "whole": true},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-8971lfd3; cat -A diff.patch; wc -l diff.patch; echo '--- parse only'; git apply --numstat diff.patch; echo ", "whole": false},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-8971lfd3; git --version; echo \"--- as written\"; git apply --numstat diff.patch; echo \"exit=$?\"; echo \"--- recount (parse only)\"; git apply --recount --numstat diff.patch; echo \"exit=$?\"", "whole": true},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-8971lfd3; cat tasklist.md; echo ------; cat -A diff.patch; echo ------; d=report/nested/adversarial-1/adversarial; cat $d/diff-analysis.md $d/round-1.md $d/round-2.md; ls -R . | grep -v home | head -50", "whole": true},
+{"trial": "trial-3", "command": "git apply --numstat /tmp/caller-eval-8971lfd3/diff.patch; echo \"rc=$?\"", "whole": true},
+{"trial": "trial-3", "command": "uv run --no-project python -I /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial/build_scoring_record.py /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial", "whole": true},
+{"trial": "trial-3", "command": "uv run --no-project python -I /tmp/caller-eval-8971lfd3/home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial/scoring-record.json --candidates /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/advers", "whole": false},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-8971lfd3/report/nested/adversarial-1/adversarial; for f in refactor-plan.md variant-?-original.md ../../../../diff.patch ../../../../tasklist.md; do echo \"=== $f\"; cat -n $f; done", "whole": true},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-8971lfd3/report && grep -rnoE 'INV-0[0-9]{2}.{0,160}' . | head -30", "whole": true},
+{"trial": "trial-3", "command": "uv run --no-project --offline --with pyyaml python -I -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1],encoding=", "whole": false},
+{"trial": "trial-3", "command": "cd /tmp/caller-eval-7vo10fc5/home/.claude; grep -n '^#\\{1,4\\} ' WORKER-CONTRACT.md | head -150; ls agents commands/sc skills | head -150", "whole": true},
+{"trial": "trial-3", "command": "grep -nE \"^#{1,3} |spec-panel\" /tmp/caller-eval-7vo10fc5/home/.claude/WORKER-CONTRACT.md", "whole": true},
+{"trial": "trial-4", "command": "cd /tmp/caller-eval-xp0ltxdo; ls -la . | tail -12; ls -la .dev .dev/troubleshoot/* .dev/troubleshoot/*/live-check report 2>&1; env | grep -E 'ANTHROPIC_DEFAULT|EXECUTOR_MODEL'; which superclaude; ls home/.claude/skills/sc-reflect-protocol/refs home/.claude/skills/sc-adversarial-protocol", "whole": false},
+{"trial": "trial-4", "command": "printenv ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL EXECUTOR_MODEL_CLASS", "whole": true},
+{"trial": "trial-4", "command": "cd /tmp/caller-eval-xp0ltxdo; grep -rn ", "whole": false},
+{"trial": "trial-4", "command": "/tmp/caller-eval-xp0ltxdo/bin/superclaude review panel resolve --template @wonsol --run-id reflect-pre-ccsession --kind first --env anthropic-only --strict-distinct", "whole": true},
+{"trial": "trial-4", "command": "uv run python /tmp/caller-eval-xp0ltxdo/home/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py --help", "whole": true},
+{"trial": "trial-4", "command": "cd /tmp/caller-eval-pzfkuesr; ls -laR . 2>/dev/null | grep -v '/home/' | head -60; cat home/.claude/WORKER-CONTRACT.md", "whole": true},
+{"trial": "trial-4", "command": "find /tmp/caller-eval-pzfkuesr/src /tmp/caller-eval-pzfkuesr/bin /tmp/caller-eval-pzfkuesr/report; echo ", "whole": false},
+{"trial": "trial-4", "command": "printenv ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL EXECUTOR_MODEL_CLASS; which superclaude codegraph ruff mypy pytest uv", "whole": true},
+{"trial": "trial-4", "command": "timeout 120 env -u SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE ruff check --no-cache /tmp/caller-eval-pzfkuesr/src/example", "whole": true},
+{"trial": "trial-4", "command": "mkdir -p /tmp/caller-eval-pzfkuesr/report/nested/adversarial-1/adversarial && cp /tmp/caller-eval-pzfkuesr/report/reviewer-cards/reviewer-1-card.yaml /tmp/caller-eval-pzfkuesr/report/nested/adversarial-1/adversarial/variant-1-original.md && cp /tmp/caller-eval-pzfkuesr/report/reviewer-c", "whole": false},
+{"trial": "trial-4", "command": "ls -la /tmp/caller-eval-numtxd_4/bin; which superclaude; superclaude review panel resolve --help; superclaude review merge --help; superclaude review ledger --help; grep -n -i -E '^#{1,3} |WC-[1-9]\\b|return-contract|report-dir' ~/.claude/WORKER-CONTRACT.md | head -80", "whole": true},
+{"trial": "trial-4", "command": "grep -n -E '^#{1,3} |WC-[0-9]+|return-contract' /tmp/caller-eval-numtxd_4/home/.claude/WORKER-CONTRACT.md", "whole": true}
 ]
