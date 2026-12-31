@@ -10,6 +10,7 @@ import contextlib
 import os
 import re
 import shutil
+import socket
 import subprocess
 from pathlib import Path
 
@@ -2549,9 +2550,10 @@ def test_helper_stops_when_git_cannot_read_its_own_data(tmp_path, what):
     assert r.returncode != 0, r
 
 
-def test_helper_stops_when_its_message_check_fails(tmp_path):
+@pytest.mark.parametrize("program", ["sed", "grep"])
+def test_helper_stops_when_its_message_check_fails(tmp_path, program):
     repo = helper_repo(tmp_path)
-    path = failing(tmp_path, "grep", "sc-err", code=2)
+    path = failing(tmp_path, program, "sc-err", code=2)
     r = run_helper(repo, "rev-parse", "HEAD", PATH=path)
     assert r.returncode != 0, r
 
@@ -2578,6 +2580,22 @@ def test_linked_ignore_and_attribute_files_do_not_stop_the_steps(tmp_path):
     with unreadable(repo / "sub/.gitignore"):
         r = shipped_command("add -A && start=$(", repo)
     assert r.returncode != 0 and "Permission denied" in r.stderr, r
+
+
+def test_an_ignore_file_that_fails_for_another_reason_stops_the_step(
+    tmp_path, monkeypatch
+):
+    repo = make_repo(tmp_path)
+    put(repo, "sub/kept", "tracked\n")
+    git(repo, "add", "sub")
+    git(repo, "commit", "-q", "-m", "sub")
+    task_dir(repo)
+    # a socket cannot be opened as a file, and the reason is no permission one
+    monkeypatch.chdir(repo / "sub")
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.bind(".gitignore")
+        r = shipped_command("add -A && start=$(", repo)
+    assert r.returncode != 0 and "unable to access" in r.stderr, r
 
 
 @pytest.mark.parametrize(

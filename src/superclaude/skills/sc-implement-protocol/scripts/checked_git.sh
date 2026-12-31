@@ -163,14 +163,15 @@ _sc_private() {
 
 # run the git command "$@" in a fixed locale. git only warns, or just names the path, and
 # can still exit 0 when it cannot read a folder, a tracked file, an ignore or attribute
-# file or a ref: that is a failure here. Its other warnings are not: one about an ignore
-# file it does not follow (a link) ends in another reason and changes nothing.
+# file or a ref: that is a failure here. Its other warnings are not, and neither is the one
+# for an ignore or attribute file it does not follow (a link): that changes nothing.
 _sc_read() {
   local rc=0 seen=0
   : >"$priv/sc-err" || return 128
   LC_ALL=C "$@" 2>"$priv/sc-err" || rc=$?
   cat -- "$priv/sc-err" >&2 || return 128
-  LC_ALL=C grep -qE '^warning: (could not open directory|ignoring broken ref) |: (Permission denied|Operation not permitted|Input/output error)$' "$priv/sc-err" || seen=$?
+  LC_ALL=C sed "/^warning: unable to access '.*': Too many levels of symbolic links\$/d" "$priv/sc-err" >"$priv/sc-err.kept" || return 128
+  LC_ALL=C grep -qE '^warning: (could not open directory|unable to access|ignoring broken ref) |: (Permission denied|Operation not permitted|Input/output error)$' "$priv/sc-err.kept" || seen=$?
   # 1: no such message; 0: one is there; anything else: the check itself failed
   [ "$seen" = 1 ] || { echo "sc_git: failed: something could not be read" >&2; return 128; }
   return "$rc"
