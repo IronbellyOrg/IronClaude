@@ -35,7 +35,7 @@ The trigger is intentionally pushy because the most common reason users skip a d
 ## Usage
 
 ```bash
-/sc:troubleshoot "NameError: name 'Path' is not defined in eval_run.py"     # auto-detect type=bug
+/sc:troubleshoot "NameError: name 'Path' is not defined in eval_run.py"     # type from the preflight (unset if it abstains); keyword list if it gives no result
 /sc:troubleshoot "API p99 jumped 10x after the widget refactor" --type performance
 /sc:troubleshoot "flaky CI test, passes locally" --type test --depth deep
 /sc:troubleshoot --type security --scope src/auth/ "SAST flagged IDOR"
@@ -47,7 +47,7 @@ The trigger is intentionally pushy because the most common reason users skip a d
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--type` | auto-detect | One of `bug`, `build`, `performance`, `deployment`, `security`, `test`. Auto-detected from keywords + structural cues in the issue description. |
+| `--type` | from the preflight | One of `bug`, `build`, `performance`, `deployment`, `security`, `test`. A user `--type` wins; a typed run takes the preflight's type, or leaves it unset when the preflight abstains; the keyword list is used when there is no usable preflight result. |
 | `--depth` | `standard` | `quick` (Tier 1 only, ~1-3 min, ~3-6k Claude tokens), `standard` (auto-escalate by rubric), `deep` (force Tier 2 with adversarial debate). `quick` with `--fix` is a STOP. |
 | `--scope` | (none) | File, directory, or symbol to narrow auggie/codegraph queries and Grep/Read lookups against. |
 | `--no-escalate` | `false` | Cap at Tier 1 regardless of confidence. Useful for quick second-opinion passes. |
@@ -62,11 +62,17 @@ The trigger is intentionally pushy because the most common reason users skip a d
 | `--unattended` | `false` | Worker mode for a coordinator; applies only as a standalone argument token. Behaviour is in `## Unattended mode`; without it nothing changes. |
 | `--report-dir` | (none) | With `--unattended`: the directory that holds the worker contract and REPORT.md, instead of `--output-dir`, never both. |
 
+## Type preflight
+
+A typed `/sc:troubleshoot` sends the description to TypeSafe, the company behind Jev (a small decision model), through the company gateway, to pick the type. A hook does this before the command starts, using `JEV_API_URL` and `JEV_API_KEY`. `--type`, `--no-mcp` and `--unattended` prevent it. An agent's Skill-tool run of this command sends nothing and uses the keyword list.
+
+The same check can be run by hand: `superclaude preflight troubleshoot "<description>"`. It prints one line of JSON and, like the hook, sends the description.
+
 ## Behavioral Summary
 
 The full multi-wave protocol lives in the skill. The command file performs only:
 
-1. **Parse arguments** → resolve `--type` (auto-detect if absent), `--scope`, `--depth`, `--context`, `--caller`, etc.
+1. **Parse arguments** → resolve `--type` (a user `--type` wins; a typed run takes the preflight's type, or leaves it unset when the preflight abstains; the keyword list is used when there is no usable preflight result), `--scope`, `--depth`, `--context`, `--caller`, etc.
 2. **Validate environment** → at least one of MCPs is available (or `--no-mcp` is set); output dir is writable.
 3. **Hand off to the skill** via the Activation section below.
 4. **On skill return**, surface: REPORT path, final status, tier reached, confidence, the supported fix or explicit inconclusive result (never promote an unobserved cause or conditional proposal), the Tier 3 remediation offer only when the skill permits it with `--fix` and success, the Pipeline Hardening Closure verdict + actual evidence-card paths when applicable, and any authorization blocker even before applicability was assessed (without invented cards), (if `caller=task-unified`) the emitted `return-contract.yaml` path, and any grounding artifacts the skill lists in its Output Contract — at minimum the execution-locus card (where the code ran vs where the symptom appeared), the discriminator rows in the diagnosability tasklist when produced (with whether they were executed or handed off), and the verdict source used. Preserve blocked/failed state and the skill's conditional next steps; do not substitute automatic rerun, fix or bypass advice.
@@ -112,7 +118,7 @@ Do NOT proceed with protocol execution using only this command file. The full be
 
 ```text
 /sc:troubleshoot "NameError: name 'Path' is not defined at eval_run.py:142"
-# - Auto-detects --type bug
+# - Takes --type from the preflight, or leaves it unset when the preflight abstains; uses the keyword list only with no usable result (here: bug)
 # - Spawns root-cause-analyst with auggie + codegraph grounding (Grep/Read floor)
 # - confidence-calibrator re-grades the hypothesis card
 # - If confidence ≥ 0.85 and single-domain → STOP at Tier 1
