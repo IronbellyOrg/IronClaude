@@ -169,6 +169,10 @@ class Judge:
 # ---------------------------------------------------------------- what the judge is given
 
 
+class Cited(str):
+    """A structured citation's path: a file whatever its extension, not text to search."""
+
+
 def _repo_path(path: str) -> str | None:
     """The repository path a citation names, or None: a full path counts only inside a run folder."""
     cited = Path(path)
@@ -191,10 +195,12 @@ def cited_files(texts: list[str], inputs: set[str], repo: Path, case: dict) -> s
     """
     paths: set[str] = set()
     for text in texts:
-        paths.update(p.removeprefix("./") for p in CODE_PATH.findall(text))
+        found = [text] if isinstance(text, Cited) else CODE_PATH.findall(text)
+        paths.update(p.removeprefix("./") for p in found)
     parts = {}
     for path in sorted(paths):
-        name = _repo_path(path)
+        # a structured path is any string: one with a control character names no file
+        name = _repo_path(path) if path.isprintable() else None
         if name in inputs:
             continue
         body = None
@@ -204,10 +210,11 @@ def cited_files(texts: list[str], inputs: set[str], repo: Path, case: dict) -> s
             and not runs.removed(name, case.get("masked_paths", []))
         ):
             try:
-                body = cases._git(repo, "show", f"{case['base']}:{name}")
-            except (click.ClickException, UnicodeDecodeError):
+                # a file only: `show` would list a folder, masked names included
+                body = cases._git(repo, "cat-file", "blob", f"{case['base']}:{name}")
+            except (click.ClickException, ValueError, OSError):
                 body = None
-        name = name or path
+        name = name or (path if path.isprintable() else repr(path))
         if body is None:
             parts[name] = f"#### {name}: not available"
         else:
@@ -276,7 +283,7 @@ def report_findings(folder: Path, caller: str) -> tuple[list[dict] | str, list[s
             )
             texts += [str(own.get(k)) for k in ("claim", "anchor", "anchor2", "refs")]
             texts += [
-                str(c.get("path"))
+                Cited(c.get("path"))
                 for c in own.get("citations") or []
                 if isinstance(c, dict)
             ]

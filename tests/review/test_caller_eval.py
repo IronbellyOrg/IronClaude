@@ -2085,3 +2085,77 @@ def test_a_panel_the_session_made_up_is_invalid(study):
     record, _ = go(fake)
     assert not record["valid"]
     assert any(r.startswith("panel differs: expected") for r in record["reasons"])
+
+
+def test_a_cited_file_of_any_name_is_loaded_and_a_folder_or_masked_one_is_not(tmp_path):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    repo = tmp_path / "repo"
+    write(repo / "Makefile", "build:\n")
+    write(repo / "src/masked", "secret answer\n")
+    git = ["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t"]
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "base"]):
+        subprocess.run([*git, *args], check=True)
+    base = subprocess.run(
+        [*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+    ).stdout.strip()
+    case = {"base": base, "masked_paths": ["src/masked"]}
+    cited = [scoring.Cited(p) for p in ("Makefile", "src", "src/masked", "../x")]
+    shown = scoring.cited_files(cited, set(), repo, case)
+    assert "#### Makefile\n\nbuild:" in shown and "secret answer" not in shown
+    for name in ("src", "src/masked", "../x"):
+        assert f"#### {name}: not available" in shown
+
+
+def test_a_run_record_is_renamed_into_place_and_kept_when_it_cannot_be(study, tmp_path):
+    _, _, go = study
+    record, out = go(Fake())
+    assert [p.name for p in out.parent.iterdir()] == ["rep1"]
+    report = tmp_path / "report"
+    report.mkdir()
+    with pytest.raises(click.ClickException, match="the record is kept in") as error:
+        runs._publish(go.runs, out, report, "{}", [])
+    kept = Path(str(error.value.message).split(" in ")[1].split(";")[0])
+    assert (kept / "run.json").read_text() == "{}"
+    assert json.loads((out / "run.json").read_text()) == record
+
+
+def test_cases_leaves_no_staging_folder(sources):
+    dev, out = sources
+    for _ in range(2):
+        assert cli("cases", "--dev", dev, "--out", out).exit_code == 0
+    assert not list(out.glob(".cases-*"))
+
+
+def test_a_run_record_survives_a_report_that_cannot_be_copied(
+    study, tmp_path, monkeypatch
+):
+    _, _, go = study
+    go.runs.mkdir(parents=True, exist_ok=True)
+    out = go.runs / "spec-panel/C1/rep1"
+
+    def full(*_):
+        raise OSError("no space left")
+
+    monkeypatch.setattr(runs, "_copy_reports", full)
+    with pytest.raises(click.ClickException, match="the record is kept in"):
+        runs._publish(go.runs, out, tmp_path, "{}", [])
+    assert [p.read_text() for p in out.parent.glob(".rep1-*/run.json")] == ["{}"]
+    _planted(go.runs / "reflect", tmp_path)
+    monkeypatch.undo()
+    with pytest.raises(click.ClickException, match="the record is kept in") as error:
+        runs._publish(go.runs, go.runs / "reflect/C1/rep1", tmp_path, "{}", [])
+    kept = Path(error.value.message.split(" in ")[1].split(";")[0])
+    assert (kept / "run.json").read_text() == "{}" and not (tmp_path / "C1").exists()
+    shutil.rmtree(kept)
+
+
+@pytest.mark.parametrize(
+    "path", ["a\x00b", "a\ud800b", "x\n#### forged", "a" * 200_000]
+)
+def test_an_odd_citation_path_does_not_stop_the_score(tmp_path, path):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    case = {"base": "HEAD", "masked_paths": []}
+    shown = scoring.cited_files([scoring.Cited(path)], set(), tmp_path, case)
+    assert "not available" in shown and "\n#### forged" not in shown

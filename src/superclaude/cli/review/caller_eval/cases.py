@@ -394,17 +394,27 @@ def build(dev: Path, out: Path) -> dict:
     # all targets first: nothing is removed or written when one of them is a link
     for rel in ("cases", "keys", "cases.json", *files):
         no_link(out, out / rel)
-    for folder in ("cases", "keys"):
-        shutil.rmtree(out / folder, ignore_errors=True)
-    for rel, data in files.items():
-        path = out / rel
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
     listing = {
         "schema": "review-callers-cases/1",
         "files": {rel: sha(data) for rel, data in sorted(files.items())},
     }
-    (out / "cases.json").write_bytes(_json_bytes(listing))
+    out.mkdir(parents=True, exist_ok=True)
+    # written in a folder of its own (mode 700) and renamed into place, so no byte goes through a
+    # path that could become a link after the check above; a rename replaces a link, never follows it
+    staging = Path(tempfile.mkdtemp(prefix=".cases-", dir=out))
+    try:
+        for rel, data in files.items():
+            path = staging / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        (staging / "cases.json").write_bytes(_json_bytes(listing))
+        for folder in ("cases", "keys"):
+            if (out / folder).exists() or (out / folder).is_symlink():
+                (out / folder).rename(staging / f"old-{folder}")
+            (staging / folder).rename(out / folder)
+        (staging / "cases.json").replace(out / "cases.json")
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
     return listing
 
 

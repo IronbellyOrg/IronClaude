@@ -8,6 +8,7 @@ under ``<scratch>/report``. After it exits, ``run.json`` and the reports (never 
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -948,6 +949,36 @@ def _copy_reports(report: Path, out: Path, secrets: list[str]) -> None:
             target.write_text(runner_env.redact(text, secrets), encoding="utf-8")
 
 
+def _publish(
+    runs_root: Path, out: Path, report: Path, record: str, secrets: list[str]
+) -> None:
+    """Write the record in a fresh private folder beside `out` and rename it into place.
+
+    Nothing is written through `out` itself, so a link put there meanwhile is not followed. A run is
+    paid for: when anything fails, the record stays in a folder the error names.
+    """
+    staging = None
+    try:
+        # looked at again: the run took minutes, and a link may have been put there since
+        cases.no_link(runs_root, out).parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
+        # the record first: a report that cannot be copied must not cost the figures
+        (staging / "run.json").write_text(record, encoding="utf-8")
+        _copy_reports(report, staging, secrets)
+        if out.exists() or out.is_symlink():
+            raise FileExistsError(f"{out} already exists")
+        staging.rename(out)
+    except (OSError, click.ClickException) as exc:
+        if staging is None:
+            staging = Path(tempfile.mkdtemp(prefix="caller-eval-kept-"))
+            (staging / "run.json").write_text(record, encoding="utf-8")
+            with contextlib.suppress(OSError):
+                _copy_reports(report, staging, secrets)
+        raise click.ClickException(
+            f"the record is kept in {staging}; it could not be moved to {out}: {exc}"
+        ) from exc
+
+
 def _refuse_reserved_inputs(root: Path, cid: str) -> None:
     """Stop when a case file would land in the run's own folders or be session settings.
 
@@ -1139,14 +1170,8 @@ def run(
             "reasons": problems + notes,
             **found,
         }
-        # looked at again: the run took minutes, and a link may have been put there since
-        cases.no_link(runs_root, out).mkdir(parents=True, exist_ok=False)
-        _copy_reports(report, out, secrets)
-        cases.no_link(out, out / "run.json").write_text(
-            runner_env.redact(json.dumps(record, indent=1, sort_keys=True), secrets)
-            + "\n",
-            encoding="utf-8",
-        )
+        text = runner_env.redact(json.dumps(record, indent=1, sort_keys=True), secrets)
+        _publish(runs_root, out, report, text + "\n", secrets)
     finally:
         for folder in (scratch / "bin", scratch / "home/.claude/skills"):
             if folder.exists():
