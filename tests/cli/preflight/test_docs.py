@@ -88,6 +88,8 @@ def test_the_section_states_what_a_reader_needs() -> None:
         "no limit for public repositories or private content",
         "passes the text, address and key checks below",
         "not yet confirmed live",
+        "Use an `https` address in `JEV_API_URL` whenever the gateway offers it.",
+        "the access key and the typed text travel unencrypted",
         RESULT,
     ):
         assert needed in section, needed

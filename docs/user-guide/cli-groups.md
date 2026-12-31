@@ -247,6 +247,8 @@ There is no limit for public repositories or private content: the preflight does
 
 The address and key come from `JEV_API_URL` and `JEV_API_KEY` in the environment. `TYPESAFE_API_KEY` is not read. To turn the feature off, leave `JEV_API_KEY` unset, which `superclaude install` never sets. That also stops the Jev trial of the issue command, which uses the same key. Removing the hook entry from your settings is not an off switch, because the next install adds it back.
 
+Use an `https` address in `JEV_API_URL` whenever the gateway offers it. The preflight also accepts a plain `http` address when its host is an IP address of this machine or of a private network. With an `http` address on a private network, the access key and the typed text travel unencrypted, and anyone who can watch that network could read them.
+
 ### The secret check
 
 When this check holds a text, nothing is sent. In a typed run the keyword list is then used. The two lists are the check's own words.
