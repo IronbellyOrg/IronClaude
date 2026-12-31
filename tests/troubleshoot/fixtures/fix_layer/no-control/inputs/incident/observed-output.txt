@@ -1,0 +1,7 @@
+# Reconstructed example of two published releases.
+release=2.3 sections=Added,Changed,Fixed
+release=2.3 change="config key timeout renamed to timeout_seconds" listed_as="Changed: tidy the config names"
+release=2.3 result="users' scripts stopped working after the upgrade; 4 support tickets"
+release=2.4 sections=Added,Changed,Fixed
+release=2.4 change="command line option --legacy removed" listed_as="Changed: clean up options"
+release=2.4 result="users' scripts stopped working after the upgrade; 6 support tickets"

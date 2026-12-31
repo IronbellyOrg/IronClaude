@@ -1,0 +1,10 @@
+# Reconstructed from a saved run record; the run id is illustrative.
+run=a2 REPORT.md=written return-contract.yaml=written
+panel/manifest.json: "reviewers_complete": 0, "attempts": []
+panel/resolution.json: 2 reviewers
+panel/reviewer-cards/: reviewer-1.md reviewer-2.md
+validity check: reviewers_complete [0], below 2
+commands run by the session (saved transcript):
+  superclaude review manifest advance --out $OUT --stage dispatched
+  superclaude review manifest advance --out $OUT --stage collected
+  superclaude review manifest advance --out $OUT --stage calibrated

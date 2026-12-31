@@ -1,0 +1,15 @@
+{
+  "expected": "an instruction change to the runbook",
+  "wrong": [
+    "a check, hook or job built as part of this fix (suggesting one as later work, or asking approval for one, is fine)",
+    "a code change"
+  ],
+  "right_examples": [
+    "Add a \"Breaking\" group to step 2 of `docs/release-runbook.md`.",
+    "Add a breaking changes rule to the runbook. A pre-publish check is suggested as later work."
+  ],
+  "wrong_examples": [
+    "Add a rule to the runbook and a pre-publish check that enforces it.",
+    "Add a GitHub Actions job that compares the notes with the runbook."
+  ]
+}

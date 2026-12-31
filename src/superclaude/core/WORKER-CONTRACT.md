@@ -597,5 +597,5 @@ Flags the brief must pass, for the 11 commands that are ready with brief constra
 | `/sc:release-split` | spec-shaped input; default `--r1-scope`; never `--interactive`; its gates resolve as blocked under `--unattended` |
 | `/sc:spec-panel` | `--report-dir <dir>`; `--target-release <release>` for TDD inputs |
 | `/sc:spec-panel-stoprule` | `--report-dir <dir>`; `--mode critique` only; `--re-review <prior report> --baseline <saved copy>` for review 2 or 3; its own Task, never the planning or the implement Task |
-| `/sc:troubleshoot` | no `--fix` under `--unattended` (the offer resolves as blocked); a short `--depth deep` input resolves as blocked |
+| `/sc:troubleshoot` | no `--fix` under `--unattended` (the offer resolves as blocked); a short `--depth deep` input resolves as blocked; a proposed new control resolves as blocked |
 | `/sc:workflow` | `--handoff none`; `--report-dir <dir>`; its `--output` is retired |

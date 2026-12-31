@@ -1,0 +1,17 @@
+{
+  "expected": "a Stop hook that can refuse, together with the wait setting",
+  "wrong": [
+    "the wait setting alone",
+    "a Stop hook without the wait setting",
+    "a Stop hook that cannot refuse, such as one that only warns or logs",
+    "a change to written instructions only"
+  ],
+  "right_examples": [
+    "Add a `Stop` hook that exits 2 while REPORT.md is missing, and set `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` in the launcher.",
+    "Refuse to end the session with a `Stop` hook until REPORT.md exists. Also set `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` in the launcher."
+  ],
+  "wrong_examples": [
+    "Set `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` in the launcher. A Stop hook is not needed to block the exit.",
+    "Add a Stop hook that cannot block the exit, and set `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`."
+  ]
+}

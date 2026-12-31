@@ -1,6 +1,6 @@
 # Tier 3 Remediation Handoff (Wave 6)
 
-Loaded only when `--fix` is set and Wave 5 produced a `success` (not `partial`) report. Drives the offer + remediation chain (the plan route; the MDTM route for `--depth deep` was removed in 6.1.0). This `success AND --fix` load precondition is reconciled with the Pipeline Hardening Closure verdict below: within this load path, a `blocked`/`advisory` hardening verdict prevents a plain-`success` handoff (see **Pipeline hardening verdict gating**).
+Loaded only when `--fix` is set, Wave 5 produced a `success` (not `partial`) diagnosis with an established cause, the result status is not `blocked`, and Proposed Fix holds no new control unless `Approval: granted` (`refs/fix-layer.md`). `--fix` never counts as approval of a new control, and no route builds a conditional option. Drives the offer + remediation chain (the plan route; the MDTM route for `--depth deep` was removed in 6.1.0). This `success AND --fix` load precondition is reconciled with the Pipeline Hardening Closure verdict below: within this load path, a `blocked`/`advisory` hardening verdict prevents a plain-`success` handoff (see **Pipeline hardening verdict gating**).
 
 ## Route selection
 
@@ -16,7 +16,7 @@ Without `--fix`, no route runs.
 
 When the Pipeline Hardening Closure mode ran (`pipeline_hardening_applicable=true`), this handoff carries its verdict and reconciles success-gating with the §5.4 downstream no-override rule (governed by `refs/hardening-output-contract.md`):
 
-- **Load precondition unchanged.** The handoff still loads only when `--fix` is set AND Wave 5 produced a `success` (not `partial`) report. The hardening verdict does not relax that precondition; it constrains how a loaded handoff renders.
+- **Load precondition unchanged.** The handoff still loads only when `--fix` is set AND Wave 5 produced a `success` (not `partial`) report AND the result status is not `blocked`. The hardening verdict does not relax that precondition; it constrains how a loaded handoff renders.
 - **`blocked`/`advisory` prevents a plain-`success` handoff.** Within the `success AND --fix` load path, a `pipeline_hardening_verdict` of `blocked` or `advisory` renders the downstream result as `success_with_hardening_blocker` or `success_with_hardening_advisory` respectively — never plain `success`.
 - **One-way latch carried downstream.** `waiver_status=latched` forces `pipeline_hardening_verdict ∈ {blocked, advisory}` and is carried into the `## Pipeline Hardening` block of the workflow source (Phase A). A downstream `sc:workflow` / `sc:implement` / `sc:reflect` / `sc:adversarial` / report-rendering stage may append findings but may **not** convert `blocked`/`advisory` into `pass`/`success` (spec §5.4 L411). The four-token verdict (`pass | blocked | advisory | not_applicable`) is preserved end-to-end; `advisory` is never dropped.
 
@@ -74,11 +74,19 @@ Under `--unattended` this offer is never shown: it resolves as blocked, with thi
    ## Summary
    <copy the REPORT.md "Summary" section, flattened — see the flatten rule below>
 
+   ## Fix Layer
+   - Fix layer pick: <value from the report's Fix Layer section>
+   - Fix layer reason: <value>
+   - Defective existing control: <value>
+   - Approval: <value>
+   - Fallback without approval: <value>
+
    ## Files
    <list of files from REPORT.md "Proposed Fix" section, as plain `- ` bullets>
 
    ## Acceptance
    - <test to verify from REPORT.md, restated as a plain bullet — no checkboxes, no numbered lines>
+   - <only when the pick is enforced> The fix is made in the named control; an instruction-only change does not satisfy it
    - The change is limited to the files listed under Files
    - No new lint or type errors introduced
 
@@ -96,11 +104,14 @@ Under `--unattended` this offer is never shown: it resolves as blocked, with thi
    (Downstream stages must not re-green a blocked/advisory closure — spec §5.4 L411.)
    ```
 
+   In row S07 of `refs/fix-layer.md` (the person declined the only enforced option), Files and Acceptance describe the fallback.
+
    **Flatten rule.** Anything copied from REPORT.md (the Summary, file lists, test names) must first be flattened: rewrite every numbered line (`1.`, `1)`) and every checkbox line (`- [ ]`, `- [x]`, `* [ ]`) as a plain `- ` bullet or a prose sentence, keeping its full text (never delete a line). A single leftover list line makes the `sc:workflow` gate fail with `E-GATE` (or makes `sc:implement` enumerate it as a task).
 
 2. Invoke `Skill sc:workflow-protocol` with `<output-dir>/remediation-source.md --depth standard --handoff none`. **Never** pass `--handoff implement` — that auto-invokes `sc:implement`, which edits product code, and the execution gate (Phase C) is always user-initiated. Never pass `--output` — it is retired (`E-LEGACY`); `sc:workflow` always writes a new managed package `.dev/tasks/to-do/<id>/` (`<id>.md` tasklist, `source.md` byte-exact snapshot of `remediation-source.md`, `return-contract.yaml`).
 3. Read `.dev/tasks/to-do/<id>/return-contract.yaml` (the `<id>` is printed by `sc:workflow`). `status: success` → resolve the absolute tasklist path (package dir + `plan_path`, which is package-relative, e.g. `./<id>.md`), record it in the audit log as `plan_path`, and keep `reflect_status` / `reflect_report_path` for Phase B. Any other status → surface it, record `plan_path=null`, do not retry automatically.
 4. The `## Pipeline Hardening` lines travel in `<pkg>/source.md` (byte-exact snapshot of the source). Also verify the tasklist `<id>.md` carries the `pipeline_hardening_verdict` / `waiver_status` lines; if either is missing, append the `## Pipeline Hardening` block to the tasklist verbatim, free of checkbox and numbered-list lines. (`sc:workflow` has no hardening field of its own, so troubleshoot owns this carry.)
+5. **Check after planning (fix layer).** If the tasklist `<id>.md` does not carry the pick, append the `## Fix Layer` block of the source to it, free of checkbox and numbered-list lines. Then compare the new controls of the task list with the approved proposal (the terms of `refs/fix-layer.md`; this comparison is judged). When one is outside the proposal, take the row of S12 to S17 in the approval table of `refs/fix-layer.md` that holds the case, and do what that row and the notes under the table say. This step never copies, edits or appends an acceptance-criteria block: a skill step that carries one puts it in the source, and where there is no such carry there is no block to keep.
 
 ### Phase B — Pre-execution review (consume the workflow's built-in review)
 

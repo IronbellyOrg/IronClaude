@@ -25,7 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 REG = FIX / "regression" / "sysbox-20260918"
 
 ROW = re.compile(
-    r"^\|\s*(?P<id>A(?:10|[1-9])|C(?:3b|[1-8]))\s*\|\s*(?P<trigger>[^|]+?)\s*\|\s*`(?P<flag>[^`]+)`\s*\|",
+    r"^\|\s*(?P<id>A(?:1[01]|[1-9])|C(?:3b|[1-8]))\s*\|\s*(?P<trigger>[^|]+?)\s*\|\s*`(?P<flag>[^`]+)`\s*\|",
     re.M,
 )
 CITE = re.compile(r"refs/agent-assertions\.md")
@@ -97,6 +97,7 @@ def test_flag_table_parity_across_surfaces() -> None:
         "A8",
         "A9",
         "A10",
+        "A11",
         "C1",
         "C2",
         "C3",

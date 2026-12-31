@@ -1342,6 +1342,7 @@ UNATTENDED_EXPECT: dict = {
             "REPORT.md",
             "the short input STOP resolves as blocked",
             "the `--fix` offer resolves as blocked",
+            "a proposed new control resolves as blocked",
         ],
         "nested": ["adversarial", "workflow"],
     },

@@ -8,6 +8,7 @@ import pytest
 
 from tests.troubleshoot._assertions import (
     ValidatorInputs,
+    a11_reasons,
     evaluate_validator,
     fired_flags,
     fired_ids,
@@ -317,3 +318,23 @@ def test_a6_first_run_does_not_leak_to_next_probe() -> None:
         first_instrumented_run={"p1": {"value": True, "provenance": "manifest:1"}},
     )
     assert "A6" in evaluate_validator(inp).ids
+
+
+A11_FILES = sorted(FIX.glob("assertions/A11/*/*.md"))
+
+
+@pytest.mark.parametrize(
+    "fixture_path", A11_FILES, ids=[_case_id(p) for p in A11_FILES]
+)
+def test_a11_fixture_fires_for_its_stated_reasons(fixture_path: Path) -> None:
+    """Each A11 condition has a fixture that fires for that condition alone."""
+    fx = load_fixture(fixture_path)
+    assert a11_reasons(validator_inputs(fx)) == set(fx.meta.get("reasons") or [])
+
+
+def test_a11_omitted_input_skips_and_empty_input_fires() -> None:
+    report = "## Summary\nnothing to compare\n"
+    assert "A11" not in evaluate_validator(ValidatorInputs(report=report)).ids
+    named = evaluate_validator(ValidatorInputs(report=report, fix_layer_text=""))
+    assert "A11" in named.ids
+    assert named.status == "partial"
