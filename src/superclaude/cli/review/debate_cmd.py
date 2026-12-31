@@ -565,11 +565,18 @@ def _unchanged(inp: Mapping) -> list[str]:
     return texts
 
 
+def _reply_bytes(folder: Path, seat: str) -> bytes:
+    path = folder / f"{seat}.reply.md"
+    if not path.is_file():  # opening a named pipe would block
+        raise FileNotFoundError(path)
+    return path.read_bytes()
+
+
 def _reply_hashes(folder: Path, seats: Sequence[str]) -> dict[str, str | None]:
     out: dict[str, str | None] = {}
     for seat in seats:
         try:
-            out[seat] = _sha((folder / f"{seat}.reply.md").read_bytes())
+            out[seat] = _sha(_reply_bytes(folder, seat))
         except OSError:
             out[seat] = None
     return out
@@ -580,7 +587,7 @@ def _reply(
 ) -> dict:
     """The checked reply of one seat; its votes are noted for the record."""
     try:
-        text = (folder / f"{seat}.reply.md").read_bytes().decode("utf-8")
+        text = _reply_bytes(folder, seat).decode("utf-8")
     except (OSError, UnicodeError) as exc:
         raise Refused(
             "E-REPLY-MISSING", f"{seat}.reply.md is absent or not text"
