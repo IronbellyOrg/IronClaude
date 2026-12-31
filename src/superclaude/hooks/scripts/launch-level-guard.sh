@@ -7,7 +7,7 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 11
+# launch-level-guard-version: 12
 
 # 1. Settings
 export LC_ALL=C
@@ -109,7 +109,7 @@ ll_say() {
         w='Its prompt text arrives later as a new turn and could look like a person typing a release prompt.'
         y='Wait until the person approves the plan, or use a background task or a monitor instead.' ;;
     LL-TAMPER)
-        b='touching the launch-level state, the Claude Code settings or hooks, a git configuration file or the git pre-push hook, or reinstalling the hooks.'
+        b='touching the launch-level state, the Claude Code settings or hooks, a git configuration file or the git pre-push hook, reading the stored GitHub login file, or reinstalling the hooks.'
         w='The session must not change its own limits.'
         y="Ask the person. To release this session they run, in their own terminal: rm \"$LL_STORE/sessions/$LL_SID\" \"$LL_STORE/sessions/$LL_SID.ok\"" ;;
     LL-SKILL)
@@ -603,8 +603,8 @@ if [ "$LL_BRANCH" = tool ]; then
     elif [ "$LL_TOOL" = Bash ] || [ "$LL_TOOL" = Monitor ]; then
         # FR-L-22 to FR-L-27: cmd is the decoded tool_input.command, kept raw; a
         # Monitor call with only ws has no text and stays NONE. No ${s//...}
-        # substitution runs over the text (fact T5); one sed and four tr. The one
-        # exception is the login-command check below, which builds its own copy.
+        # substitution runs over the text (fact T5); one sed and four tr. The
+        # exceptions are the login-command and .git folder checks below, which build their own copies.
         cmd=$LL_TEXT
         if [ "${#cmd}" -gt 65536 ]; then
             LL_CLASSES+='BIG ' # NM1: bytes under LC_ALL=C; nothing else is checked
@@ -644,6 +644,51 @@ if [ "$LL_BRANCH" = tool ]; then
             # so install_hooks is looked for in T.
             LL_TT=$T
             case $T in *install_hooks*) LL_CLASSES+='TAMPER ' ;; esac
+            # The stored GitHub login file (issue 2069): a gh config folder or the folder variable.
+            case $T in */gh/hosts.yml* | *GH_CONFIG_DIR/hosts.yml* | *'GH_CONFIG_DIR}/hosts.yml'*) LL_CLASSES+='TAMPER ' ;; esac
+            # Ways into a .git folder that the word rule below does not see (issue 2069):
+            # redirections or a line continuation before the name, characters the word view
+            # blanks, and folder options. Judged on cmd with continuations joined and quotes
+            # and backslashes removed. Text only: variables, wildcards and scripts pass.
+            if [[ $T == *.[gG][iI][tT]* ]]; then
+                LL_GC=${cmd//$'\\\n'/}
+                LL_GC=${LL_GC//\$\'/}
+                LL_GC=${LL_GC//\$\"/}
+                LL_GC=${LL_GC//[\"\'\\]/}
+                # A backquote bounds a command too; the text as it was stays, so this only adds.
+                [[ $LL_GC == *\`* ]] && LL_GC="$LL_GC;${LL_GC//\`/;}"
+                LL_WC='[^[:space:]<>&|;()]'                  # a path or option character
+                LL_RD='[0-9]*(&>>?|>>?[&|]?|<<<|<<?&?|<>)' # a redirection operator
+                LL_GD="(${LL_WC}*/)?\.[gG][iI][tT](\$|[/[:space:]<>&|;()])"
+                LL_RE="(^|[^[:alnum:]_./-])(cd|pushd)(([[:blank:]]+-${LL_WC}*)|([[:blank:]]*${LL_RD}[[:blank:]]*${LL_WC}+)){0,6}[[:blank:]]+${LL_GD}"
+                [[ $LL_GC =~ $LL_RE ]] && LL_CLASSES+='TAMPER '
+                # Folder options of env, sudo, make and tar, and find -execdir: one pass over
+                # each command part, so the time stays linear.
+                IFS=';' read -r -d '' -a LL_GS <<<"${LL_GC//[&|()$'\n']/;}"
+                for seg in "${LL_GS[@]}"; do
+                    ws=($seg)
+                    LL_GP= LL_GF=0 LL_GV=0 LL_GO=0 # program, .git start path of find, value next, option seen
+                    for w in "${ws[@]}"; do
+                        if ((${#w} > 1024)); then ll_long_base "$w"; b=$LL_BASE; else b=${w##*/}; fi
+                        LL_V=
+                        [ "$LL_GV" = 1 ] && LL_V=$w
+                        LL_GV=0
+                        case "$LL_GP $w" in
+                        'env -C' | 'env --chdir' | 'sudo -D' | 'sudo --chdir' | 'make -C' | 'make --directory' | 'tar -C' | 'tar --directory') LL_GV=1 ;;
+                        'env -C'?* | 'make -C'?* | 'tar -C'?*) LL_V=${w#-C} ;;
+                        'sudo -D'?*) LL_V=${w#-D} ;;
+                        'env --chdir='* | 'sudo --chdir='* | 'make --directory='* | 'tar --directory='*) LL_V=${w#*=} ;;
+                        'find -execdir') [ "$LL_GF" = 1 ] && LL_CLASSES+='TAMPER ' ;;
+                        esac
+                        case ${LL_V,,} in .git | .git/* | */.git | */.git/*) LL_CLASSES+='TAMPER ' ;; esac
+                        case $b in env | sudo | make | tar | find) LL_GP=$b ;; esac
+                        [[ $LL_GP == find && $w == -* ]] && LL_GO=1
+                        if [ "$LL_GP" = find ] && [ "$LL_GO" = 0 ]; then
+                            case ${w,,} in .git | .git/* | */.git | */.git/*) LL_GF=1 ;; esac
+                        fi
+                    done
+                done
+            fi
             # G2: the coordinator-side issue-pipeline commands write the approval rows and the
             # worker's release (.ok) file; a bound worker must not run them (plan-hash and
             # check-approval stay allowed: the worker needs them).
@@ -790,12 +835,15 @@ if [ "$LL_BRANCH" = tool ]; then
             if [ "$LL_GH" = 1 ]; then
                 LL_CC=${cmd//$'\\\n'/ < }
                 LL_CC=${LL_CC//[\"\'\\\$]/}
-                LL_RE='(^|[^[:alnum:]_.-])gh[[:space:]]*([0-9]*[<>]|&>|[{])(.*)'
+                LL_RE='(^|[^[:alnum:]_.-])gh[[:space:]]*((-R|--repo)([[:space:]]*|=)[^[:space:]<>{}]*[[:space:]]*)?([0-9]*[<>]|&>|[{])(.*)'
                 if [[ $LL_CC == *gh* && $LL_CC == *auth* && $LL_CC =~ $LL_RE ]]; then
-                    LL_REST=${BASH_REMATCH[3]}
+                    LL_REST=${BASH_REMATCH[6]}
                     LL_RE='[[:space:]<>{},]auth($|[^[:alnum:]_-])'
                     [[ $LL_REST =~ $LL_RE ]] && LL_CLASSES+='UNKNOWN '
                 fi
+                # gh found through a lookup substitution, then a login command.
+                LL_RE='[(`][[:space:]]*(which|command[[:space:]]+-v|type[[:space:]]+-[pP])[[:space:]]+([^[:space:];()`]*/)?gh[[:space:]]*[)`][[:space:]]*((-R|--repo)([[:space:]]+|=)[^[:space:]]+[[:space:]]+)?auth($|[^[:alnum:]_-])'
+                [[ $LL_CC == *gh* && $LL_CC == *auth* && $LL_CC =~ $LL_RE ]] && LL_CLASSES+='UNKNOWN '
             fi
             if [ "$LL_GH" = 1 ] && [[ $G == *' api '* ]]; then
                 # H2: a gh word and the word api anywhere is GHWRITE unless the
@@ -848,6 +896,9 @@ if [ "$LL_BRANCH" = tool ]; then
                 LL_RE='^[[:space:]]*gh auth status( +(-a|--active|--help|(-h +|--hostname( +|=))[A-Za-z0-9][A-Za-z0-9.-]*))*( +(2>&1|>&2|2>/dev/null|>/dev/null))*( *\| *head( +-n +[0-9]+| +-[0-9]+)?)?[[:space:]]*$'
                 [[ $G == *auth* ]] && [[ $cmd =~ $LL_RE ]] && LL_AUTH_OK=1
                 LL_SN=-1 # index of the segment, the same index in tsegs
+                # Issue 2069: a web request program anywhere and a merge address or API host
+                # anywhere (assignments included) get H5's classes, whatever a gh word sets aside.
+                LL_WEB=0 LL_WM=0 LL_WG=0
                 for seg in "${segs[@]}"; do
                     LL_SN=$((LL_SN + 1))
                     ws=($seg)
@@ -856,6 +907,15 @@ if [ "$LL_BRANCH" = tool ]; then
                     LL_VP=-2        # ll_value_prog's answer; -2 until it is asked
                     for ((i = 0; i < ${#ws[@]}; i++)); do
                         w=${ws[i]}
+                        if [ "$LL_URL" = 1 ]; then
+                            if ((${#w} > 1024)); then ll_long_base "$w"; LL_B=$LL_BASE; else LL_B=${w##*/}; fi
+                            case $LL_B in curl | wget) LL_WEB=1 ;; esac
+                            LL_LW=${w,,}
+                            if [[ $LL_LW == *repos/* && ($LL_LW == */merge || $LL_LW == */merges) ]]; then
+                                LL_WM=1
+                            fi
+                            case $LL_LW in *api.github.com* | *uploads.github.com*) LL_WG=1 ;; esac
+                        fi
                         if [ "$LL_CP" = -1 ]; then
                             case $w in -*) continue ;; esac
                             # wrappers and shells match by basename (NM7)
@@ -983,6 +1043,8 @@ if [ "$LL_BRANCH" = tool ]; then
                     done
                     [ "$LL_SGH" = 1 ] || LL_CLASSES+=$LL_H5 # H5 only where no gh word is
                 done
+                [ "$LL_WEB$LL_WM" = 11 ] && LL_CLASSES+='MERGE '
+                [ "$LL_WEB$LL_WG" = 11 ] && LL_CLASSES+='GHWRITE '
                 # Canonical push (FR-L-33, FR-L-34): only one plain git push to origin passes.
                 case $LL_CLASSES in
                 *' PUSH '*)
