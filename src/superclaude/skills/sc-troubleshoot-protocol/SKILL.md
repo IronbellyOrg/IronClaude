@@ -571,7 +571,7 @@ return_contract_path: <abs-path|none>
 5. Surface to the user in chat:
    - One-paragraph summary
    - Path to `REPORT.md`
-   - `Proof seal: <hash>` for a sealed report, the hash `seal` printed (no such line when the seal was refused)
+   - `Proof seal: <hash>` for a sealed report, the hash `seal` printed (no such line when the seal was refused). Directly under it, say how to use it: "Keep this code. To build the fix from this report in a later chat, paste the line `Proof seal: <hash>` with your request: a report and seal file rewritten after now are then refused."
    - The supported fix, or no causal fix established plus next discriminating observation (concise)
    - Tier reached + confidence
    - Next-step recommendation

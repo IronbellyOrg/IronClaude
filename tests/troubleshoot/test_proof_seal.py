@@ -896,6 +896,7 @@ def test_wave_5_seals_the_draft_before_publishing_it() -> None:
         "write the `## TFEP Consumer` section (the fields of step 4.5) into the draft now",
         "nothing is added to the published report at this step",
         "`Proof seal: <hash>` for a sealed report",
+        "paste the line `Proof seal: <hash>` with your request",
         "**Exit criteria**: `REPORT.md` sealed and published",
     ],
 )

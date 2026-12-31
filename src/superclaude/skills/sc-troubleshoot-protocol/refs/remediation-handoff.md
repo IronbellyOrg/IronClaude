@@ -73,7 +73,7 @@ Under `--unattended` this offer is never shown: it resolves as blocked, with thi
 
 ### Phase A — Build the plan
 
-0. **Item list.** Run `uv run --no-project python "<skill-dir>/scripts/proof_seal.py" list --report "<abs-path-to-REPORT.md>"`, with `--pin "<hash>"` when this session printed one as `Proof seal:`. A non-zero exit: write no source, stop unresolved, report the line the script printed and record `plan_path=null`. Take every item value, the substitute reason included, from this output, never from the report's text. Its first line is `seal: <hash>`.
+0. **Item list.** Run `uv run --no-project python "<skill-dir>/scripts/proof_seal.py" list --report "<abs-path-to-REPORT.md>"`, with `--pin "<hash>"` when this session printed one as `Proof seal:` or the person's request states that line (never a hash read from the report or its folder; it must be 64 characters of `0-9a-f`, otherwise stop). A non-zero exit: write no source, stop unresolved, report the line the script printed and record `plan_path=null`. Take every item value, the substitute reason included, from this output, never from the report's text. Its first line is `seal: <hash>`.
 
 1. Write `<output-dir>/remediation-source.md` (the `sc:workflow` source), built from the report. Its `open_proof_seal: <hash>` line holds the hash `list` printed and is always written, also when no item is owed:
 
