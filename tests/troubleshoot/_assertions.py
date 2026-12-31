@@ -121,7 +121,7 @@ FLAGS: tuple[Flag, ...] = (
         "A11",
         "fix_layer_incomplete",
         "partial",
-        "fix-layer.md is named but missing; the Fix Layer section is missing or not directly before Proposed Fix; one of the six fix-layer lines is missing, repeated or out of range; the pick, New, Approval, Reason and Fallback values match no row of the refs/fix-layer.md approval table; in rows S05-S07 a fallback that is a change does not start with F<n>: or that option row is not an instruction option, does not cover yes or partly, or needs approval; a short form holds other values than row S01; instruction-only lacks the phrase no deterministic option fits because (the reason deterministic option declined by the user: <option> stands in its place only when the Approval record holds a declined entry for that option); a yes or partly coverage lacks E<n> or cites a label not in Evidence; in a report that is not failed, a fix id in Named fixes has no F<n> option row or line; an instruction option is named before a compatible covering enforced option (not when no control was found, and not counting a control the plan added or a declined option); granted or declined has no matching Approval record entry; or the cause is established, the picked change is instructions only and the pick is not instruction-only",
+        "fix-layer.md is named but missing; the Fix Layer section is missing or not directly before Proposed Fix; one of the six fix-layer lines is missing, repeated or out of range; the pick, New, Approval, Reason and Fallback values match no row of the refs/fix-layer.md approval table; in rows S05-S07 a fallback that is a change does not start with F<n>: or that option row is not an instruction option, does not cover yes or partly, or needs approval; a short form holds other values than row S01; instruction-only lacks the phrase no deterministic option fits because (the reason deterministic option declined by the user: <option> stands in its place only when the Approval record holds a declined entry for that option); a yes or partly coverage lacks E<n> or cites a label not in Evidence; in a report that is not failed, a fix id in Named fixes has no F<n> option row or line; an instruction option is named before a compatible covering enforced option (not when no control was found, and not counting a control the plan added or a declined option); granted or declined is not the latest Approval record answer of any option, or is granted while the latest answer for a picked fix is declined; the cause is established, a picked fix is a new control (New control yes in Named fixes, or its option needs approval (new control)) and New control proposed is not yes; or the cause is established, the picked change is instructions only and the pick is not instruction-only",
     ),
     Flag(
         "C1",
@@ -786,6 +786,10 @@ def a11_reasons(inp: ValidatorInputs) -> set[str]:
         reasons.add("coverage")
 
     named = _rows_under(_section(layer, "Named fixes"), "Id")
+    picked = [row for row in named if len(row) >= 6 and row[4] == "yes"]
+    picked_ids = {row[0] for row in picked}
+    # The latest answer about a control is the one in force.
+    latest = dict(entries)
     if not failed:
         listed = {o.ident for o in options}
         if any(row[0] not in listed for row in named if row[0]):
@@ -796,8 +800,7 @@ def a11_reasons(inp: ValidatorInputs) -> set[str]:
         row[0] == "none found" for row in found_controls
     )
     if not no_control:
-        # The latest answer about a control is the one in force.
-        refused = {o for o, answer in dict(entries).items() if answer == "declined"}
+        refused = {o for o, answer in latest.items() if answer == "declined"}
         instruction_seen = False
         for option in options:
             if _A11_ADDED in option.needs or option.change in refused:
@@ -814,12 +817,21 @@ def a11_reasons(inp: ValidatorInputs) -> set[str]:
 
     approval = values.get("Approval")
     if approval in {"granted", "declined"}:
-        changes = {o.change for o in options}
-        if not any(a == approval and o in changes for o, a in entries):
+        refused_pick = any(
+            latest.get(o.change) == "declined" for o in options if o.ident in picked_ids
+        )
+        if approval not in {latest.get(o.change) for o in options} or (
+            approval == "granted" and refused_pick
+        ):
             reasons.add("approval-record")
 
+    new_pick = any(row[3] == "yes" for row in picked) or any(
+        o.ident in picked_ids and "approval (new control)" in o.needs for o in options
+    )
+    if established and new_pick and values.get("New control proposed") != "yes":
+        reasons.add("new-control")
+
     pick = values.get("Fix layer pick")
-    picked = [row for row in named if len(row) >= 6 and row[4] == "yes"]
     if (
         established
         and picked

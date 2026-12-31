@@ -360,6 +360,15 @@ def test_a11_fallback_is_an_instruction_option_needing_no_approval(
     assert a11_reasons(inp) == {"fallback"}
 
 
+def test_a11_an_option_needing_approval_makes_the_pick_a_new_control() -> None:
+    fx = load_fixture(FIX / "assertions/A11/nonio/pos-picked-new-control.md")
+    inp = validator_inputs(fx)
+    old = "| enforced | yes | yes |"
+    assert old in inp.fix_layer_text
+    inp.fix_layer_text = inp.fix_layer_text.replace(old, "| enforced | no | yes |")
+    assert a11_reasons(inp) == {"new-control"}
+
+
 def test_a11_omitted_input_skips_and_empty_input_fires() -> None:
     report = "## Summary\nnothing to compare\n"
     assert "A11" not in evaluate_validator(ValidatorInputs(report=report)).ids

@@ -247,6 +247,17 @@ def test_handoff_fix_layer_block_sits_between_summary_and_files() -> None:
     assert tuple(re.findall(r"(?m)^- (.+?):", block)) == HANDOFF_LINES
 
 
+def test_handoff_does_not_append_the_fix_layer_block_to_the_reviewed_plan() -> None:
+    # The publish gate refuses a plan edited after its review; source.md has the block.
+    step = _between(
+        HANDOFF,
+        "6. **Check after planning (fix layer)**",
+        "### Build again after an answer",
+    )
+    assert "## Fix Layer" not in step
+    assert "--review-fail --open-blockers FIXLAYER-UNAPPROVED" in step
+
+
 # ------------------------------------------------- replay preparation and scorer
 # Free checks only: nothing here starts a model, the live replay has not run and
 # no reviewer session has judged a sheet.
