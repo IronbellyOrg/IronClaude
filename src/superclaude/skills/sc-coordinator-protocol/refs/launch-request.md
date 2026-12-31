@@ -17,7 +17,7 @@ Owner: issue 1082. The rule is WC-25 of `~/.claude/WORKER-CONTRACT.md`. The ask 
 
 The plan line, one per launch task: `Launch request: kind=<kind>; max=<minutes>; <name>=<value>; ...` (or `kind=none; needs: <what>`). An unknown format version or a malformed line is `bad-value`.
 `review-eval`: `engine=decide; sub=<calibrate|run|judge>; study=<folder>; result=<file>`, or `engine=grader-eval; sub=<preflight|run>; result=<file>` (`preflight` uses `result=out.log`; `run` also has `stage=<gold|h1|h2>`). Optional, repeatable: `arm=<id>`, `repeat=<i>` (decide `run`), `model=<name>` (grader).
-`headless-prompt`: `prompt=<file>; pins=<opus id>,<sonnet id>,<haiku id>; result=out.log`. Write each pin without its `[...]` suffix.
+`headless-prompt`: `prompt=<file>; pins=<opus id>,<sonnet id>,<haiku id>; result=out.log`. Write each pin without its `[...]` suffix. Each pin is a model id the gateway itself serves: a pin beginning `claude-gw-`, with or without a suffix, is known only to the local alias proxy, which this run does not use, so decide this first, before the character rule, reply with the reason `alias-pin` and reserve nothing.
 Character rule: before a line is built, every plan value, the plan id (the plan folder's name), the plan path, the worktree path and the run folder hold only letters, digits and `_ . / -`, plus the comma between the three pins and `:` in the gateway address; anything else is `bad-value` and nothing is started.
 A plan value that is an absolute path or holds `..`, and any path from the worker or the plan that resolves outside the worktree once links are followed, is `bad-value` before anything is copied or read. `result` follows the same rule, because the worker reads it: a refused one starts nothing. After the character rule, `study`, `prompt` and `result` must each print `ok` here, else `bad-value`: `cd '<worktree>' && r='<value>' && case "$r" in ''|/*|*..*) echo bad-value;; *) case "$(realpath -m -- "$r")" in "$(pwd -P)"/*) echo ok;; *) echo bad-value;; esac;; esac`
 The plan path is copied only when it resolves to a plan file `.dev/tasks/to-do/<id>/<id>.md` inside the worktree and passes the character rule; otherwise it is `bad-value` and nothing is copied.
@@ -51,7 +51,7 @@ If `<run>` already exists, start nothing: the person decides. First write `reser
 ## Reply (`orca orchestration reply --id <message id>`, exactly one)
 
 - `launch started; plan=<p>; task=<n>; run=<folder>; handle=<terminal>; started=<UTC>; max=<min>; result=<path>`
-- `launch refused; plan=<p>; task=<n>; reason=<bad-value|not-in-plan|not-approved|out-of-scope|busy|start-failed>`
+- `launch refused; plan=<p>; task=<n>; reason=<bad-value|not-in-plan|not-approved|out-of-scope|busy|start-failed|alias-pin>`
 - `launch uncertain; plan=<p>; task=<n>; run=<folder>; started=<UTC>; max=<min>`
 
 ## Person route and restarts

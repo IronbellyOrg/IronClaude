@@ -197,6 +197,9 @@ def test_both_template_copies_hold_the_launch_task_rule():
         "request of WC-24 in `~/.claude/WORKER-CONTRACT.md`, wait for its start confirmation, "
         "watch the run to its end and react to the result. If you have none, end your message "
         'with a `DECISION NEEDED:` line that names this request."',
+        "Each id in `pins=` is one the gateway itself serves, such as `claude-opus-5-6`, "
+        "`claude-sonnet-5-6` or `claude-haiku-5-5`, never a tier or picker id of the local "
+        "alias proxy.",
         "never write its start command as a step",
         "its own task, never `independent`, with one `Launch request:` line",
         "kinds: WC-25 of `~/.claude/WORKER-CONTRACT.md`",

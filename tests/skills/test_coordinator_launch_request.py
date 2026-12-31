@@ -27,9 +27,11 @@ REASONS = (
     "out-of-scope",
     "busy",
     "start-failed",
+    "alias-pin",
 )
 
 PINS = {
+    "alias-pin-refused": "a pin beginning `claude-gw-`, with or without a suffix, is known only to the local alias proxy, which this run does not use, so decide this first, before the character rule, reply with the reason `alias-pin` and reserve nothing",
     "owner": "Owner: issue 1082",
     "check-1-sender": "1. The Task ID and Dispatch ID of the sender are current, else quarantine.",
     "check-2-own-copy": "2. Check the plan path, copy the plan into the coordinator's own checkout, hash the copy and read values only from the copy.",
@@ -151,6 +153,14 @@ def test_the_ref_names_both_kinds_their_values_reasons_and_replies() -> None:
         assert reason in text, reason
     for reply in ("launch started; ", "launch refused; ", "launch uncertain; "):
         assert f"`{reply}" in text, reply
+
+
+def test_both_reason_lists_are_the_closed_list() -> None:
+    reply = re.search(r"reason=<([a-z|-]+)>", _text())
+    assert reply and reply.group(1).split("|") == list(REASONS)
+    contract = CONTRACT.read_text(encoding="utf-8")
+    worker = re.search(r"a refusal's `reason` is (.*?);", contract)
+    assert worker and re.findall(r"`([a-z-]+)`", worker.group(1)) == list(REASONS)
 
 
 def test_the_evaluation_and_headless_commands() -> None:
