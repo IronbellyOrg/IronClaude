@@ -5,6 +5,7 @@ The contract is docs/reference/review-panel-callers.md, "Debate of disputed find
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -25,6 +26,7 @@ SEAT_AGENTS = dict(zip(SEATS, (ADVOCATE_SEAT, ADVOCATE_SEAT, JUDGE_SEAT)))
 PROTECTED = ("data-loss", "safety")  # any member: the whole group is left out
 NEVER_LOWERED = PROTECTED + ("other",)  # any blocker or any reply line
 MAX_BLOCKERS = 5
+REPLY_KEYS = ("id", "severity", "blocking", "category", "anchor", "claim")
 # Copied from the "Grading check" bullet of the review-loop prompts file.
 GRADING_SENTENCES = (
     "Blocking needs a sentence that holds with no further assumption: two stated texts that contradict each other, a stated text that causes data loss or breaks a security or safety boundary, or a stated text that an acceptance criterion cannot pass.",
@@ -45,7 +47,7 @@ ROLES = {
     "judge": "You are the judge: rule on each item. Keep it blocking when you are unsure.",
 }
 REPLY_FORMAT = f"""Reply with a heading `## Findings block` and one closed findings-v1 fence, one line per item:
-{{"id": "Q1", "severity": "MAJOR", "blocking": false, "category": "contradiction", "anchor": "<exact text from the document, 12 to 200 characters>", "claim": "<your argument or reason, at most 300 characters>"}}
+{{"id": "<id of the item>", "severity": "MAJOR", "blocking": false, "category": "contradiction", "anchor": "<exact text from the document, 12 to 200 characters>", "claim": "<your argument or reason, at most 300 characters>"}}
 `severity` is always MAJOR, `blocking` is your final position and `category` is your own view of the harm, one of: {", ".join(fnd.CATEGORIES)}."""
 
 
@@ -95,7 +97,7 @@ def read_reports(pairs: Sequence[str], resolution: object) -> list[dict]:
             text = raw.decode("utf-8")
             parsed = fnd.parse_block(text)
             json.dumps(parsed["findings"], ensure_ascii=False).encode("utf-8")
-        except (OSError, UnicodeError) as exc:
+        except (OSError, ValueError, RecursionError) as exc:
             raise Refused("E-REPORT", f"cannot read {path}: {exc}") from exc
         if not parsed["ok"]:
             raise Refused("E-REPORT", f"{path}: {parsed['errors'][0]['msg']}")
@@ -232,6 +234,114 @@ def select(
                 }
             )
     return items, left_out
+
+
+def _keys_once(pairs: list) -> dict:
+    if len({k for k, _ in pairs}) != len(pairs):
+        raise Refused("E-REPLY-BLOCK", "a reply line repeats a JSON key")
+    return dict(pairs)
+
+
+def _check_quote(row: Mapping, doc_text: str) -> None:
+    """A not-blocking vote quotes the document; the one such check for all three seats."""
+    if not row["blocking"] and not fnd.locate(doc_text, row.get("anchor") or ""):
+        raise Refused("E-EVIDENCE", f"{row['id']}: no quote from the document")
+
+
+def check_reply(text: str, ids: Sequence[str], doc_text: str) -> dict[str, dict]:
+    """The reply's lines by item id, or the refusal of the whole reply."""
+    if not text.strip():
+        raise Refused("E-REPLY-MISSING", "the reply is empty")
+    _, blocks = fnd._blocks_after(text, fnd._HEAD_FINDINGS, "findings-v1")
+    for _number, raw in blocks[-1][1] if blocks else ():
+        try:
+            row = json.loads(raw, object_pairs_hook=_keys_once)
+            json.dumps(row, ensure_ascii=False).encode("utf-8")
+        except json.JSONDecodeError:
+            continue  # parse_block reports it
+        except (ValueError, RecursionError) as exc:  # not UTF-8, huge or deep JSON
+            raise Refused("E-REPLY-BLOCK", "a reply line cannot be read") from exc
+        if not isinstance(row, dict):
+            continue
+        extra = set(row) - set(REPLY_KEYS)
+        cited = extra == {"citations"} and row.get("anchor") is None
+        if extra and not (cited and row.get("blocking") is False):
+            raise Refused("E-REPLY-BLOCK", f"other reply keys: {ascii(sorted(extra))}")
+    parsed = fnd.parse_block(text)
+    if not parsed["ok"] or parsed["priors"]:
+        errors = parsed["errors"] or [{"msg": "a prior line"}]
+        raise Refused("E-REPLY-BLOCK", ascii(errors[0]["msg"]))
+    rows = {f["id"]: f for f in parsed["findings"]}
+    if sorted(rows) != sorted(ids):
+        raise Refused("E-REPLY-IDS", f"the reply must hold exactly {', '.join(ids)}")
+    for row in rows.values():
+        if row["severity"] != "MAJOR" or not row["claim"].strip():
+            raise Refused("E-REPLY-FIELD", f"{row['id']}: severity MAJOR and a claim")
+        _check_quote(row, doc_text)
+    return rows
+
+
+def _keeps(item: Mapping, rows: Sequence[Mapping]) -> str | None:
+    """The reason code by which these replies keep the item's blocker, or None."""
+    named = {r["category"] for r in rows}
+    if named & set(PROTECTED):
+        return "protected-category"
+    if named & set(NEVER_LOWERED):
+        return "other-category"
+    for row in rows:
+        if not row["blocking"]:
+            quote = fnd.flat(row["anchor"])
+            if any(quote in q or q in quote for q in map(fnd.flat, _quotes(item))):
+                return "same-quote"
+    return None
+
+
+def _ruling(ruling: str, reason: str, quote: str | None = None) -> dict:
+    return {"ruling": ruling, "reason": reason, "quote": quote}
+
+
+def _keep_groups(items: Sequence[dict], rulings: dict, spare: str | None) -> None:
+    """One kept or conceded item keeps its whole group (`group-kept`)."""
+    stopped = {
+        i["group"]
+        for i in items
+        if rulings.get(i["id"], {}).get("ruling") in ("kept", "conceded")
+    }
+    for item in items:
+        if (
+            item["group"] in stopped
+            and rulings.get(item["id"], {}).get("ruling") == spare
+        ):
+            rulings[item["id"]] = _ruling("kept", "group-kept")
+
+
+def rule_advocates(items, for_rows, against_rows) -> tuple[list[dict], dict]:
+    """(items the judge still rules on, rulings of the others)."""
+    rulings: dict[str, dict] = {}
+    for item in items:
+        con = against_rows[item["id"]]
+        kept = _keeps(item, (for_rows[item["id"]], con))
+        if kept:
+            rulings[item["id"]] = _ruling("kept", kept)
+        elif con["blocking"]:
+            rulings[item["id"]] = _ruling("conceded", con["claim"], con.get("anchor"))
+    _keep_groups(items, rulings, None)
+    return [i for i in items if i["id"] not in rulings], rulings
+
+
+def rule_judge(items, judge_rows) -> dict[str, dict]:
+    """The rulings of the items the judge saw; a group is lowered only as a whole."""
+    rulings = {}
+    for item in items:
+        row = judge_rows[item["id"]]
+        kept = _keeps(item, (row,))
+        if kept:
+            rulings[item["id"]] = _ruling("kept", kept)
+        else:
+            ruling = "kept" if row["blocking"] else "lowered"
+            rulings[item["id"]] = _ruling(ruling, row["claim"], row.get("anchor"))
+    _keep_groups(items, rulings, "lowered")
+    return rulings
 
 
 def _sha(raw: bytes) -> str:
@@ -377,7 +487,8 @@ def prepare(folder, doc, ledger, resolution, pairs) -> None:
     models = seat_models(pnl.load_tiers())
     items, left_out = select(reports, doc_text, res["environment"], models)
     calls = [
-        {"seat": s, "requested_model": models.get(a)} for s, a in SEAT_AGENTS.items()
+        {"seat": s, "agent": a, "requested_model": models.get(a)}
+        for s, a in SEAT_AGENTS.items()
     ]
     inp = {
         "schema": INPUT_SCHEMA,
@@ -398,3 +509,137 @@ def prepare(folder, doc, ledger, resolution, pairs) -> None:
         (folder / f"{seat}.md").write_text(text, encoding="utf-8")
     first = [_call(folder, s, inp) for s in SEATS[:2]]
     click.echo(json.dumps({"calls": first, "judge_agent": JUDGE_SEAT}))
+
+
+def _served(values: Sequence[str]) -> dict[str, str | None]:
+    """{seat: served model id} from `--served SEAT=MODEL`; None when only an alias was seen."""
+    roles = Path(__file__).with_name("data") / "handoff-roles.default.json"
+    prefix = json.loads(roles.read_text(encoding="utf-8"))["gateway_prefix"]
+
+    def plain(model: str) -> str:
+        return model.removesuffix("[1m]").removeprefix(prefix)
+
+    tiers = pnl.load_tiers()["aliases"]
+    aliases = set(tiers) | {plain(t["alias"]) for t in tiers.values()}
+    out = {}
+    for value in values:
+        seat, _, model = value.partition("=")
+        if seat not in SEATS or not model:
+            raise click.UsageError(f"--served needs SEAT=MODEL, got {value!r}")
+        out[seat] = None if plain(model) in aliases else plain(model)
+    return out
+
+
+def load_state(folder: Path, *engine_files: str) -> tuple[dict, str]:
+    """(`input.json`, its hash) of a debate that is still open."""
+    if folder.is_symlink() or any(p.is_symlink() for p in folder.rglob("*")):
+        raise Refused("E-DIR", f"a symbolic link is in the way in {folder}")
+    if (folder / "record.json").exists():
+        raise Refused("E-DONE", f"{folder / 'record.json'} exists")
+    missing = [n for n in ("input.json", *engine_files) if not (folder / n).is_file()]
+    if missing:
+        raise Refused("E-DIR", f"{folder} lacks {', '.join(missing)}")
+    return _json_file(folder / "input.json")
+
+
+def _json_file(path: Path) -> tuple[dict, str]:
+    try:
+        raw = path.read_bytes()
+        return json.loads(raw), _sha(raw)
+    except (OSError, ValueError) as exc:
+        raise Refused("E-DIR", f"cannot read {path}: {exc}") from exc
+
+
+def _unchanged(inp: Mapping) -> list[str]:
+    """The texts of the document and the reports, all still as `prepare` read them."""
+    texts = []
+    for entry in (inp["resolution"], inp["doc"], *inp["reports"]):
+        try:
+            raw = Path(entry["path"]).read_bytes()
+        except OSError:
+            raw = None
+        if raw is None or _sha(raw) != entry["sha256"]:
+            raise Refused("E-CHANGED", f"{entry['path']} changed since prepare")
+        if entry is not inp["resolution"]:
+            texts.append(raw.decode("utf-8"))
+    return texts
+
+
+def _reply_hashes(folder: Path, seats: Sequence[str]) -> dict[str, str | None]:
+    paths = {s: folder / f"{s}.reply.md" for s in seats}
+    return {s: _sha(p.read_bytes()) if p.is_file() else None for s, p in paths.items()}
+
+
+def _reply(
+    folder: Path, seat: str, ids: Sequence[str], doc_text: str, votes: dict
+) -> dict:
+    """The checked reply of one seat; its votes are noted for the record."""
+    try:
+        text = (folder / f"{seat}.reply.md").read_bytes().decode("utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise Refused(
+            "E-REPLY-MISSING", f"{seat}.reply.md is absent or not text"
+        ) from exc
+    rows = check_reply(text, ids, doc_text)
+    votes[seat] = {
+        k: {"blocking": r["blocking"], "reason": r["claim"], "quote": r.get("anchor")}
+        for k, r in rows.items()
+    }
+    return rows
+
+
+@contextlib.contextmanager
+def _recorded(folder: Path, inp: dict, input_sha: str, facts: dict):
+    """A refusal inside ends the debate with a `refused` record."""
+    try:
+        yield
+    except Refused as exc:
+        record = build_record(inp, input_sha, "refused", refusal=exc.code, **facts)
+        led.save(record, str(folder / "record.json"))
+        raise
+
+
+def _argument(row: Mapping) -> dict:
+    return {"blocking": row["blocking"], "category": row["category"], **_text(row)}
+
+
+_DIR = click.option(
+    "--dir", "folder", required=True, type=click.Path(file_okay=False, path_type=Path)
+)
+_SERVED = click.option(
+    "--served", "served", multiple=True, help="SEAT=MODEL seen to answer"
+)
+
+
+@command.command()
+@_DIR
+@_SERVED
+def judge(folder, served) -> None:
+    """Check the advocates' replies and write the judge's brief."""
+    folder = folder.absolute()
+    seen = _served(served)
+    seats = SEATS[:2]
+    inp, input_sha = load_state(folder, *(f"{s}.md" for s in seats))
+    facts = {"seats": seats, "served": seen, "votes": {}}
+    facts["replies"] = _reply_hashes(folder, seats)
+    with _recorded(folder, inp, input_sha, facts):
+        doc_text = _unchanged(inp)[0]
+        ids = [i["id"] for i in inp["items"]]
+        rows = [_reply(folder, s, ids, doc_text, facts["votes"]) for s in seats]
+        items, rulings = rule_advocates(inp["items"], *rows)
+    if not items:
+        return _end(
+            folder,
+            build_record(inp, input_sha, "none-lowered", rulings=rulings, **facts),
+        )
+    arguments = [
+        {
+            "id": i["id"],
+            "for": _argument(rows[0][i["id"]]),
+            "against": _argument(rows[1][i["id"]]),
+        }
+        for i in items
+    ]
+    text = brief("judge", items, inp["doc"]["path"], inp["doc"]["sha256"], arguments)
+    (folder / "judge.md").write_text(text, encoding="utf-8")
+    click.echo(json.dumps({"calls": [_call(folder, "judge", inp)]}))
