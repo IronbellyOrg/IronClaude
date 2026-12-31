@@ -13,6 +13,7 @@ import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
+from tests.issue_pipeline.fake_watcher import put_watcher, watcher_entry
 from tests.issue_pipeline.test_route_floor import (
     PLACEHOLDER,
     ROWS,
@@ -22,6 +23,14 @@ from tests.issue_pipeline.test_route_floor import (
 
 ISSUE = 949
 REPO = "IronbellyOrg/IronClaude"
+
+
+@pytest.fixture(autouse=True)
+def watcher(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fake watcher store that says the watcher launched this claim (issue 985)."""
+    home = tmp_path / "watcher-home"
+    monkeypatch.setenv("HOME", str(home))
+    put_watcher(home, REPO, watcher_entry(ISSUE))
 
 
 @pytest.fixture
@@ -110,7 +119,7 @@ def test_blocked_and_already(folder, inputs) -> None:
     other = _run(
         *_create_args(folder, inputs, **{"--claim-started-at": "2026-12-01T00:00:01Z"})
     )
-    assert other.exit_code == 0
+    assert other.exit_code == 1  # blocked: nothing was written
     result = json.loads(other.output)
     assert result["status"] == "blocked"
     assert result["reason"] == "handoff-open"
@@ -478,3 +487,64 @@ def test_handoff_create_makes_no_network_call(folder, tmp_path, monkeypatch) -> 
     # an AssertionError from refuse() also gives exit 1 but prints no refusal text
     assert res.exit_code == 1
     assert res.output.strip() == "refused:route-floor"
+
+
+def _failed_args(folder: Path, reason: str = "w-failed") -> list[str]:
+    return [
+        "handoff-create",
+        str(folder),
+        "--issue",
+        str(ISSUE),
+        "--repo",
+        REPO,
+        "--level",
+        "worktree",
+        "--outcome",
+        "failed",
+        "--reason",
+        reason,
+        "--worktree-status",
+        "none",
+    ]
+
+
+def test_a_retried_failed_handoff_keeps_one_id_until_it_is_settled(
+    folder, monkeypatch
+) -> None:
+    from superclaude.cli.issue_pipeline import approval_record
+
+    ticks = iter(f"2026-12-01T00:00:0{n}Z" for n in range(10))
+    monkeypatch.setattr(approval_record, "utc_now", lambda: next(ticks))
+    first = json.loads(_run(*_failed_args(folder)).output)
+    again = _run(*_failed_args(folder))
+    assert again.exit_code == 0
+    retry = json.loads(again.output)
+    assert (retry["status"], retry["handoff_id"]) == ("already", first["handoff_id"])
+    settled = _run(
+        "handoff-mark",
+        str(folder),
+        "--issue",
+        str(ISSUE),
+        "--handoff-id",
+        first["handoff_id"],
+        "--expect-revision",
+        "1",
+        "--to",
+        "settled",
+    )
+    assert settled.exit_code == 0, settled.output
+    later = json.loads(_run(*_failed_args(folder)).output)
+    assert later["status"] == "written" and later["handoff_id"] != first["handoff_id"]
+    stale = _run(
+        "handoff-mark",
+        str(folder),
+        "--issue",
+        str(ISSUE),
+        "--handoff-id",
+        later["handoff_id"],
+        "--expect-revision",
+        "9",
+        "--to",
+        "settled",
+    )
+    assert stale.exit_code == 1 and json.loads(stale.output)["status"] == "conflict"

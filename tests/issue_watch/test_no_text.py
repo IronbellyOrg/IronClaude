@@ -76,7 +76,8 @@ FILLER = "#"  # first character of the padding line the rotation test writes
 _COMMON_KEYS = {"kind", "ts", "host", "login", "cycle_id", "dry_run", "reason"}
 CLOSED_KEYS = {
     "cycle": _COMMON_KEYS
-    | {"exit", "gh_calls", "duration_ms", "discovery_count", "clock_skew_s"},
+    | {"exit", "gh_calls", "duration_ms", "discovery_count", "clock_skew_s"}
+    | {"blocker_reads"},
     "decision": _COMMON_KEYS
     | {"issue", "approver_id", "approval_event_id", "approved_at", "state", "note"}
     | {"approver_source", "approver_detail", "role_read_kind"},
@@ -442,6 +443,7 @@ def _build_scenarios() -> list[Scenario]:
         Scenario("label_names", _hostile_label_names),
         Scenario("login_like_strings", _hostile_logins),
         Scenario("extra_text_fields", _hostile_extra_fields),
+        Scenario("hostile_blocker_state", lambda w: w.issue(7, blockers=[SENT])),
         Scenario(
             "malformed_discovery_number",
             lambda w: w.issue(7, discovered={"number": SENT}),
@@ -595,6 +597,21 @@ def test_canary_never_leaves_a_hostile_cycle(sc, dry, tmp_path, tmp_state, monke
         assert tmp_state.load().entries[7].state == sc.expect_state, sc.id
     run.check()
     assert "cycle:" in once.output
+
+
+def test_a_hostile_blocker_state_is_unreadable_and_never_echoed(
+    tmp_path, tmp_state, monkeypatch
+):
+    """Issue 999: an unknown state makes the list unreadable; the text goes nowhere."""
+    sc = next(s for s in SCENARIOS if s.id == "hostile_blocker_state")
+    run = Run(tmp_path, tmp_state, monkeypatch, sc)
+    run.once()
+    run.status()
+    assert run.spy.canary_served()
+    reasons = [ln["reason"] for ln in read_audit(run.state_dir) if "issue" in ln]
+    assert reasons == ["blockers_unreadable", "launched"]
+    assert len(run.launcher.calls) == 1
+    run.check()
 
 
 def test_a_launching_cycle_records_the_prompt_and_stays_clean(
@@ -809,7 +826,11 @@ def test_a_crash_inside_a_gh_call_prints_no_exception_text(
     tmp_path, tmp_state, monkeypatch
 ):
     run = Run(tmp_path, tmp_state, monkeypatch)
-    discover = tuple(github.argv_discover(run.world.config.trigger_label, OWN_LOGIN))
+    discover = tuple(
+        github.argv_discover(
+            run.world.config.trigger_label, OWN_LOGIN, repo=github.REPO
+        )
+    )
 
     def explode(argv, cwd):
         raise ValueError(f"explode {SENT}")
@@ -959,14 +980,14 @@ def test_once_over_real_processes_keeps_500_bytes_and_prints_no_stderr_text(
 
 def _every_builder_argv() -> list[list[str]]:
     cfg = cycle.DEFAULT_TRIGGER_LABEL
-    argvs = [github.argv_user(), github.argv_discover(cfg, OWN_LOGIN)]
+    argvs = [github.argv_user(), github.argv_discover(cfg, OWN_LOGIN, repo=github.REPO)]
     for page in range(1, github.PAGE_CAP + 1):
-        argvs.append(github.argv_events(7, page))
-        argvs.append(github.argv_comments(7, page))
+        argvs.append(github.argv_events(7, page, repo=github.REPO))
+        argvs.append(github.argv_comments(7, page, repo=github.REPO))
     for after in (None, "Y3Vyc29yOjE="):
-        argvs.append(github.argv_edits(7, after))
-        argvs.append(github.argv_project_items(7, after))
-    argvs.append(github.argv_reread(7))
+        argvs.append(github.argv_edits(7, after, repo=github.REPO))
+        argvs.append(github.argv_project_items(7, after, repo=github.REPO))
+    argvs.append(github.argv_reread(7, repo=github.REPO))
     for permission in github.ROLE_PERMISSIONS:
         argvs.append(github.argv_role_holders(github.REPO, permission, 1))
     return argvs
@@ -979,7 +1000,7 @@ def test_no_argv_builder_asks_gh_for_text():
         assert text_requests(argv) == [], argv
     # The one allowed use of ``.body`` is the boolean marker test of G4.
     assert "contains" in github.MARKER_JQ and ".body" in github.MARKER_JQ
-    assert text_requests(github.argv_comments(7, 1)) == []
+    assert text_requests(github.argv_comments(7, 1, repo=github.REPO)) == []
 
 
 @pytest.mark.parametrize(

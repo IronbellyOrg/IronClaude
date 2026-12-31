@@ -6,9 +6,10 @@ Stdlib-only leaf: callers keep their own runners, process seams and loggers.
 from __future__ import annotations
 
 import logging
-import os
 import re
 from pathlib import Path
+
+from superclaude.cli.engine.atomic import write_bytes
 
 
 def embed_inputs(input_paths: list[Path]) -> str:
@@ -40,9 +41,7 @@ def sanitize_output(output_file: Path, *, logger: logging.Logger) -> int:
     cleaned = content[match.start() :]
     preamble_bytes = len(preamble.encode("utf-8"))
 
-    tmp_file = output_file.with_suffix(output_file.suffix + ".tmp")
-    tmp_file.write_text(cleaned, encoding="utf-8")
-    os.replace(tmp_file, output_file)
+    write_bytes(output_file, cleaned.encode("utf-8"))
 
     logger.info("Stripped %d-byte preamble from %s", preamble_bytes, output_file)
     return preamble_bytes

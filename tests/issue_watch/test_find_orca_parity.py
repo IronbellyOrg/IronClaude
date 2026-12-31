@@ -1,4 +1,4 @@
-"""Parity of ``launch.find_orca`` with ``install_user_setup._find_orca`` (C2, C19).
+"""Parity of ``launch.find_orca`` with ``install_user_setup.find_orca`` (C2, C19).
 
 The original is driven by monkeypatching ``shutil.which`` and ``subprocess.run``
 inside ``install_user_setup``; ``launch.find_orca`` is driven through a
@@ -87,7 +87,7 @@ _NON_DICT_BESIDE_ORCA_CLI = [
 
 
 def _original(monkeypatch, replies: dict[str, tuple[str, int]]):
-    """Run ``install_user_setup._find_orca`` with ``which`` and ``run`` faked.
+    """Run ``install_user_setup.find_orca`` with ``which`` and ``run`` faked.
 
     ``replies`` maps a candidate name to its ``(stdout, returncode)``; a name not
     in it is not found by ``which``. Returns ``(answer, which_names, run_calls)``
@@ -117,7 +117,7 @@ def _original(monkeypatch, replies: dict[str, tuple[str, int]]):
 
     monkeypatch.setattr(setup.shutil, "which", fake_which)
     monkeypatch.setattr(setup.subprocess, "run", fake_run)
-    return setup._find_orca(), which_names, run_calls
+    return setup.find_orca(), which_names, run_calls
 
 
 def _launched(fake_runner, replies: dict[str, tuple[str, int]]):
@@ -311,7 +311,7 @@ def test_ac25_no_real_process_or_which_call_survives__nfr014(
     # A path with no scripted reply makes the original fail loudly (KeyError).
     with pytest.raises(KeyError):
         monkeypatch.setattr(setup.shutil, "which", lambda name: "/bin/unscripted")
-        setup._find_orca()
+        setup.find_orca()
     # launch.find_orca with an empty script and a fake ``which`` that finds
     # nothing never reaches a runner or the real ``shutil.which``.
     runner = fake_runner({})

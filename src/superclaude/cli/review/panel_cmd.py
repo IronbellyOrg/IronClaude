@@ -271,6 +271,9 @@ def aggregate_cmd(mode, seat_files) -> None:
             while seat in seats:  # a later name must never replace an earlier seat
                 seat, n = f"{stem}-{n}", n + 1
             seats[seat] = json.loads(Path(name).read_text(encoding="utf-8"))
+            # checked here: grader.py is pinned by a frozen study record
+            if not isinstance(seats[seat], dict):
+                raise GraderError(f"seat {seat}: the file is not a JSON object")
         result = aggregate(seats, mode)
     except GraderError as exc:
         raise click.ClickException(f"GraderError: {exc}") from exc

@@ -46,3 +46,10 @@ def test_recommend_help_shows_the_form_that_runs(runner: CliRunner) -> None:
     help_text = " ".join(result.output.split())
     assert "uv run superclaude recommend" in help_text
     assert "python -m superclaude.cli.recommend" not in help_text
+
+
+def test_cache_put_with_bad_json_exits_1_with_one_line(tmp_path):
+    args = ["cache", "put", "--cache-path", str(tmp_path / "c.yaml"), "--row-json", "{"]
+    result = CliRunner().invoke(main, ["recommend", *args])
+    assert result.exit_code == 1 and isinstance(result.exception, SystemExit)
+    assert "not valid JSON" in result.output

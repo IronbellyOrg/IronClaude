@@ -40,8 +40,7 @@ def test_state_module_has_no_direct_open_write_for_live_path() -> None:
     state_module_src = Path("src/superclaude/cli/swarm/state.py").read_text(
         encoding="utf-8"
     )
-    assert ".tmp" in state_module_src, "atomic-write tmp idiom missing"
-    assert "os.replace" in state_module_src, "atomic-write os.replace missing"
+    assert "write_bytes(" in state_module_src, "shared atomic writer not used"
     forbidden = 'open(path, "w"'
     assert forbidden not in state_module_src, (
         f"state.py must not call {forbidden!r} -- writes go through tmp + "
@@ -223,5 +222,3 @@ def test_post_kill_rerun_produces_clean_state(tmp_path: Path) -> None:
     loaded = read_state(target)
     assert loaded is not None
     assert loaded.state == "normalizing"
-    # Live path is clean; tmp sibling is cleared by the successful replace.
-    assert not tmp_sibling.exists()

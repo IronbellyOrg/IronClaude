@@ -280,6 +280,20 @@ def _pollution_snapshot():
 
 
 @pytest.fixture(autouse=True)
+def _start_mark_home(tmp_path_factory, monkeypatch):
+    """No test may write a start mark under the real account home (issue 985).
+
+    Forked children inherit the patch; a spawned or ``-c`` child must patch
+    ``start_mark._account_home`` itself.
+    """
+    from superclaude.cli.issue_pipeline import start_mark
+
+    home = tmp_path_factory.mktemp("account-home")
+    monkeypatch.setattr(start_mark, "_account_home", lambda: home)
+    return home
+
+
+@pytest.fixture(autouse=True)
 def _redirect_reflexion_writes(tmp_path, monkeypatch):
     """
     Autouse safety net — redirect all ReflexionPattern writes into tmp_path.

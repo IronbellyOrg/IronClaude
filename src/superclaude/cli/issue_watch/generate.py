@@ -31,18 +31,17 @@ from pathlib import Path
 
 from . import cycle
 from .defaults import Defaults
-from .github import _repo_arg
+from .github import repo_argument
 from .repos import OrcaRepo
 from .runner import CommandResult, Runner
 
 TIMEOUT_S = 30.0
-WORKTREES_DIR = "/home/coder/workspaces/worktrees"
+WORKTREES_DIR = "~/workspaces/worktrees"
 DEFAULT_CONFIG_DIR = "~/.config/superclaude"
 DEFAULT_STATE_DIR = "~/.local/state/superclaude"
 SUBDIR = "issue-watch.d"
 
-_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
-_LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
+NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 _ID_MAX = 10**20 - 1
 
 PROJECTS_QUERY = """query($owner: String!, $name: String!) {
@@ -69,7 +68,7 @@ class Base:
         return cls(
             Path(DEFAULT_CONFIG_DIR).expanduser(),
             Path(DEFAULT_STATE_DIR).expanduser(),
-            Path(WORKTREES_DIR),
+            Path(WORKTREES_DIR).expanduser(),
         )
 
 
@@ -91,14 +90,8 @@ def argv_account() -> list[str]:
     return ["gh", "api", "--method", "GET", "user", "--jq", "{id}"]
 
 
-def argv_user_id(login: str) -> list[str]:
-    if not _LOGIN.fullmatch(login):
-        raise ValueError("invalid login")
-    return ["gh", "api", "--method", "GET", f"users/{login}", "--jq", "{id}"]
-
-
 def argv_projects(repo: str) -> list[str]:
-    owner, name = _repo_arg(repo).split("/")
+    owner, name = repo_argument(repo).split("/")
     return [
         "gh",
         "api",
@@ -138,7 +131,7 @@ def _read_id(runner: Runner, argv: list[str]) -> int | None:
     return _account_id(data.get("id")) if isinstance(data, dict) else None
 
 
-def _projects(runner: Runner, repo: str) -> list[str] | None:
+def list_projects(runner: Runner, repo: str) -> list[str] | None:
     data = _json(runner.run(argv_projects(repo), TIMEOUT_S))
     try:
         connection = data["data"]["repository"]["projectsV2"]  # type: ignore[index]
@@ -175,10 +168,10 @@ def ensure_config(
     """Generate ``<config dir>/issue-watch.d/<name>.json`` for ``repo_record`` when it is absent."""
     base = base or Base.default()
     name = repo_record.name
-    if not _NAME.fullmatch(name):
+    if not NAME_PATTERN.fullmatch(name):
         return _skip(name, "bad_name")
     try:
-        repo = _repo_arg(repo_record.slug)
+        repo = repo_argument(repo_record.slug)
     except ValueError:
         return _skip(name, "bad_repo")
     directory = base.config_dir.expanduser() / SUBDIR
@@ -190,7 +183,7 @@ def ensure_config(
     if account is None:
         return _skip(name, "account_read_failed")
 
-    projects = _projects(runner, repo)
+    projects = list_projects(runner, repo)
     if projects is None:
         return _skip(name, "project_read_failed")
     if not projects:

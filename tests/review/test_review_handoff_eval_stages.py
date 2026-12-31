@@ -318,7 +318,8 @@ def test_a_model_with_1_of_3_needles_is_no_summarizer(study):
 
 def test_p_bleed_runs_at_most_3_calls_at_once(study):
     study.setup()
-    fake = EvalFake(delay=0.005)
+    # Long enough for calls to overlap although each record is now flushed to disk.
+    fake = EvalFake(delay=0.05)
     study.cli("probe", fake=fake)
 
     assert fake.peak == 3

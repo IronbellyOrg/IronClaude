@@ -58,9 +58,15 @@ def _workspace_tick(workspace: str, only: str | None, specs: list) -> None:
         sys.exit(1)
     status = result.status
     if result.projects:  # the overall word is "ran" when any project's worker ran
-        status = (
-            "ran" if any(p.status == "ran" for p in result.projects) else "nothing_due"
-        )
+        words = {p.status for p in result.projects}
+        if "ran" in words:
+            status = "ran"
+        elif result.failed:
+            status = "failed"
+        elif "skipped_overlap" in words:
+            status = "skipped_overlap"
+        else:
+            status = "nothing_due"
     body: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "status": status,

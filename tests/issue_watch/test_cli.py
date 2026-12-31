@@ -1359,7 +1359,7 @@ def test_three_real_runs_post_one_notice_and_keep_one_note_row__i775(
         assert result.stderr == ""
         world.clock.advance(300)
     posts = [argv for argv in world.gh_argvs if "POST" in argv]
-    assert posts == [tuple(notice.argv_post(9, event_id, world.config.repo))]
+    assert posts == [tuple(notice.argv_post(9, event_id, repo=world.config.repo))]
     rows = json.loads((tmp_state.state_dir / notice.CANCELLED_FILE).read_text("utf-8"))
     assert list(rows) == ["9"] and rows["9"]["approval_event_id"] == event_id
     assert rows["9"]["noted_at"] != rows["9"]["last_seen"]
@@ -1463,6 +1463,7 @@ def test_status_json_has_exactly_the_design_fields(
         "counts",
         "day_cap_used",
         "stale",
+        "blocked",
         "retry",
         "cycle_streak",
         "approver_roles_warning",
@@ -1490,6 +1491,7 @@ def test_status_json_has_exactly_the_design_fields(
                 "updated_at": "2026-11-06T12:00:00Z",
             },
         ],
+        "blocked": [],
         "retry": [
             {
                 "issue": 5,
@@ -1531,6 +1533,41 @@ def test_status_json_has_exactly_the_design_fields(
     assert runner_calls == []
 
 
+def test_status_lists_a_blocked_entry_and_how_to_clear_it__i999(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    """Issue 999: the list, the count, the warning; ``reset --help`` says the same."""
+    started = NOW - timedelta(hours=3)
+    seed_store(
+        config,
+        entries=(
+            entry(
+                9,
+                "abandoned",
+                NOW - timedelta(hours=1),
+                last_reason="blocked",
+                launches=1,
+                consumed_at=started,
+                pending_at=started,
+            ),
+        ),
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    args = ("--config", str(config_file))
+    report = json.loads(run_readonly(tmp_path, "status", "--json", *args).output)
+    assert report["blocked"] == [{"issue": 9, "updated_at": "2026-11-07T12:00:00Z"}]
+    assert report["counts"] == {"abandoned": 1}
+    text = run_readonly(tmp_path, "status", *args).output
+    assert (
+        "blocked: 1\n"
+        "  issue 9: marked blocked 2026-11-07T12:00:00Z; the cause is not proven."
+        " Confirm that no claim session runs, then reset 9 --forfeit-guarantee\n"
+    ) in text
+    helped = " ".join(run("reset", "--help").output.split())
+    assert "the cause is not proven: confirm that no claim session runs" in helped
+    assert "Resetting a blocked entry gives its start back." in helped
+
+
 def test_status_text_lists_stale_entries_and_the_retry_commands(
     tmp_path, config, config_file, fixed_clock, monkeypatch
 ):
@@ -1552,6 +1589,7 @@ def test_status_text_lists_stale_entries_and_the_retry_commands(
         "stale: 2\n"
         "  issue 5 unknown launch_unknown updated 2026-11-06T12:00:00Z\n"
         "  issue 6 abandoned pending_orphan updated 2026-11-06T12:00:00Z\n"
+        "blocked: 0\n"
         "retry: 2\n"
         f"  issue 5: run from {_CWD}\n"
         "    retry not_possible (retry_id_unusable)\n"
@@ -2700,6 +2738,8 @@ def assert_lock_free(config: cycle.Config) -> None:
 def reset_env(config, config_file, fixed_clock, monkeypatch, runner_calls):
     """A fixed clock and host; ``reset`` may never run a cycle, Orca or a process."""
     monkeypatch.setattr(cli.socket, "gethostname", lambda: HOST)
+    # reset --rate-limit removes the sweep's wait file under ~: never the real home
+    monkeypatch.setenv("HOME", str(config.state_dir.parent / "home"))
 
     def never(*args, **kwargs):
         raise AssertionError("reset must never launch")
@@ -3333,6 +3373,44 @@ def test_a_refusal_in_an_unwritable_state_directory_falls_back_to_stderr(
     assert not (reset_env.state_dir / "audit.jsonl").exists()
 
 
+def test_reset_rate_limit_removes_the_sweep_wait_so_the_next_sweep_lists(
+    reset_env, config_file, tmp_path, monkeypatch
+) -> None:
+    from superclaude.cli.issue_watch import defaults, dispatch, generate, repos
+
+    base = generate.Base(tmp_path / "cfg", tmp_path / "base", tmp_path / "wt")
+    wait = dispatch.rate_wait_path(base.state_dir)
+    wait.parent.mkdir(parents=True)
+    wait.write_text('{"next_permitted_at": "2999-01-01T00:00:00Z"}', encoding="utf-8")
+    listed: list[int] = []
+
+    def fake_list(*args):
+        listed.append(1)
+        return repos.RepoList((), ())
+
+    monkeypatch.setattr(dispatch, "list_repos", fake_list)
+
+    def sweep():
+        return dispatch.run_sweep(
+            object(),
+            orca="/usr/bin/orca",
+            superclaude="/usr/bin/superclaude",
+            defaults=defaults.load_defaults(base.config_dir),
+            base=base,
+            deps_factory=lambda config: None,
+        )
+
+    assert sweep().waiting_until is not None and listed == []
+    seed_reset_store(reset_env, abandoned9())
+    flags = ("--state-dir", str(base.state_dir))
+    assert reset(config_file, *ISSUE_FLAGS, *flags).exit_code == 0
+    assert wait.exists()  # resetting one issue leaves the account wait alone
+    assert reset(config_file, *RATE_FLAGS, *flags).exit_code == 0
+    assert not wait.exists()
+    assert sweep().waiting_until is None and listed == [1]
+    assert reset(config_file, *RATE_FLAGS, *flags).exit_code == 0  # nothing to remove
+
+
 # ==============================================================================
 # run-all (plan Task 25)
 # ==============================================================================
@@ -3628,3 +3706,17 @@ def test_run_all_reports_a_sweep_error_before_a_refused_config(run_all) -> None:
     )
     assert res.exit_code == 1
     assert res.output.strip().endswith("sweep: error list_failed")
+
+
+def test_only_the_launcher_runner_gets_the_long_stderr_limit(config) -> None:
+    deps = _REAL_BUILD_DEPS(config)
+    assert deps.runner._stderr_cap == runner_mod.STDERR_CAP_BYTES
+    assert deps.launcher._runner._stderr_cap == runner_mod.LAUNCH_STDERR_CAP_BYTES
+
+
+def test_reset_rate_limit_drops_the_guessed_wait_note(tmp_path) -> None:
+    store = record.init_state(tmp_path / "state", CYCLE_NOW)
+    record.mark_guessed_wait(store.state_dir, CYCLE_NOW)
+    with store.lock():
+        assert cli._reset_locked(store, None, CYCLE_NOW, tmp_path / "wait.json")[1] == 0
+    assert not (store.state_dir / record.GUESSED_WAIT_FILE).exists()

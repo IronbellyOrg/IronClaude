@@ -171,12 +171,3 @@ def test_a_skipped_send_keeps_the_slot_and_is_not_marked_as_possibly_stored(tmp_
     assert result.outcome == pending.SEND_UNCERTAIN
     assert slot["duplicate_possible"] is False and slot["attempts"] == 0
     assert state.load(folder).status == "ok"
-
-
-def test_the_sender_binds_the_run_and_the_context(fake, tmp_path):
-    log = fake("accept")
-
-    result = send.sender(ctx(tmp_path), RUN)("s", "b", PAYLOAD)
-
-    assert result == pending.ACCEPTED
-    assert f"run:{RUN}" in log.read_text().splitlines()

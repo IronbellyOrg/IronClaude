@@ -29,7 +29,7 @@ The poll line also carries `merge_state`, an object `{"mergeable": <string>, "st
 | Augment outcome | CI wait | CI fix |
 |-----------------|---------|--------|
 | `clean` / `REPORT_ONLY` | Arm; reset elapsed | Only while `round_counter < max_rounds` |
-| `HALT_MAX_ROUNDS` | Arm, wait-only; report CI clean, failure, timeout, or human-gate alongside retained Augment halt | No: CI findings → `REPORT_ONLY` (the one Tier 1 sync push of Wave 8a is the only push allowed here, and it is not a fix) |
+| `HALT_MAX_ROUNDS` | Arm, wait-only (after the final Medium fix, if one ran); report CI clean, failure, timeout, or human-gate alongside retained Augment halt | No: CI findings → `REPORT_ONLY` (the one Tier 1 sync push of Wave 8a is the only push allowed here, and it is not a fix) |
 | `TERMINAL_AUGMENT_NO_RESPONSE` | Arm, wait-only; retain Augment status; report CI alongside. Never `transition(clean)` | No (the one Tier 1 sync push excepted) |
 | `HALT_HUMAN` / `VALIDATION_FAIL` / `TERMINAL_TIMEOUT` / `TERMINAL_FAILED` / L0 | Do not arm | No |
 

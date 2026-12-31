@@ -90,7 +90,8 @@ def publish_report(
     """Collect, classify, render and publish; return ``(payload text, latest file written)``.
 
     ``latest file written`` is False only when ``_publish_latest`` returned a problem. The caller
-    prints the payload (``run`` echoes it; the module keeps it for its status).
+    prints the payload (``run`` echoes it, or its compact form; the module keeps it for its
+    status).
     """
     collected, ctx = collect_step(ctx, budget, checkout)
     result = classify_step(collected, ctx)

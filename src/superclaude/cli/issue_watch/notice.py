@@ -21,12 +21,12 @@ the watcher's own clock times.
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from uuid import uuid4
+
+from superclaude.cli.engine.atomic import write_bytes
 
 from . import audit, github, predicates, record
 from .runner import Runner
@@ -69,7 +69,7 @@ def already_posted(
     own_login: str,
     timeout_for: Callable[[], float | None],
     *,
-    repo: str = github.REPO,
+    repo: str,
 ) -> github.Read:
     """Has ``own_login`` already posted the marker of this approval on issue ``n``?
 
@@ -92,7 +92,7 @@ def already_posted(
     )
 
 
-def argv_post(n: int, event_id: int, repo: str = github.REPO) -> list[str]:
+def argv_post(n: int, event_id: int, *, repo: str) -> list[str]:
     """The one write: post the notice with the marker; ``--jq .id`` keeps text out."""
     if not github.valid_repo(repo):
         raise ValueError("invalid repository")
@@ -111,12 +111,10 @@ def argv_post(n: int, event_id: int, repo: str = github.REPO) -> list[str]:
     ]
 
 
-def post(
-    runner: Runner, n: int, event_id: int, timeout: float, *, repo: str = github.REPO
-) -> str:
+def post(runner: Runner, n: int, event_id: int, timeout: float, *, repo: str) -> str:
     """Post the notice once: ``SENT``, ``FAILED`` or ``RATE_LIMITED``. Never raises."""
     try:
-        result = runner.run(argv_post(n, event_id, repo), timeout)
+        result = runner.run(argv_post(n, event_id, repo=repo), timeout)
         if not result.timed_out and result.returncode == 0:
             return SENT
         if github.classify(result).kind == "rate_limited":
@@ -209,7 +207,6 @@ def remember_cancelled(
     repairs it because it reports the approval again. Each write goes through
     its own temporary file, so an overlap never leaves a half-written file.
     """
-    tmp: Path | None = None
     try:
         if not predicates.valid_issue_number(issue) or not _event_id_ok(event_id):
             return False
@@ -230,18 +227,10 @@ def remember_cancelled(
             for n, (eid, noted, seen) in kept
         }
         target = Path(state_dir) / CANCELLED_FILE
-        tmp = Path(state_dir) / f"{CANCELLED_FILE}.{uuid4().hex}.tmp"
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, sort_keys=True)
-        os.replace(tmp, target)
+        text = json.dumps(data, sort_keys=True)
+        write_bytes(target, text.encode("utf-8"), mode=0o600)
         return True
     except Exception:  # noqa: BLE001 - a note must never break the command
-        if tmp is not None:
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
         return False
 
 
@@ -318,6 +307,7 @@ def _store_wait(store: record.Store, now: datetime) -> None:
     try:
         with store.lock():
             store.save(record.set_next_permitted(store.load(), now + _RATE_WAIT))
+            record.mark_guessed_wait(store.state_dir, now + _RATE_WAIT)
     except Exception:  # noqa: BLE001 - lock held or save failed: the line is still written
         pass
 

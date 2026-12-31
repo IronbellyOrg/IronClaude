@@ -31,7 +31,7 @@ def same_content(a: Path, b: Path) -> bool:
         return False
 
 
-def _backup_target(target: Path) -> Path:
+def backup_target(target: Path) -> Path:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     candidate = target.with_name(f"{target.name}.bak.{stamp}")
     n = 1
@@ -49,7 +49,7 @@ def backup_if_differs(shipped: Path, target: Path) -> Path | None:
     """
     if same_content(shipped, target):
         return None
-    backup = _backup_target(target)
+    backup = backup_target(target)
     # Another installer can take the name after the check above, so the copy is
     # created only if new: a taken name raises and that file is left as it is.
     backup.touch(mode=0o600, exist_ok=False)

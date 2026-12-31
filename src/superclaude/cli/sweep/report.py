@@ -7,6 +7,9 @@ exception is the list of recovery outcomes (issue 1264): it reads the unstick jo
 standard library ``re`` and ``unicodedata`` and the ``models`` module are imported. The
 publication of the report (the one write) lives in ``commands``, never here.
 
+``to_json`` builds the JSON v1 object that is saved beside the report. ``to_compact`` cuts it
+down to the version 2 object (issue 939): ``schema_version``, ``report_path`` and ``summary``.
+
 JSON v1 key ``asks`` (issue 980, additive, schema_version stays 1): one object per open ask
 in the transcript tails read, oldest first, one entry per ask id. Keys: ``ask_id``,
 ``kind`` (``marker``, ``selection``, ``dispatch`` or ``file``), ``row_id`` (the session row that holds it),
@@ -49,18 +52,23 @@ import dataclasses
 import json
 import re
 import unicodedata
+from collections import Counter
 from datetime import datetime
+from typing import NamedTuple
 
 from superclaude import __version__
 from superclaude.cli.engine.state import engine_dir, root_key
 from superclaude.contracts import progress as progress_contract
 
 from .models import (
+    BRIEF_SOURCE,
     CLASSES,
+    COMPACT_SCHEMA_VERSION,
     HELPER_LIST_MAX,
     INBOX_ROW_CLASS,
     INBOX_ROW_RULE,
     JSON_SCHEMA_VERSION,
+    PACKAGE_STATES,
     PR_ROW_CLASS,
     PR_ROW_RULE,
     REQUEST_GAP_MAX_S,
@@ -76,6 +84,7 @@ from .models import (
     SweepContext,
     SweepResult,
     WorktreeState,
+    watched_repos,
 )
 
 CHECKED_ORCA_VERSION: str = "1.4.245"
@@ -97,7 +106,6 @@ WORKTREES_PS_LINE = (
     "[child worktrees not discovered: orca worktree ps unscanned ({reason}); "
     "worktree count is a lower bound]"
 )
-COULD_NOT_JOIN = "could not join Orca workers to transcripts (tab map empty or stale)"
 # Must equal ``classify.NOTE_NO_CONTRACT``.
 NO_CONTRACT = "no contract read for this row; finished needs a parsed contract"
 # Must equal ``classify.NOTE_INVALID_CONTRACT``: a parsed contract that failed validation.
@@ -112,6 +120,14 @@ SP24_LINE = (
     "Stalled and fenced are not observed in Phase 1; a zero count does not mean "
     "none occurred."
 )
+UNDETERMINED_NEXT_LINE = (
+    "Next inspection: read the group's Evidence, Note and Source reason lines, then the "
+    "sources marked unscanned in Source coverage (if none, the session's last transcript "
+    "lines)."
+)
+SAFE_COLUMN = "Safe to close (terminal / worktree)"
+PACKAGE_LINE_MAX = 400  # characters of one package catalog line, longer only for one id
+REPO_NOT_CONFIRMED = "Repository not confirmed as the same for every worktree; packages are matched by id"
 # WORKER-CONTRACT.md S14: an ask reaches the owner within 10 minutes (15 when degraded).
 # The sources whose scan decides whether every ask was seen (used by ``ask_coverage`` below and
 # by ``superclaude.cli.asks.relay``): the Claude project folders and the transcripts.
@@ -238,15 +254,29 @@ def _wait_age_s(row: ClassifiedRow, now: datetime) -> int | None:
     return seconds if seconds >= 0 else None
 
 
-def _table(headers: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
-    """A Markdown table; every cell goes through ``cell`` and an empty cell is ``none``."""
+def _table(
+    headers: tuple[str, ...],
+    rows: list[tuple[str, ...]],
+    whole: tuple[str, ...] = (),
+) -> str:
+    """A Markdown table; every cell goes through ``cell`` and an empty cell is ``none``.
+
+    A column named in ``whole`` goes through ``sanitize`` only, so it is never cut.
+    """
+    render_cell = [sanitize if header in whole else cell for header in headers]
     lines = [
         "| " + " | ".join(headers) + " |",
         "|" + "|".join("---" for _ in headers) + "|",
     ]
     for row in rows:
-        lines.append("| " + " | ".join(cell(c) or "none" for c in row) + " |")
+        cells = (fn(value) or "none" for fn, value in zip(render_cell, row))
+        lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
+
+
+def _unread_count(result: SweepResult) -> int:
+    """The number of source rows that carry a reason they were not scanned."""
+    return sum(1 for s in result.sources if s.unscanned)
 
 
 def _is_ready(row: ClassifiedRow) -> bool:
@@ -321,10 +351,11 @@ def _folders_line(scope) -> str:  # a models.ProjectScope; report.py imports onl
 def _header(result: SweepResult, ctx: SweepContext) -> str:
     summary = result.summary
     shown, total = summary["visible"], summary["total"]
-    sources = " . ".join(
-        sanitize(f"{s.name} {s.coverage}")
-        + (f" (age {s.age_seconds}s)" if s.age_seconds is not None else "")
-        for s in result.sources
+    sources = (
+        f"{len(result.sources)} source rows ({_unread_count(result)} unscanned), "
+        "listed under Source coverage"
+        if result.sources
+        else "none"
     )
     lines = [
         f"READ ONLY . observed {_iso(ctx.now)} . collected "
@@ -337,7 +368,7 @@ def _header(result: SweepResult, ctx: SweepContext) -> str:
         *_scan_lines(ctx),
         *([_folders_line(ctx.scope)] if ctx.scope is not None else []),
         f"Orca binary: {sanitize(result.orca_binary)}",
-        f"Sources: {sources or 'none'}",
+        f"Sources: {sources}",
         "Messages coverage: partial",
         _version_line(result.orca_version),
         "Untracked paths: listed per file (--untracked-files=all); not observed in a "
@@ -367,7 +398,9 @@ def _source_coverage(result: SweepResult, ctx: SweepContext) -> str:
         )
         for s in result.sources
     ]
-    out.append(_table(("Source", "Coverage", "Age (s)", "Unscanned"), rows))
+    headers = ("Source", "Coverage", "Age (s)", "Unscanned")
+    # the one source list of the report, so its names and reasons are never cut (issue 939)
+    out.append(_table(headers, rows, whole=("Source", "Coverage", "Unscanned")))
     return "\n".join(out)
 
 
@@ -587,78 +620,195 @@ def _waiting_b(result: SweepResult, ctx: SweepContext) -> str:
     return "\n".join(out)
 
 
+class ReasonGroup(NamedTuple):
+    """Undetermined rows that share one reason. ``label`` is local to one report."""
+
+    label: str
+    key: tuple
+    rows: tuple[ClassifiedRow, ...]  # sorted by row_id
+
+
+def _fold(
+    headers: tuple[str, ...], rows: list[tuple[str, ...]]
+) -> tuple[list[tuple[str, str]], tuple[str, ...], list[tuple[str, ...]]]:
+    """(values every row shares, the remaining headers, the remaining rows).
+
+    ``ID`` is never folded. Raw values are compared, so two values that only look alike
+    after ``sanitize`` stay apart.
+    """
+    same = [
+        i
+        for i, header in enumerate(headers)
+        if header != "ID" and len({row[i] for row in rows}) == 1
+    ]
+    keep = [i for i in range(len(headers)) if i not in same]
+    return (
+        [(headers[i], rows[0][i]) for i in same],
+        tuple(headers[i] for i in keep),
+        [tuple(row[i] for i in keep) for row in rows],
+    )
+
+
+def _unread_reasons(result: SweepResult) -> dict[str, list[str]]:
+    """Each raw source name with every reason it was not scanned."""
+    reasons: dict[str, list[str]] = {}
+    for s in result.sources:
+        if s.unscanned:
+            reasons.setdefault(s.name, []).append(s.unscanned)
+    return reasons
+
+
+def _source_reasons(
+    r: ClassifiedRow, unread: dict[str, list[str]]
+) -> tuple[tuple[str, str], ...]:
+    """The (kind, reason) pairs of the unread sources that belong to this row."""
+    names: list[tuple[str, str]] = []
+    orca, path = r.row.orca, r.row.transcript_path
+    if orca is not None:
+        names += [
+            ("contract", f"contract {orca.dispatch}"),
+            ("worker-show", f"orca worker-show {orca.dispatch}"),
+            ("brief search", BRIEF_SOURCE + orca.dispatch),
+        ]
+    if path is not None:
+        names += [
+            ("transcript", f"transcript {path}"),
+            ("claude project", f"claude project {path.parent.name} {path.name}"),
+        ]
+    return tuple(
+        sorted({(kind, text) for kind, name in names for text in unread.get(name, ())})
+    )
+
+
+def _reason_key(r: ClassifiedRow, unread: dict[str, list[str]]) -> tuple:
+    """What two rows must share to be one group: rule, notes (else evidence), sources."""
+    c, why = r.classification, _source_reasons(r, unread)
+    if c.notes:
+        return (c.rule, "notes", c.notes, why)
+    return (c.rule, "evidence", c.evidence, why)
+
+
+def _reason_groups(result: SweepResult) -> list[ReasonGroup]:
+    """The undetermined rows by reason: the settled workers with no contract read come
+    last, and within each part the larger group comes first."""
+    unread = _unread_reasons(result)
+    grouped: dict[tuple, list[ClassifiedRow]] = {}
+    for r in sorted(_rows(result, _UNKNOWN), key=lambda r: r.row.row_id):
+        grouped.setdefault(_reason_key(r, unread), []).append(r)
+    ordered = sorted(
+        grouped.items(),
+        key=lambda item: (
+            NO_CONTRACT in item[1][0].classification.notes,
+            -len(item[1]),
+            item[0],
+        ),
+    )
+    return [
+        ReasonGroup(f"R{n}", key, tuple(rows))
+        for n, (key, rows) in enumerate(ordered, 1)
+    ]
+
+
+def _group_lines(group: ReasonGroup) -> list[str]:
+    """One group: its shared text once, then a table of what differs between its rows."""
+    first = group.rows[0].classification
+    out = [
+        f"Reason {group.label} ({len(group.rows)} sessions), rule {sanitize(first.rule)}"
+    ]
+    out += [f"- Note: {sanitize(note)}" for note in first.notes]
+    out += [
+        f"- Source reason ({kind}): {sanitize(text)}" for kind, text in group.key[-1]
+    ]
+    held = Counter(r.classification.evidence for r in group.rows)
+    codes: dict[str, str] = {}  # evidence text to its code, for texts that repeat
+    if len(held) == 1:
+        out.append(f"- Evidence: {sanitize(first.evidence) or 'none'}")
+    else:
+        for text, count in held.items():
+            if count > 1:
+                codes[text] = f"E{len(codes) + 1}"
+                out.append(
+                    f"- Evidence {codes[text]} ({count} sessions): "
+                    f"{sanitize(text) or 'none'}"
+                )
+    differs = len(held) > 1
+    headers = ("ID", *_SESSION_DIMENSIONS, SAFE_COLUMN)
+    rows = [
+        (r.row.row_id, *_dimension_cells(r), _safe_cell(r))
+        + (
+            (codes.get(r.classification.evidence, r.classification.evidence),)
+            if differs
+            else ()
+        )
+        for r in group.rows
+    ]
+    shared, headers, rows = _fold(headers + (("Evidence",) if differs else ()), rows)
+    if shared:
+        values = " . ".join(f"{h} {sanitize(v) or 'none'}" for h, v in shared)
+        out.append(f"- Same for all: {values}")
+    return [*out, "", _table(headers, rows, whole=headers)]
+
+
 def _could_not_determine(result: SweepResult, ctx: SweepContext) -> str:
-    rows = sorted(_rows(result, _UNKNOWN), key=lambda r: r.row.row_id)
     out = ["## Could not determine", ""]
-    if not rows:
+    groups = _reason_groups(result)
+    if not groups:
         out.append(NO_RECORDS)
         return "\n".join(out)
-    unread = [r for r in rows if NO_CONTRACT in r.classification.notes]
-    others = [r for r in rows if NO_CONTRACT not in r.classification.notes]
-
-    def table(group: list[ClassifiedRow]) -> str:
-        return _table(
-            ("ID", "Rule", "Evidence", "Notes"),
-            [
-                (
-                    r.row.row_id,
-                    r.classification.rule,
-                    r.classification.evidence,
-                    "; ".join(r.classification.notes),
-                )
-                for r in group
-            ],
-        )
-
-    out.append(table(others) if others else NO_RECORDS)
-    if any(COULD_NOT_JOIN in r.classification.notes for r in rows):
-        out += ["", COULD_NOT_JOIN]
-    if unread:
-        out += [
-            "",
-            NO_CONTRACT_HEADING.format(n=len(unread)),
-            "",
-            NO_CONTRACT_LINE,
-            "",
-            table(unread),
-        ]
-    out += ["", _distinct(r.row.row_id for r in rows)]
+    ids = [r.row.row_id for group in groups for r in group.rows]
+    out += [
+        f"{len(ids)} sessions, {len(groups)} reasons. Each is in one reason group below "
+        "and not in the Sessions table.",
+        UNDETERMINED_NEXT_LINE,
+    ]
+    settled = [g for g in groups if NO_CONTRACT in g.rows[0].classification.notes]
+    for group in groups:
+        if settled and group is settled[0]:
+            count = sum(len(g.rows) for g in settled)
+            out += ["", NO_CONTRACT_HEADING.format(n=count), "", NO_CONTRACT_LINE]
+        out += ["", *_group_lines(group)]
+    out += ["", _distinct(ids)]
     return "\n".join(out)
 
 
 def _retained_problems(result: SweepResult, ctx: SweepContext) -> str:
     lines: list[str] = []
-    shared: dict[str, list[str]] = {}
-    for w in result.worktrees:
-        for pkg in w.packages:
-            if pkg.state == "interrupted-archive":
-                lines.append(
-                    f"Worktree {sanitize(w.path)}: package {sanitize(pkg.id)} has an "
-                    "interrupted archive (.archiving marker present)"
-                )
-            elif pkg.state == "conflict":
-                lines.append(
-                    f"Worktree {sanitize(w.path)}: package {sanitize(pkg.id)} is in both "
-                    "to-do/ and done/ (conflict)"
-                )
-        for pid in w.shared_package_ids:
-            shared.setdefault(pid, []).append(w.path)
-    for pid in sorted(shared):
-        where = ", ".join(sanitize(p) for p in shared[pid])
-        lines.append(f"Active package {sanitize(pid)} is in several worktrees: {where}")
+    # One line per package set and problem; the ids and paths are under Worktrees.
+    for packages in _package_sets(result):
+        states = _states(packages.holders)
+        problems = (
+            ("conflict" in states, "in both to-do/ and done/ (conflict)"),
+            (
+                "interrupted-archive" in states,
+                "with an interrupted archive (.archiving marker present)",
+            ),
+            (
+                any(shared for _path, _state, shared in packages.holders),
+                "active in several worktrees",
+            ),
+        )
+        lines += [
+            f"{packages.label}: {len(packages.ids)} packages {what}, see Worktrees"
+            for present, what in problems
+            if present
+        ]
     for r in sorted(result.rows, key=lambda r: r.row.row_id):
         if WC13_NOTE in r.classification.notes:
             lines.append(f"{sanitize(r.row.row_id)}: {WC13_NOTE}")
     # A parsed contract that failed validation, in whatever class its row is. Any note may
     # carry the prefix (it is not always the first note); an unread contract never does.
+    # An undetermined row's note is printed in its reason group, so only point there.
+    labels = {r.row.row_id: g.label for g in _reason_groups(result) for r in g.rows}
     for r in sorted(result.rows, key=lambda r: r.row.row_id):
         invalid = next(
             (n for n in r.classification.notes if n.startswith(INVALID_CONTRACT)), None
         )
         if invalid is not None:
+            label = labels.get(r.row.row_id)
+            what = f"invalid contract, see reason {label}" if label else invalid
             lines.append(
                 f"{sanitize(r.row.row_id)} ({sanitize(r.classification.class_name)}): "
-                f"{sanitize(invalid)}"
+                f"{sanitize(what)}"
             )
     bound = int(result.summary["bound_reached"])  # type: ignore[call-overload]
     if bound >= 1:
@@ -864,13 +1014,30 @@ def _sessions(result: SweepResult, ctx: SweepContext) -> str:
     return "\n".join([*parts, *_recovery_outcomes(ctx)])
 
 
+def _safe_cell(r: ClassifiedRow) -> str:
+    reason = f" ({r.safe.reason})" if r.safe.reason else ""
+    return f"{r.safe.terminal} / {r.safe.worktree}{reason}"
+
+
 def _sessions_table(result: SweepResult, ctx: SweepContext) -> str:
+    """Every row except the undetermined ones (listed under Could not determine) and the
+    idle ones (listed under Historical sessions); the sum line says how many."""
     rows = sorted(
-        (r for r in result.rows if r.classification.class_name != _IDLE),
+        (
+            r
+            for r in result.rows
+            if r.classification.class_name not in (_IDLE, _UNKNOWN)
+        ),
         key=lambda r: r.row.row_id,
     )
-    total = result.summary["total"]
-    out = [f"## Sessions ({len(rows)}/{total})", "", SP24_LINE, SAFE_TO_CLOSE_LINE, ""]
+    visible, total = result.summary["visible"], result.summary["total"]
+    sum_line = (
+        f"{len(rows)} here + {len(_rows(result, _UNKNOWN))} under Could not determine "
+        f"= {visible} visible; + {len(_rows(result, _IDLE))} under Historical sessions "
+        f"= {total} total"
+    )
+    heading = f"## Sessions ({len(rows)}/{total})"
+    out = [heading, "", sum_line, SP24_LINE, SAFE_TO_CLOSE_LINE, ""]
     if not rows:
         out.append(NO_RECORDS)
         return "\n".join(out)
@@ -880,7 +1047,7 @@ def _sessions_table(result: SweepResult, ctx: SweepContext) -> str:
         "Class",
         "Rule",
         "Evidence",
-        "Safe to close (terminal / worktree)",
+        SAFE_COLUMN,
         "Notes",
         "Next inspection",
     )
@@ -895,8 +1062,7 @@ def _sessions_table(result: SweepResult, ctx: SweepContext) -> str:
                 label,
                 c.rule,
                 c.evidence,
-                f"{r.safe.terminal} / {r.safe.worktree}"
-                + (f" ({r.safe.reason})" if r.safe.reason else ""),
+                _safe_cell(r),
                 "; ".join(c.notes),
                 NEXT_INSPECTION.get(c.rule, _NEXT_DEFAULT),
             )
@@ -905,8 +1071,132 @@ def _sessions_table(result: SweepResult, ctx: SweepContext) -> str:
     return "\n".join(out)
 
 
-def _package_states(w: WorktreeState) -> str:
-    return "; ".join(f"{p.id}: {p.state}" for p in w.packages) or "none"
+class PackageSet(NamedTuple):
+    """Package ids that the same worktrees hold in the same state with the same shared
+    mark. ``label`` is local to one report."""
+
+    label: str
+    ids: tuple[str, ...]  # sorted
+    holders: tuple[tuple[str, str, bool], ...]  # (worktree path, state, shared)
+
+
+def _states(holders: tuple[tuple[str, str, bool], ...]) -> set[str]:
+    return {state for _path, state, _shared in holders}
+
+
+def _differs(holders: tuple[tuple[str, str, bool], ...]) -> bool:
+    """True when the state or the shared mark is not the same in every holder."""
+    return len({(state, shared) for _path, state, shared in holders}) > 1
+
+
+def _package_sets(result: SweepResult) -> list[PackageSet]:
+    """Every package id in exactly one set. Sets that differ between worktrees come
+    first, then by state precedence, then by holders and first id."""
+    held: dict[str, list[tuple[str, str, bool]]] = {}
+    for w in sorted(result.worktrees, key=lambda w: w.path):
+        for pkg in w.packages:
+            holder = (w.path, pkg.state, pkg.id in w.shared_package_ids)
+            held.setdefault(pkg.id, []).append(holder)
+    grouped: dict[tuple[tuple[str, str, bool], ...], list[str]] = {}
+    for pid in sorted(held):
+        grouped.setdefault(tuple(held[pid]), []).append(pid)
+    ordered = sorted(
+        grouped.items(),
+        key=lambda item: (
+            not _differs(item[0]),
+            min(PACKAGE_STATES.index(state) for state in _states(item[0])),
+            item[0],
+            item[1][0],
+        ),
+    )
+    return [
+        PackageSet(f"S{n}", tuple(ids), holders)
+        for n, (holders, ids) in enumerate(ordered, 1)
+    ]
+
+
+def _unread_packages(result: SweepResult, w: WorktreeState) -> bool:
+    """True when a package folder, package or ledger of this worktree was not read; or,
+    with no package found, when the worktree itself could not be read."""
+    folder = f"{w.path}/.dev/tasks/"
+    names = (
+        f"package folder {folder}",
+        f"package {folder}",
+        f"package ledger {folder}",
+    )
+    if any(s.unscanned and s.name.startswith(names) for s in result.sources):
+        return True
+    return not w.packages and any(
+        s.name == f"git status {w.path}" and s.unscanned == "worktree not readable"
+        for s in result.sources
+    )
+
+
+def _package_cell(result: SweepResult, w: WorktreeState, sets: list[PackageSet]) -> str:
+    """The set labels of one worktree; a set that differs names this worktree's state."""
+    labels = []
+    for packages in sets:
+        for path, state, shared in packages.holders:
+            if path != w.path:
+                continue
+            mark = " (shared)" if shared else ""
+            differs = _differs(packages.holders)
+            labels.append(
+                f"{packages.label}={state}{mark}" if differs else packages.label
+            )
+    text = ", ".join(labels)
+    if _unread_packages(result, w):
+        return f"{text or 'none seen'} (worktree not fully read, see Source coverage)"
+    return text or "none"
+
+
+def _id_lines(label: str, ids: tuple[str, ...]) -> list[str]:
+    """The ids of one set, wrapped between ids only; each line starts with the label."""
+    lines: list[str] = []
+    for pid in ids:
+        shown = sanitize(pid).replace(",", "&#44;")  # a comma separates two ids
+        if lines and len(lines[-1]) + len(shown) + 2 <= PACKAGE_LINE_MAX:
+            lines[-1] += f", {shown}"
+        else:
+            lines.append(f"{label}: {shown}")
+    return lines
+
+
+def _package_catalog(
+    result: SweepResult, ctx: SweepContext, sets: list[PackageSet]
+) -> list[str]:
+    """The one place each package id of the project is listed."""
+    out: list[str] = []
+    if sets:
+        scope = ctx.scope
+        where = scope.main if scope is not None and scope.known else ctx.root
+        total = sum(len(packages.ids) for packages in sets)
+        out += [
+            "",
+            f"Packages of {sanitize(where)}: {total} packages in {len(sets)} sets, "
+            "each package listed once",
+        ]
+    for packages in sets:
+        states = _states(packages.holders)
+        title = (
+            "state differs by worktree" if len(states) > 1 else f"state {min(states)}"
+        )
+        if any(shared for _path, _state, shared in packages.holders):
+            title += ", active in several worktrees"
+        out += [
+            "",
+            f"{packages.label} ({sanitize(title)}, {len(packages.ids)} packages, "
+            f"{len(packages.holders)} worktrees)",
+            *_id_lines(packages.label, packages.ids),
+        ]
+    origins = {w.origin_repo for w in result.worktrees if w.origin_repo}
+    unchecked = any(
+        s.name == "project scope" and s.coverage == "repo check not run"
+        for s in result.sources
+    )
+    if len(origins) > 1 or unchecked:
+        out += ["", REPO_NOT_CONFIRMED]
+    return out
 
 
 def _worktrees(result: SweepResult, ctx: SweepContext) -> str:
@@ -914,13 +1204,14 @@ def _worktrees(result: SweepResult, ctx: SweepContext) -> str:
     if not result.worktrees:
         out.append(NO_RECORDS)
         return "\n".join(out)
+    sets = _package_sets(result)
     rows = [
         (
             w.path,
             _yn(w.uncommitted),
             _yn(w.unpushed) + (f" ({w.upstream_note})" if w.upstream_note else ""),
             _yn(w.dev_tasks_unsaved),
-            _package_states(w),
+            _package_cell(result, w, sets),
             w.removable,
             w.removable_reason or "",
         )
@@ -931,9 +1222,11 @@ def _worktrees(result: SweepResult, ctx: SweepContext) -> str:
         "Uncommitted",
         "Unpushed",
         ".dev/tasks/ unsaved",
-        "Package state",
+        "Packages",
     )
-    out.append(_table((*headers, "Removable", "Reason"), rows))
+    headers = (*headers, "Removable", "Reason")
+    out.append(_table(headers, rows, whole=("Path", "Packages")))
+    out += _package_catalog(result, ctx, sets)
     return "\n".join(out)
 
 
@@ -978,11 +1271,13 @@ def _shift_brief(result: SweepResult, ctx: SweepContext) -> str:
 
 
 def _not_determined(result: SweepResult, ctx: SweepContext) -> str:
-    lines = [
-        f"- {sanitize(s.name)}: unscanned: {sanitize(s.unscanned)}"
-        for s in result.sources
-        if s.unscanned
-    ]
+    lines = []
+    unread = _unread_count(result)
+    if unread:
+        lines.append(
+            f"- {unread} source rows were not scanned: see the rows marked unscanned "
+            "in Source coverage"
+        )
     if not result.orca_available:
         lines.append(
             "- Orca became unavailable; the Orca sources marked unscanned above were not read"
@@ -1001,12 +1296,11 @@ def _not_determined(result: SweepResult, ctx: SweepContext) -> str:
 
 
 def _footer(result: SweepResult, ctx: SweepContext) -> str:
-    listing = [f"- {sanitize(s.name)}: {sanitize(s.coverage)}" for s in result.sources]
     lapse = _lapse_line(
         ctx
     )  # repeated here so the end of the report shows a lapsed net
     return "\n".join(
-        ["Inspection only.", *([lapse] if lapse else []), *listing, "Report complete"]
+        ["Inspection only.", *([lapse] if lapse else []), "Report complete"]
     )
 
 
@@ -1081,7 +1375,6 @@ def render(result: SweepResult, ctx: SweepContext) -> str:
 
 # Issue 706: the only repositories whose issue links are written as URLs. The value is the
 # worktree's own ``origin_repo`` (lower-cased owner/name), never Orca's stored project id.
-LINKABLE_REPOS: frozenset[str] = frozenset({"ironbellyorg/ironclaude"})
 # An optional "<login>/", then "issue-<N>", then optionally "-<words>".
 _ISSUE_BRANCH = re.compile(r"^(?:[^/]+/)?issue-(\d+)(?:-.+)?$")
 _DETAIL_SOURCE = {
@@ -1107,7 +1400,7 @@ def issue_link(branch: str | None, origin_repo: str | None) -> dict[str, object]
     number = int(m.group(1))
     url = (
         f"https://github.com/{origin_repo}/issues/{number}"
-        if origin_repo in LINKABLE_REPOS
+        if origin_repo in watched_repos()
         else None
     )
     return {"number": number, "url": url, "basis": "branch name"}
@@ -1118,12 +1411,14 @@ def pull_request_link(
 ) -> dict[str, object] | None:
     """The one open pull request of ``branch``, or None: no guess between several.
 
-    ``pulls`` is empty when the source was not read. The list is read for the linkable
-    repository only, so a row of another repository never matches.
+    ``pulls`` is empty when the source was not read. A pull request links only to a row
+    of its own repository.
     """
-    if branch is None or origin_repo not in LINKABLE_REPOS:
+    if branch is None or origin_repo not in watched_repos():
         return None
-    found = [pr for pr in pulls if sanitize(pr.branch) == branch]
+    found = [
+        pr for pr in pulls if pr.repo == origin_repo and sanitize(pr.branch) == branch
+    ]
     if len(found) != 1:
         return None
     pr = found[0]
@@ -1581,3 +1876,12 @@ def to_json(
         "report_path": report_path,  # the real path: json.dumps escapes it, and Read needs it as is
     }
     return _with_progress(scan, result, ctx)
+
+
+def to_compact(full: dict[str, object]) -> dict[str, object]:
+    """The version 2 object: the version number, report_path and summary of a version 1 object."""
+    return {
+        "schema_version": COMPACT_SCHEMA_VERSION,
+        "report_path": full["report_path"],
+        "summary": full["summary"],
+    }

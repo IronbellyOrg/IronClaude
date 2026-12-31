@@ -19,9 +19,14 @@ from .classify import NOTE_FUTURE
 # that test is not edited. This is the same object. Follow-up FU-5 (section 11 of the issue 1210 design) moves the definition here.
 from .report import ASK_SOURCE_PREFIXES  # noqa: F401  (a re-export)
 
+# The ``--json-version`` the relay asks ``sweep run`` for, and the only one it accepts (issue 939).
+# A literal, so a later builder version cannot move the relay by accident.
+RELAY_JSON_VERSION = 1
+
 # The paths of the sweep JSON that ``cli/asks/relay.py`` reads. ``[]`` means "each entry of this
 # list"; every other step is an object key.
 CONSUMED_FIELDS = (
+    "schema_version",
     "asks[].ask_id",
     "asks[].kind",
     "asks[].row_id",
@@ -63,6 +68,7 @@ WATCH_CONSUMED_FIELDS = (
     "rows[].detail.dimensions.result",
     "rows[].detail.dimensions.progress",  # a row going quiet must publish a report (issue 1599)
     "rows[].detail.dimensions.retry",  # the request-loop mark the watcher compares (issue 1264)
+    "rows[].detail.dimensions.lifecycle",  # "settled" lets the watcher read a finished row (1443)
     "sources[].name",
     "sources[].unscanned",
     "ask_coverage.complete",

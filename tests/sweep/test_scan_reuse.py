@@ -159,7 +159,7 @@ def test_code_version_covers_the_clock(monkeypatch):
     real = Path.read_bytes
     monkeypatch.setattr(Path, "read_bytes", lambda p: seen.append(p.name) or real(p))
     cache_mod.code_version()
-    assert {"clock.py", "probes.py", "asks.py", "cache.py"} <= set(seen)
+    assert {"clock.py", "digest.py", "probes.py", "asks.py", "cache.py"} <= set(seen)
 
 
 @pytest.mark.parametrize("failure", ["listing", "helper_read", "turn_check", "race"])

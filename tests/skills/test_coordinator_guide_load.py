@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -26,10 +28,29 @@ LOADER = (
 
 BASH = shutil.which("bash")
 TIMEOUT = shutil.which("timeout")
+CAT = shutil.which("cat")
+
+LIMIT_REACHED = "time limit reached"
+
+# Behaves like uutils timeout on the CI runner: it kills the command, not the command's
+# children, and reports 124. Called as: timeout -s KILL <seconds> <command> [args].
+DIRECT_CHILD_TIMEOUT = """\
+import subprocess
+import sys
+
+assert sys.argv[1:3] == ["-s", "KILL"]
+child = subprocess.Popen(sys.argv[4:])
+try:
+    sys.exit(child.wait(timeout=float(sys.argv[3])))
+except subprocess.TimeoutExpired:
+    child.kill()
+    child.wait()
+    sys.exit(124)
+"""
 
 pytestmark = pytest.mark.skipif(
-    BASH is None or TIMEOUT is None,
-    reason="bash and timeout are both needed to run the loader",
+    BASH is None or TIMEOUT is None or CAT is None,
+    reason="bash, timeout and cat are needed to run the loader",
 )
 
 
@@ -104,6 +125,7 @@ def test_absent_command_is_refused(tmp_path):
     only.mkdir()
     (only / "bash").symlink_to(BASH)
     (only / "timeout").symlink_to(TIMEOUT)
+    (only / "cat").symlink_to(CAT)
     result, work = _run(tmp_path, [only])
     _assert_refusal(result, 3, "command failed (exit 127)", work)
 
@@ -114,7 +136,47 @@ def test_timeout_is_refused(tmp_path):
     result, work = _run(
         tmp_path, [bin_dir, *_system_path()], {"LOAD_GUIDE_TIMEOUT": "1"}
     )
-    _assert_refusal(result, 3, "command failed (exit 124)", work)
+    _assert_refusal(result, 3, LIMIT_REACHED, work)
+
+
+def _assert_ends_at_limit(
+    tmp_path: Path, fake_body: str, first_dirs: tuple[Path, ...] = ()
+) -> None:
+    """The stand-in outlives the limit; the loader must not wait for its 20 s sleep."""
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, fake_body)
+    started = time.monotonic()
+    result, work = _run(
+        tmp_path,
+        [*first_dirs, bin_dir, *_system_path()],
+        {"LOAD_GUIDE_TIMEOUT": "2"},
+    )
+    elapsed = time.monotonic() - started
+    _assert_refusal(result, 3, LIMIT_REACHED, work)
+    assert elapsed < 15
+
+
+def test_command_ignoring_term_is_killed_at_the_limit(tmp_path):
+    _assert_ends_at_limit(tmp_path, "trap '' TERM\nsleep 20\necho late\n")
+
+
+def test_child_ignoring_term_does_not_delay_the_limit(tmp_path):
+    # The stand-in itself obeys TERM; its child does not and holds the output open.
+    _assert_ends_at_limit(tmp_path, "(trap '' TERM; exec sleep 20) &\nwait\n")
+
+
+def test_limit_holds_when_timeout_kills_only_the_command(tmp_path):
+    standin = tmp_path / "standin"
+    standin.mkdir()
+    script = standin / "timeout"
+    script.write_text(f"#!{sys.executable}\n{DIRECT_CHILD_TIMEOUT}")
+    script.chmod(0o755)
+    _assert_ends_at_limit(tmp_path, "sleep 20 &\nwait\n", (standin,))
+
+
+def test_limit_holds_when_the_command_exits_and_leaves_a_child(tmp_path):
+    # No timeout program stops this child: the command is already gone at the limit.
+    _assert_ends_at_limit(tmp_path, "echo 'half a guide'\nsleep 20 &\n")
 
 
 @pytest.mark.parametrize("limit", ["0", "00", "-1", "1.5", "abc"])

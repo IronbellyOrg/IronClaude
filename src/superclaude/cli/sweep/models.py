@@ -22,6 +22,19 @@ if TYPE_CHECKING:  # annotation only: the data model imports no type at run time
     from superclaude.contracts.progress import WorktreeFacts
 
 JSON_SCHEMA_VERSION = 1
+COMPACT_SCHEMA_VERSION = 2  # the short object ``sweep run`` prints (issue 939)
+
+# The repositories (lower-cased ``owner/name``) whose open pull requests are read and whose rows
+# get links. ``SUPERCLAUDE_SWEEP_REPOS`` (comma separated) replaces the default.
+DEFAULT_REPO = "ironbellyorg/ironclaude"
+REPOS_VARIABLE = "SUPERCLAUDE_SWEEP_REPOS"
+
+
+def watched_repos() -> frozenset[str]:
+    values = os.environ.get(REPOS_VARIABLE, "").split(",")
+    named = frozenset(v.strip().lower() for v in values if v.strip())
+    return named or frozenset({DEFAULT_REPO})
+
 
 # The progress value of a row (issue 1599), measured from the session's last reply, or from the
 # Dispatch start for a live but silent row with no reply read: ``quiet`` when that is more than
@@ -528,6 +541,7 @@ class PullRequest:
     title: str
     branch: str
     draft: bool
+    repo: str = DEFAULT_REPO
 
 
 # The rows of the coordinator inbox source (issue 1347, stage 2, Task 12): ``inbox:<message id>`` rows

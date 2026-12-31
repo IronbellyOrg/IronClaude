@@ -8,7 +8,13 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from superclaude.cli.estimate import adapters, classify_paths, rebuild, table
+from superclaude.cli.estimate import (
+    adapters,
+    classify_paths,
+    rebuild,
+    table,
+    visibility,
+)
 from superclaude.cli.estimate import build_dataset as bd
 from superclaude.cli.estimate.cli import estimate_group
 from tests.estimate.test_build_dataset import PLAIN, POLICY_SRC
@@ -232,3 +238,35 @@ def test_module_docstring_names_the_cli_and_the_rescan():
     assert "uv run superclaude estimate rebuild" in doc
     assert "--rescan-transcripts" in doc
     assert ".dev/estimation/tools/rebuild.py" not in doc
+
+
+@pytest.mark.parametrize("failing", ["the manifest step", "the second move"])
+def test_a_failed_finalize_leaves_nothing_that_blocks_a_rebuild(
+    tmp_path, monkeypatch, failing
+):
+    """C-0507: before and between the two folder moves."""
+    root, first, projects = make_world(tmp_path)
+    before = tree(root / "dataset" / first)
+    real = shutil.move
+    moves = []
+
+    def second_fails(src, dst):
+        moves.append(src)
+        if len(moves) == 2:
+            raise OSError("injected")
+        return real(src, dst)
+
+    def boom(*args, **kwargs):
+        raise OSError("injected")
+
+    with monkeypatch.context() as patch:
+        if failing == "the second move":
+            patch.setattr(visibility.shutil, "move", second_fails)
+        else:
+            patch.setattr(bd, "snapshot_id", boom)
+        with pytest.raises(OSError, match="injected"):
+            rebuild.rebuild(first, root, summary_dir=None, projects=projects)
+    assert not (root / "dataset" / "pending").exists()
+    assert not (root / "local" / "pending").exists()
+    assert tree(root / "dataset" / first) == before
+    assert rebuild.rebuild(first, root, summary_dir=None, projects=projects)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import errno
 import json
 import os
 from datetime import datetime, timezone
@@ -10,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.observe import sweepfile
+import superclaude.cli.observe.sweepfile as sweepfile
 from superclaude.cli.observe.sweepfile import (
     ABSENT,
     LATEST_NAME,
@@ -886,3 +887,12 @@ def test_a_wrong_type_waiting_kind_or_retry_reads_none_and_a_long_title_is_cut()
     facts = sweepfile.parse_sweep(json.dumps(doc([row])).encode()).rows["disp_0001"]
     assert (facts.waiting_kind, facts.retry) == (None, None)
     assert facts.pr_title == "t" * 120
+
+
+@pytest.mark.parametrize("code", [errno.ELOOP, errno.EMLINK])
+def test_a_symlink_error_number_reads_as_not_regular(tmp_path, monkeypatch, code):
+    def refuse(*_):
+        raise OSError(code, "link")
+
+    monkeypatch.setattr(os, "open", refuse)
+    assert sweepfile._read_bytes(tmp_path / NAME) == (None, "not-regular")

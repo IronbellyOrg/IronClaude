@@ -201,11 +201,7 @@ def test_a_difference_in_a_read_row_creates_a_candidate_and_sends_nothing():
     assert result.quiet
     cand = result.candidates["diff:orca:d1"]
     assert cand["kind"] == "class_changed"
-    assert (cand["agree_count"], cand["first_obs_at"], cand["last_obs_id"]) == (
-        1,
-        at(300),
-        at(300),
-    )
+    assert cand["first_obs_at"] == at(300)
     assert cand["from"] == {"class": "working"} and cand["to"] == {"class": "idle"}
 
 
@@ -330,7 +326,7 @@ def test_hysteresis_floor_one_second_short_reports_nothing_and_the_floor_itself_
     short = run(state, first, obs(300 + HYSTERESIS_S - 1, row("orca:d1", cls="idle")))
     exact = run(state, first, obs(300 + HYSTERESIS_S, row("orca:d1", cls="idle")))
 
-    assert short.quiet and short.candidates["diff:orca:d1"]["agree_count"] == 1
+    assert short.quiet
     assert kinds(exact) == [("class_changed", "orca:d1")]
 
 
@@ -343,7 +339,6 @@ def test_two_ticks_over_one_observed_at_count_once_however_late_they_run():
         result = detect(same, state if result is None else result.state(), at(900))
 
     assert result.quiet
-    assert result.candidates["diff:orca:d1"]["agree_count"] == 1
 
 
 def test_a_revert_before_confirmation_clears_the_candidate_and_reports_nothing():
@@ -370,10 +365,9 @@ def test_a_different_new_value_replaces_the_candidate_with_a_count_of_one():
 
     cand = result.candidates["diff:orca:d1"]
     assert result.quiet
-    assert (cand["to"], cand["first_obs_at"], cand["agree_count"]) == (
+    assert (cand["to"], cand["first_obs_at"]) == (
         {"class": "stalled"},
         at(400),
-        1,
     )
 
 
@@ -391,7 +385,7 @@ def test_an_unread_row_neither_advances_nor_resets_its_candidate_and_counts_tick
     )
 
     cand = result.candidates["diff:orca:d1"]
-    assert result.quiet and cand["first_obs_at"] == at(300) and cand["agree_count"] == 1
+    assert result.quiet and cand["first_obs_at"] == at(300)
     assert result.unread_ticks == {"orca:d1": 2}
 
 
@@ -413,7 +407,7 @@ def test_an_absent_row_with_proof_of_completeness_becomes_a_gone_candidate_then_
     state = seeded(row("orca:d1"), row("orca:d2"))
 
     first = run(state, obs(300, row("orca:d2")))
-    assert first.quiet and first.candidates["gone:orca:d1"]["agree_count"] == 1
+    assert first.quiet
 
     late = detect(obs(300 + HYSTERESIS_S, row("orca:d2")), first.state(), at(0))
     assert kinds(late) == [("row_gone", "orca:d1")]

@@ -226,3 +226,20 @@ def test_two_groups_five_files_and_conftest_stay_cross_cutting():
     )
     assert is_cross_cutting([f"tests/test_{i}.py" for i in range(5)])
     assert is_cross_cutting(["tests/pr_submit/conftest.py"])
+
+
+def test_failed_validation_of_the_final_fix_pushes_nothing():
+    """At the cap the final Medium fix runs the same validation; failed means no push."""
+    statuses = iter(["validated", "failed"])
+    result = run_skill(
+        RunConfig(
+            monitor_ordinal=3,
+            max_rounds=1,
+            findings=[_verified()],
+            rereview_findings=[[_verified()]],
+            run_validation=lambda **_: next(statuses),
+        )
+    )
+    assert result.state == MonitorState.VALIDATION_FAIL
+    assert result.push_count == 1
+    assert result.final_fix_findings == []

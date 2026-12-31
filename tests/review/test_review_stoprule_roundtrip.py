@@ -42,6 +42,11 @@ _spec = importlib.util.spec_from_file_location("stoprule_roundtrip_sr", _SCRIPT)
 sr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sr)
 
+_CHAIN = Path(__file__).resolve().parents[1] / "skills/fixtures/stoprule/chain.py"
+_chain_spec = importlib.util.spec_from_file_location("stoprule_roundtrip_chain", _CHAIN)
+chain = importlib.util.module_from_spec(_chain_spec)
+_chain_spec.loader.exec_module(chain)
+
 CANARIES = _SKILL / "refs/canaries.json"
 RUBRIC_TEXT = (_SKILL / "refs/rubric.md").read_text(encoding="utf-8")
 CTL = Path(__file__).resolve().parents[1] / "skills/fixtures/stoprule/ctl-r1"
@@ -130,98 +135,32 @@ def audit_none_real(report, tmp_path):
 
 
 def scaffold_review2_report(path, v2_text):
-    """TEST SCAFFOLDING: a review-2 report with a coherent ledger whose two findings are confirmed."""
-    sha = hashlib.sha256
-    recs = [
+    """TEST SCAFFOLDING: a real review-2 report whose two findings are confirmed."""
+    claims = [
         {
-            "k": "begin",
-            "v": 1,
-            "review": 2,
-            "cap": 4,
-            "nonce": "0" * 16,
-            "spec_sha": sha(v2_text.encode()).hexdigest(),
-            "spec_bytes": len(v2_text.encode()),
-            "baseline_sha": None,
-            "rubric_sha": sha(RUBRIC_TEXT.encode()).hexdigest(),
-            "rubric1": sha(RUBRIC_TEXT.encode()).hexdigest(),
-            "ratchet": "off",
-            "changed": [],
-            "hunks": [],
-            "priors": {},
-            "history": [],
+            "k": "claim",
+            "id": f["id"],
+            "claimed": "major",
+            "quote": f["quote"],
+            "span": f["quote"][:20],
+            "outcome": f["outcome"],
+            "evidence": [],
+            "prior": None,
+            "sites": [],
         }
+        for f in PRIORS["finals"]
     ]
-    finals = PRIORS["finals"]
-    for f in finals:
-        recs.append(
-            {
-                "k": "claim",
-                "id": f["id"],
-                "claimed": "major",
-                "quote": f["quote"],
-                "span": f["quote"][:20],
-                "outcome": f["outcome"],
-                "evidence": [],
-                "prior": None,
-                "sites": [],
-            }
-        )
-    for f in finals:
-        recs.append(
-            {
-                "k": "mark",
-                "id": f["id"],
-                "form_ok": True,
-                "issues": [],
-                "late": False,
-                "anchor": "off",
-                "quote_lines": [1],
-                "verified": [],
-                "oh": sr.sha256_text(sr.norm(f["outcome"])),
-                "qh": sr.sha256_text(sr.norm(f["quote"])),
-            }
-        )
-    recs.append({"k": "seal", "sha256": "", "final_pass": 1})
-    for f in finals:
-        recs.append(
-            {
-                "k": "grade",
-                "id": f["id"],
-                "blocking": True,
-                "q2": "na",
-                "why": "fixture grade",
-                "batch": "B1",
-            }
-        )
-    for f in finals:
-        recs.append(
-            {
-                "k": "final",
-                "id": f["id"],
-                "status": "confirmed",
-                "oh": sr.sha256_text(sr.norm(f["outcome"])),
-                "qh": sr.sha256_text(sr.norm(f["quote"])),
-                "quote": f["quote"],
-                "outcome": f["outcome"],
-                "sites": [],
-                "first": 2,
-                "trail": ["r2 open"],
-            }
-        )
-    body = [
-        "# scaffold review-2 report (test scaffolding)",
-        "",
-        sr.FENCE_OPEN,
-        *[json.dumps(r) for r in recs],
-        sr.FENCE_CLOSE,
-        "",
-        f"<!-- stoprule v1 review=2/4 spec={sha(v2_text.encode()).hexdigest()[:12]} "
-        f"rubric={sha(RUBRIC_TEXT.encode()).hexdigest()[:12]} confirmed=2 late=0 minor=0 unconfirmed=0 "
-        "reason=confirmed pre_audit=na brief=FAIL grader_model=sonnet ratchet=off ledger=000000000000 -->",
-        "verdict: FAIL",
-    ]
-    path.write_text("\n".join(body) + "\n", encoding="utf-8")
-    return path
+    return chain.build_report(
+        sr,
+        run,
+        path.parent / f"chain-{path.name}",
+        path,
+        v2_text,
+        2,
+        claims,
+        {c["id"] for c in claims},
+        "FAIL",
+    )
 
 
 @pytest.fixture(scope="module")
@@ -274,6 +213,7 @@ def built(tmp_path_factory):
     add_reviewer_lines(report, claims + [control] + checked + prior_lines)
     seal(report, spec)
     grade_all(report, tmp, lambda cid: cid in BLOCKING_CLAIMS)
+    audit_none_real(report, tmp)  # R2-1 is closed by the checker, not by its label
     code, out = run("finalize", "--report", report)
     assert code == 0, out
     code, out = run("check", "--report", report)
@@ -515,3 +455,307 @@ def test_an_imported_ledger_does_not_take_a_next_round(built):
         with pytest.raises(ldg.LedgerError, match="imported from a stoprule report"):
             ldg.merge_round(led, "doc", n, [reviewer])
     assert [r["n"] for r in led["rounds"]] == [3]
+
+
+@pytest.mark.parametrize("key", ["review", "cap"])
+@pytest.mark.parametrize("value", [None, "three"])
+def test_refuses_a_begin_record_without_integer_counts(built, key, value):
+    def edit(recs):
+        begin = next(r for r in recs if r["k"] == "begin")
+        if value is None:
+            del begin[key]
+        else:
+            begin[key] = value
+        return recs
+
+    refused(rewrap(built["empty"], edit), "bad-begin")
+
+
+@pytest.mark.parametrize("counts", [(0, 4), (1, 0), (5, 4)])
+def test_refuses_a_review_number_outside_the_cap(built, counts):
+    def edit(recs):
+        begin = next(r for r in recs if r["k"] == "begin")
+        begin["review"], begin["cap"] = counts
+        return recs
+
+    refused(rewrap(built["empty"], edit), "bad-begin")
+
+
+# --- issue 1037: version 2 rows and unsafe old reports ----------------------------------------
+
+V1 = Path(__file__).resolve().parents[1] / "skills/fixtures/stoprule/v1"
+RANGE_WHY = "the rider is charged twice for one release"
+
+
+def old_report(case):
+    return (V1 / case / "report.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "case, closed",
+    [("fail-history-pass", "R1-1"), ("fail-history-fail-prior-link", "none")],
+)
+def test_import_refuses_an_old_report_with_a_fail_in_its_history(case, closed):
+    with pytest.raises(ldg.StopruleMapError) as err:
+        ldg.from_stoprule(old_report(case))
+    message = str(err.value)
+    assert message.startswith("legacy-closure:"), message
+    assert "open ids: " in message and f"ids closed by label: {closed}" in message, (
+        message
+    )
+
+
+def test_import_still_accepts_an_old_fail_report_without_a_fail_history():
+    led = ldg.from_stoprule(old_report("confirmed"))
+    assert any(r["blocking"] for r in led["rows"])
+
+
+@pytest.mark.parametrize("case", ["repeated-id", "empty-id"])
+def test_import_refuses_missing_or_repeated_claim_ids(case):
+    refused(old_report(case), "duplicate-id")
+
+
+def test_import_still_refuses_a_real_audit_range_of_an_old_report():
+    refused(old_report("auditor-range"), "audit-hunk")
+
+
+def test_a_claim_id_shaped_like_a_range_does_not_hide_a_real_audit_range():
+    def edit(records):
+        recs = json.loads(json.dumps(records).replace('"R1-1"', '"R1H6-10"'))
+        seal_rec = next(r for r in recs if r["k"] == "seal")
+        seal_rec["sha256"] = ldg.sha256_text(
+            "\n".join(
+                sr.dump(r) for r in recs if r["k"] in ldg._STOPRULE_REVIEWER_KINDS
+            )
+        )
+        return recs
+
+    refused(rewrap(old_report("auditor-range"), edit), "audit-hunk")
+
+
+def v2_loop(tmp_path, cap=4):
+    """Review 1: a minor claim, a malformed claim and a range the auditor confirms."""
+    spec = tmp_path / "spec.md"
+    spec.write_text((CTL / "spec-v2.md").read_text(encoding="utf-8"), encoding="utf-8")
+    report = tmp_path / "r1.md"
+    assert run("--cap", cap, "begin", "--report", report, "--spec", spec)[0] == 0
+    lines = spec.read_text(encoding="utf-8").splitlines()
+    quote = next(x for x in lines if len(x) > 40 and lines.count(x) == 1)[:100].rstrip()
+    base = {
+        "k": "claim", "claimed": "major", "quote": quote, "span": quote[:20],
+        "outcome": OUTCOME, "evidence": [], "prior": None, "sites": [],
+    }  # fmt: skip
+    bad = dict(base, id="R1-2", quote="a sentence the specification does not hold")
+    add_reviewer_lines(report, [dict(base, id="R1-1"), bad])
+    seal(report, spec)
+    grade_all(report, tmp_path, lambda cid: False)
+    return spec, report
+
+
+def audit_first_range(report, tmp_path):
+    items = sr.audit_items(sr.load_ledger(report.read_text(encoding="utf-8")))
+    first_range = next(a for a, i in items.items() if "hunk" in i)
+    path = tmp_path / "audit.txt"
+    path.write_text(
+        "".join(
+            json.dumps({"aid": a, "real": a == first_range, "why": RANGE_WHY}) + "\n"
+            for a in items
+        ),
+        encoding="utf-8",
+    )
+    code, out = run("apply-audit", "--report", report, "--reply", path)
+    assert code == 0, out
+
+
+def finished(report):
+    code, out = run("finalize", "--report", report)
+    assert code == 0, out
+    assert run("check", "--report", report)[0] == 0
+    return report.read_text(encoding="utf-8")
+
+
+def open_ids(report, state):
+    return {r["id"] for r in records_of(report, "final") if r.get("open") == state}
+
+
+@pytest.mark.parametrize("cap", [4, 1], ids=["brief", "escalation"])
+def test_every_reader_agrees_on_a_confirmed_range(tmp_path, cap):
+    spec, report = v2_loop(tmp_path, cap)
+    audit_first_range(report, tmp_path)
+    text = finished(report)
+    confirmed = open_ids(report, "confirmed")
+    assert len(confirmed) == 1 and next(iter(confirmed)).startswith("R1H")
+    rid = next(iter(confirmed))
+    status = run("status", "--report", report)[1]
+    assert f"{rid}: confirmed-audit" in status
+    led = ldg.from_stoprule(text)
+    blocking = [r for r in led["rows"] if r["blocking"]]
+    assert [r["source_id"] for r in blocking] == [rid]
+    assert blocking[0]["location"] == f"stoprule:{rid}"
+    section = "## Reviser brief" if cap == 4 else "## Escalation to the user"
+    assert rid in text[text.index(section) :]
+    assert open_ids(report, "never-confirmed") == set()
+    if cap == 4:
+        code, out = run(
+            "begin", "--report", tmp_path / "r2.md", "--spec", spec,
+            "--re-review", report, "--baseline", spec,
+        )  # fmt: skip
+        assert code == 0 and f"'prior' line each: {rid}" in out, out
+
+
+@pytest.mark.parametrize("cap", [4, 1], ids=["brief", "escalation"])
+def test_readers_agree_on_never_confirmed_items_and_the_import_keeps_them_minor(
+    tmp_path, cap
+):
+    """A confirmed claim means no audit is due, so the malformed claim stays unchecked."""
+    fresh = tmp_path
+    spec, report = v2_loop_confirmed(fresh, cap)
+    text = finished(report)
+    assert open_ids(report, "never-confirmed") == {"R1-2"}
+    status = run("status", "--report", report)[1]
+    assert "R1-2: minor-form open=never-confirmed" in status
+    rows = {r["source_id"]: r for r in ldg.from_stoprule(text)["rows"]}
+    assert rows["R1-1"]["blocking"] is True and rows["R1-2"]["blocking"] is False
+    if cap == 4:
+        assert "Waiting, make no edit: R1-2" in text
+        code, out = run(
+            "begin", "--report", fresh / "r2.md", "--spec", spec,
+            "--re-review", report, "--baseline", spec,
+        )  # fmt: skip
+        assert code == 0 and "no line needed): R1-2" in out, out
+    else:
+        assert "- R1-2 (minor-form) open=never-confirmed:" in text
+
+
+def v2_loop_confirmed(tmp_path, cap):
+    spec = tmp_path / "spec.md"
+    spec.write_text((CTL / "spec-v2.md").read_text(encoding="utf-8"), encoding="utf-8")
+    report = tmp_path / "r1.md"
+    assert run("--cap", cap, "begin", "--report", report, "--spec", spec)[0] == 0
+    lines = spec.read_text(encoding="utf-8").splitlines()
+    quote = next(x for x in lines if len(x) > 40 and lines.count(x) == 1)[:100].rstrip()
+    base = {
+        "k": "claim", "claimed": "major", "quote": quote, "span": quote[:20],
+        "outcome": OUTCOME, "evidence": [], "prior": None, "sites": [],
+    }  # fmt: skip
+    bad = dict(base, id="R1-2", quote="a sentence the specification does not hold")
+    add_reviewer_lines(report, [dict(base, id="R1-1"), bad])
+    seal(report, spec)
+    grade_all(report, tmp_path, lambda cid: cid == "R1-1")
+    return spec, report
+
+
+def test_import_refuses_an_unverified_prior_row(tmp_path):
+    spec, report = v2_loop_confirmed(tmp_path, 4)
+    finished(report)
+    second = tmp_path / "r2.md"
+    code, out = run(
+        "begin", "--report", second, "--spec", spec,
+        "--re-review", report, "--baseline", spec,
+    )  # fmt: skip
+    assert code == 0, out
+    total = len(spec.read_text(encoding="utf-8").splitlines())
+    add_reviewer_lines(second, [{"k": "checked", "lines": f"1-{total}"}])
+    seal(second, spec)
+    refused(finished(second), "unmappable-status")
+
+
+def test_a_pass_report_has_no_open_row(built):
+    records = sr.load_ledger(built["empty"])
+    assert not [r for r in records if r["k"] == "final" and r.get("open")]
+
+
+PARITY_CASES = (
+    "invalid-audit",
+    "auditor-range",
+    "uncovered-range-review2",
+    "minor-form-beside-confirmed",
+    "repeated-blocking-key",
+    "confirmed",
+    "fail-history-pass",
+    "fail-history-fail-prior-link",
+)
+
+
+def failed_history(case, keep_audit):
+    """An old report with a FAIL in its history; the audit is kept or never applied."""
+
+    def edit(records):
+        for rec in records:
+            if rec["k"] == "begin":
+                rec["history"] = [{"review": 1, "verdict": "verdict: FAIL"}]
+        drop = () if keep_audit else ("audit", "audit-raw")
+        return [r for r in records if r["k"] not in drop]
+
+    return rewrap(old_report(case), edit)
+
+
+def refusal_ids(text):
+    """The open ids and the label-closed ids of the legacy-closure refusal."""
+    with pytest.raises(ldg.StopruleMapError) as err:
+        ldg.from_stoprule(text)
+    message = str(err.value)
+    assert message.startswith("legacy-closure:"), message
+    opened = message.split("open ids: ")[1].split("; ids closed by label: ")
+    return opened[0], opened[1]
+
+
+@pytest.mark.parametrize("keep_audit", [True, False], ids=["kept", "dropped"])
+@pytest.mark.parametrize("case", PARITY_CASES)
+def test_the_old_report_refusal_lists_the_ids_the_script_leaves_open(case, keep_audit):
+    text = failed_history(case, keep_audit)
+    records = [r for r in sr.load_ledger(text) if r["k"] not in ("final", "verdict")]
+    rows = sr.final_records(records, ver=2)
+    opened = [r["id"] for r in sr.open_rows(rows)]
+    closed = [r["id"] for r in rows if r["status"] == "resolved"]
+    assert refusal_ids(text) == (
+        ", ".join(opened) or "none",
+        ", ".join(closed) or "none",
+    )
+
+
+@pytest.mark.parametrize(
+    "case, keep_audit, expected",
+    [
+        ("invalid-audit", True, "R1-1, R1H6-10, R1H11-12"),
+        ("fail-history-pass", False, "R2H1-5, R2H11-12"),
+        ("uncovered-range-review2", False, "R2H9-9, R2H11-12"),
+    ],
+)
+def test_the_old_report_refusal_lists_what_no_audit_answered(
+    case, keep_audit, expected
+):
+    assert refusal_ids(failed_history(case, keep_audit))[0] == expected
+
+
+def test_a_confirmed_uncovered_range_imports_as_a_blocking_row(tmp_path):
+    spec, report = v2_loop_confirmed(tmp_path, 4)
+    finished(report)
+    text = spec.read_text(encoding="utf-8") + "A new closing line nobody reviews.\n"
+    second_spec = tmp_path / "spec-2.md"
+    second_spec.write_text(text, encoding="utf-8")
+    second = tmp_path / "r2.md"
+    code, out = run(
+        "begin", "--report", second, "--spec", second_spec,
+        "--re-review", report, "--baseline", spec,
+    )  # fmt: skip
+    assert code == 0, out
+    seal(second, second_spec)
+    changed = records_of(second, "begin")[0]["hunks"][0]["new"]
+    items = sr.audit_items(sr.load_ledger(second.read_text(encoding="utf-8")))
+    reply = tmp_path / "audit-2.txt"
+    reply.write_text(
+        "".join(
+            json.dumps({"aid": a, "real": i.get("hunk") == changed, "why": RANGE_WHY})
+            + "\n"
+            for a, i in items.items()
+        ),
+        encoding="utf-8",
+    )
+    code, out = run("apply-audit", "--report", second, "--reply", reply)
+    assert code == 0, out
+    done = finished(second)
+    rid = f"R2H{changed[0]}-{changed[1]}"
+    assert records_of(second, "uncovered"), "the passage was meant to stay unreviewed"
+    rows = {r["source_id"]: r for r in ldg.from_stoprule(done)["rows"]}
+    assert rows[rid]["blocking"] is True and rows[rid]["location"] == f"stoprule:{rid}"

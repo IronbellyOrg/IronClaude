@@ -387,6 +387,8 @@ def _rule_orca_exit_proof(row: SessionRow, ctx: SweepContext) -> Classification 
     return _exit_proof(row)[0]
 
 
+# The stalled-proved and fenced rules cannot match yet: no probe fills the fields they read
+# (issue 1772, C-0642). They stay so the rule order is settled before a probe does.
 def _rule_fenced(row: SessionRow, ctx: SweepContext) -> Classification | None:
     orca = row.orca
     if orca is not None and orca.fenced_evidence == "present":

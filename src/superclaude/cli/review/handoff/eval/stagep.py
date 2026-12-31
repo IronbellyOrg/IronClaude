@@ -9,7 +9,6 @@ gateway session, scores them and applies the carry-over rule. Those runs carry
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import secrets
@@ -18,6 +17,7 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any
 
+from superclaude.cli.engine.digest import sha256_file
 from superclaude.cli.review.handoff import accept as accept_mod
 from superclaude.cli.review.handoff.eval import score
 from superclaude.cli.review.handoff.eval.report import MAX_INVALID_PERCENT
@@ -72,18 +72,12 @@ def _record(
     state = load(run_dir)
     case_id = entry["case_id"]
     log = private / "cases" / case_id / "log.jsonl"
-    if (
-        state.source.get("covered_sha256")
-        != hashlib.sha256(log.read_bytes()).hexdigest()
-    ):
+    if state.source.get("covered_sha256") != sha256_file(log):
         raise StagePError(f"a run of arm {arm['arm_id']} did not read case {case_id}")
     document = None
     if state.state == "published":
         document = state.out
-        if (
-            hashlib.sha256(Path(document).read_bytes()).hexdigest()
-            != state.output_sha256
-        ):
+        if sha256_file(Path(document)) != state.output_sha256:
             raise StagePError(f"the output of a {case_id} run was overwritten")
     elif state.state not in ("degraded", "failed"):
         raise StagePError(f"a run of case {case_id} is not finished")

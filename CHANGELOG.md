@@ -4,6 +4,25 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Breaking: `superclaude sweep run` prints a short object by default (issue 939)
+
+- Standard output is now a compact JSON object with `schema_version` (2), `report_path` and `summary`. The new option `--json-version 1` prints the full object. A script that reads any other key from standard output must pass it. Saved files, `latest.json` included, keep the full version 1 object.
+- `superclaude asks relay` asks for version 1 itself and treats any other version as a failed scan.
+- The next release's test guide must pass `--json-version 1` where it reads the full object.
+
+### Changed: the template for new QA review agents lets an agent write its own report file and say when it cannot (issue 465)
+
+- An agent built from the template writes the report file its prompt names. With fixes off it still changes nothing else.
+- An agent that cannot deliver that report starts its reply with `[REPORT-NOT-DELIVERED]`. No caller checks or retries a delivery.
+- The two shipped review agents, `rf-qa` and `rf-qa-qualitative`, are **not** changed and still say "do not modify any files".
+- To get the new template, run `superclaude update`: a plain `superclaude install` keeps existing template files.
+
+### Removed: the reflection and self-correction modules (issue 1776)
+
+- This removes public code and belongs in version 7.0.0.
+- `superclaude.execution` no longer has the `reflection` and `self_correction` modules, their exports, or the three helpers `intelligent_execute`, `quick_execute` and `safe_execute`.
+- The task runner stays: `ExecutionPlan`, `ParallelExecutor`, `Task`, `TaskStatus` and `should_parallelize`.
+
 ### Changed: `superclaude reflect run` says which flags have no effect (issue 1764)
 
 - `--depth`, `--promote` / `--no-promote`, `--reachability` / `--no-reachability` and `--max-fix-iterations` change nothing on the current review route, and it never promotes the task. A run now prints a note when you type one. The same holds for `--tmux` when no window can open and for `--tier2-fallback` with the stub transport. Behaviour and exit codes are unchanged.

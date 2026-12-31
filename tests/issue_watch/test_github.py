@@ -23,6 +23,7 @@ from superclaude.cli.issue_watch.predicates import (
     ROLE_READ_KINDS,
     ApproverPolicy,
     ApproverSnapshot,
+    Blocker,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -119,15 +120,16 @@ def all_argvs() -> list[list[str]]:
     """Every argv the builders can make, with and without a cursor, every page."""
     argvs = [
         github.argv_user(),
-        github.argv_discover("sc:issue", "owner-login"),
-        github.argv_reread(42),
+        github.argv_discover("sc:issue", "owner-login", repo=github.REPO),
+        github.argv_reread(42, repo=github.REPO),
     ]
     for page in range(1, 6):
-        argvs.append(github.argv_events(42, page))
-        argvs.append(github.argv_comments(42, page))
+        argvs.append(github.argv_events(42, page, repo=github.REPO))
+        argvs.append(github.argv_comments(42, page, repo=github.REPO))
+        argvs.append(github.argv_blockers(42, page, repo=github.REPO))
     for after in (None, "Y3Vyc29yOjE="):
-        argvs.append(github.argv_edits(42, after))
-        argvs.append(github.argv_project_items(42, after))
+        argvs.append(github.argv_edits(42, after, repo=github.REPO))
+        argvs.append(github.argv_project_items(42, after, repo=github.REPO))
     return argvs
 
 
@@ -139,7 +141,7 @@ def test_g1_argv_is_literal__fr002() -> None:
 
 
 def test_g2_argv_is_the_fr003_literal__fr003() -> None:
-    assert github.argv_discover("sc:issue", "owner-login") == [
+    assert github.argv_discover("sc:issue", "owner-login", repo=github.REPO) == [
         "gh",
         "issue",
         "list",
@@ -159,7 +161,7 @@ def test_g2_argv_is_the_fr003_literal__fr003() -> None:
 
 
 def test_g3_argv_is_literal__fr005_fr006() -> None:
-    assert github.argv_events(42, 2) == [
+    assert github.argv_events(42, 2, repo=github.REPO) == [
         "gh",
         "api",
         "--method",
@@ -175,7 +177,7 @@ def test_g3_argv_is_literal__fr005_fr006() -> None:
 
 
 def test_g4_argv_is_literal__fr009() -> None:
-    assert github.argv_comments(7, 1) == [
+    assert github.argv_comments(7, 1, repo=github.REPO) == [
         "gh",
         "api",
         "--method",
@@ -191,18 +193,22 @@ def test_g4_argv_is_literal__fr009() -> None:
 
 
 def test_g4_argv_with_the_advance_marker_changes_only_the_jq() -> None:
-    claim = github.argv_comments(7, 1)
-    advance = github.argv_comments(7, 1, marker=ADVANCE_MARKER_PREFIX)
+    claim = github.argv_comments(7, 1, repo=github.REPO)
+    advance = github.argv_comments(7, 1, marker=ADVANCE_MARKER_PREFIX, repo=github.REPO)
     assert advance[:-1] == claim[:-1]
     assert advance[-1] == github.ADVANCE_MARKER_JQ != github.MARKER_JQ
     assert json.dumps(ADVANCE_MARKER_PREFIX) in advance[-1]
-    assert github.argv_comments(7, 1, marker=CLAIM_MARKER) == claim
+    assert github.argv_comments(7, 1, marker=CLAIM_MARKER, repo=github.REPO) == claim
 
 
 def test_advance_marker_comments_flags_only_advance_comments(fake_runner) -> None:
     runner = fake_runner(
         {
-            tuple(github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX)): ok(
+            tuple(
+                github.argv_comments(
+                    42, 1, marker=ADVANCE_MARKER_PREFIX, repo=github.REPO
+                )
+            ): ok(
                 [
                     marker_item(1, login="watcher-bot", marker=True),
                     marker_item(2, login="other-user", marker=False),
@@ -210,7 +216,9 @@ def test_advance_marker_comments_flags_only_advance_comments(fake_runner) -> Non
             )
         }
     )
-    got = github.advance_marker_comments(runner, github.CallBudget(), 42, timeout)
+    got = github.advance_marker_comments(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     assert got.reason is None
     assert [(m.id, m.marker) for m in got.value] == [(1, True), (2, False)]
     assert advance_marker_newer(got.value, "watcher-bot", STAMPED - timedelta(hours=1))
@@ -221,16 +229,24 @@ def test_advance_marker_comments_flags_only_advance_comments(fake_runner) -> Non
 
 @pytest.mark.parametrize("reply", ["{}", "null", "not json"])
 def test_advance_marker_comments_fails_closed(fake_runner, reply: str) -> None:
-    argv = tuple(github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX))
+    argv = tuple(
+        github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX, repo=github.REPO)
+    )
     runner = fake_runner({argv: result(stdout=reply, argv=argv)})
-    got = github.advance_marker_comments(runner, github.CallBudget(), 42, timeout)
+    got = github.advance_marker_comments(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     assert (got.value, got.reason) == (None, "marker_unreadable")
 
 
 def test_advance_marker_comments_failed_call_is_not_an_empty_tuple(fake_runner) -> None:
-    argv = tuple(github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX))
+    argv = tuple(
+        github.argv_comments(42, 1, marker=ADVANCE_MARKER_PREFIX, repo=github.REPO)
+    )
     runner = fake_runner({argv: result(returncode=1, stderr="boom", argv=argv)})
-    got = github.advance_marker_comments(runner, github.CallBudget(), 42, timeout)
+    got = github.advance_marker_comments(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     assert got.value is None and got.reason == "marker_unreadable"
 
 
@@ -238,7 +254,7 @@ REPO_VARS = ["-f", "owner=IronbellyOrg", "-f", "name=IronClaude"]
 
 
 def test_g5_argv_first_page_has_no_cursor__fr003() -> None:
-    assert github.argv_edits(42) == [
+    assert github.argv_edits(42, repo=github.REPO) == [
         "gh",
         "api",
         "graphql",
@@ -251,7 +267,7 @@ def test_g5_argv_first_page_has_no_cursor__fr003() -> None:
 
 
 def test_g5_argv_later_page_adds_the_cursor() -> None:
-    assert github.argv_edits(42, "Y3Vyc29yOjE=") == [
+    assert github.argv_edits(42, "Y3Vyc29yOjE=", repo=github.REPO) == [
         "gh",
         "api",
         "graphql",
@@ -266,7 +282,7 @@ def test_g5_argv_later_page_adds_the_cursor() -> None:
 
 
 def test_g6_argv_first_page_has_no_cursor__fr007() -> None:
-    assert github.argv_project_items(42) == [
+    assert github.argv_project_items(42, repo=github.REPO) == [
         "gh",
         "api",
         "graphql",
@@ -279,7 +295,7 @@ def test_g6_argv_first_page_has_no_cursor__fr007() -> None:
 
 
 def test_g6_argv_later_page_adds_the_cursor__fr007() -> None:
-    assert github.argv_project_items(42, "Y3Vyc29yOjI=") == [
+    assert github.argv_project_items(42, "Y3Vyc29yOjI=", repo=github.REPO) == [
         "gh",
         "api",
         "graphql",
@@ -300,14 +316,15 @@ OTHER = "Other-Org/Other.Repo"
 
 def _every_argv_for(repo: str) -> dict[str, list[str]]:
     return {
-        "discover": github.argv_discover("sc:issue", "owner-login", repo),
-        "events": github.argv_events(42, 1, repo),
-        "comments": github.argv_comments(42, 1, repo),
-        "edits": github.argv_edits(42, None, repo),
-        "project_items": github.argv_project_items(42, None, repo),
-        "approval_events": github.argv_approval_events(42, None, repo),
-        "status_events": github.argv_status_events(42, None, repo),
-        "reread": github.argv_reread(42, repo),
+        "discover": github.argv_discover("sc:issue", "owner-login", repo=repo),
+        "events": github.argv_events(42, 1, repo=repo),
+        "comments": github.argv_comments(42, 1, repo=repo),
+        "blockers": github.argv_blockers(42, 1, repo=repo),
+        "edits": github.argv_edits(42, None, repo=repo),
+        "project_items": github.argv_project_items(42, None, repo=repo),
+        "approval_events": github.argv_approval_events(42, None, repo=repo),
+        "status_events": github.argv_status_events(42, None, repo=repo),
+        "reread": github.argv_reread(42, repo=repo),
     }
 
 
@@ -322,9 +339,11 @@ def test_every_argv_carries_the_passed_repo_and_not_the_default() -> None:
             assert OTHER in joined, kind
 
 
-def test_the_default_repo_is_the_forks() -> None:
-    assert github.argv_events(42, 2) == github.argv_events(42, 2, github.REPO)
-    assert github.argv_edits(42) == github.argv_edits(42, None, github.REPO)
+def test_the_repo_constant_is_the_forks_and_is_what_gets_read() -> None:
+    assert github.REPO == "IronbellyOrg/IronClaude"
+    assert f"repos/{github.REPO}/issues/42/events" in " ".join(
+        github.argv_events(42, 2, repo=github.REPO)
+    )
 
 
 @pytest.mark.parametrize(
@@ -335,14 +354,15 @@ def test_a_repo_that_is_not_owner_slash_name_is_refused_before_any_call(
     bad: str,
 ) -> None:
     for build in (
-        lambda: github.argv_discover("sc:issue", "owner-login", bad),
-        lambda: github.argv_events(42, 1, bad),
-        lambda: github.argv_comments(42, 1, bad),
-        lambda: github.argv_edits(42, None, bad),
-        lambda: github.argv_project_items(42, None, bad),
-        lambda: github.argv_approval_events(42, None, bad),
-        lambda: github.argv_status_events(42, None, bad),
-        lambda: github.argv_reread(42, bad),
+        lambda: github.argv_discover("sc:issue", "owner-login", repo=bad),
+        lambda: github.argv_events(42, 1, repo=bad),
+        lambda: github.argv_comments(42, 1, repo=bad),
+        lambda: github.argv_blockers(42, 1, repo=bad),
+        lambda: github.argv_edits(42, None, repo=bad),
+        lambda: github.argv_project_items(42, None, repo=bad),
+        lambda: github.argv_approval_events(42, None, repo=bad),
+        lambda: github.argv_status_events(42, None, repo=bad),
+        lambda: github.argv_reread(42, repo=bad),
     ):
         with pytest.raises(ValueError):
             build()
@@ -355,11 +375,13 @@ def test_the_public_reads_pass_the_repo_and_raise_before_a_call() -> None:
         github.events(fake_runner, budget, 42, lambda: 30.0, repo="a/b/c")
     with pytest.raises(ValueError):
         github.reread(fake_runner, budget, 42, lambda: 30.0, repo=" ")
+    with pytest.raises(ValueError):
+        github.blocked_by(fake_runner, budget, 42, lambda: 30.0, repo="a/b/c")
     assert fake_runner.calls == []
 
 
 def test_g7_argv_is_literal__fr011() -> None:
-    assert github.argv_reread(42) == [
+    assert github.argv_reread(42, repo=github.REPO) == [
         "gh",
         "api",
         "--method",
@@ -379,7 +401,7 @@ def test_every_gh_api_argv_but_g1_and_graphql_has_method_get() -> None:
         checked += 1
         i = argv.index("--method")
         assert argv[i + 1] == "GET"
-    assert checked == 11  # 5 events pages, 5 comments pages, one re-read
+    assert checked == 16  # 5 pages each of events, comments, blockers; one re-read
 
 
 def test_no_graphql_argv_has_method() -> None:
@@ -475,7 +497,7 @@ def test_no_argv_requests_title_or_body_as_an_output_field__fr003_nfr002() -> No
             assert "title" not in element
             if element != github.MARKER_JQ:
                 assert "body" not in element
-    g4 = github.argv_comments(42, 1)
+    g4 = github.argv_comments(42, 1, repo=github.REPO)
     assert g4[g4.index("--jq") + 1] == github.MARKER_JQ
 
 
@@ -490,13 +512,13 @@ def test_no_argv_names_the_upstream_or_a_placeholder() -> None:
 @pytest.mark.parametrize("bad", [0, -1, True, "42", None, 1.0])
 def test_bad_issue_number_never_reaches_an_argv(bad: object) -> None:
     with pytest.raises(ValueError):
-        github.argv_reread(bad)  # type: ignore[arg-type]
+        github.argv_reread(bad, repo=github.REPO)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("page", [0, 6, True, "1"])
 def test_bad_page_never_reaches_an_argv(page: object) -> None:
     with pytest.raises(ValueError):
-        github.argv_events(42, page)  # type: ignore[arg-type]
+        github.argv_events(42, page, repo=github.REPO)  # type: ignore[arg-type]
 
 
 # --- classify (design 8.2) -----------------------------------------------------
@@ -803,14 +825,14 @@ def page_script(argv_for, pages: list[list[dict]]) -> dict:
     """Script page ``p`` of issue 42 to the JSON of ``pages[p - 1]``."""
     script = {}
     for page, items in enumerate(pages, start=1):
-        argv = tuple(argv_for(42, page))
+        argv = tuple(argv_for(42, page, repo=github.REPO))
         script[argv] = ok(items, argv)
     return script
 
 
 def page_argvs(argv_for, last: int) -> list[tuple[str, ...]]:
     """The literal argvs of pages 1 to ``last`` of issue 42."""
-    return [tuple(argv_for(42, page)) for page in range(1, last + 1)]
+    return [tuple(argv_for(42, page, repo=github.REPO)) for page in range(1, last + 1)]
 
 
 REST_READS = pytest.mark.parametrize(
@@ -844,7 +866,7 @@ def test_rest_99_items_is_one_complete_call__fr005_fr006_fr009(
 ) -> None:
     runner = fake_runner(page_script(argv_for, [[item(i) for i in range(1, 100)]]))
     budget = github.CallBudget()
-    got = read(runner, budget, 42, timeout)
+    got = read(runner, budget, 42, timeout, repo=github.REPO)
     assert (got.reason, got.kind) == (None, "ok")
     assert len(got.value) == 99
     assert runner.calls == [(page_argvs(argv_for, 1)[0], None)]
@@ -858,7 +880,7 @@ def test_rest_exactly_100_items_fetches_page_2__fr005_fr006_fr009(
     pages = [full_page(item, 1), [item(101), item(102)]]
     runner = fake_runner(page_script(argv_for, pages))
     budget = github.CallBudget()
-    got = read(runner, budget, 42, timeout)
+    got = read(runner, budget, 42, timeout, repo=github.REPO)
     assert (got.reason, got.kind) == (None, "ok")
     assert len(got.value) == 102
     assert [call[0] for call in runner.calls] == page_argvs(argv_for, 2)
@@ -871,7 +893,7 @@ def test_rest_101_items_in_one_page_is_unreadable_not_incomplete__df19(
 ) -> None:
     pages = [[item(i) for i in range(1, 102)]]
     runner = fake_runner(page_script(argv_for, pages))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.value is None
     assert got.reason == unreadable
     assert got.kind == "non_json"
@@ -885,7 +907,7 @@ def test_rest_repeated_id_across_pages_is_incomplete__fr005_fr006_fr009(
 ) -> None:
     pages = [full_page(item, 1), [item(100)]]
     runner = fake_runner(page_script(argv_for, pages))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (incomplete, "incomplete")
     assert [call[0] for call in runner.calls] == page_argvs(argv_for, 2)
@@ -896,7 +918,7 @@ def test_rest_repeated_id_inside_one_page_is_incomplete__fr005_fr006_fr009(
     fake_runner, read, argv_for, item, unreadable, incomplete
 ) -> None:
     runner = fake_runner(page_script(argv_for, [[item(1), item(2), item(1)]]))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (incomplete, "incomplete")
 
@@ -908,7 +930,7 @@ def test_rest_page_cap_never_fetches_a_sixth_page__fr005_fr006_fr009(
     pages = [full_page(item, page) for page in range(1, 6)]
     runner = fake_runner(page_script(argv_for, pages))
     budget = github.CallBudget()
-    got = read(runner, budget, 42, timeout)
+    got = read(runner, budget, 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (incomplete, "incomplete")
     assert [call[0] for call in runner.calls] == page_argvs(argv_for, 5)
@@ -924,7 +946,7 @@ def test_rest_refused_budget_mid_paging_makes_no_further_call__nfr009(
     budget = github.CallBudget()
     for _ in range(github.CALL_CAP - github.RESERVED_CALLS - 1):
         assert budget.spend()
-    got = read(runner, budget, 42, timeout)
+    got = read(runner, budget, 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == ("budget_exhausted", "budget_exhausted")
     assert [call[0] for call in runner.calls] == page_argvs(argv_for, 1)
@@ -937,7 +959,7 @@ def test_rest_timeout_for_none_makes_no_runner_call__fr029_nfr008(
 ) -> None:
     runner = fake_runner()
     budget = github.CallBudget()
-    got = read(runner, budget, 42, lambda: None)
+    got = read(runner, budget, 42, lambda: None, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == ("budget_exhausted", "budget_exhausted")
     assert runner.calls == []
@@ -951,7 +973,7 @@ def test_rest_timeout_for_none_before_page_2_stops_paging__fr029_nfr008(
     runner = fake_runner(page_script(argv_for, [full_page(item, 1)]))
     budget = github.CallBudget()
     allowed = iter([30.0])
-    got = read(runner, budget, 42, lambda: next(allowed, None))
+    got = read(runner, budget, 42, lambda: next(allowed, None), repo=github.REPO)
     assert got.value is None
     assert got.reason == "budget_exhausted"
     assert [call[0] for call in runner.calls] == page_argvs(argv_for, 1)
@@ -960,15 +982,17 @@ def test_rest_timeout_for_none_before_page_2_stops_paging__fr029_nfr008(
 
 def test_events_reserved_flag_spends_the_reserved_calls__nfr009(fake_runner) -> None:
     """G3' may use the last 3 calls; the ordinary G3 may not."""
-    argv = tuple(github.argv_events(42, 1))
+    argv = tuple(github.argv_events(42, 1, repo=github.REPO))
     runner = fake_runner({argv: ok([event_item(1)], argv)})
     budget = github.CallBudget()
     for _ in range(github.CALL_CAP - github.RESERVED_CALLS):
         assert budget.spend()
-    refused = github.events(runner, budget, 42, timeout)
+    refused = github.events(runner, budget, 42, timeout, repo=github.REPO)
     assert refused.reason == "budget_exhausted"
     assert runner.calls == []
-    allowed = github.events(runner, budget, 42, timeout, reserved=True)
+    allowed = github.events(
+        runner, budget, 42, timeout, reserved=True, repo=github.REPO
+    )
     assert allowed.reason is None
     assert len(allowed.value) == 1
     assert budget.calls == github.CALL_CAP - github.RESERVED_CALLS + 1
@@ -980,13 +1004,15 @@ def test_events_reserved_flag_spends_the_reserved_calls__nfr009(fake_runner) -> 
 def read_events(fake_runner, items: list[dict]):
     """Run G3 over one scripted page of ``items``."""
     runner = fake_runner(page_script(github.argv_events, [items]))
-    return github.events(runner, github.CallBudget(), 42, timeout)
+    return github.events(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
 
 
 def read_markers(fake_runner, items: list[dict]):
     """Run G4 over one scripted page of ``items``."""
     runner = fake_runner(page_script(github.argv_comments, [items]))
-    return github.marker_comments(runner, github.CallBudget(), 42, timeout)
+    return github.marker_comments(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
 
 
 def test_renamed_event_with_null_label_and_actor_parses__df18_fr005_fr006(
@@ -1077,9 +1103,9 @@ def test_rest_reply_that_is_not_an_array_is_unreadable__df19(
         (github.argv_events, github.events, "events_unreadable"),
         (github.argv_comments, github.marker_comments, "marker_unreadable"),
     ):
-        argv = tuple(argv_for(42, 1))
+        argv = tuple(argv_for(42, 1, repo=github.REPO))
         runner = fake_runner({argv: result(stdout=reply, argv=argv)})
-        got = read(runner, github.CallBudget(), 42, timeout)
+        got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
         assert (got.value, got.reason) == (None, reason)
 
 
@@ -1139,7 +1165,7 @@ def cursor_script(argv_for, replies: list) -> dict:
     """Script reply ``k`` to the call after cursor ``c{k}`` (the first has none)."""
     script = {}
     for k, reply in enumerate(replies):
-        argv = tuple(argv_for(42, None if k == 0 else f"c{k}"))
+        argv = tuple(argv_for(42, None if k == 0 else f"c{k}", repo=github.REPO))
         script[argv] = ok(reply, argv)
     return script
 
@@ -1169,7 +1195,7 @@ def test_edits_has_next_page_then_false_reads_both_pages__fr005_fr006(
     ]
     runner = fake_runner(cursor_script(github.argv_edits, replies))
     budget = github.CallBudget()
-    got = github.edits(runner, budget, 42, timeout)
+    got = github.edits(runner, budget, 42, timeout, repo=github.REPO)
     assert (got.reason, got.kind) == (None, "ok")
     assert got.value == EditEvidence(
         STAMPED,
@@ -1181,8 +1207,8 @@ def test_edits_has_next_page_then_false_reads_both_pages__fr005_fr006(
         ),
     )
     assert [c[0] for c in runner.calls] == [
-        tuple(github.argv_edits(42)),
-        tuple(github.argv_edits(42, "c1")),
+        tuple(github.argv_edits(42, repo=github.REPO)),
+        tuple(github.argv_edits(42, "c1", repo=github.REPO)),
     ]
     assert budget.calls == 2
 
@@ -1195,15 +1221,17 @@ def test_project_items_has_next_page_then_false_reads_both_pages__fr007(
         project_page([item_node(status=None, isArchived=True)], False, None),
     ]
     runner = fake_runner(cursor_script(github.argv_project_items, replies))
-    got = github.project_items(runner, github.CallBudget(), 42, timeout)
+    got = github.project_items(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     assert (got.reason, got.kind) == (None, "ok")
     assert got.value == (
         ProjectItem(False, "PVT_1", "Research", None),
         ProjectItem(True, "PVT_1", None),
     )
     assert [c[0] for c in runner.calls] == [
-        tuple(github.argv_project_items(42)),
-        tuple(github.argv_project_items(42, "c1")),
+        tuple(github.argv_project_items(42, repo=github.REPO)),
+        tuple(github.argv_project_items(42, "c1", repo=github.REPO)),
     ]
 
 
@@ -1213,7 +1241,7 @@ def test_graphql_repeated_end_cursor_is_incomplete__df19(
 ) -> None:
     replies = [page([node(1)], True, "c1"), page([node(2)], True, "c1")]
     runner = fake_runner(cursor_script(argv_for, replies))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (unreadable, "incomplete")
     assert len(runner.calls) == 2
@@ -1225,7 +1253,7 @@ def test_graphql_empty_cursor_with_has_next_page_is_incomplete__df19(
     fake_runner, read, argv_for, page, node, unreadable, cursor: object
 ) -> None:
     runner = fake_runner(cursor_script(argv_for, [page([node(1)], True, cursor)]))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (unreadable, "incomplete")
     assert len(runner.calls) == 1
@@ -1238,11 +1266,13 @@ def test_graphql_page_cap_never_fetches_a_sixth_page__df19(
     replies = [page([node(k + 1)], True, f"c{k + 1}") for k in range(5)]
     runner = fake_runner(cursor_script(argv_for, replies))
     budget = github.CallBudget()
-    got = read(runner, budget, 42, timeout)
+    got = read(runner, budget, 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (unreadable, "incomplete")
     assert len(runner.calls) == 5
-    assert tuple(argv_for(42, "c5")) not in [c[0] for c in runner.calls]
+    assert tuple(argv_for(42, "c5", repo=github.REPO)) not in [
+        c[0] for c in runner.calls
+    ]
     assert budget.calls == 5
 
 
@@ -1252,7 +1282,7 @@ def test_graphql_101_nodes_in_one_page_is_unreadable__df19(
 ) -> None:
     replies = [page([node(i) for i in range(1, 102)])]
     runner = fake_runner(cursor_script(argv_for, replies))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (unreadable, "non_json")
 
@@ -1263,7 +1293,7 @@ def test_graphql_100_nodes_in_one_page_is_complete__df19(
 ) -> None:
     replies = [page([node(i) for i in range(1, 101)])]
     runner = fake_runner(cursor_script(argv_for, replies))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.reason is None
     assert len(runner.calls) == 1
 
@@ -1274,7 +1304,7 @@ def test_graphql_errors_list_is_unreadable_even_with_data__df02(
 ) -> None:
     body = {**page([node(1)]), "errors": [{"type": "SOMETHING_ELSE", "message": "x"}]}
     runner = fake_runner(cursor_script(argv_for, [body]))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (unreadable, "failed")
 
@@ -1285,7 +1315,7 @@ def test_graphql_scope_error_with_exit_zero_surfaces_as_scope_missing__df02(
 ) -> None:
     body = {"data": None, "errors": [{"type": "INSUFFICIENT_SCOPES", "message": "x"}]}
     runner = fake_runner(cursor_script(argv_for, [body]))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (unreadable, "scope_missing")
 
@@ -1295,11 +1325,11 @@ def test_graphql_scope_missing_reply_surfaces_as_the_reply_kind__df02(
     fake_runner, read, argv_for, page, node, unreadable
 ) -> None:
     payload = load("gh_graphql_insufficient_scopes.json")["payload"]
-    argv = tuple(argv_for(42, None))
+    argv = tuple(argv_for(42, None, repo=github.REPO))
     runner = fake_runner(
         {argv: fail("gh: exit status 1", stdout=json.dumps(payload), argv=argv)}
     )
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == (unreadable, "scope_missing")
 
@@ -1310,7 +1340,7 @@ def test_graphql_non_bool_has_next_page_is_unreadable__df19(
     fake_runner, read, argv_for, page, node, unreadable, more: object
 ) -> None:
     runner = fake_runner(cursor_script(argv_for, [page([node(1)], more, "c1")]))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.value, got.reason) == (None, unreadable)
 
 
@@ -1320,14 +1350,14 @@ def test_graphql_reply_of_the_wrong_shape_is_unreadable__df19(
     fake_runner, read, argv_for, page, node, unreadable, body: object
 ) -> None:
     runner = fake_runner(cursor_script(argv_for, [body]))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.value, got.reason, got.kind) == (None, unreadable, "non_json")
 
 
 def test_edits_null_created_at_is_unreadable__df18_fr005_fr006(fake_runner) -> None:
     replies = [edits_page([comment_node(1)], createdAt=None)]
     runner = fake_runner(cursor_script(github.argv_edits, replies))
-    got = github.edits(runner, github.CallBudget(), 42, timeout)
+    got = github.edits(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.value, got.reason) == (None, "edits_unreadable")
 
 
@@ -1337,7 +1367,7 @@ def test_edits_comment_with_a_null_field_is_unreadable__df18_fr005_fr006(
 ) -> None:
     replies = [edits_page([comment_node(1, **{field: None})])]
     runner = fake_runner(cursor_script(github.argv_edits, replies))
-    got = github.edits(runner, github.CallBudget(), 42, timeout)
+    got = github.edits(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.value, got.reason) == (None, "edits_unreadable")
 
 
@@ -1350,7 +1380,9 @@ def test_project_item_with_a_null_field_is_unreadable__df18_fr007(
 ) -> None:
     replies = [project_page([item_node(**over)])]
     runner = fake_runner(cursor_script(github.argv_project_items, replies))
-    got = github.project_items(runner, github.CallBudget(), 42, timeout)
+    got = github.project_items(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     assert (got.value, got.reason) == (None, "project_unreadable")
 
 
@@ -1361,10 +1393,12 @@ def test_project_items_reserved_flag_spends_the_reserved_calls__nfr009(
     budget = github.CallBudget()
     for _ in range(github.CALL_CAP - github.RESERVED_CALLS):
         assert budget.spend()
-    refused = github.project_items(runner, budget, 42, timeout)
+    refused = github.project_items(runner, budget, 42, timeout, repo=github.REPO)
     assert refused.reason == "budget_exhausted"
     assert runner.calls == []
-    allowed = github.project_items(runner, budget, 42, timeout, reserved=True)
+    allowed = github.project_items(
+        runner, budget, 42, timeout, reserved=True, repo=github.REPO
+    )
     assert (allowed.reason, allowed.value) == (None, ())
 
 
@@ -1374,7 +1408,7 @@ def test_graphql_timeout_for_none_makes_no_runner_call__fr029_nfr008(
 ) -> None:
     runner = fake_runner()
     budget = github.CallBudget()
-    got = read(runner, budget, 42, lambda: None)
+    got = read(runner, budget, 42, lambda: None, repo=github.REPO)
     assert got.value is None
     assert (got.reason, got.kind) == ("budget_exhausted", "budget_exhausted")
     assert runner.calls == []
@@ -1399,9 +1433,9 @@ def discovered(number: object) -> dict:
 
 def read_discovery(fake_runner, items: list):
     """Run G2 over a scripted reply of ``items``."""
-    argv = tuple(github.argv_discover("sc:issue", "owner-login"))
+    argv = tuple(github.argv_discover("sc:issue", "owner-login", repo=github.REPO))
     runner = fake_runner({argv: ok(items, argv)})
-    got = github.discover(runner, "sc:issue", "owner-login", timeout)
+    got = github.discover(runner, "sc:issue", "owner-login", timeout, repo=github.REPO)
     assert runner.calls == [(argv, None)]
     return got
 
@@ -1446,9 +1480,9 @@ def test_discover_empty_list_is_an_empty_read__fr003(fake_runner) -> None:
 def test_discover_reply_of_the_wrong_shape_is_non_json__fr003(
     fake_runner, reply: str
 ) -> None:
-    argv = tuple(github.argv_discover("sc:issue", "owner-login"))
+    argv = tuple(github.argv_discover("sc:issue", "owner-login", repo=github.REPO))
     runner = fake_runner({argv: result(stdout=reply, argv=argv)})
-    got = github.discover(runner, "sc:issue", "owner-login", timeout)
+    got = github.discover(runner, "sc:issue", "owner-login", timeout, repo=github.REPO)
     assert (got.value, got.reason, got.kind) == (None, "gh_non_json", "non_json")
 
 
@@ -1456,7 +1490,9 @@ def test_discover_timeout_for_none_makes_no_runner_call__fr029_nfr008(
     fake_runner,
 ) -> None:
     runner = fake_runner()
-    got = github.discover(runner, "sc:issue", "owner-login", lambda: None)
+    got = github.discover(
+        runner, "sc:issue", "owner-login", lambda: None, repo=github.REPO
+    )
     assert got.value is None
     assert (got.reason, got.kind) == ("gh_timeout", "timeout")
     assert runner.calls == []
@@ -1473,30 +1509,30 @@ def test_user_timeout_for_none_makes_no_runner_call__fr029_nfr008(fake_runner) -
 # --- CallBudget (NFR-009) -----------------------------------------------------------
 
 
-def test_call_budget_allows_31_ordinary_calls_and_refuses_the_32nd__nfr009() -> None:
+def test_call_budget_allows_30_ordinary_calls_and_refuses_the_31st__nfr009() -> None:
     budget = github.CallBudget()
-    assert all(budget.spend() for _ in range(31))
+    assert all(budget.spend() for _ in range(30))
     assert budget.spend() is False
-    assert budget.calls == 31
-    assert budget.total == 31
+    assert budget.calls == 30
+    assert budget.total == 30
 
 
-def test_call_budget_allows_4_reserved_calls_up_to_35__nfr009() -> None:
+def test_call_budget_allows_5_reserved_calls_up_to_35__nfr009() -> None:
     budget = github.CallBudget()
-    for _ in range(31):
+    for _ in range(30):
         assert budget.spend()
-    assert [budget.spend(reserved=True) for _ in range(5)] == [True] * 4 + [False]
+    assert [budget.spend(reserved=True) for _ in range(6)] == [True] * 5 + [False]
     assert budget.calls == 35
     assert budget.spend() is False
     assert github.CALL_CAP == 35
-    assert github.RESERVED_CALLS == 4
+    assert github.RESERVED_CALLS == 5
 
 
 def test_call_budget_reserved_calls_may_come_first__nfr009() -> None:
     budget = github.CallBudget()
     assert budget.spend(reserved=True)
     assert budget.calls == 1
-    assert sum(budget.spend() for _ in range(40)) == 30
+    assert sum(budget.spend() for _ in range(40)) == 29
 
 
 def test_call_budget_shared_calls_count_in_total_not_against_the_cap__nfr009() -> None:
@@ -1504,9 +1540,9 @@ def test_call_budget_shared_calls_count_in_total_not_against_the_cap__nfr009() -
     budget.spend_shared()
     budget.spend_shared()
     assert (budget.calls, budget.shared_calls, budget.total) == (0, 2, 2)
-    assert all(budget.spend() for _ in range(31))
+    assert all(budget.spend() for _ in range(30))
     assert budget.spend() is False
-    assert all(budget.spend(reserved=True) for _ in range(4))
+    assert all(budget.spend(reserved=True) for _ in range(5))
     assert (budget.calls, budget.shared_calls, budget.total) == (35, 2, 37)
 
 
@@ -1608,9 +1644,9 @@ def test_marker_comments_reads_the_rest_comments_fixture__fr009(fake_runner) -> 
 
 def test_edits_reads_the_graphql_edits_fixture__fr005(fake_runner) -> None:
     payload = load("graphql_edits.json")["payload"]
-    argv = tuple(github.argv_edits(42))
+    argv = tuple(github.argv_edits(42, repo=github.REPO))
     runner = fake_runner({argv: ok(payload, argv)})
-    got = github.edits(runner, github.CallBudget(), 42, timeout)
+    got = github.edits(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.reason, got.kind) == (None, "ok")
     assert got.value == EditEvidence(
         utc(2026, 1, 1, 0, 0, 0),
@@ -1626,9 +1662,11 @@ def test_edits_reads_the_graphql_edits_fixture__fr005(fake_runner) -> None:
 
 def test_project_items_reads_the_graphql_project_fixture__fr007(fake_runner) -> None:
     payload = load("graphql_project_items.json")["payload"]
-    argv = tuple(github.argv_project_items(42))
+    argv = tuple(github.argv_project_items(42, repo=github.REPO))
     runner = fake_runner({argv: ok(payload, argv)})
-    got = github.project_items(runner, github.CallBudget(), 42, timeout)
+    got = github.project_items(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     assert (got.reason, got.kind) == (None, "ok")
     assert got.value == (
         ProjectItem(
@@ -1646,7 +1684,9 @@ def test_project_item_with_a_pipeline_value_keeps_its_name(
 ) -> None:
     replies = [project_page([item_node(pipeline={"name": "Full Submit"})])]
     runner = fake_runner(cursor_script(github.argv_project_items, replies))
-    got = github.project_items(runner, github.CallBudget(), 42, timeout)
+    got = github.project_items(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     (only,) = got.value
     assert only.pipeline_name == "Full Submit"
 
@@ -1656,7 +1696,9 @@ def test_project_item_with_a_null_pipeline_is_none_not_an_error__r34(
 ) -> None:
     replies = [project_page([item_node(pipeline=None)])]
     runner = fake_runner(cursor_script(github.argv_project_items, replies))
-    got = github.project_items(runner, github.CallBudget(), 42, timeout)
+    got = github.project_items(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     assert got.reason is None
     (only,) = got.value
     assert only.pipeline_name is None
@@ -1687,7 +1729,9 @@ def field_page(nodes: list, more: bool = False, cursor: object = None):
 
 def read_field_events(fake_runner, replies: list):
     runner = fake_runner(cursor_script(github.argv_approval_events, replies))
-    return github.approval_events(runner, github.CallBudget(), 42, timeout)
+    return github.approval_events(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
 
 
 def test_approval_events_added_yes_by_a_user_is_a_labeled_event__r35(fake_runner):
@@ -1759,9 +1803,11 @@ def test_approval_events_repeated_end_cursor_is_incomplete__r35(fake_runner):
 
 def test_approval_events_read_the_recorded_shape_fixture__r35(fake_runner):
     payload = load("graphql_issue_field_events.json")["payload"]
-    argv = tuple(github.argv_approval_events(42))
+    argv = tuple(github.argv_approval_events(42, repo=github.REPO))
     runner = fake_runner({argv: ok(payload, argv)})
-    got = github.approval_events(runner, github.CallBudget(), 42, timeout)
+    got = github.approval_events(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     assert [(e.event, e.actor_id) for e in got.value] == [("labeled", 7361222)]
 
 
@@ -1789,12 +1835,16 @@ def status_page(nodes: list, more: bool = False, cursor: object = None):
 
 def read_status_events(fake_runner, replies: list):
     runner = fake_runner(cursor_script(github.argv_status_events, replies))
-    return github.status_events(runner, github.CallBudget(), 42, timeout)
+    return github.status_events(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
 
 
 def test_status_events_argv_is_the_graphql_form_with_the_repo_variables__i891() -> None:
-    argv = github.argv_status_events(42)
-    assert argv == github._argv_graphql(github.STATUS_EVENTS_QUERY, 42, None)
+    argv = github.argv_status_events(42, repo=github.REPO)
+    assert argv == github._argv_graphql(
+        github.STATUS_EVENTS_QUERY, 42, None, repo=github.REPO
+    )
     assert argv[:3] == ["gh", "api", "graphql"]
     assert f"query={github.STATUS_EVENTS_QUERY}" in argv
     assert all(
@@ -1803,7 +1853,7 @@ def test_status_events_argv_is_the_graphql_form_with_the_repo_variables__i891() 
     assert "PROJECT_V2_ITEM_STATUS_CHANGED_EVENT" in github.STATUS_EVENTS_QUERY
     # the event-level __typename is what the parser's type check reads (M-01)
     assert "nodes {\n          __typename" in github.STATUS_EVENTS_QUERY
-    assert github.argv_status_events(42, "Y3Vyc29yOjE=") != argv
+    assert github.argv_status_events(42, "Y3Vyc29yOjE=", repo=github.REPO) != argv
 
 
 def test_status_events_a_user_actor_keeps_its_database_id__i891(fake_runner):
@@ -1896,9 +1946,11 @@ def test_status_events_repeated_end_cursor_is_incomplete__i891(fake_runner):
 
 
 def test_status_events_failed_call_is_not_an_empty_tuple__i891(fake_runner) -> None:
-    argv = tuple(github.argv_status_events(42))
+    argv = tuple(github.argv_status_events(42, repo=github.REPO))
     runner = fake_runner({argv: result(returncode=1, stderr="boom", argv=argv)})
-    got = github.status_events(runner, github.CallBudget(), 42, timeout)
+    got = github.status_events(
+        runner, github.CallBudget(), 42, timeout, repo=github.REPO
+    )
     assert got.value is None and got.reason == "events_unreadable"
 
 
@@ -1984,9 +2036,9 @@ def test_user_failure_mapping__fr002_fr028(fake_runner, reply, reason, kind) -> 
 def test_discover_failure_mapping__fr003_fr028(
     fake_runner, reply, reason, kind
 ) -> None:
-    argv = tuple(github.argv_discover("sc:issue", "owner-login"))
+    argv = tuple(github.argv_discover("sc:issue", "owner-login", repo=github.REPO))
     got = github.discover(
-        fake_runner({argv: reply}), "sc:issue", "owner-login", timeout
+        fake_runner({argv: reply}), "sc:issue", "owner-login", timeout, repo=github.REPO
     )
     assert (got.value, got.reason, got.kind) == (None, reason, kind)
     assert got.retry_after_s is None  # only G1 carries headers
@@ -2069,10 +2121,14 @@ def reread_body(n: int = 42, **over: object) -> dict:
 
 
 def run_reread(fake_runner, reply, n: int = 42, budget=None, timeout_for=timeout):
-    argv = tuple(github.argv_reread(n))
+    argv = tuple(github.argv_reread(n, repo=github.REPO))
     runner = fake_runner({argv: reply})
     budget = budget or github.CallBudget()
-    return github.reread(runner, budget, n, timeout_for), runner, budget
+    return (
+        github.reread(runner, budget, n, timeout_for, repo=github.REPO),
+        runner,
+        budget,
+    )
 
 
 def test_reread_reads_the_snapshot_with_one_call__fr011(fake_runner) -> None:
@@ -2081,7 +2137,7 @@ def test_reread_reads_the_snapshot_with_one_call__fr011(fake_runner) -> None:
     assert got.value == IssueSnapshot(
         42, "open", ("sc:issue", "approved"), ("owner-login",)
     )
-    assert runner.calls == [(tuple(github.argv_reread(42)), None)]
+    assert runner.calls == [(tuple(github.argv_reread(42, repo=github.REPO)), None)]
     assert budget.calls == 1
 
 
@@ -2099,19 +2155,19 @@ def test_reread_accepts_empty_labels_and_assignees__fr011(fake_runner) -> None:
 
 
 def test_reread_may_use_the_reserved_calls_but_not_a_36th__nfr009(fake_runner) -> None:
-    argv = tuple(github.argv_reread(42))
+    argv = tuple(github.argv_reread(42, repo=github.REPO))
     runner = fake_runner({argv: ok(reread_body())})
     budget = github.CallBudget()
     for _ in range(github.CALL_CAP - github.RESERVED_CALLS):
         assert budget.spend()
-    got = github.reread(runner, budget, 42, timeout)
+    got = github.reread(runner, budget, 42, timeout, repo=github.REPO)
     assert got.reason is None
     assert budget.calls == github.CALL_CAP - github.RESERVED_CALLS + 1
     for _ in range(github.RESERVED_CALLS - 1):
         assert budget.spend(reserved=True)
     assert budget.calls == github.CALL_CAP
     runner.calls.clear()
-    refused = github.reread(runner, budget, 42, timeout)
+    refused = github.reread(runner, budget, 42, timeout, repo=github.REPO)
     assert (refused.value, refused.reason, refused.kind) == (
         None,
         "budget_exhausted",
@@ -2288,10 +2344,10 @@ REST_FAILURES = [
 def test_rest_failed_first_page_is_unreadable__df02_fr005_fr009(
     fake_runner, read, argv_for, item, unreadable, incomplete, reply, kind
 ) -> None:
-    argv = tuple(argv_for(42, 1))
+    argv = tuple(argv_for(42, 1, repo=github.REPO))
     runner = fake_runner({argv: reply})
     budget = github.CallBudget()
-    got = read(runner, budget, 42, timeout)
+    got = read(runner, budget, 42, timeout, repo=github.REPO)
     assert (got.value, got.reason, got.kind) == (None, unreadable, kind)
     assert got.retry_after_s is None
     assert len(runner.calls) == 1
@@ -2304,9 +2360,9 @@ def test_rest_failed_page_2_discards_page_1__df02_fr005_fr009(
     fake_runner, read, argv_for, item, unreadable, incomplete, reply, kind
 ) -> None:
     script = page_script(argv_for, [full_page(item, 1)])
-    script[tuple(argv_for(42, 2))] = reply
+    script[tuple(argv_for(42, 2, repo=github.REPO))] = reply
     runner = fake_runner(script)
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.value, got.reason, got.kind) == (None, unreadable, kind)
     assert [call[0] for call in runner.calls] == page_argvs(argv_for, 2)
 
@@ -2347,7 +2403,7 @@ def test_graphql_exit_zero_errors_kind__df02_fr028(
 ) -> None:
     body = {**page([node(1)]), "errors": errors}
     runner = fake_runner(cursor_script(argv_for, [body]))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.value, got.reason, got.kind) == (None, unreadable, kind)
 
 
@@ -2360,7 +2416,7 @@ def test_edits_explicit_null_last_edited_at_means_never_edited__df18(
     runner = fake_runner(
         cursor_script(github.argv_edits, [edits_page([comment_node(1)])])
     )
-    got = github.edits(runner, github.CallBudget(), 42, timeout)
+    got = github.edits(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.reason is None
     assert got.value.issue_last_edited_at is None
     assert got.value.comments[0].last_edited_at is None
@@ -2372,7 +2428,7 @@ def test_edits_issue_without_the_last_edited_at_key_is_unreadable__df18(
     reply = edits_page([comment_node(1)])
     del reply["data"]["repository"]["issue"]["lastEditedAt"]
     runner = fake_runner(cursor_script(github.argv_edits, [reply]))
-    got = github.edits(runner, github.CallBudget(), 42, timeout)
+    got = github.edits(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.value, got.reason, got.kind) == (None, "edits_unreadable", "non_json")
 
 
@@ -2382,7 +2438,7 @@ def test_edits_comment_without_the_last_edited_at_key_is_unreadable__df18(
     node = comment_node(1)
     del node["lastEditedAt"]
     runner = fake_runner(cursor_script(github.argv_edits, [edits_page([node])]))
-    got = github.edits(runner, github.CallBudget(), 42, timeout)
+    got = github.edits(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.value, got.reason, got.kind) == (None, "edits_unreadable", "non_json")
 
 
@@ -2402,9 +2458,11 @@ def test_user_passes_its_timeout_to_the_runner__fr029_nfr008(fake_runner) -> Non
 
 
 def test_discover_passes_its_timeout_to_the_runner__fr029_nfr008(fake_runner) -> None:
-    argv = tuple(github.argv_discover("sc:issue", "owner-login"))
+    argv = tuple(github.argv_discover("sc:issue", "owner-login", repo=github.REPO))
     runner = fake_runner({argv: ok([], argv)})
-    github.discover(runner, "sc:issue", "owner-login", timeouts_from(12.5))
+    github.discover(
+        runner, "sc:issue", "owner-login", timeouts_from(12.5), repo=github.REPO
+    )
     assert runner.timeouts == [12.5]
 
 
@@ -2421,7 +2479,9 @@ def test_rest_pages_pass_each_timeout_to_the_runner__fr029_nfr008(
 ) -> None:
     pages = [full_page(item, 1), [item(101)]]
     runner = fake_runner(page_script(argv_for, pages))
-    got = read(runner, github.CallBudget(), 42, timeouts_from(30.0, 17.25))
+    got = read(
+        runner, github.CallBudget(), 42, timeouts_from(30.0, 17.25), repo=github.REPO
+    )
     assert got.reason is None
     assert runner.timeouts == [30.0, 17.25]
 
@@ -2432,7 +2492,9 @@ def test_graphql_pages_pass_each_timeout_to_the_runner__fr029_nfr008(
 ) -> None:
     replies = [page([node(1)], True, "c1"), page([node(2)], False, None)]
     runner = fake_runner(cursor_script(argv_for, replies))
-    got = read(runner, github.CallBudget(), 42, timeouts_from(30.0, 17.25))
+    got = read(
+        runner, github.CallBudget(), 42, timeouts_from(30.0, 17.25), repo=github.REPO
+    )
     assert got.reason is None
     assert runner.timeouts == [30.0, 17.25]
 
@@ -2496,14 +2558,14 @@ def test_classify_g1_malformed_header_block_is_non_json__fr002(raw: str) -> None
 )
 def test_argv_discover_rejects_an_unsafe_trigger__fr003(trigger) -> None:
     with pytest.raises(ValueError, match="invalid trigger label"):
-        github.argv_discover(trigger, "owner-login")  # type: ignore[arg-type]
+        github.argv_discover(trigger, "owner-login", repo=github.REPO)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(
     "trigger", ["issue-watch:trigger", "sc:issue", "x" * 50, "with space", "a"]
 )
 def test_argv_discover_accepts_a_safe_trigger__fr003(trigger: str) -> None:
-    argv = github.argv_discover(trigger, "owner-login")
+    argv = github.argv_discover(trigger, "owner-login", repo=github.REPO)
     assert argv[argv.index("--label") + 1] == trigger
 
 
@@ -2526,21 +2588,21 @@ def test_argv_discover_accepts_a_safe_trigger__fr003(trigger: str) -> None:
 )
 def test_argv_discover_rejects_an_unsafe_login__fr003(login) -> None:
     with pytest.raises(ValueError, match="invalid login"):
-        github.argv_discover("sc:issue", login)  # type: ignore[arg-type]
+        github.argv_discover("sc:issue", login, repo=github.REPO)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("login", ["owner-login", "a", "x" * 39, "A1-b", "a-"])
 def test_argv_discover_accepts_a_github_login__fr003(login: str) -> None:
-    argv = github.argv_discover("sc:issue", login)
+    argv = github.argv_discover("sc:issue", login, repo=github.REPO)
     assert argv[argv.index("--assignee") + 1] == login
 
 
 def test_discover_with_an_unsafe_value_makes_no_call__fr003(fake_runner) -> None:
     runner = fake_runner()
     with pytest.raises(ValueError):
-        github.discover(runner, "a,b", "owner-login", timeout)
+        github.discover(runner, "a,b", "owner-login", timeout, repo=github.REPO)
     with pytest.raises(ValueError):
-        github.discover(runner, "sc:issue", "a b", timeout)
+        github.discover(runner, "sc:issue", "a b", timeout, repo=github.REPO)
     assert runner.calls == []
 
 
@@ -2551,13 +2613,13 @@ def test_discover_with_an_unsafe_value_makes_no_call__fr003(fake_runner) -> None
 )
 def test_graphql_argv_rejects_an_unsafe_cursor__df19(argv_for, after) -> None:
     with pytest.raises(ValueError, match="invalid cursor"):
-        argv_for(42, after)
+        argv_for(42, after, repo=github.REPO)
 
 
 @pytest.mark.parametrize("argv_for", [github.argv_edits, github.argv_project_items])
 @pytest.mark.parametrize("after", ["Y3Vyc29yOjE=", "abc_-.:/+=", "x" * 256])
 def test_graphql_argv_accepts_a_cursor_alphabet__df19(argv_for, after: str) -> None:
-    argv = argv_for(42, after)
+    argv = argv_for(42, after, repo=github.REPO)
     assert argv[-2:] == ["-f", f"after={after}"]
 
 
@@ -2567,7 +2629,7 @@ def test_graphql_hostile_end_cursor_is_unreadable_and_not_sent__df19(
     fake_runner, read, argv_for, page, node, unreadable, cursor
 ) -> None:
     runner = fake_runner(cursor_script(argv_for, [page([node(1)], True, cursor)]))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert (got.value, got.reason, got.kind) == (None, unreadable, "non_json")
     assert len(runner.calls) == 1
 
@@ -2578,7 +2640,7 @@ def test_graphql_odd_end_cursor_on_the_last_page_is_still_complete__df19(
 ) -> None:
     """The cursor is checked only when it is about to be sent."""
     runner = fake_runner(cursor_script(argv_for, [page([node(1)], False, "a b")]))
-    got = read(runner, github.CallBudget(), 42, timeout)
+    got = read(runner, github.CallBudget(), 42, timeout, repo=github.REPO)
     assert got.reason is None
 
 
@@ -2646,14 +2708,14 @@ def test_rest_read_with_no_budget_spends_no_per_issue_call(fake_runner) -> None:
         return github.argv_role_holders("IronbellyOrg/IronClaude", "admin", page)
 
     runner = fake_runner(_role_page(argv_for, [[{"id": 1}, {"id": 2}]]))
-    got = github._rest_read(
+    got = github.rest_read(
         runner, None, timeout, argv_for, lambda i: i["id"], "u", "i", False
     )
     assert (got.value, got.kind) == ((1, 2), "ok")
     assert len(runner.calls) == 1
     # The same read with a budget spends one per-issue call; with None it spends none.
     budget = github.CallBudget()
-    github._rest_read(
+    github.rest_read(
         runner, budget, timeout, argv_for, lambda i: i["id"], "u", "i", False
     )
     assert budget.calls == 1
@@ -2672,7 +2734,7 @@ def test_rest_read_on_fail_receives_the_failing_reply(fake_runner) -> None:
         seen.append(reply)
         return github.Read(None, "mapped", "mapped")
 
-    got = github._rest_read(
+    got = github.rest_read(
         runner, None, timeout, argv_for, lambda i: i, "u", "i", False, on_fail=on_fail
     )
     assert (got.reason, got.kind) == ("mapped", "mapped")
@@ -2692,7 +2754,7 @@ def test_rest_read_include_headers_parses_the_same_items_as_the_bare_body(
     layout = _include_reply(
         "HTTP/2.0 200 OK", ["Content-Type: application/json"], json.dumps(items), argv
     )
-    with_headers = github._rest_read(
+    with_headers = github.rest_read(
         fake_runner({argv: layout}),
         None,
         timeout,
@@ -2703,7 +2765,7 @@ def test_rest_read_include_headers_parses_the_same_items_as_the_bare_body(
         False,
         include_headers=True,
     )
-    bare = github._rest_read(
+    bare = github.rest_read(
         fake_runner({argv: ok(items, argv)}),
         None,
         timeout,
@@ -2734,7 +2796,7 @@ def test_rest_read_include_headers_failure_keeps_retry_after(fake_runner) -> Non
         returncode=1,
         argv=argv,
     )
-    got = github._rest_read(
+    got = github.rest_read(
         fake_runner({argv: reply}),
         None,
         timeout,
@@ -3297,3 +3359,129 @@ def test_approvers_source_is_one_shared_call_and_spends_no_budget__issue900(
     assert read.value is not None
     assert len(runner.calls) == 1
     assert (budget.calls, budget.shared_calls) == (0, 1)
+
+
+# ==============================================================================
+# The "blocked by" read (issue 999)
+# ==============================================================================
+
+_BLOCKERS_JQ = "[.[] | {id, state, closed_at}]"
+
+
+def _blockers_argv(page: int, n: int = 42) -> tuple[str, ...]:
+    return (
+        "gh",
+        "api",
+        "--method",
+        "GET",
+        f"repos/IronbellyOrg/IronClaude/issues/{n}/dependencies/blocked_by",
+        "-F",
+        "per_page=100",
+        "-F",
+        f"page={page}",
+        "--jq",
+        _BLOCKERS_JQ,
+    )
+
+
+def _blocker_item(i: int, state: object = "open", closed_at: object = None) -> dict:
+    return {"id": i, "state": state, "closed_at": closed_at}
+
+
+def _read_blockers(fake_runner, *replies, budget=None, **kwargs):
+    script = {_blockers_argv(i + 1): reply for i, reply in enumerate(replies)}
+    runner = fake_runner(script)
+    budget = budget or github.CallBudget()
+    got = github.blocked_by(runner, budget, 42, timeout, repo=github.REPO, **kwargs)
+    return got, runner, budget
+
+
+def test_blockers_command_is_exact_and_asks_for_no_text__i999(fake_runner) -> None:
+    assert tuple(github.argv_blockers(42, 1, repo=github.REPO)) == _blockers_argv(1)
+    assert github.BLOCKERS_JQ == _BLOCKERS_JQ
+    got, runner, budget = _read_blockers(fake_runner, ok([]))
+    assert got == github.Read(())
+    assert [argv for argv, _ in runner.calls] == [_blockers_argv(1)]
+    assert budget.calls == 1
+
+
+def test_blockers_pages_and_takes_a_null_closed_at__i999(fake_runner) -> None:
+    first = [_blocker_item(i, "closed", "2026-11-01T10:00:00Z") for i in range(1, 101)]
+    got, runner, _ = _read_blockers(
+        fake_runner, ok(first), ok([_blocker_item(101), _blocker_item(102, "closed")])
+    )
+    closed = datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc)
+    assert got.reason is None
+    assert len(got.value) == 102
+    assert got.value[0] == Blocker(False, closed)
+    assert got.value[-2:] == (Blocker(True, None), Blocker(False, None))
+    assert len(runner.calls) == 2
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        _blocker_item(2, "OPEN"),
+        _blocker_item(2, None),
+        _blocker_item(2, "closed", "yesterday"),
+        _blocker_item(2, "closed", 5),
+    ],
+)
+def test_blockers_bad_item_marks_the_read_and_keeps_the_others__i999(
+    fake_runner, bad
+) -> None:
+    got, _, _ = _read_blockers(
+        fake_runner, ok([_blocker_item(1), bad, _blocker_item(3)])
+    )
+    assert (got.reason, got.kind) == ("blockers_unreadable", "non_json")
+    assert got.value == (Blocker(True, None), Blocker(True, None))
+
+
+@pytest.mark.parametrize(
+    ("second", "kind"),
+    [
+        (
+            result(stderr="gh: API rate limit exceeded (HTTP 403)", returncode=1),
+            "rate_limited",
+        ),
+        (result(stderr="gh: HTTP 404", returncode=1), "failed"),
+        (result(timed_out=True), "timeout"),
+        (ok({"message": "x"}), "non_json"),
+        (ok([_blocker_item(1)]), "incomplete"),
+    ],
+)
+def test_blockers_later_page_failure_keeps_what_was_parsed__i999(
+    fake_runner, second, kind
+) -> None:
+    first = [_blocker_item(i) for i in range(1, 101)]
+    got, _, _ = _read_blockers(fake_runner, ok(first), second)
+    assert (got.reason, got.kind) == ("blockers_unreadable", kind)
+    assert len(got.value) == 100
+
+
+def test_blockers_page_cap_is_incomplete__i999(fake_runner) -> None:
+    pages = [
+        ok([_blocker_item(100 * p + i) for i in range(1, 101)])
+        for p in range(github.PAGE_CAP)
+    ]
+    got, _, _ = _read_blockers(fake_runner, *pages)
+    assert (got.reason, got.kind) == ("blockers_unreadable", "incomplete")
+    assert len(got.value) == 100 * github.PAGE_CAP
+
+
+def test_blockers_budget_refusal_and_the_reserved_call__i999(fake_runner) -> None:
+    budget = github.CallBudget()
+    for _ in range(github.CALL_CAP - github.RESERVED_CALLS):
+        assert budget.spend()
+    got, runner, _ = _read_blockers(fake_runner, budget=budget)
+    assert (got.value, got.reason, got.kind) == (
+        (),
+        "blockers_unreadable",
+        "budget_exhausted",
+    )
+    assert runner.calls == []
+    for _ in range(github.RESERVED_CALLS - 1):
+        assert budget.spend(reserved=True)
+    got, _, _ = _read_blockers(fake_runner, ok([]), budget=budget, reserved=True)
+    assert got.reason is None
+    assert budget.calls == github.CALL_CAP

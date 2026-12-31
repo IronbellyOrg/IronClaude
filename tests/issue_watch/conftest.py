@@ -365,7 +365,7 @@ class FakeLauncher:
 # Every gh or Orca reply whose shape is unverified is built from an
 # ``_assumed_shape`` fixture (decision DF-32), never from inline JSON. Two
 # replies have no fixture and are written here: the Orca ``skills list --json``
-# probe reply (the shape ``install_user_setup._find_orca`` already reads) and
+# probe reply (the shape ``install_user_setup.find_orca`` already reads) and
 # ``git remote get-url`` (plain text).
 # ==============================================================================
 
@@ -637,6 +637,9 @@ _BODY_FAILURES = {
 _PLAIN_FAILURES = frozenset(
     {"timeout", "spawn_error", "non_json", "failed", "foreign_origin"}
 )
+BLOCKER_CLOSED_AT = FIXED_NOW - timedelta(days=1)
+"""The close time of a bare ``closed`` blocker, before the tests' clock."""
+
 _ISSUE_KEYS = frozenset(
     {
         "labels",
@@ -649,6 +652,7 @@ _ISSUE_KEYS = frozenset(
         "status_events",
         "edits",
         "items",
+        "blockers",
         "reread",
         "discovered",
     }
@@ -688,6 +692,9 @@ class GhWorld:
       ``{id, author, created_at, edited_at}``); default the fixture as it is;
     - ``items``: Project items (list of ``{project_id, status, archived}``);
       default one live item in the configured project with status Research;
+    - ``blockers``: the "blocked by" list (default none). Each entry is a state
+      word, or a mapping with ``state`` and ``closed_at``; a bare ``closed`` gets
+      ``BLOCKER_CLOSED_AT`` and any other bare word a null ``closed_at``;
     - ``reread``: raw overrides of the G7 re-read reply.
 
     Events and comments are served in pages of ``github.PAGE_SIZE``; the two
@@ -697,8 +704,9 @@ class GhWorld:
     ``fail(call, how)`` makes a call fail and ``on(call, fn)`` runs ``fn`` when
     it is made. ``call`` is ``user``, ``discover``, ``origin``, ``probe``,
     ``approvers`` (source mode only; it serves ``approvers_text`` at
-    ``approvers_commit``), ``events``, ``comments``, ``edits``, ``items``, ``status_events`` or
-    ``reread``; the last six take an issue number or None for every issue.
+    ``approvers_commit``), ``events``, ``comments``, ``edits``, ``items``, ``status_events``,
+    ``blockers`` or ``reread``; the last seven take an issue number or None for every
+    issue.
     """
 
     def __init__(
@@ -762,6 +770,7 @@ class GhWorld:
             "status_events": None,
             "edits": None,
             "items": None,
+            "blockers": [],
             "reread": None,
             "discovered": None,
             **spec,
@@ -824,7 +833,9 @@ class GhWorld:
         script, repo = self.runner.script, self.config.repo
         posted = self.notices.setdefault((n, event_id), [])
         for page in range(1, github.PAGE_CAP + 1):
-            read = github.argv_comments(n, page, repo, notice.marker(event_id))
+            read = github.argv_comments(
+                n, page, repo=repo, marker=notice.marker(event_id)
+            )
             script[tuple(read)] = self._served(
                 "notice_read", n, lambda argv, p=page: self._paged(argv, posted, p)
             )
@@ -835,7 +846,7 @@ class GhWorld:
             )
             return result(stdout="9000", argv=argv)
 
-        script[tuple(notice.argv_post(n, event_id, repo))] = self._served(
+        script[tuple(notice.argv_post(n, event_id, repo=repo))] = self._served(
             "notice_post", n, post
         )
         return self
@@ -898,7 +909,9 @@ class GhWorld:
         script, cfg = self.runner.script, self.config
         script[tuple(github.argv_user())] = self._served("user", None, self._user_reply)
         try:
-            discover = github.argv_discover(cfg.trigger_label, self.login, cfg.repo)
+            discover = github.argv_discover(
+                cfg.trigger_label, self.login, repo=cfg.repo
+            )
         except ValueError:  # an invalid login never reaches discovery
             pass
         else:
@@ -920,31 +933,34 @@ class GhWorld:
     def _register_issue(self, n: int) -> None:
         script, repo = self.runner.script, self.config.repo
         for page in range(1, github.PAGE_CAP + 1):
-            script[tuple(github.argv_events(n, page, repo))] = self._served(
+            script[tuple(github.argv_events(n, page, repo=repo))] = self._served(
                 "events", n, lambda argv, p=page: self._events_reply(argv, n, p)
             )
-            script[tuple(github.argv_comments(n, page, repo))] = self._served(
+            script[tuple(github.argv_comments(n, page, repo=repo))] = self._served(
                 "comments", n, lambda argv, p=page: self._comments_reply(argv, n, p)
             )
             advance = github.argv_comments(
-                n, page, repo, cycle.predicates.ADVANCE_MARKER_PREFIX
+                n, page, repo=repo, marker=cycle.predicates.ADVANCE_MARKER_PREFIX
             )
             script[tuple(advance)] = self._served(
                 "advance", n, lambda argv, p=page: self._advance_reply(argv, n, p)
             )
-        script[tuple(github.argv_approval_events(n, None, repo))] = self._served(
+            script[tuple(github.argv_blockers(n, page, repo=repo))] = self._served(
+                "blockers", n, lambda argv, p=page: self._blockers_reply(argv, n, p)
+            )
+        script[tuple(github.argv_approval_events(n, None, repo=repo))] = self._served(
             "approval_events", n, lambda argv: self._approval_reply(argv, n)
         )
-        script[tuple(github.argv_status_events(n, None, repo))] = self._served(
+        script[tuple(github.argv_status_events(n, None, repo=repo))] = self._served(
             "status_events", n, lambda argv: self._status_events_reply(argv, n)
         )
-        script[tuple(github.argv_edits(n, None, repo))] = self._served(
+        script[tuple(github.argv_edits(n, None, repo=repo))] = self._served(
             "edits", n, lambda argv: self._ok(argv, self._edits_payload(n))
         )
-        script[tuple(github.argv_project_items(n, None, repo))] = self._served(
+        script[tuple(github.argv_project_items(n, None, repo=repo))] = self._served(
             "items", n, lambda argv: self._ok(argv, self._items_payload(n))
         )
-        script[tuple(github.argv_reread(n, repo))] = self._served(
+        script[tuple(github.argv_reread(n, repo=repo))] = self._served(
             "reread", n, lambda argv: self._ok(argv, self._reread_payload(n))
         )
 
@@ -992,7 +1008,7 @@ class GhWorld:
         return result(stdout=self.origin_url + "\n", argv=argv)
 
     def _probe_reply(self, argv: tuple[str, ...]) -> CommandResult:
-        # The shape install_user_setup._find_orca reads: a list of named topics.
+        # The shape install_user_setup.find_orca reads: a list of named topics.
         return self._ok(argv, {"topics": [{"name": "orca-cli"}]})
 
     def _approvers_reply(self, argv: tuple[str, ...]) -> CommandResult:
@@ -1132,6 +1148,20 @@ class GhWorld:
 
     def _advance_reply(self, argv: tuple[str, ...], n: int, page: int) -> CommandResult:
         return self._paged(argv, self.issues[n]["advance_markers"], page)
+
+    def _blockers_reply(
+        self, argv: tuple[str, ...], n: int, page: int
+    ) -> CommandResult:
+        """The REST "blocked by" list of the ``blockers`` setting."""
+        items: list[dict] = []
+        for i, entry in enumerate(self.issues[n]["blockers"]):
+            if isinstance(entry, str):
+                entry = {
+                    "state": entry,
+                    "closed_at": BLOCKER_CLOSED_AT if entry == "closed" else None,
+                }
+            items.append({"id": 5000 + i, **entry})
+        return self._paged(argv, items, page)
 
     def _edits_payload(self, n: int) -> dict:
         payload = load_fixture("graphql_edits.json")["payload"]

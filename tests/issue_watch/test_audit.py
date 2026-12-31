@@ -39,7 +39,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 84 reason names, in the order of the reason table.
+# The 86 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -87,6 +87,7 @@ EXPECTED_NAMES = [
     "marker_unreadable",
     "edits_unreadable",
     "level_gated",
+    "blocked",
     "implement_source_unknown",
     "implement_source_invalid",
     "implement_coordinator_move",
@@ -120,6 +121,7 @@ EXPECTED_NAMES = [
     "approver_roles_unreadable",
     "approvers_stale",
     "store_size_limit",
+    "blockers_unreadable",
     "notice_sent",
     "notice_failed",
     "notice_rate_limited",
@@ -182,6 +184,7 @@ EXPECTED_TABLE = {
     "implement_move_not_newer": ("skip", 0),
     "implement_level_none": ("skip", 0),
     "ready_level_none": ("skip", 0),
+    "blocked": ("skip", 0),
     "retry_due": ("skip", 0),
     "retry_stage_changed": ("skip", 0),
     "prompt_invalid": ("entry", 7),
@@ -208,6 +211,7 @@ EXPECTED_TABLE = {
     "approver_roles_unreadable": ("warning", 0),
     "approvers_stale": ("warning", 0),
     "store_size_limit": ("warning", 0),
+    "blockers_unreadable": ("warning", 0),
     "notice_sent": ("warning", 0),
     "notice_failed": ("warning", 0),
     "notice_rate_limited": ("warning", 0),
@@ -266,11 +270,11 @@ def names_in(directory) -> list[str]:
 
 
 def test_reasons_pin_79_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 84
-    assert len(set(EXPECTED_NAMES)) == 84
+    assert len(EXPECTED_NAMES) == 86
+    assert len(set(EXPECTED_NAMES)) == 86
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 84
+    assert len(REASON_TABLE) == 86
     assert list(REASON_TABLE) == EXPECTED_NAMES
     assert REASON_TABLE["ready_level_none"] == ("skip", 0)
 
@@ -1147,3 +1151,19 @@ def test_warning_line_dry_run_shadow_reset__ac13_fr019(ts):
     built = warning_line(**common(ts, reason="dry_run_shadow_reset", dry_run=True))
     assert built["reason"] == "dry_run_shadow_reset"
     assert built["dry_run"] is True
+
+
+def test_cycle_line_blocker_reads__i999(ts):
+    base = dict(
+        **common(ts, reason="cycle_complete"),
+        exit_code=0,
+        gh_calls=3,
+        duration_ms=10,
+    )
+    without = cycle_line(**base)
+    assert "blocker_reads" not in without
+    assert cycle_line(**base, blocker_reads=0) == {**without, "blocker_reads": 0}
+    assert cycle_line(**base, blocker_reads=2)["blocker_reads"] == 2
+    for bad in (-1, 1.5, "1", True):
+        with pytest.raises(ValueError):
+            cycle_line(**base, blocker_reads=bad)

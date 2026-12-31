@@ -35,11 +35,13 @@ from . import (
     route_floor,
     stage_predicates,
     stage_steps,
+    start_mark,
 )
 
 _EXIT_REFUSED = 1
 _EXIT_CONFIG = 2
 _GH_TIMEOUT_S = 60.0
+_UNSUCCESSFUL = ("blocked", "failed", "conflict")
 _EXIT_LOCK_HELD = 75  # the watcher's own code for a held lock
 # What a round above the limit needs; the option help, the round-limit text and the
 # approval refusals all use these words.
@@ -70,6 +72,9 @@ def _run_record(action: Callable[[], dict[str, Any]]) -> None:
             )
         raise SystemExit(_EXIT_REFUSED) from None
     click.echo(json.dumps(result, sort_keys=True))
+    # a blocked, failed or conflict result still prints its JSON and exits 1
+    if result.get("status") in _UNSUCCESSFUL:
+        raise SystemExit(_EXIT_REFUSED)
 
 
 _DIR = click.argument("approvals_dir", type=click.Path())
@@ -145,6 +150,7 @@ _ROUND = click.option(
 @_DIR
 @_ISSUE
 @_STAGE
+@click.option("--repo", required=True, help="owner/name; names the issue's start mark.")
 @click.option(
     "--round",
     "round_number",
@@ -182,6 +188,7 @@ def adopt_create_command(
     approvals_dir: str,
     issue: int,
     stage: str,
+    repo: str,
     round_number: int | None,
     approval_words: str | None,
     approval_date: str | None,
@@ -193,12 +200,42 @@ def adopt_create_command(
             approvals_dir,
             issue,
             stage,
+            repo=repo,
             round=round_number,
             approval_words=approval_words,
             approval_date=approval_date,
             approval_source=approval_source,
         )
     )
+
+
+@issue_pipeline_group.group("start-mark")
+def start_mark_group() -> None:
+    """The one start mark per issue: who started it, a person or the coordinator."""
+
+
+@start_mark_group.command("show")
+@click.option("--repo", required=True, help="owner/name.")
+@_ISSUE
+def start_mark_show_command(repo: str, issue: int) -> None:
+    """Print the issue's start mark, or `{"mark": null}`; reads only."""
+
+    def action() -> dict[str, Any]:
+        try:
+            mark = start_mark.read(repo, issue)
+        except start_mark.MarkInvalid as exc:
+            raise approval_record.ApprovalError(exc.reason) from None
+        return {"mark": None} if mark is None else mark
+
+    _run_record(action)
+
+
+@start_mark_group.command("register")
+@_DIR
+@click.option("--repo", required=True, help="owner/name.")
+def start_mark_register_command(approvals_dir: str, repo: str) -> None:
+    """Mark every adopted issue of APPROVALS_DIR and record the folder (run once)."""
+    _run_record(lambda: approval_record.register_start_marks(approvals_dir, repo))
 
 
 @issue_pipeline_group.command("adopt-mark")
@@ -279,6 +316,35 @@ def _route_floor_gate(data: dict[str, bytes]) -> None:
         raise handoff.HandoffError("route-floor")
 
 
+def _claim_origin_now(
+    repo: str, issue: int, claim_started_at: datetime
+) -> tuple[str, str | None]:
+    """``(origin, warning)`` of a claim, from the watcher's store; reads files only.
+
+    Any fault in finding the watcher config of ``repo`` or in loading its store gives
+    ``manual`` with the warning ``watcher-store-unreadable``.
+    """
+    fault = "manual", "watcher-store-unreadable"
+    try:
+        config_path = _config_for_repo(repo) or Path(_DEFAULT_CONFIG)
+        state_dir, config_repo = _load_pending_inputs(config_path.expanduser())
+        if config_repo.lower() != repo.lower():
+            return fault
+        doc = record.FileStore(state_dir).load()
+    except (cycle.ConfigError, record.StoreError, OSError, ValueError, RuntimeError):
+        return fault
+    return discover.claim_origin(doc.entries.get(issue), claim_started_at), None
+
+
+def _mark_owner(repo: str, issue: int) -> str | None:
+    """``hand``, ``coordinator``, ``invalid`` or None: who holds the issue's start mark."""
+    try:
+        mark = start_mark.read(repo, issue)
+    except start_mark.MarkInvalid:
+        return "invalid"
+    return None if mark is None else mark["owner"]
+
+
 @issue_pipeline_group.command("handoff-create")
 @_HANDOFF_DIR
 @_ISSUE
@@ -326,7 +392,13 @@ def handoff_create_command(
     next_steps: str | None,
     issue_summary: str | None,
 ) -> None:
-    """Write the handoff record of ISSUE_DIR (the claim's issue folder); never replaces one."""
+    """Write the handoff record of ISSUE_DIR (the claim's issue folder); never replaces one.
+
+    A ``ready`` call for a claim the watcher did not launch writes ``blocked`` with
+    reason ``manual-claim`` instead (issue 985); when that record is ``written`` or
+    ``already`` there, ``outcome``, ``record_reason`` and ``start_mark`` are printed
+    too. A ``ready`` call whose claim time is not a real time is ``bad-claim``.
+    """
 
     def action() -> dict[str, Any]:
         _check_issue_dir(issue_dir, issue)
@@ -356,15 +428,29 @@ def handoff_create_command(
         # handoff.create writes.
         if ready and eff_level in handoff.LEVELS:
             _route_floor_gate(texts)
-        return handoff.create(
+        written_outcome, written_reason = outcome, reason
+        warning: str | None = None
+        rewritten = False
+        if ready:
+            try:
+                started = predicates.parse_utc(claim_started_at)
+            except ValueError:
+                # the record writer checks the shape only, so refuse here: a time that
+                # cannot be judged must never leave the record ``ready``
+                raise handoff.HandoffError("bad-claim") from None
+            origin, warning = _claim_origin_now(repo, issue, started)
+            if origin != "watcher":
+                rewritten = True
+                written_outcome, written_reason = "blocked", handoff.MANUAL_CLAIM
+        result = handoff.create(
             issue_dir,
             {
                 "repo": repo,
                 "issue": issue,
                 "stage": stage,
                 "level": eff_level,
-                "outcome": outcome,
-                "reason": reason,
+                "outcome": written_outcome,
+                "reason": written_reason,
                 "worktree_path": worktree_path,
                 "worktree_key": match_key,
                 "branch": branch,
@@ -373,7 +459,20 @@ def handoff_create_command(
                     "session_id": claim_session,
                     "terminal": claim_terminal,
                     # a failed or blocked claim may have no start time: use now
-                    "started_at": claim_started_at or approval_record._now(),
+                    "started_at": claim_started_at
+                    or handoff.open_claim_start(
+                        issue_dir,
+                        {
+                            "repo": repo,
+                            "issue": issue,
+                            "stage": stage,
+                            "outcome": outcome,
+                            "worktree_key": match_key,
+                        },
+                        claim_session,
+                        claim_terminal,
+                    )
+                    or approval_record.utc_now(),
                 },
                 "inputs": entries,
                 "worktree": {
@@ -383,6 +482,14 @@ def handoff_create_command(
                 },
             },
         )
+        # these keys describe the stored record, so a call that stored none has none
+        if rewritten and result["status"] in ("written", "already"):
+            result["outcome"] = written_outcome
+            result["record_reason"] = written_reason
+            result["start_mark"] = _mark_owner(repo, issue)
+            if warning:
+                result["warning"] = warning
+        return result
 
     _run_record(action)
 
@@ -457,6 +564,53 @@ def handoff_mark_command(
                 raise handoff.HandoffError("bad-set")
             sets[key] = value
         return handoff.mark(issue_dir, handoff_id, expect_revision, to_state, sets)
+
+    _run_record(action)
+
+
+@start_mark_group.command("reserve")
+@_HANDOFF_DIR
+@_ISSUE
+@click.option("--handoff-id", required=True)
+@click.option("--level", required=True, help="The launch level: worktree or full.")
+@click.option("--path", "worktree_path", required=True, type=click.Path())
+def start_mark_reserve_command(
+    issue_dir: str, issue: int, handoff_id: str, level: str, worktree_path: str
+) -> None:
+    """Reserve the one hand start of ISSUE_DIR's manual claim (the launch script's step)."""
+
+    def action() -> dict[str, Any]:
+        _check_issue_dir(issue_dir, issue)
+        return handoff.reserve_hand_start(
+            issue_dir, issue, handoff_id, level, worktree_path
+        )
+
+    _run_record(action)
+
+
+@start_mark_group.command("confirm")
+@_HANDOFF_DIR
+@_ISSUE
+@click.option("--handoff-id", required=True)
+@click.option(
+    "--only-if-launched",
+    is_flag=True,
+    help="Refuse start-unconfirmed unless the mark already says launched.",
+)
+def start_mark_confirm_command(
+    issue_dir: str, issue: int, handoff_id: str, only_if_launched: bool
+) -> None:
+    """Mark the hand start launched and settle its handoff (the launch script's step).
+
+    Without --only-if-launched it trusts that the send succeeded and checks nothing;
+    only the launch script may run it that way.
+    """
+
+    def action() -> dict[str, Any]:
+        _check_issue_dir(issue_dir, issue)
+        return handoff.confirm_hand_start(
+            issue_dir, issue, handoff_id, only_if_launched
+        )
 
     _run_record(action)
 

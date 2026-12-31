@@ -9,20 +9,24 @@ observed_rows is supplied by the caller.
 
 from __future__ import annotations
 
-import json
+from dataclasses import replace
+from functools import partial
 from typing import Any, Collection, Iterable
 
 from superclaude.cli.review.findings import (
-    _HEAD_FINDINGS,
-    _ID,
-    CATEGORIES,
+    EXTENSIONS,
+    FINDINGS_HEADING,
     ROLES,  # noqa: F401  (re-export: fv2.ROLES stays importable)
-    SEVERITIES,
-    _blocks_after,
-    _check_flat,
-    _one_of,
-    check_anchor_or_citations,
-    check_citation_shape,
+    BlockFormat,
+    blocks_after,
+    check_claim,
+    check_coverage_rows,
+    check_evidence,
+    check_identity,
+    check_refs,
+    lens_error,
+    one_of,
+    parse_findings,
 )
 
 INFO = "findings-v2"
@@ -36,8 +40,7 @@ V1_FIELDS = (
     "refs",
     "claim",
 )
-LENSES = ("spec", "reflect-pre", "reflect-post", "decide")
-CHANNELS = ("defect", "grounding-gap", "advisory")
+LENSES = ("spec", *EXTENSIONS[INFO].lenses, "decide")
 DEVIATION_CLASSES = ("authorized", "necessary", "drift", "regression", "none")
 # parse_block returns complete, truncated or invalid; failed and timed_out are for callers.
 COMPLETION_STATES = ("complete", "truncated", "invalid", "failed", "timed_out")
@@ -51,10 +54,6 @@ REFLECT_CATEGORIES = {
 }
 
 
-# cluster.py, card_convert.py and tests/review/test_review_cluster.py:794 import this name; keep it.
-_check_citation = check_citation_shape
-
-
 def check_finding(
     obj: dict,
     seen: set[str],
@@ -64,61 +63,43 @@ def check_finding(
 ) -> str | None:
     """An error message for one findings-v2 line, or None when the line is valid; obj is not changed.
 
-    reflect_category, citations, deviation_class, coverage_rows, self_confidence, lens, channel, anchor2
+    reflect_category, citations, deviation_class, coverage_rows, lens, anchor2
     and a citation quote are treated as absent when set to null.
     """
     if "calibrated_confidence" in obj:
         return "calibrated_confidence is not allowed in a findings-v2 line"
-    fid = obj.get("id")
-    if not isinstance(fid, str) or not _ID.match(fid):
-        return "id must match ^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$"
-    if fid in seen:
-        return f"duplicate id '{fid}'"
-    if not _one_of(obj.get("severity"), SEVERITIES):
-        return "severity must be CRITICAL, MAJOR or MINOR"
-    if not isinstance(obj.get("blocking"), bool):
-        return "blocking must be a boolean"
-    if obj["blocking"] and obj["severity"] == "MINOR":
-        return "a MINOR finding cannot be blocking"
-    if not _one_of(obj.get("category"), CATEGORIES):
-        return "category is not one of the allowed values"
-    err = _check_flat(obj.get("claim"), "claim", None, 300)
-    if err:
-        return err
-    refs = obj.get("refs", [])
-    if (
-        not isinstance(refs, list)
-        or len(refs) > 8
-        or not all(isinstance(r, str) for r in refs)
-    ):
-        return "refs must be a list of at most 8 strings"
+    return (
+        check_identity(obj, seen)
+        or check_claim(obj)
+        or check_refs(obj)
+        or check_evidence(obj)
+        or _check_reflect(obj, lens, assigned_rows)
+    )
 
-    err = check_anchor_or_citations(obj)
-    if err:
-        return err
-    if obj.get("anchor2") is not None:
-        err = _check_flat(obj["anchor2"], "anchor2", 12, 200)
-        if err:
-            return err
 
+def _check_reflect(
+    obj: dict, lens: str | None, assigned_rows: Collection[str] | None
+) -> str | None:
+    """The lens, deviation_class, reflect_category and coverage_rows rules of one line."""
     line_lens = obj.get("lens")
     if line_lens is not None and lens is not None and line_lens != lens:
         return f"the line's lens {line_lens!r} differs from the block lens {lens!r}"
     effective = line_lens if line_lens is not None else lens
-    if effective is not None and not _one_of(effective, LENSES):
-        return "lens must be " + ", ".join(LENSES[:-1]) + " or " + LENSES[-1]
+    err = lens_error(effective, LENSES)
+    if err:
+        return err
 
     dclass = obj.get("deviation_class")
     if dclass is None and effective == "reflect-post":
         return "deviation_class is required when the lens is reflect-post"
-    if dclass is not None and not _one_of(dclass, DEVIATION_CLASSES):
+    if dclass is not None and not one_of(dclass, DEVIATION_CLASSES):
         return (
             "deviation_class must be authorized, necessary, drift, regression or none"
         )
 
     rcat = obj.get("reflect_category")
     if rcat is not None:
-        if not _one_of(rcat, REFLECT_CATEGORIES):
+        if not one_of(rcat, REFLECT_CATEGORIES):
             return "reflect_category is not one of the allowed values"
         if obj["category"] not in REFLECT_CATEGORIES[rcat]:
             return f"reflect_category {rcat} needs category {' or '.join(REFLECT_CATEGORIES[rcat])}"
@@ -127,10 +108,11 @@ def check_finding(
         if rcat == "deviation" and dclass is None:
             return "reflect_category deviation needs deviation_class"
 
+    err = check_coverage_rows(obj)
+    if err:
+        return err
     rows = obj.get("coverage_rows")
     if rows is not None:
-        if not isinstance(rows, list) or not all(isinstance(r, str) for r in rows):
-            return "coverage_rows must be a list of strings"
         if rows and assigned_rows is None:
             return (
                 "coverage_rows is set but there is no Coverage slice to check against"
@@ -138,23 +120,7 @@ def check_finding(
         outside = [r for r in rows if r not in (assigned_rows or ())]
         if outside:
             return f"coverage_rows {outside} are not in the assigned Coverage slice"
-
-    conf = obj.get("self_confidence")
-    if conf is not None and not (
-        isinstance(conf, (int, float)) and not isinstance(conf, bool) and 0 <= conf <= 1
-    ):
-        return "self_confidence must be a number from 0 to 1"
-
-    channel = obj.get("channel")
-    if channel is not None and not _one_of(channel, CHANNELS):
-        return "channel must be defect, grounding-gap or advisory"
     return None
-
-
-def channel_of(f: dict) -> str:
-    """The finding's channel, or defect when the channel is absent or not an allowed value."""
-    ch = f.get("channel")
-    return ch if _one_of(ch, CHANNELS) else "defect"
 
 
 def coverage_context(entry: Any) -> tuple[list[str] | None, list[str]]:
@@ -176,6 +142,9 @@ def coverage_context(entry: Any) -> tuple[list[str] | None, list[str]]:
     return entry.get("assigned"), entry.get("observed") or []
 
 
+REFLECT_FORMAT = BlockFormat(INFO, check_finding, False, "text")
+
+
 def parse_block(
     text: str,
     *,
@@ -188,81 +157,16 @@ def parse_block(
     The state is truncated when the block is not closed, invalid on any other error, else complete.
     A closed, error-free empty block is complete only when assigned_rows is non-empty and every assigned row is in observed_rows.
     """
-    res: dict[str, Any] = {
-        "ok": True,
-        "state": "complete",
-        "findings": [],
-        "errors": [],
-    }
-    found, blocks = _blocks_after(text, _HEAD_FINDINGS, INFO)
-    if not found:
-        res["errors"].append(
-            {"line": 0, "msg": "heading '## Findings block' is missing"}
-        )
-    elif not blocks:
-        res["errors"].append(
-            {
-                "line": 0,
-                "msg": f"no fenced block with info string {INFO} after the heading",
-            }
-        )
-    closed = True
-    if blocks:
-        if len(blocks) > 1:
-            res["errors"].append(
-                {
-                    "line": blocks[-1][0],
-                    "msg": f"more than one {INFO} block; the last one is used",
-                }
-            )
-        closed = blocks[-1][2]
-        if not closed:
-            res["errors"].append(
-                {
-                    "line": blocks[-1][0],
-                    "msg": f"the {INFO} block is not closed: the text ends inside it (truncated)",
-                }
-            )
-        rows = None if assigned_rows is None else set(map(str, assigned_rows))
-        seen: set[str] = set()
-        for lineno, raw in blocks[-1][1]:
-            if not raw.strip():
-                continue
-            try:
-                obj = json.loads(raw)
-            except json.JSONDecodeError as exc:
-                res["errors"].append(
-                    {"line": lineno, "msg": f"not valid JSON: {exc.msg}"}
-                )
-                continue
-            if not isinstance(obj, dict):
-                res["errors"].append(
-                    {"line": lineno, "msg": "a line must be a JSON object"}
-                )
-                continue
-            if "prior" in obj:
-                res["errors"].append(
-                    {"line": lineno, "msg": f"{INFO} does not accept prior lines"}
-                )
-                continue
-            err = check_finding(obj, seen, lens=lens, assigned_rows=rows)
-            if err:
-                res["errors"].append({"line": lineno, "msg": err})
-                continue
-            seen.add(obj["id"])
-            obj.setdefault("refs", [])
-            res["findings"].append(obj)
-        if closed and not res["errors"] and not res["findings"]:
-            if not rows or not rows <= set(observed_rows):
-                res["errors"].append(
-                    {
-                        "line": blocks[-1][0],
-                        "msg": "an empty block is complete only with a coverage observation for every assigned row",
-                    }
-                )
-    if not closed:
-        res["state"] = "truncated"
-    elif res["errors"]:
-        res["state"] = "invalid"
-    res["ok"] = res["state"] == "complete"
-    return res
+    if not blocks_after(text, FINDINGS_HEADING, INFO)[1]:
+        assigned_rows = None  # without a block the rows are never read
+    rows = None if assigned_rows is None else set(map(str, assigned_rows))
+    check = partial(check_finding, lens=lens, assigned_rows=rows)
+    got = parse_findings(text, replace(REFLECT_FORMAT, check=check))
+    errors = got["errors"]
+    if got["closed"] and not errors and not got["findings"]:
+        if not rows or not rows <= set(observed_rows):
+            msg = "an empty block is complete only with a coverage observation for every assigned row"
+            errors.append({"line": got["line"], "msg": msg})
+    state = "truncated" if not got["closed"] else "invalid" if errors else "complete"
+    ok = state == "complete"
+    return {"ok": ok, "state": state, "findings": got["findings"], "errors": errors}

@@ -9,7 +9,6 @@ tracked file holds a whole one. Only this generator and the seeds are committed.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import random
 import string
@@ -18,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.handoff.intake import DEFAULT_CUT, PROJECTORS, _dump
 from superclaude.cli.review.handoff.roles import Budget
 from superclaude.cli.review.handoff.runstate import atomic_write
@@ -338,5 +338,5 @@ def build_case(seed: int, size: str, root: Path | str) -> Case:
     key_data = (json.dumps(key, indent=2) + "\n").encode("utf-8")
     atomic_write(log_path, log_data)
     atomic_write(key_path, key_data)
-    digest = hashlib.sha256(log_data + key_data).hexdigest()
+    digest = sha256_hex(log_data + key_data)
     return Case(case_id, log_path, key_path, digest)

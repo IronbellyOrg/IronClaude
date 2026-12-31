@@ -290,10 +290,11 @@ def check_command(use_stdin: bool, source: str) -> None:
     completed or could not run (result "unavailable"); exit 2 on a usage error.
     """
     try:
-        raw = sys.stdin.read(CHECK_MAX_BYTES + 1)
+        data = sys.stdin.buffer.read(CHECK_MAX_BYTES + 1)
+        raw = data.decode("utf-8") if len(data) <= CHECK_MAX_BYTES else None
     except Exception:  # unreadable stdin: the check could not run
         raw = None
-    unusable = raw is None or len(raw) > CHECK_MAX_BYTES
+    unusable = raw is None
     click.echo(json.dumps(_unavailable() if unusable else _check_result(source, raw)))
 
 

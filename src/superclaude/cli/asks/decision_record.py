@@ -380,7 +380,7 @@ def validate_line(raw: bytes, *, source: str = "", offset: int = 0) -> Event | P
         return problem("not_utf8")
     try:
         event = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         return problem("not_json")
     if not isinstance(event, dict):
         return problem("not_object")

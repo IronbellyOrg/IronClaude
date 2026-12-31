@@ -188,7 +188,11 @@ def classify(paths, registry, change_paths=None):
 
 
 def accounting(result, acquired):
-    """The three bucket counts against the acquired paths: ``ok`` needs equal counts and equal path lists."""
+    """The three bucket counts against the acquired paths: ``ok`` needs equal counts and equal path lists.
+
+    A self-test of the classifier's own partition; ``classify_change`` adds the
+    comparison with GitHub's changed-file count, which can see a lost path.
+    """
     acquired = list(acquired)
     held = result["mapped"] + result["ignored"] + result["unmapped"]
     return {
@@ -216,6 +220,12 @@ def structural_word(entry_count, flagged):
     return COMPLEX if entry_count >= MIN_ENTRIES_FOR_COMPLEX or flagged else NOT_COMPLEX
 
 
+def _word_of(basis, entry_count, flagged):
+    """The structural word; a cut file list only counts when it already shows ``complex``."""
+    word = structural_word(entry_count, flagged)
+    return None if basis == "files-truncated" and word == NOT_COMPLEX else word
+
+
 def flag_labels(labels):
     """The labels of ``FLAG_LABELS`` found among issue labels (case-insensitive), sorted."""
     return sorted(
@@ -226,7 +236,8 @@ def flag_labels(labels):
 def classify_change(prs, registry, labels=()):
     """Classify the change of one claim.
 
-    ``prs`` is a list of ``{"number", "paths", "files_truncated"}``, one per linked merged pull request.
+    ``prs`` is a list of ``{"number", "paths", "files_truncated"}``, one per linked merged pull request,
+    plus ``changed_files`` (GitHub's count) when it is stored.
     A pull request with ``files_truncated`` is counted separately: its check is ``truncated``, never ``pass``.
     """
     every = [p for pr in prs for p in pr["paths"]]
@@ -236,7 +247,10 @@ def classify_change(prs, registry, labels=()):
     for pr in prs:
         part = classify(pr["paths"], registry, every)
         acc = accounting(part, pr["paths"])
-        status = TRUNCATED if pr.get("files_truncated") else PASS if acc["ok"] else FAIL
+        # GitHub's own count, when the caller holds it: a path lost on the way shows here
+        declared = pr.get("changed_files")
+        ok = acc["ok"] and declared in (None, acc["acquired"])
+        status = TRUNCATED if pr.get("files_truncated") else PASS if ok else FAIL
         rows.append(
             {
                 "number": pr["number"],
@@ -255,7 +269,7 @@ def classify_change(prs, registry, labels=()):
         basis = (
             "files-truncated" if any(r["files_truncated"] for r in rows) else "paths"
         )
-        word = structural_word(whole["entry_count"], bool(flags))
+        word = _word_of(basis, whole["entry_count"], bool(flags))
     return {
         "entries": whole["entries"],
         "entry_count": whole["entry_count"],
@@ -277,4 +291,4 @@ def structural_of(sub):
     """The structural word a stored ``subsystems`` value implies (the same rule as ``classify_change``)."""
     if sub["basis"] == "no-linked-pr":
         return COMPLEX if sub["flag_labels"] else None
-    return structural_word(sub["entry_count"], bool(sub["flag_labels"]))
+    return _word_of(sub["basis"], sub["entry_count"], bool(sub["flag_labels"]))

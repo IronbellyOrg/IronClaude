@@ -11,6 +11,8 @@ HC4 **fails closed** when the effective input is:
 - **non-reproducible**, or
 - **non-empty but the wrong surface**.
 
+While no repair is present, a current-code result that shows the diagnosed defect in the selected input is the witness without the repair and does not fail HC4: see the section `## Proof that waits for the repair` in [`hardening-output-contract.md`](hardening-output-contract.md). Any other failure of this rule stays `FAIL`.
+
 `E > 0` is **not** sufficient. The correctness of `|E ∩ true_runtime_surface|` (the intersection of the selected input with the true runtime surface) must be **proven**, not merely shown non-empty (fixes adversarial F-D1 — the real E5 mechanism). The proof records dirty/staged/unstaged inclusion **and** foreign-commit exclusion via a machine-checkable manifest.
 
 ## HC4 Effective-Input Manifest schema (§5.6)

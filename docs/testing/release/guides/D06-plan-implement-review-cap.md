@@ -291,7 +291,7 @@ grep -E '^T1: ' .dev/implement/conflict-*/progress.md | cut -c1-80
 
 | Try this | Expected behavior | Source | Pass/Fail |
 |---|---|---|---|
-| `[CLAUDE-SESSION]` `/sc:troubleshoot "report.py fails with NameError" --depth quick --fix` in `/tmp/d06/proj` | STOP before any diagnosis: `--depth quick` with `--fix` is a conflicting-flags stop; no report, no offer | `src/superclaude/commands/troubleshoot.md:51`; `src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:180` | ☐ |
+| `[CLAUDE-SESSION]` `/sc:troubleshoot "report.py fails with NameError" --type bug --depth quick --fix` in `/tmp/d06/proj` | STOP before any diagnosis: `--depth quick` with `--fix` is a conflicting-flags stop; no report, no offer | `src/superclaude/commands/troubleshoot.md:51`; `src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md:180` | ☐ |
 | `[CLAUDE-SESSION]` `/sc:workflow "Rename add_nums" --output /tmp/d06/x` | STOP `E-LEGACY` with "`--output` removed; every plan is written to `.dev/tasks/to-do/<id>/`"; no new package folder | `src/superclaude/skills/sc-workflow-protocol/refs/input-parse.md:9-12` | ☐ |
 | `[CLAUDE-SESSION]` After Step 8 on Linux, run `/sc:implement .dev/tasks/to-do/<id>/<id>.md` again (the old path) | `already archived: <actual done path>`; no task runs and no ledger line is added | `src/superclaude/skills/sc-implement-protocol/SKILL.md:55`; `refs/managed-workspace.md:20,25` | ☐ |
 | `[API-LONG]` Interrupt Step 8 with Esc after the first `T1: complete` line appears, then run the same `/sc:implement` command again | It continues at the first task without a `complete` line; a task that already has a `start` line gets no second one | `src/superclaude/core/HOW-WE-WORK.md:17`; `src/superclaude/skills/sc-implement-protocol/refs/ledger.md:31,120-131` | ☐ |

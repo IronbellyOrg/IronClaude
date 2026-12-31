@@ -25,7 +25,6 @@ session group skips the smoke calls and writes `preflight_calls: 0`.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -35,6 +34,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from superclaude.cli.engine.clock import TIME_FORMAT
+from superclaude.cli.engine.digest import sha256_hex as _sha256
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import resolve as rs
 
@@ -55,7 +56,7 @@ HELP = (
 EFFORT = "high"
 EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_EMPTY, EXIT_MISMATCH = 0, 1, 2, 21, 22
 REMAP_VAR = "CLAUDE_CODE_SUBAGENT_MODEL"
-_TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+_TIME_FORMAT = TIME_FORMAT
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 _HOOK_EVENTS = ("PreToolUse", "SubagentStart")
 
@@ -69,10 +70,6 @@ class Outcome:
     preflight_calls: int | None = None
     record_path: str | None = None
     resolution_path: str | None = None
-
-
-def _sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 
 def default_agent_dirs() -> list[Path]:

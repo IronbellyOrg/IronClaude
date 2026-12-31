@@ -8,6 +8,22 @@ import pytest
 
 from superclaude.cli.asks import decision_decide as dd
 from superclaude.cli.sweep import ask_format
+from tests.asks import test_decision_consumers as consumers
+from tests.asks.test_decision_decide_commands import (
+    build,
+    decided_of,
+    dispatch_ask,
+    pinned_clock,  # noqa: F401 - autouse
+    proof,  # noqa: F401 - autouse: every asker is a proven worker
+    result_json,
+    run_json,
+    seeded,
+    write_result,
+)
+from tests.asks.test_decision_decide_commands import classified as classified_line
+from tests.asks.test_decision_matching import ask_id
+
+world = consumers.world
 
 pytestmark = pytest.mark.usefixtures("every_depth")
 
@@ -447,3 +463,13 @@ def test_another_question_or_an_unanswered_twin_is_not_a_repeat():
         dd.is_repeat(ROW, cls, [answered(other, "run-1", route="escalate")], "run-2")
         is False
     )
+
+
+def test_a_route_before_the_result_leaves_the_real_result_its_line(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified_line(1))
+    _, built = build(world, tmp_path, 1)
+    args = ("route", ask_id(1), "--run-dir", built["run_dir"], "--live")
+    assert run_json(*args)[1]["status"] == "not_ready"
+    write_result(built["run_dir"], result_json())
+    assert run_json(*args)[1]["status"] == "applied"
+    assert [d["status"] for d in decided_of(world)] == ["succeeded"]

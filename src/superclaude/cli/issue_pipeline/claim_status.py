@@ -199,5 +199,5 @@ def claim_status(
         approver_role_state=approver_snap.role_state,
         approver_read_at=approver_snap.read_at,
         role_read_kind=approver_snap.role_read_kind,
-        launch_account_known=bool(inputs.policy.launch_ids),
+        launch_account_known=bool(policy.launch_ids),  # with the signed-in account
     )

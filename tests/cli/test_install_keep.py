@@ -116,7 +116,7 @@ def test_backup_never_replaces_a_copy_another_run_just_made(
     target.write_text("already updated by the other run")
     taken = tmp_path / "t.md.bak.20260102T030405Z"
     taken.write_text("the original")
-    monkeypatch.setattr(install_keep, "_backup_target", lambda _target: taken)
+    monkeypatch.setattr(install_keep, "backup_target", lambda _target: taken)
     with pytest.raises(FileExistsError):
         backup_if_differs(shipped, target)
     assert taken.read_text() == "the original"

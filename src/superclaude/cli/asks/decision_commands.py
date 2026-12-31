@@ -208,7 +208,7 @@ def _read_world(git_runner: decision_store.GitRunner, root: Path) -> _World:
             continue  # its ledger is Coordinator.jsonl, read below
         result = decision_store.read_registered(source, coordinator)
         live = _first_line(source.path)
-        mirrors = coordinator.mirrors_of(source.name)
+        mirrors = decision_store.own_mirrors(source, coordinator)
         # the mirror of this source has its first line; one with another first line is a retired
         # worktree's (the name was reused) and is read below
         taken.update(m for m in mirrors if live is None or _first_line(m) == live)
@@ -493,7 +493,7 @@ def _owner_record(transcript: Path, uuid: str, checkout: Path) -> tuple[dict, Pa
                 continue
             try:
                 parsed = json.loads(raw)
-            except ValueError:
+            except (ValueError, RecursionError):
                 continue
             if isinstance(parsed, dict) and parsed.get("uuid") == uuid:
                 found = parsed
@@ -822,7 +822,7 @@ def _relays_before(
 def _parse(raw: bytes) -> dict | None:
     try:
         record = json.loads(raw)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
     return record if isinstance(record, dict) else None
 

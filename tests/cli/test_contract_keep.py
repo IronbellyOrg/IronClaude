@@ -475,3 +475,10 @@ def test_gitignore_ignores_the_kept_copy_folder_and_never_ignores_dev_tasks():
     assert ".dev/run-contracts/" in rules
     assert not [r for r in rules if r.rstrip("/") in {".dev/tasks", ".dev/tasks/**"}]
     assert not [r for r in rules if r.startswith(".dev/tasks")]
+
+
+def test_the_kept_copy_and_receipt_are_owner_only(root, source):
+    assert _keep(root, source).exit_code == 0
+
+    for name in ("return-contract.yaml", "receipt.yaml"):
+        assert (_kept(root) / name).stat().st_mode & 0o777 == 0o600

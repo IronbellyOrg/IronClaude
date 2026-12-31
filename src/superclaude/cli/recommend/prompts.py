@@ -20,7 +20,7 @@ from __future__ import annotations
 
 # The closed classification-key enum. The classifier may ONLY emit one of these
 # keys (or the synthetic ``native`` bucket, or ``unknown`` on no-match). Keys 1-4
-# are eval-backed (iteration-1 evals 1,2,3,6); keys 5-10 are surface-derived
+# are eval-backed (iteration-1 evals 1,2,3,6); keys 5-9 are surface-derived
 # DESIGN PROPOSALS that currently LACK iteration-1 eval coverage and need
 # hand-authored synthetic few-shots before the classifier is reliable on them
 # (research/04 §3.3). Membership grows only by deliberate human review

@@ -12,8 +12,9 @@ import difflib
 import hashlib
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import Any, Collection, Iterable, Sequence
+from typing import Any, Callable, Collection, Iterable, Sequence
 
 SEVERITIES = ("CRITICAL", "MAJOR", "MINOR")
 ROLES = ("plan", "spec", "source", "test", "diff", "artifact")
@@ -48,19 +49,19 @@ stricter rule stays confined to reflect's extension.
 PRIOR_STATUSES = ("resolved", "open", "regressed")
 ACTIONS = ("applied", "rejected")
 
-_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$")
+ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,15}\Z")
 _FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})\s*([^`\s]*)\s*$")
 _HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
 _REF_TOKEN = re.compile(r"\b(?:[A-Z]{1,4}-[0-9]+(?:\.[0-9]+)*|P[0-9])\b")
 _SECTION_REF = re.compile(r"^\d+(?:\.\d+)*$")
-_HEAD_FINDINGS = re.compile(r"^#{1,6}\s+Findings block\s*$", re.M | re.I)
+FINDINGS_HEADING = re.compile(r"^#{1,6}\s+Findings block\s*$", re.M | re.I)
 _HEAD_FIXMAP = re.compile(r"^#{1,6}\s+Fix map\s*$", re.M | re.I)
 
 
 # ---------------------------------------------------------------- blocks
 
 
-def _blocks_after(
+def blocks_after(
     text: str, heading: re.Pattern[str], info: str
 ) -> tuple[bool, list[tuple[int, list[tuple[int, str]], bool]]]:
     """(heading found, [(fence start line, [(line number, line text), ...], closed), ...]) for fences with this info string.
@@ -70,7 +71,7 @@ def _blocks_after(
     m = heading.search(text)
     if not m:
         return False, []
-    start_line = text.count("\n", 0, m.start())
+    start_line = len(text[: m.start()].splitlines())
     lines = text.splitlines()
     out: list[tuple[int, list[tuple[int, str]], bool]] = []
     i = start_line + 1
@@ -112,7 +113,7 @@ def _check_flat(value: Any, name: str, lo: int | None, hi: int) -> str | None:
     return None
 
 
-def _one_of(value: Any, allowed: Collection[str]) -> bool:
+def one_of(value: Any, allowed: Collection[str]) -> bool:
     return isinstance(value, str) and value in allowed
 
 
@@ -124,7 +125,7 @@ def check_citation_shape(c: Any) -> str | None:
     """An error message for one citation's shape, or None. Reads no file."""
     if not isinstance(c, dict):
         return "a citation must be an object"
-    if not _one_of(c.get("role"), ROLES):
+    if not one_of(c.get("role"), ROLES):
         return "citation role must be plan, spec, source, test, diff or artifact"
     path = c.get("path")
     if not isinstance(path, str) or not path:
@@ -274,9 +275,10 @@ def check_finding_citations(
     return rows
 
 
-def _check_finding(obj: dict, seen: set[str]) -> str | None:
+def check_identity(obj: dict, seen: set[str]) -> str | None:
+    """The id, duplicate, severity, blocking and category rules of one finding line."""
     fid = obj.get("id")
-    if not isinstance(fid, str) or not _ID.match(fid):
+    if not isinstance(fid, str) or not ID.match(fid):
         return "id must match ^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$"
     if fid in seen:
         return f"duplicate id '{fid}'"
@@ -288,13 +290,20 @@ def _check_finding(obj: dict, seen: set[str]) -> str | None:
         return "a MINOR finding cannot be blocking"
     if obj.get("category") not in CATEGORIES:
         return "category is not one of the allowed values"
+    return None
+
+
+def check_evidence(obj: dict) -> str | None:
+    """The anchor or citations rule, then anchor2."""
     err = check_anchor_or_citations(obj)
     if err:
         return err
-    if "anchor2" in obj and obj["anchor2"] is not None:
-        err = _check_flat(obj["anchor2"], "anchor2", 12, 200)
-        if err:
-            return err
+    if obj.get("anchor2") is not None:
+        return _check_flat(obj["anchor2"], "anchor2", 12, 200)
+    return None
+
+
+def check_refs(obj: dict) -> str | None:
     refs = obj.get("refs", [])
     if (
         not isinstance(refs, list)
@@ -302,16 +311,88 @@ def _check_finding(obj: dict, seen: set[str]) -> str | None:
         or not all(isinstance(r, str) for r in refs)
     ):
         return "refs must be a list of at most 8 strings"
-    err = _check_flat(obj.get("claim"), "claim", None, 300)
-    if err:
-        return err
     return None
+
+
+def check_claim(obj: dict) -> str | None:
+    return _check_flat(obj.get("claim"), "claim", None, 300)
+
+
+def lens_error(value: Any, allowed: tuple[str, ...]) -> str | None:
+    """None for an absent (null) lens or an allowed one."""
+    if value is None or one_of(value, allowed):
+        return None
+    return "lens must be " + ", ".join(allowed[:-1]) + " or " + allowed[-1]
+
+
+def check_coverage_rows(obj: dict) -> str | None:
+    rows = obj.get("coverage_rows")
+    if rows is not None and not (
+        isinstance(rows, list) and all(isinstance(r, str) for r in rows)
+    ):
+        return "coverage_rows must be a list of strings"
+    return None
+
+
+@dataclass(frozen=True)
+class Extension:
+    """The fields and lens values only one extension block may carry."""
+
+    fields: tuple[str, ...]
+    lenses: tuple[str, ...]
+
+
+CORE_LENSES = ("spec", "decide")
+_FIELDS = ("deviation_class", "reflect_category")
+EXTENSIONS = {"findings-v2": Extension(_FIELDS, ("reflect-pre", "reflect-post"))}
+
+
+def _extension_error(obj: dict) -> str | None:
+    for info, ext in EXTENSIONS.items():
+        for name in ext.fields:
+            if obj.get(name) is not None:
+                return f"{name} is only allowed in a {info} block"
+        if one_of(obj.get("lens"), ext.lenses):
+            return f"lens '{obj['lens']}' is only allowed in a {info} block"
+    return None
+
+
+def _check_finding(obj: dict, seen: set[str]) -> str | None:
+    return (
+        check_identity(obj, seen)
+        or check_evidence(obj)
+        or check_refs(obj)
+        or check_claim(obj)
+        or _extension_error(obj)
+        or lens_error(obj.get("lens"), CORE_LENSES)
+        or check_coverage_rows(obj)
+    )
+
+
+@dataclass(frozen=True)
+class BlockFormat:
+    """One findings fence: its label, its line check and how parse_findings treats it."""
+
+    info: str
+    check: Callable[[dict, set[str]], str | None]  # the first error of one line
+    accepts_priors: bool
+    noun: str  # "report" or "text" in the unclosed message
+
+
+CORE_FORMAT = BlockFormat("findings-v1", _check_finding, True, "report")
 
 
 def parse_block(report_text: str) -> dict:
     """Parse the findings-v1 block of a review report (contract C4.1)."""
-    found, blocks = _blocks_after(report_text, _HEAD_FINDINGS, "findings-v1")
+    res = parse_findings(report_text, CORE_FORMAT)
+    return {key: res[key] for key in ("ok", "findings", "priors", "errors")}
+
+
+def parse_findings(text: str, fmt: BlockFormat) -> dict:
+    """{ok, findings, priors, errors, line (the block's fence line, else 0), closed} of the fmt block."""
+    found, blocks = blocks_after(text, FINDINGS_HEADING, fmt.info)
     res: dict[str, Any] = {"ok": True, "findings": [], "priors": [], "errors": []}
+    res.update(line=0, closed=True)
     if not found:
         res["ok"] = False
         res["errors"].append(
@@ -323,7 +404,7 @@ def parse_block(report_text: str) -> dict:
         res["errors"].append(
             {
                 "line": 0,
-                "msg": "no fenced block with info string findings-v1 after the heading",
+                "msg": f"no fenced block with info string {fmt.info} after the heading",
             }
         )
         return res
@@ -332,15 +413,16 @@ def parse_block(report_text: str) -> dict:
         res["errors"].append(
             {
                 "line": blocks[-1][0],
-                "msg": "more than one findings-v1 block; the last one is used",
+                "msg": f"more than one {fmt.info} block; the last one is used",
             }
         )
+    res["line"], res["closed"] = blocks[-1][0], blocks[-1][2]
     if not blocks[-1][2]:
         res["ok"] = False
         res["errors"].append(
             {
                 "line": blocks[-1][0],
-                "msg": "the findings-v1 block is not closed: the report ends inside it (truncated)",
+                "msg": f"the {fmt.info} block is not closed: the {fmt.noun} ends inside it (truncated)",
             }
         )
     seen: set[str] = set()
@@ -360,6 +442,12 @@ def parse_block(report_text: str) -> dict:
             )
             continue
         if "prior" in obj:
+            if not fmt.accepts_priors:
+                res["ok"] = False
+                res["errors"].append(
+                    {"line": lineno, "msg": f"{fmt.info} does not accept prior lines"}
+                )
+                continue
             pid, status = obj.get("prior"), obj.get("status")
             if not isinstance(pid, str) or not pid or status not in PRIOR_STATUSES:
                 res["ok"] = False
@@ -372,7 +460,7 @@ def parse_block(report_text: str) -> dict:
                 continue
             res["priors"].append({"prior": pid, "status": status})
             continue
-        err = _check_finding(obj, seen)
+        err = fmt.check(obj, seen)
         if err:
             res["ok"] = False
             res["errors"].append({"line": lineno, "msg": err})
@@ -391,7 +479,7 @@ _TABLE_APPLIED = re.compile(
 
 def parse_fixmap(text: str) -> dict:
     """Parse the fixmap-v1 block of a reviser output (C4.2), with a table fallback."""
-    found, blocks = _blocks_after(text, _HEAD_FIXMAP, "fixmap-v1")
+    found, blocks = blocks_after(text, _HEAD_FIXMAP, "fixmap-v1")
     res: dict[str, Any] = {"ok": True, "items": [], "errors": []}
     if not found or not blocks:
         res["ok"] = False
@@ -467,20 +555,18 @@ def locate(text: str, quote: str) -> list[tuple[int, int]]:
         return []
     chars: list[str] = []
     line_of: list[int] = []
-    line = 0
     prev_space = True
-    for ch in text:
-        if ch.isspace():
-            if not prev_space:
-                chars.append(" ")
+    for line, row in enumerate(text.splitlines(keepends=True)):
+        for ch in row:
+            if ch.isspace():
+                if not prev_space:
+                    chars.append(" ")
+                    line_of.append(line)
+                    prev_space = True
+            else:
+                chars.append(ch)
                 line_of.append(line)
-                prev_space = True
-        else:
-            chars.append(ch)
-            line_of.append(line)
-            prev_space = False
-        if ch == "\n":
-            line += 1
+                prev_space = False
     norm = "".join(chars)
     out: list[tuple[int, int]] = []
     pos = norm.find(q)
@@ -533,6 +619,9 @@ def fingerprint(section: str, refs: Iterable[str]) -> str:
 def annotate(finding: dict, text: str) -> dict:
     """Return a copy of a finding with span, span2, section, refs_norm, fp and anchor flags for a document version."""
     out = dict(finding)
+    # Set only by the multi-file binder: a reviewer-written key must not switch on path matching.
+    for key in ("path", "path2", "quote"):
+        out.pop(key, None)
     anchor = finding.get("anchor")
     spans = locate(text, anchor) if anchor is not None else []
     out["anchor_status"] = (
@@ -556,6 +645,17 @@ def _spans(x: dict) -> list[tuple[int, int]]:
 
 def same_defect(a: dict, b: dict) -> bool:
     """Two findings (or a finding and a ledger row view) describe the same defect on one document version."""
+    if "path" in a or "path" in b:
+        # Several files (review-ledger/2): only the file and the first lines decide.
+        s1, s2 = a.get("span"), b.get("span")
+        return bool(
+            a.get("path")
+            and a.get("path") == b.get("path")
+            and s1
+            and s2
+            and s1[0] <= s2[1] + 3
+            and s2[0] <= s1[1] + 3
+        )
     # A shared fingerprint means the same section and the same requirement refs; with no refs it
     # only means the same section, which is not evidence of one defect, so fall through to spans.
     if a.get("fp") and a.get("fp") == b.get("fp") and a.get("refs_norm"):

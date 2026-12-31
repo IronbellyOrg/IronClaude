@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -203,6 +205,33 @@ def test_an_open_ask_is_not_recorded(world, tmp_path):
     assert (code, out["reason"]) == (2, "not_answered")
 
 
+def test_two_appends_of_one_ask_hash_at_once_leave_one_line(tmp_path, monkeypatch):
+    real = json.loads
+    both = threading.Barrier(2, timeout=0.5)
+
+    def slow(text, *args, **kwargs):
+        with contextlib.suppress(threading.BrokenBarrierError):
+            both.wait()  # without the lock both readers meet here and both append
+        return real(text, *args, **kwargs)
+
+    target = tmp_path / ".dev/decide/shadow/invented"
+    target.mkdir(parents=True)
+    path = target / shadow.results_name(tmp_path.name)
+    path.write_text('{"ask_hash": "other"}\n')
+    monkeypatch.setattr(dcm.json, "loads", slow)
+    args = (tmp_path, "invented", {"ask_hash": "h1"})
+    threads = [threading.Thread(target=dcm._append_result, args=args) for _ in "ab"]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    monkeypatch.undo()
+    assert [json.loads(x)["ask_hash"] for x in path.read_text().splitlines()] == [
+        "other",
+        "h1",
+    ]
+
+
 # --------------------------------------------------------------- states, route to record
 
 
@@ -225,12 +254,12 @@ def test_each_state_reaches_the_line_through_route(world, tmp_path, state):
 
 def test_a_run_with_no_model_rows_has_null_counts_and_failed(world, tmp_path):
     seeded(world, dispatch_ask(1), classified(1))
-    routed(tmp_path, "standard", result=False)  # no result.json, no models.jsonl
-    routed(tmp_path, "quick", result=False)
+    routed(tmp_path, "standard", "--timed-out")  # no result.json, no models.jsonl
+    routed(tmp_path, "quick", "--timed-out")
     answered(world)
     assert record(world, tmp_path)[0] == 0
     for row in lines(world)[0]["runs"]:
-        assert (row["state"], row["tokens"], row["seconds"]) == ("failed", None, None)
+        assert (row["state"], row["tokens"], row["seconds"]) == ("timeout", None, None)
 
 
 @pytest.mark.parametrize(

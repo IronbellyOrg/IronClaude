@@ -1593,3 +1593,30 @@ def test_module_flag_on_the_dependent_runs_both(where):
     assert names == ["need", "dep"]
     assert result.status == "ran"
     assert seen_by_dep(where)["marker"] == fake_modules.MARKER
+
+
+class _Stuck:
+    pid = 4_000_000
+
+    def wait(self, timeout=None):
+        assert timeout is not None  # an unbounded wait would hang the tick
+        raise subprocess.TimeoutExpired("worker", timeout)
+
+
+def test_a_worker_that_cannot_be_signalled_and_never_exits_gives_false(monkeypatch):
+    def refuse(pgid, sig):
+        raise PermissionError
+
+    monkeypatch.setattr(worker.os, "killpg", refuse)
+    assert worker.end_group(_Stuck(), 0.01, 0.01) is False
+
+
+def test_a_surviving_group_member_gives_false(monkeypatch):
+    class Exited:
+        pid = 4_000_000
+
+        def wait(self, timeout=None):
+            return 0
+
+    monkeypatch.setattr(worker.os, "killpg", lambda pgid, sig: None)
+    assert worker.end_group(Exited(), 0.01, 0.01) is False

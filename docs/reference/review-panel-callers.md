@@ -1,8 +1,8 @@
 # Review panel: caller map and entry points
 
-Checked against `origin/integration` at commit `9487f5482a4a7211bed003f362dd3ba42d351b00` on 2026-12-03 (after pull requests 1064, 1067, 1068, 1070, 1072, 1073 and 1110 landed). Every file and line cited below was reread at this commit. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree. The cited files were checked again at the `v6.4.0` tag (re-read on 2026-12-15). Since the previous check (the untagged commit 51f0c9a1) only the `ledger.py` line numbers (cited in the shared-layer table) moved, by 5 lines, because of the new review-cap check in `merge_round`.
+Checked against `origin/integration` at commit `9487f5482a4a7211bed003f362dd3ba42d351b00` on 2026-12-03 (after pull requests 1064, 1067, 1068, 1070, 1072, 1073 and 1110 landed). Every file and line cited below was reread at this commit, except the `ledger.py` and `ledger_files.py` citations, which were reread for issue 1040 on 2026-12-30. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree. The cited files were checked again at the `v6.4.0` tag (re-read on 2026-12-15). Since the previous check (the untagged commit 51f0c9a1) only the `ledger.py` line numbers (cited in the shared-layer table) moved, by 5 lines, because of the new review-cap check in `merge_round`.
 
-This page shows how four callers (spec-panel, reflect, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository, the retired command surfaces and two optional review command modules that are named but absent. It documents, and it is checked by one test, `tests/review/test_review_cross_caller.py` (section "Cross-caller test"); it changes no code, skill, prompt, finding model or default engine.
+This page shows how four callers (spec-panel, reflect, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository and the retired command surfaces. It documents, and it is checked by one test, `tests/review/test_review_cross_caller.py` (section "Cross-caller test"); it changes no code, skill, prompt, finding model or default engine.
 
 Which models a test or eval may seat twice is set by one rule: [Seating models in tests and evals](review-panel-live7.md#seating-models-in-tests-and-evals). The grader commands are described on the same page, under [Graders](review-panel-live7.md#graders).
 
@@ -13,10 +13,20 @@ Which models a test or eval may seat twice is set by one rule: [Seating models i
 | `__init__.py` | Creates the `review` Click group (`review_group`, lines 14-16), then imports each name in the tuple at lines 19-33 and registers its `command` (lines 34-40). Modules are optional: an absent one is skipped. |
 | `panel_cmd.py`, `panel.py` | `review panel resolve` and `review panel validate` (`resolve_cmd`, `validate_cmd`), and `review panel grader` and `aggregate` ([Graders](review-panel-live7.md#graders)). `panel.py` loads the panel template and tier file and resolves them into the reviewer list (`resolve`, schema `review-panel-resolution/1`). |
 | `merge_cmd.py` | `review merge`: merges the reviewer reports of one round into the ledger and prints verdict, decision and Reviser brief ids as JSON (`command`, calls `merge_round`, then saves the ledger). |
-| `ledger_cmd.py`, `ledger.py` | `review ledger revise`, `defer`, `verdict` and `capture` (`ledger_cmd.py`). `ledger.py` owns the typed finding rows and statuses (`STATUSES`) and the loop decision PASS, REVISE or ESCALATE (`_decision`, lines 119-122, `merge_round`, `apply_revision`). Only the review scripts change a finding's status: `review merge` (`merge_round`) creates rows as `open` (line 228), marks a refound resolved row `regressed` (lines 275-276) and clears an absent `resolved_check` row to `resolved` (lines 295-298); `review ledger revise` (`apply_revision`) moves applied rows to `resolved_check` (line 374); `review ledger defer` marks a row `deferred` (line 393). A new ledger holds a cap of 4 reviews (3 fix cycles): `new_ledger` (line 63) defaults `cap_reviews` to 4, `review merge --cap` defaults to 4 (`merge_cmd.py`, used when round 1 creates the ledger), and `merge_round` raises `LedgerError` for a round past the cap (lines 149-153). |
+| `ledger_cmd.py`, `ledger.py` | `review ledger revise`, `defer`, `verdict` and `capture` (`ledger_cmd.py`). `ledger.py` owns the typed finding rows and statuses (`STATUSES`) and the loop decision PASS, REVISE or ESCALATE (`_decision`, lines 124-127, `merge_round`, `apply_revision`). Only the review scripts change a finding's status: `review merge` (`merge_round`) creates rows as `open` (line 277; `ledger_files.py`, line 311, for several files), marks a refound resolved row `regressed` (lines 325-327; `ledger_files.py`, line 286) and clears an absent `resolved_check` row to `resolved` (lines 344-345); `review ledger revise` (`apply_revision`) moves applied rows to `resolved_check` (`mark_fixed`, line 429); `review ledger defer` marks a row `deferred` (line 478). A new ledger holds a cap of 4 reviews (3 fix cycles): `new_ledger` (line 64) defaults `cap_reviews` to 4, `review merge --cap` defaults to 4 (`merge_cmd.py`, used when round 1 creates the ledger), and `merge_round` raises `LedgerError` for a round past the cap (lines 171-175). `ledger_files.py` holds what only a review of several files needs (see [Review ledger for several files](#review-ledger-for-several-files)). |
 | `telemetry.py` | A separate `review-telemetry/1` record (`SCHEMA_VERSION`, line 18). It is not another name for the finding ledger. |
 
 Other modules in the same package (`cluster_cmd.py`, `verify_cmd.py`, `manifest_cmd.py`, `safety_cmd.py`, `fixcheck_cmd.py`, `telemetry_cmd.py`, `grader_eval_cmd.py`) are registered the same way. Reflect's shadow steps, which its panel steps reuse, call `manifest`, `cluster` and `verify-citations` from this list.
+
+## Review ledger for several files
+
+`review merge --doc FILE` writes a `review-ledger/1` ledger about one document. `review merge --files LIST` writes a `review-ledger/2` ledger about several files. A ledger keeps the kind it was created with. No caller in the table below uses `--files` yet.
+
+`LIST` has one line per file: the repository-relative path, one tab, then the file holding its content (absolute, or relative to the folder of the list). Each row of a `/2` ledger carries `path`, `path2` and `quote`, and each round stores the sha256 of every file. Two findings are compared by file first, then by lines.
+
+In a `/2` round every report needs a valid findings block, every reviewer named by `--resolution` needs a report, and the list names every known file with its newest content (an empty list is accepted only when every reviewed file has been deleted). `review ledger revise --old-files LIST --new-files LIST --fixmap FILE` records a fix: the old list names every known file, the new list names each with its content or `-` for deleted, and may add files. A finding whose file or lines are unknown cannot be cleared by a revision. When only such blocking findings are left to revise, the merged report lists them under "Needs a person" (at the last allowed review it shows the Escalation section instead).
+
+Findings that quote the same text and whose lines are unknown share one row when they name the same file, or when the file is unknown for all of them. Such a row keeps one claim, although the findings in it may describe different defects. `review ledger defer` on it defers all of them, so read each member's finding in its reviewer report first.
 
 ## Caller table (panel-resolution routes)
 
@@ -42,6 +52,68 @@ Every row is an instruction that an agent follows, not a Python import: the kern
 | C-joint | both callers in one `review merge` round: the findings-v1 report becomes a ledger row and the findings-v2 report is refused, as the grading statement's split says (findings-v1 and the ledger are the core, findings-v2 is reflect's extension) | executable |
 | D | four grading rules, each checked against `findings.GRADING_STATEMENT` (issue 1002): optional anchor when citations exist, prior lines refused inside findings-v2, empty findings-v2 block needs assigned and observed coverage rows, `reflect_category` makes MAJOR blocking | executable: each case first requires the statement's own sentences for its rule, then runs the parser the statement names |
 | E | workflow calls reflect with defaults and no engine flag; reflect's default engine is `panel` | STATIC instruction-text check: it proves what the text says, not what an agent does |
+
+## Debate of disputed findings (review-debate/1)
+
+`superclaude review debate` runs between a first review and `review merge`. It looks for finding groups in which exactly one reviewer says blocking and another says not blocking, lets two agents argue and a third rule, and writes adjusted report copies. The session launches the agents; the engine calls no model. No caller uses the command yet. The module is `src/superclaude/cli/review/debate_cmd.py`.
+
+Who may call it: a first review in the gateway environment with a person present. An unattended run skips the debate, merges the original reports and says in its report that the debate was skipped. Elsewhere every disputed blocker stays blocking.
+
+```text
+superclaude review debate prepare --dir DIR --doc DOC --ledger LEDGER --resolution FILE --report REVIEWER_ID=PATH ...
+superclaude review debate judge   --dir DIR [--served SEAT=MODEL ...]
+superclaude review debate apply   --dir DIR [--served SEAT=MODEL ...]
+superclaude review debate confirm --dir DIR [--answer ITEM=yes|no ...]
+```
+
+**Input.** `DIR` must be absent or empty and holds one debate. `LEDGER` is the file `review merge` will create; it must not exist. `FILE` is the output of `review panel resolve`; every `REVIEWER_ID` must be in it. Two or more reports, each with a valid findings-v1 block. `SEAT` is `advocate-for`, `advocate-against` or `judge`, and `MODEL` is the model the session saw answer.
+
+**Call limit.** At most 3 agent calls and 5 debated blockers per review, one round, no retry. `prepare` prints the two advocate calls, `judge` the judge call. The advocates are `decide-seat-gpt-6-1-terra` (two fresh contexts), the judge is `decide-seat-claude-sonnet-5-6`; both are read-only and are called by name with no model.
+
+**Output.** `DIR` holds `input.json`, one brief `<seat>.md` per seat, the replies `<seat>.reply.md` (saved by the session, unchanged), `adjusted/<reviewer_id>.md` when a vote was lowered, and `record.json`. `apply` prints only the original reports as the `--report` values to merge, so a session that asks nobody merges the originals. When `apply` lists lowered findings, the caller asks a person one question per lowered finding: does it concern security, data loss or a safety boundary (`no` means it does not)? The caller never answers for them. Then `confirm` prints the adjusted copies only when every lowered finding has `no`, and otherwise the originals. This differs from the requirements (section 7 step 6), by manager condition C4.
+
+**Left out of a debate**, checked in this order: `environment`, `no-seat-model`, `agreed-blocking` (two or more reviewers block), `critical`, `protected-category` (`data-loss` or `safety`), `other-category`, `unlocated`, `repeated-quote`, `no-direct-match`, `over-limit`.
+
+**Reply format.** A heading `## Findings block` and one closed `findings-v1` fence, one line per item in the brief:
+
+```json
+{"id": "Q1", "severity": "MAJOR", "blocking": false, "category": "contradiction", "anchor": "<12 to 200 characters of the document>", "claim": "<the reason, at most 300 characters>"}
+```
+
+A reply line may hold only the keys `id`, `severity`, `blocking`, `category`, `anchor` and `claim`. Any other key refuses the reply with `E-REPLY-BLOCK`, except that a not-blocking line with `citations` and no `anchor` gets `E-EVIDENCE`. A vote is lowered only when the advocate against blocking and the judge both vote not blocking. It stays when a reply names `data-loss`, `safety` or `other` for it, when a not-blocking quote contains or is contained in the finding's own quote, or when another blocker of its group stays.
+
+**Refusal codes.** One fault refuses the whole reply, and the original reports are merged. Exit 1:
+
+- `E-REPLY-MISSING`: a reply file is absent, empty or not text (bytes that are not valid UTF-8).
+- `E-REPLY-BLOCK`: the findings block has an error, a prior line, a repeated or another key, or a value that cannot be encoded as UTF-8 (a lone surrogate escape).
+- `E-REPLY-IDS`: the ids are not exactly those of the brief.
+- `E-REPLY-FIELD`: `severity` is not MAJOR, or `claim` is empty.
+- `E-EVIDENCE`: a not-blocking vote has `citations` and no `anchor`, or its quote is not in the document. A line with neither gets `E-REPLY-BLOCK`.
+- `E-REWRITE`: an adjusted copy differs from its original by more than the lowered votes.
+
+Exit 2:
+
+- `E-NOT-FIRST`: the ledger exists, so this is not a first review.
+- `E-DIR`: the folder is not empty, an engine file is missing, or a symbolic link is in the way (also a linked `adjusted` folder, refused before anything is written).
+- `E-REPORT`: a report is unreadable or its findings block is not valid, a reviewer id is repeated or unsafe, or fewer than two reports were given.
+- `E-RESOLUTION`: the file is not a panel resolution, or a reviewer is not in it.
+- `E-CHANGED`: the document, a report or the resolution changed since `prepare`; `confirm` also compares `input.json` with its hash in the record.
+- `E-DONE`: `record.json` exists; in `confirm`, nothing was lowered or `confirm` already ran.
+
+A refusal by `prepare`, `E-DIR` and `E-DONE` write no record. Any other refusal by `judge` or `apply` ends with a record whose outcome is `refused`. A refusal by `confirm` leaves the record unchanged, and a wrong `--answer` is a usage error that changes nothing.
+
+**Record** (`record.json`, schema `review-debate/1`): `outcome` (`no-dispute`, `none-lowered`, `lowered` or `refused`), `refusal`, the hashes of the document and `input.json`, `calls` (requested and served model, `fallback_used`, reply hash), `items` (votes, ruling, reason, quote and `person_answer`: `null` until `confirm` sets `yes`, `no` or `none` for a lowered item), `left_out`, and `reports` (original path and hash, and the path and hash to merge).
+
+**Stage.** A caller with a run manifest advances `debated` after `confirm`, or after `apply` when nothing was lowered, with `{"method": "review-debate/1", "outputs": {"debate-record": "<SHA-256 of record.json>"}}`. A caller without a manifest skips this.
+
+**Limits.**
+
+- The quote check proves that the text exists, not that it supports the ruling.
+- No later review checks a lowered finding again. A re-review covers changed lines and prior blockers only.
+- Hashes show later edits. They do not prove that an agent wrote a reply, or that a person gave an answer. The session is trusted to save replies unchanged and to pass on only the person's answers.
+- Some fair disputes stay blocking, because nothing in the document can be quoted for them.
+- `review ledger capture` counts a lowered vote as not blocking. The record keeps the original vote.
+- How often disputes occur has not been measured.
 
 ## Rollback
 
@@ -79,7 +151,7 @@ Four concrete formats, each checked in its own source. They are not interchangea
 
 | Format | Source | What it holds | Not interchangeable with |
 |---|---|---|---|
-| Runtime finding ledger, schema `review-ledger/1` | `src/superclaude/cli/review/ledger.py` (`SCHEMA`, line 23; `STATUSES`, line 25), `ledger_cmd.py`, `merge_cmd.py` | Review rounds and one row per finding. Row states: `open`, `resolved_check`, `resolved`, `regressed`, `deferred`. Reviser state and the loop decision PASS, REVISE or ESCALATE (`_decision`, lines 119-122). | The experiment answer key below: it holds findings reviewers emitted, not known defects. |
+| Runtime finding ledger, schema `review-ledger/1` | `src/superclaude/cli/review/ledger.py` (`SCHEMA`, line 23; `SCHEMA_FILES`, line 24; `STATUSES`, line 26), `ledger_cmd.py`, `merge_cmd.py` | Review rounds and one row per finding. Row states: `open`, `resolved_check`, `resolved`, `regressed`, `deferred`. Reviser state and the loop decision PASS, REVISE or ESCALATE (`_decision`, lines 124-127). | The experiment answer key below: it holds findings reviewers emitted, not known defects. |
 | Experiment ground-truth defect catalogue | `346Claude-ab-experiment-artifacts:.dev/research/346-review-loop-experiments/p17/ledger.json` | A `defects` list of known defects, each with `title`, `severity`, `spec_lines`, `quote`, `what_goes_wrong` and `is_fixed_when` (first entry, lines 4-18). It scores whether final specs fix known defects. | A reviewer's findings or any progress record. |
 | Recipe Ledger evidence format, `ledger-v1` (experimental code) | `.dev/eval-workspaces/tasklist-review-panel/20261114-recipe-ledger/scaffold/ledgerv1.py` (module docstring, lines 1-59) | One row per assigned item with a verdict OK, PROBLEM or UNSURE. `read` parses the ledger, `check` checks the quotes, `link_demote` links rows to findings. | The typed status store of `review-ledger/1`; it is experiment scaffolding. |
 | Stoprule sealed claim ledger | `src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md`, section "The ledger" (lines 36-46) | A fenced `stoprule-ledger` block in the report, one JSON object per line: reviewer `claim`, `prior` and `checked` records, plus script records and seals. `scripts/stoprule.py` computes the verdict from it. | `review-ledger/1`, and any hand-written verdict line. |
@@ -105,6 +177,6 @@ The on-disk evidence is `src/superclaude/cli/install_retired_data.py` (generated
 
 Ordinary tasklist documents that `/sc:workflow` produces are not retired and stay valid; only the old command and skill surfaces are.
 
-## Optional review commands that are absent
+## How review commands are loaded
 
-`src/superclaude/cli/review/__init__.py` names `lint_cmd` and `estimate_cmd` in its module tuple (lines 24-25). No `lint_cmd.py` or `estimate_cmd.py` exists in `src/superclaude/cli/review/` at the checked commit, so neither command is registered. The loader (line 33 onward) skips a module that is absent (`ModuleNotFoundError` for that exact module name, lines 34-37) and re-raises a missing dependency inside a module that does exist. Who owns these placeholders is Not known yet. This page documents them; it neither implements nor removes them.
+`src/superclaude/cli/review/__init__.py` imports each subcommand module in its module tuple. The loader skips a module that is absent (`ModuleNotFoundError` for that exact module name) and re-raises a missing dependency inside a module that does exist.

@@ -15,7 +15,6 @@ its replies.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -23,6 +22,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import legend as lg
 from superclaude.cli.review.decide.pipeline import resolve as rs
@@ -154,7 +154,7 @@ def _material(
 def option_id(card: str, option: dict[str, Any]) -> str:
     """An id from the option's content: advocates cannot see each other's ids."""
     said = "\0".join([card, option["name"].strip(), option["description"].strip()])
-    return "opt-" + hashlib.sha256(said.encode()).hexdigest()[:8]
+    return "opt-" + sha256_hex(said.encode())[:8]
 
 
 def validate_advocate(text: str, cards: list[str]) -> list[dict[str, Any]]:
@@ -183,9 +183,7 @@ def _shuffled(items: list[Any]) -> list[Any]:
     """An order that follows from the content alone, so it says nothing about the stance."""
     return sorted(
         items,
-        key=lambda x: hashlib.sha256(
-            json.dumps(x, sort_keys=True).encode()
-        ).hexdigest(),
+        key=lambda x: sha256_hex(json.dumps(x, sort_keys=True).encode()),
     )
 
 

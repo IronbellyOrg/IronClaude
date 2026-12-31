@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 
@@ -873,3 +874,75 @@ def test_cli_stops_when_no_different_model_is_left(tiers, tmp_path):
     strict = CliRunner().invoke(panel_cmd.command, [*args, "--strict-distinct"])
     assert strict.exit_code == 0, strict.output
     assert {s["slot_id"] for s in json.loads(strict.output)["skipped_slots"]} == {"t3"}
+
+
+@pytest.mark.parametrize("strategy", ["fixed", "random", "round_robin"])
+def test_a_small_model_takes_no_third_seat_while_another_model_is_usable(strategy):
+    twice = ("x-flash", "x-flash")
+    listed = pnl.resolve_slot(["x-flash", "b"], strategy, 0, "all", [], exclude=twice)
+    assert listed["model"] == "b" and "x-flash" not in listed["fallbacks"]
+    spare = pnl.resolve_slot(["x-flash"], strategy, 0, "all", ["s"], exclude=twice)
+    assert spare["model"] == "s" and spare["stand_in"]
+    only = pnl.resolve_slot(["x-flash"], strategy, 0, "all", [], exclude=twice)
+    assert only["model"] == "x-flash"
+
+
+@pytest.mark.parametrize("distinct", [True, False])
+@pytest.mark.parametrize(
+    "slots",
+    [
+        [("a", 1), ("b", 3)],
+        [("a", 1), ("b", 2), ("c", 1)],
+    ],
+)
+def test_resolve_caps_a_small_model_at_two_seats(tiers, tpl, distinct, slots):
+    t = copy.deepcopy(tiers)
+    t["aliases"]["tier1b"]["models"] = ["anchor"]
+    t["aliases"]["tier2"]["models"] = ["x-flash"]
+    t["environments"]["x"] = {
+        "available": "all",
+        "stand_ins": {"tier2": ["spare"]},
+        "launch": {},
+    }
+    panel = copy.deepcopy(tpl)
+    panel["distinct_across_slots"] = distinct
+    panel["slots"] = [{**panel["slots"][0], "slot_id": "t1b", "count": 1}] + [
+        {"slot_id": sid, "tier": "tier2", "count": n, "strategy": "fixed"}
+        for sid, n in slots[1:]
+    ]
+    out = pnl.resolve(panel, t, "x", "r1")
+    models = [r["model"] for r in out["reviewers"]]
+    assert models.count("x-flash") == 2 and models.count("spare") == 1
+    assert not [r for r in out["reviewers"] if "x-flash" in r["fallbacks"]]
+
+
+@pytest.mark.parametrize("strategy", ["random", "round_robin"])
+def test_a_full_small_model_is_still_seated_under_a_hard_exclusion(strategy):
+    picked = pnl.resolve_slot(
+        ["x-flash"],
+        strategy,
+        0,
+        "all",
+        [],
+        exclude=("x-flash", "x-flash"),
+        hard_exclude=("other",),
+    )
+    assert picked["model"] == "x-flash"
+
+
+def test_round_robin_without_a_sequence_is_seeded_by_the_run_id(tiers, tpl):
+    panel = copy.deepcopy(tpl)
+    for slot in panel["slots"][1:]:
+        slot["strategy"] = "round_robin"
+    first = pnl.resolve(panel, tiers, "gateway", "r1")
+    base = int(hashlib.sha256(b"r1").hexdigest()[:8], 16)
+    seeds = [r["seed"] for r in first["reviewers"] if r["strategy"] == "round_robin"]
+    assert seeds and all(s - base in (0, 1) for s in seeds)
+    assert pnl.resolve(panel, tiers, "gateway", "r1") == first
+    given = pnl.resolve(panel, tiers, "gateway", "r1", sequence=5)
+    assert {
+        r["seed"] for r in given["reviewers"] if r["strategy"] == "round_robin"
+    } <= {
+        5,
+        6,
+    }

@@ -103,7 +103,9 @@ def run(world: World, *args: str, config: bool = True):
 
 def populate(world: World) -> None:
     """One claim of each kind: unadopted, adopted, governed and a report row."""
-    approval_record.adopt_create(world.approvals, 2, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 2, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     store(
         world,
         entry(1, launch_prompt=prompt(1, "none", "plan")),
@@ -317,7 +319,9 @@ def test_the_verb_is_read_only_through_the_real_cli(world, tmp_path, monkeypatch
     steps.mkdir(parents=True)
     (steps / "issue-summary.md").write_text("s")
     (steps / "next-steps.md").write_text("Stage: spec\nLevel: none\n")
-    approval_record.adopt_create(world.approvals, 11, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 11, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     (world.approvals / "adoption-12-plan.json").write_text("junk")
     cwd9 = world.cwd(9, steps="Stage: plan\nLevel: none\n")
     # issue 1626: a settled round whose claim files are newer is listed unadopted, read-only
@@ -414,3 +418,32 @@ def test_a_cancelled_approval_note_prints_a_report_row_and_exits_zero__i775(worl
     assert "last_seen" not in result.output
     help_text = CliRunner().invoke(issue_pipeline_group, ["pending-list", "--help"])
     assert "approval-cancelled" in help_text.output
+
+
+def test_a_worktrees_root_that_cannot_be_listed_is_a_closed_refusal(world, monkeypatch):
+    """C-0539: no traceback from the folder scan."""
+    from superclaude.cli.issue_pipeline import discover
+
+    store(world, entry(1, launch_prompt=prompt(1, "none", "plan")))
+    real = discover.os.listdir
+
+    def refused(path):
+        if str(path) == str(world.root):
+            raise PermissionError("injected")
+        return real(path)
+
+    monkeypatch.setattr(discover.os, "listdir", refused)
+    result = CliRunner().invoke(
+        issue_pipeline_group,
+        [
+            "pending-list",
+            "--approvals-dir",
+            str(world.approvals),
+            "--worktrees-root",
+            str(world.root),
+            "--config",
+            str(write_config(world)),
+        ],
+    )
+    assert result.exit_code == 1
+    assert result.output == "refused:worktrees-root-missing\n"

@@ -15,13 +15,13 @@ import hashlib
 import os
 import re
 import stat
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
 import click
 import yaml
 
+from superclaude.cli.engine.atomic import write_bytes
 from superclaude.cli.sweep import probes
 from superclaude.cli.sweep.commands import _check_root
 from superclaude.cli.sweep.models import (
@@ -40,23 +40,6 @@ def _read_bounded(path: Path) -> bytes:
     """Read a file once, at most ``CONTRACT_LIMIT`` bytes; a longer file is refused by the caller."""
     with open(path, "rb") as handle:
         return handle.read(probes.CONTRACT_LIMIT + 1)
-
-
-def _atomic_write(dest: Path, data: bytes) -> None:
-    """Write through a temporary name in the same folder, then ``os.replace`` it into place."""
-    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.")
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, dest)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
 
 
 def _receipt_is_complete(path: Path) -> bool:
@@ -265,7 +248,7 @@ def keep(
             click.echo(f"unchanged: {copy_path}")
             return
     else:
-        _atomic_write(copy_path, data)
+        write_bytes(copy_path, data, mode=0o600)
 
     receipt = {
         "dispatch_id": dispatch,
@@ -277,8 +260,9 @@ def keep(
         "kept_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "admitted_status": status,
     }
-    _atomic_write(
+    write_bytes(
         receipt_path,
         yaml.safe_dump(receipt, sort_keys=False, allow_unicode=False).encode("utf-8"),
+        mode=0o600,
     )
     click.echo(f"kept: {copy_path}")
