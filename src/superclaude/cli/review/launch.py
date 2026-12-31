@@ -67,7 +67,8 @@ def _declared_name(content: bytes) -> str | None:
     The shape: the first line is `---` and a later line `---` closes the block, with no
     `---` anywhere between. A line that is not indented is `key:` or `key: value`, no
     key twice, and exactly one is `name:` with a plain name. Indented lines stand under
-    a key with no value or a plain or `|` or `>` one."""
+    a key with no value or a plain or `|` or `>` one; an empty line only under a plain
+    or `|` or `>` one, never under `name`."""
     try:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -87,9 +88,10 @@ def _declared_name(content: bytes) -> str | None:
         # Claude Code ends the block at the first `---`, wherever it stands
         if "---" in line or _ODD.search(line):
             return None
+        # an empty line or an indented one is text here
+        if under == "text" and (not line or line.startswith(" ")):
+            continue
         if line.startswith(" "):
-            if under == "text":
-                continue
             if under != "entries":
                 return None
             spaces, dashes, key, rest = _NESTED.fullmatch(line).groups()

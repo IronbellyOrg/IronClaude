@@ -244,7 +244,63 @@ IN_SHAPE = {
     "CRLF": _helper(*NAMED, end="\r\n"),
     "byte-order mark": "\ufeff" + _helper(*NAMED),
     "spaces after the marks": "--- \nname: helper\n---\t\nbody\n",
+    "empty line in block text": _helper(
+        "name: helper", "description: |", "  a", "", "  b"
+    ),
+    "empty line in folded text": _helper(
+        "name: helper", "description: >-", "", "  a", ""
+    ),
+    "empty line in a plain value": _helper(
+        "name: helper", "description: Use it", "", "  when asked"
+    ),
+    "empty line after a plain value": _helper(*NAMED, "", "model: inherit"),
+    "empty line, CRLF": _helper(
+        "name: helper", "description: |", "  a", "", "  b", end="\r\n"
+    ),
 }
+
+
+def _plugin_agent(model, *after):
+    """The shape of an agent file of an installed Anthropic plugin: a long `|`
+    description with empty lines and examples."""
+    example = (
+        "  <example>",
+        "  Context: The user added an agent file.",
+        '  user: "Check it: is it right?"',
+        '  assistant: "I will use the agent."',
+        "  <commentary>",
+        "  The file is new.",
+        "  </commentary>",
+        "  </example>",
+    )
+    return _helper(
+        "name: helper",
+        "description: |",
+        "  Use this agent when the user asks for X. Examples:",
+        "",
+        *example,
+        "",
+        *example,
+        f"model: {model}",
+        *after,
+    )
+
+
+# the four that the strict shape refused for their empty lines
+IN_SHAPE.update(
+    {
+        "plugin agent-creator": _plugin_agent(
+            "sonnet", "color: magenta", 'tools: ["Write", "Read"]'
+        ),
+        "plugin plugin-validator": _plugin_agent(
+            "inherit", "color: yellow", 'tools: ["Read", "Grep", "Glob", "Bash"]'
+        ),
+        "plugin skill-reviewer": _plugin_agent(
+            "inherit", "color: cyan", 'tools: ["Read", "Grep", "Glob"]'
+        ),
+        "plugin code-simplifier": _plugin_agent("opus"),
+    }
+)
 
 # outside the shape, whatever name the file gives
 OUT_OF_SHAPE = {
@@ -264,9 +320,12 @@ OUT_OF_SHAPE = {
     "quoted key": _helper(*NAMED, '"model": x'),
     "unindented comment": _helper("# c", *NAMED),
     "unindented list": _helper(*NAMED, "tools:", "- Read"),
-    "empty line": _helper("name: helper", "", "description: d"),
-    "empty line in block text": _helper(
-        "name: helper", "description: |", "  a", "", "  b"
+    "empty line under name": _helper("name: helper", "", "description: d"),
+    "empty line first in the block": _helper("", *NAMED),
+    "empty line under a quoted value": _helper("name: helper", 'd: "a"', "", "e: f"),
+    "empty line under a list": _helper(*NAMED, "tools: [Read]", "", "model: inherit"),
+    "empty line in an indented list": _helper(
+        *NAMED, "tools:", "  - Read", "", "  - Grep"
     ),
     "indented first line": _helper("  name: helper"),
     "tab-indented line": _helper(*NAMED, "hooks:", "\ta: 1"),
