@@ -121,7 +121,7 @@ FLAGS: tuple[Flag, ...] = (
         "A11",
         "fix_layer_incomplete",
         "partial",
-        "fix-layer.md is named but missing; the Fix Layer section is missing or not directly before Proposed Fix; one of the six fix-layer lines is missing, repeated or out of range; the pick, New, Approval, Reason and Fallback values match no row of the refs/fix-layer.md approval table; a short form holds other values than row S01; instruction-only lacks the phrase no deterministic option fits because (the reason deterministic option declined by the user: <option> stands in its place only when the Approval record holds a declined entry for that option); a yes or partly coverage lacks E<n> or cites a label not in Evidence; in a report that is not failed, a fix id in Named fixes has no F<n> option row or line; an instruction option is named before a compatible covering enforced option (not when no control was found, and not counting a control the plan added or a declined option); granted or declined has no matching Approval record entry; or the cause is established, the picked change is instructions only and the pick is not instruction-only",
+        "fix-layer.md is named but missing; the Fix Layer section is missing or not directly before Proposed Fix; one of the six fix-layer lines is missing, repeated or out of range; the pick, New, Approval, Reason and Fallback values match no row of the refs/fix-layer.md approval table; in rows S05-S07 a fallback that is a change does not start with F<n>: or that option row is not an instruction option, does not cover yes or partly, or needs approval; a short form holds other values than row S01; instruction-only lacks the phrase no deterministic option fits because (the reason deterministic option declined by the user: <option> stands in its place only when the Approval record holds a declined entry for that option); a yes or partly coverage lacks E<n> or cites a label not in Evidence; in a report that is not failed, a fix id in Named fixes has no F<n> option row or line; an instruction option is named before a compatible covering enforced option (not when no control was found, and not counting a control the plan added or a declined option); granted or declined has no matching Approval record entry; or the cause is established, the picked change is instructions only and the pick is not instruction-only",
     ),
     Flag(
         "C1",
@@ -844,6 +844,25 @@ def a11_reasons(inp: ValidatorInputs) -> set[str]:
         "not-applicable",
     ):
         reasons.add("short-form")
+    added = any(_A11_ADDED in o.needs for o in options)
+    # S05-S07: a fallback that is a change names the instruction option it takes.
+    asked = pick == "enforced" and approval in {"requested", "granted"}  # S05, S06
+    refused_row = (  # S07
+        pick == "instruction-only"
+        and approval == "declined"
+        and values["Fix layer reason"].startswith(_A11_DECLINED_TEXT)
+    )
+    if new == "yes" and fallback == "change" and not added and (asked or refused_row):
+        label = re.match(r"(F\d+):", fallback_text)
+        if not any(
+            label
+            and o.ident == label[1]
+            and o.layer == "instruction"
+            and re.match(r"(yes|partly)\b", o.covers)
+            and "approval" not in o.needs
+            for o in options
+        ):
+            reasons.add("fallback")
     incomplete = bool(
         re.search(r"(?m)^[\w-]+:\s*not-assessed", _section(layer, "Search status"))
     )
@@ -855,7 +874,7 @@ def a11_reasons(inp: ValidatorInputs) -> set[str]:
         established=established,
         halted=halted,
         incomplete=incomplete,
-        added=any(_A11_ADDED in o.needs for o in options),
+        added=added,
         last_declined=bool(entries) and entries[-1][1] == "declined",
     ):
         reasons.add("row")

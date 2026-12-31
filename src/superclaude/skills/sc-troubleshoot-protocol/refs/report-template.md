@@ -118,7 +118,7 @@ Fix layer reason: <free text; instruction-only holds `no deterministic option fi
 Defective existing control: <a name from the controls table | none found | not-assessed: <reason>>
 New control proposed: <yes | no | not-applicable>
 Approval: <not-needed | requested | granted | declined | not-applicable>
-Fallback without approval: <a change with `(E<n>)` coverage | none | not-applicable>
+Fallback without approval: <a change with `(E<n>)` coverage, in rows S05-S07 starting with its option's `F<n>:` | none | not-applicable>
 
 ## Proposed Fix
 

@@ -130,9 +130,14 @@ def test_free_text_line_values_match_everywhere() -> None:
     name = "Fallback without approval"
     assert set(re.findall(r"`([^`]+)`", _rules_row(name))) == {
         "(E<n>)",
+        "F<n>:",
         *_A11_NO_FALLBACK,
     }
-    wanted = "<a change with `(E<n>)` coverage | " + " | ".join(_A11_NO_FALLBACK) + ">"
+    change = (
+        "a change with `(E<n>)` coverage, "
+        "in rows S05-S07 starting with its option's `F<n>:`"
+    )
+    wanted = f"<{change} | " + " | ".join(_A11_NO_FALLBACK) + ">"
     assert _line(CARD, name) == _line(_template(), name) == wanted
 
 

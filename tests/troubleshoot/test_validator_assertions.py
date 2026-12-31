@@ -332,6 +332,34 @@ def test_a11_fixture_fires_for_its_stated_reasons(fixture_path: Path) -> None:
     assert a11_reasons(validator_inputs(fx)) == set(fx.meta.get("reasons") or [])
 
 
+@pytest.mark.parametrize(
+    "edits",
+    [
+        # No F<n>: label.
+        [("approval: F2: tell", "approval: tell")],
+        # The named option is a code change that needs no approval.
+        [
+            (
+                "| wording only | none |",
+                "| wording only | none |\n| F3: change the launcher line | enforced |"
+                " partly (E1): one caller | compatible | code | none |",
+            ),
+            ("approval: F2:", "approval: F3:"),
+        ],
+        # The named option needs approval.
+        [("| wording only | none |", "| wording only | approval (new control) |")],
+    ],
+)
+def test_a11_fallback_is_an_instruction_option_needing_no_approval(
+    edits: list[tuple[str, str]],
+) -> None:
+    inp = validator_inputs(load_fixture(FIX / "assertions/A11/nonio/row-S05.md"))
+    for old, new in edits:
+        assert old in inp.report
+        inp.report = inp.report.replace(old, new)
+    assert a11_reasons(inp) == {"fallback"}
+
+
 def test_a11_omitted_input_skips_and_empty_input_fires() -> None:
     report = "## Summary\nnothing to compare\n"
     assert "A11" not in evaluate_validator(ValidatorInputs(report=report)).ids

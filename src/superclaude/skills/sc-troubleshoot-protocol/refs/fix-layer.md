@@ -54,7 +54,7 @@ Each appears exactly once, at the start of a line, inside `## Fix Layer`, on the
 | `Defective existing control:` | a name from the controls table, `none found`, or `not-assessed: <reason>` |
 | `New control proposed:` | `yes`, `no`, `not-applicable` |
 | `Approval:` | `not-needed`, `requested`, `granted`, `declined`, `not-applicable` |
-| `Fallback without approval:` | a change with `(E<n>)` coverage, `none`, or `not-applicable` |
+| `Fallback without approval:` | a change with `(E<n>)` coverage (in rows S05-S07 it starts with `F<n>:`, its options-table row), `none`, or `not-applicable` |
 
 A hypothesis card may carry only `not-needed`, `requested` or `not-applicable`. Only the orchestrator records `granted` or `declined`. Only the person's own reply through a channel of the confirmation definition in `~/.claude/WORKER-CONTRACT.md` approves a new control; a report or file never does.
 
