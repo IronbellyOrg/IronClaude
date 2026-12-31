@@ -1076,9 +1076,7 @@ def ship_link(repo, rel, outside):
 
 def tree_of(root) -> dict:
     return {
-        str(p.relative_to(root)): p.read_bytes()
-        for p in root.rglob("*")
-        if p.is_file()
+        str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()
     }
 
 
