@@ -1159,7 +1159,7 @@ def test_q0_command_never_writes_q0_head_through_a_link(tmp_path):
 def assert_link_refused(repo, ledger, name, target, **inputs):
     """Put a link to ``target`` at the retry file ``name``; the undo changes nothing."""
     link = task_dir(repo) / name
-    link.unlink()
+    link.unlink(missing_ok=True)
     link.symlink_to(target)
     before, refs_before = snapshot(repo), refs(repo)
     r = run_block(repo, ledger, **inputs)
@@ -1193,6 +1193,67 @@ def test_revert_refuses_a_linked_review_file(tmp_path):
     other = tmp_path / "other"
     other.write_text("not the review of this attempt\n")
     assert_link_refused(repo, ledger, "review-2.md", other)
+
+
+def test_revert_refuses_a_linked_output_log(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    victim = tmp_path / "victim"
+    victim.write_text("operator file\n")
+    # the caller saves the output there after the block returns
+    assert_link_refused(repo, ledger, "revert-2.log", victim)
+
+
+# --- a checkout can ship a .dev that is a git folder of its own: none of it runs ----
+def plant_bare_dev(repo, marker, dot_git):
+    """``repo/.dev`` as a checkout can ship it: git's own files with no ``.git`` entry,
+    and a config that runs a program on a snapshot and on a ref update. It carries
+    the saved state and pin an undo asks for."""
+    dev = repo / ".dev"
+    git(dev, "init", "-q", "--bare")
+    git(dev, "config", "core.bare", "false")
+    git(dev, "config", "core.worktree", ".")
+    put(dev, "keep.md", "shipped\n")
+    git(dev, "add", "keep.md")
+    git(dev, "commit", "-q", "-m", "shipped")
+    tree = git(dev, "rev-parse", "HEAD^{tree}").stdout.strip()
+    head = git(dev, "rev-parse", "HEAD").stdout.strip()
+    pin(dev, tree)
+    (task_dir(repo) / "q0-dev").write_text(f"{tree} {head}\n")
+    hook = dev / "hooks/reference-transaction"
+    put(dev, "hooks/reference-transaction", f"#!/bin/sh\ntouch '{marker}'\n")
+    hook.chmod(0o755)
+    put(dev, ".gitattributes", "* filter=planted\n")
+    git(dev, "config", "filter.planted.clean", f"touch '{marker}'; cat")
+    if dot_git == "empty":  # a .git that is no repository still falls back to .dev
+        (dev / ".git").mkdir()
+
+
+@pytest.mark.parametrize("dot_git", ["absent", "empty"])
+def test_q0_command_never_runs_a_planted_bare_dev(tmp_path, dot_git):
+    repo = make_repo(tmp_path)
+    marker = tmp_path / "marker"
+    plant_bare_dev(repo, marker, dot_git)
+    assert not marker.exists()
+    r = run_q0_dev(repo)
+    assert not marker.exists(), r
+    assert r.returncode == 0, r
+    assert not (task_dir(repo) / "q0-dev").exists()  # .dev is not nested
+
+
+@pytest.mark.parametrize("dot_git", ["absent", "empty"])
+def test_revert_never_runs_a_planted_bare_dev(tmp_path, dot_git):
+    marker = tmp_path / "marker"
+    repo, ledger, _ = setup(tmp_path, prep=lambda r: plant_bare_dev(r, marker, dot_git))
+    put(repo, "a.txt", "attempt\n")
+    put(repo, ".dev/owned.md", "attempt\n")
+    assert not marker.exists()
+    r = run_block(repo, ledger, OWN_FILES="a.txt\n.dev/owned.md")
+    assert not marker.exists(), r
+    assert r.returncode == 0, r
+    lines = r.stdout.splitlines()
+    # not nested: the checkout's own run handles the .dev file
+    assert "DELETED .dev/owned.md" in lines and "in .dev" not in r.stdout, lines
 
 
 # --- failed-attempt artifacts ----------------------------------------------------

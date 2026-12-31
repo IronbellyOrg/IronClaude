@@ -763,7 +763,7 @@ def test_retry_ref_revert_block_present():  # STATIC
     sources = re.findall(r"--source=\S+", b)
     assert sources and all(s == '--source="$START"' for s in sources), sources
     forbidden = re.compile(
-        r"\bgit\s+(?:-C\s+\S+\s+)?"
+        r"\bgit\s+(?:-C\s+\S+\s+)?(?:-c\s+\S+\s+)*"
         r"(?:revert|reset|checkout|stash|clean|commit|commit-tree|update-index)\b"
     )
     assert not forbidden.search(b), forbidden.search(b)
@@ -773,7 +773,7 @@ def test_retry_ref_revert_block_present():  # STATIC
     for line in b.splitlines():
         if line.lstrip().startswith("#"):
             continue
-        assert not re.search(r"\bgit\b(?!\s+-C\s)", line), line
+        assert not re.search(r"(?<!\.)\bgit\b(?!\s+-C\s)", line), line  # not .git
     # exit 4: the create-only sweep pin failure branch returns 4
     assert re.search(r'update-ref "\$ref" "\$now" ""\s*\|\|\s*\{[^}]*return 4', b)
 
