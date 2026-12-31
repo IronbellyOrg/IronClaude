@@ -53,12 +53,15 @@ SCHEMA = "coordinator-standing/1"
 def identity_ok(title: str | None, repo: str) -> bool:
     """True when ``title`` is ``COORD-<Repo>`` or ``COORD-<Repo>-<digits>``.
 
-    The repo part is compared case-insensitively and the whole title is anchored at both ends, so
-    ``COORD-Ironclaude-2`` matches and ``COORD-IronClaude-tools`` and ``COORD-IronClaudeX`` do not.
+    Orca shows a Claude terminal as ``<name> · Claude Code``; that exact ending is dropped, once,
+    before the match. The repo part is compared case-insensitively and the rest of the title is
+    anchored at both ends, so ``COORD-Ironclaude-2`` matches and ``COORD-IronClaude-tools`` and
+    ``COORD-IronClaudeX`` do not.
     """
     if not isinstance(title, str):
         return False
-    return re.fullmatch(rf"COORD-(?i:{re.escape(repo)})(?:-\d+)?", title) is not None
+    name = title.removesuffix(" · Claude Code")
+    return re.fullmatch(rf"COORD-(?i:{re.escape(repo)})(?:-\d+)?", name) is not None
 
 
 def connected_claude_terminals(
