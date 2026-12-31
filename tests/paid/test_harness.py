@@ -2299,7 +2299,238 @@ def test_the_c0_case_turns_the_stand_in_off_before_it_creates_the_ask():
     source = inspect.getsource(real.test_c0_pilot)
     assert source.index("stand_in_off(suite)") < source.index("marker_worker(")
     assert source.index("stand_in_off(suite)") < source.index("start_worker(")
-    assert "c0_sent(" in source and "sender_summary(path)" in source
+    assert "c0_proof(suite, path, when, ask_id, notes)" in source
+
+
+# --- C0 requires the mailbox receipt (issue 1218) ------------------------------------------------
+
+
+def prove_c0(tmp_path, records, rows, summary=None, ask_time=None, suite=None):
+    from tests.paid import test_terminal_asks_real as real
+
+    suite = suite or PassSuite(tmp_path, records, rows, stand_in=False)
+    path = sender_transcript(tmp_path, c0_summary() if summary is None else summary)
+    notes: dict = {}
+    real.c0_proof(suite, path, ask_time or when(0), ASK, notes)
+    return suite, notes
+
+
+def test_c0_proof_passes_with_the_summary_the_message_and_a_clean_row(tmp_path):
+    suite, notes = prove_c0(tmp_path, one_message(60), {ASK: GOOD_ROW})
+    assert notes["sender_summary"] == c0_summary() and notes["delivery_seconds"] == 60
+    assert notes["relay_message_ids"] == ["msg_1"]
+    assert suite.passes == 0 and suite.shown == [] and "later_pass" not in notes
+
+
+@pytest.mark.parametrize(
+    "records, rows, summary, match",
+    [
+        ([], {}, None, "no relay message"),
+        (
+            relay_records((60, [relay_message("ask1:sid:rec:other#0")])),
+            {ASK: GOOD_ROW},
+            None,
+            "no relay message",
+        ),
+        (one_message(601), {ASK: GOOD_ROW}, None, "arrived 601.0 s"),
+        (
+            one_message(60),
+            {ASK: dict(GOOD_ROW, duplicate_possible=True)},
+            None,
+            "does not show a clean delivery",
+        ),
+        (
+            relay_records(
+                (60, [relay_message(msg_id="m1")]),
+                (120, [relay_message(msg_id="m2")]),
+            ),
+            {ASK: GOOD_ROW},
+            None,
+            "relayed more than once",
+        ),
+        (one_message(60), {}, None, "does not show a clean delivery"),
+        ([], {ASK: GOOD_ROW}, None, "no relay message"),
+        (
+            one_message(60),
+            {ASK: dict(GOOD_ROW, delivery="open")},
+            None,
+            "does not show a clean delivery",
+        ),
+        (one_message(60), {ASK: GOOD_ROW}, c0_summary(relayed=[]), "did not relay"),
+    ],
+    ids=[
+        "no message",
+        "another ask's message",
+        "late message",
+        "duplicate",
+        "two message ids",
+        "message without a row",
+        "row without a message",
+        "row not delivered",
+        "bad summary",
+    ],
+)
+def test_c0_proof_fails_without_each_witness(tmp_path, records, rows, summary, match):
+    with pytest.raises(AssertionError, match=match):
+        prove_c0(tmp_path, records, rows, summary)
+
+
+def wait_for_the_row(monkeypatch, on_sleep=lambda: None):
+    """The row deadline lies far ahead, and each poll sleep is recorded instead of slept."""
+    from tests.paid import test_terminal_asks_real as real
+
+    sleeps: list[float] = []
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        assert len(sleeps) < 5, "the row never became clean"
+        on_sleep()
+
+    monkeypatch.setattr(real, "GRACE_S", 10**9)
+    monkeypatch.setattr(real, "ROW_POLL_S", 0.01)
+    monkeypatch.setattr(harness.time, "sleep", sleep)
+    return sleeps
+
+
+def test_c0_proof_waits_for_a_row_that_becomes_clean_after_the_message(
+    tmp_path, monkeypatch
+):
+    suite = PassSuite(
+        tmp_path, one_message(60), {ASK: dict(GOOD_ROW, delivery="open")}, False
+    )
+    sleeps = wait_for_the_row(
+        monkeypatch, lambda: suite.set_row(ASK, delivery="delivered")
+    )
+    prove_c0(tmp_path, [], {}, suite=suite)
+    assert sleeps == [0.01]
+
+
+def test_c0_proof_reads_a_message_after_the_row_is_already_clean(tmp_path, monkeypatch):
+    suite = PassSuite(
+        tmp_path, one_message(60), {ASK: dict(GOOD_ROW, delivery="open")}, False
+    )
+    look = suite.wait_relay
+
+    def row_first(ask_id):
+        suite.set_row(ASK, delivery="delivered")
+        return look(ask_id)
+
+    suite.wait_relay = row_first
+    sleeps = wait_for_the_row(monkeypatch)
+    prove_c0(tmp_path, [], {}, suite=suite)
+    assert sleeps == []
+
+
+def test_c0_proof_fails_when_the_row_turns_clean_only_after_the_wait_timed_out(
+    tmp_path, monkeypatch
+):
+    suite = PassSuite(
+        tmp_path, one_message(60), {ASK: dict(GOOD_ROW, delivery="open")}, False
+    )
+
+    def timed_out(probe, timeout_s, every=10.0):
+        suite.set_row(ASK, delivery="delivered")
+        return None
+
+    monkeypatch.setattr(harness.Suite, "wait_for", staticmethod(timed_out))
+    with pytest.raises(AssertionError, match="does not show a clean delivery"):
+        prove_c0(tmp_path, [], {}, suite=suite)
+
+
+def test_c0_proof_fails_when_a_late_poll_is_the_first_to_see_a_clean_row(
+    tmp_path, monkeypatch
+):
+    from tests.paid import test_terminal_asks_real as real
+
+    suite = PassSuite(
+        tmp_path, one_message(60), {ASK: dict(GOOD_ROW, delivery="open")}, False
+    )
+    real_sleep = harness.time.sleep
+
+    def oversleep(seconds):
+        real_sleep(0.5)
+        suite.set_row(ASK, delivery="delivered")
+
+    # the row deadline is 0.2 s ahead, and the one poll sleep ends after it
+    left = (datetime.now(timezone.utc) - when(0)).total_seconds() + 0.2
+    monkeypatch.setattr(real, "GRACE_S", left - real.DELIVERY_LIMIT_S)
+    monkeypatch.setattr(harness.time, "sleep", oversleep)
+    with pytest.raises(AssertionError, match="does not show a clean delivery"):
+        prove_c0(tmp_path, [], {}, suite=suite)
+
+
+def test_c0_proof_fails_when_the_first_ledger_read_ends_after_the_deadline(
+    tmp_path, monkeypatch
+):
+    from tests.paid import test_terminal_asks_real as real
+
+    suite = PassSuite(tmp_path, one_message(60), {ASK: GOOD_ROW}, False)
+    real_wait, real_ledger = harness.Suite.wait_for, real.ledger
+    waiting: list[bool] = []
+
+    def slow_ledger(s):
+        if waiting:
+            harness.time.sleep(1.5)
+        return real_ledger(s)
+
+    def wait_for(probe, timeout_s, every=10.0):
+        waiting.append(True)
+        return real_wait(probe, timeout_s, every)
+
+    # the row deadline is 1 s ahead: the first poll starts before it and reads past it
+    left = (datetime.now(timezone.utc) - when(0)).total_seconds() + 1.0
+    monkeypatch.setattr(real, "GRACE_S", left - real.DELIVERY_LIMIT_S)
+    monkeypatch.setattr(real, "ledger", slow_ledger)
+    monkeypatch.setattr(harness.Suite, "wait_for", staticmethod(wait_for))
+    with pytest.raises(AssertionError, match="does not show a clean delivery"):
+        prove_c0(tmp_path, [], {}, suite=suite)
+
+
+def test_c0_keeps_the_relay_off_and_its_notes_name_no_other_case(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    from tests.paid import test_terminal_asks_real as real
+
+    sender = sender_transcript(tmp_path, c0_summary())
+    flags: list[bool] = []
+
+    class C0Suite(PassSuite):
+        run_id = "run_0123456789ab"
+        budget = SimpleNamespace(check_model=lambda model: None)
+        wait_for = staticmethod(harness.Suite.wait_for)
+
+        def precheck(self):
+            return 0
+
+        def start_worker(self, name, prompt, model=None):
+            return harness.Session(name, "sonnet", "sid", "h")
+
+        def transcript(self, session):
+            return sender
+
+        def screen(self, handle):
+            return ""
+
+        def wait_relay(self, ask_id):
+            flags.append(self.stand_in)
+            return super().wait_relay(ask_id)
+
+    suite = C0Suite(tmp_path, one_message(60), {ASK: GOOD_ROW})
+    notes: dict = {}
+    monkeypatch.setattr(real, "case", lambda s, name: nullcontext(notes))
+    monkeypatch.setattr(real, "marker_worker", lambda s, name, n: (None, when(0), ASK))
+    monkeypatch.setattr(
+        real,
+        "summarize_transcript",
+        lambda path: SimpleNamespace(
+            models={"claude-sonnet-5"}, cost_usd=0.1, unknown_cost=False
+        ),
+    )
+    real.test_c0_pilot(suite)
+    assert flags == [False] and suite.passes == 0 and suite.stand_in is True
+    assert notes["ask_id"] == ASK and "later_pass" not in notes
+    assert not re.search(r"\bC[1-6]\b", json.dumps(notes, default=str))
 
 
 def test_the_ticker_relays_nothing_while_the_stand_in_is_off_and_again_after(
@@ -2824,3 +3055,183 @@ def test_c5_with_the_ticker_off_finds_the_relay_message_without_any_harness_pass
     assert ran == []  # not one harness pass with the flag off
     found = timing.first_relay(timing.check_scan(path), ASK)
     assert found is not None and found.time == when(541)
+
+
+# --- the harness knows what it owns (issue 1218) ------------------------------------------------
+
+
+def created_names(suite) -> dict:
+    return json.loads((suite.evidence / "created-names.json").read_text())
+
+
+def owning_suite(tmp_path, runner, **fields):
+    suite = harness.Suite(
+        repo=Path("/repo"),
+        work=tmp_path / "work",
+        evidence=tmp_path / "ev",
+        orca=Orca(runner),
+        **fields,
+    )
+    suite.run_id = "run_0123456789ab"
+    return suite
+
+
+def ok(result):
+    return 0, json.dumps({"ok": True, "result": result})
+
+
+@pytest.mark.parametrize("reply", ["timeout", "no path or id"])
+def test_the_worktree_name_is_kept_before_the_create_call(tmp_path, reply):
+    seen = []
+
+    def runner(args):
+        seen.append((suite.worktree_name, created_names(suite), args))
+        if reply == "timeout":
+            raise subprocess.TimeoutExpired(args, 30)
+        return ok({})
+
+    suite = owning_suite(tmp_path, runner)
+    with pytest.raises((HarnessError, subprocess.TimeoutExpired)):
+        suite.setup()
+    name, on_disk, args = seen[0]
+    assert re.fullmatch(r"issue-980-paid-[0-9a-f]{6}", name)
+    assert args[args.index("--name") + 1] == name
+    assert on_disk == {"worktree": [name]}
+    assert suite.worktree_name == name and created_names(suite) == on_disk
+    assert suite.worktree == Path()
+
+
+@pytest.mark.parametrize("reply", ["timeout", "no path or id"])
+def test_the_job_name_is_kept_before_its_create_call_beside_the_worktree_name(
+    tmp_path, reply
+):
+    seen = []
+
+    def runner(args):
+        seen.append((suite.net_name, created_names(suite), args))
+        if reply == "timeout":
+            raise subprocess.TimeoutExpired(args, 30)
+        return ok({})
+
+    suite = owning_suite(tmp_path, runner, worktree=Path("/scratch"))
+    suite._record_name("worktree", "issue-980-paid-abc123")
+    with pytest.raises((HarnessError, subprocess.TimeoutExpired)):
+        suite.install_real_net()
+    name, on_disk, args = seen[0]
+    assert args[args.index("--name") + 1] == name
+    assert on_disk == {"worktree": ["issue-980-paid-abc123"], "automation": [name]}
+    assert suite.net_name == name and suite.net_id is None
+    assert created_names(suite) == on_disk
+
+
+def job_runner(calls, remove_fails=None, still_listed=()):
+    """A fake Orca for one job `auto_1`; `still_listed` says which list calls show it."""
+
+    def runner(args):
+        calls.append(args[:2])
+        if args[:2] == ["automations", "remove"] and remove_fails:
+            raise remove_fails
+        if args[:2] == ["automations", "list"]:
+            shown = calls.count(["automations", "list"]) in still_listed
+            return ok({"automations": [{"id": "auto_1"}] if shown else []})
+        return ok({})
+
+    return runner
+
+
+@pytest.mark.parametrize(
+    "failure, lists, outcome",
+    [
+        (None, 1, "removed"),
+        (OSError("boom"), 2, "absent"),
+        (subprocess.TimeoutExpired("orca", 30), 2, "absent"),
+    ],
+    ids=["removed", "failed remove", "timed out remove"],
+)
+def test_remove_net_clears_the_job_only_on_proof_and_stores_which(
+    tmp_path, monkeypatch, failure, lists, outcome
+):
+    calls = []
+    runner = job_runner(calls, failure)
+    monkeypatch.setattr(harness, "orca_runner", runner)
+    suite = owning_suite(tmp_path, runner, net_id="auto_1", net_name="paid-net")
+    assert suite.remove_net() is True
+    assert (suite.net_id, suite.net_name) == (None, "")
+    assert suite.net_removed == {"name": "paid-net", "id": "auto_1", "outcome": outcome}
+    assert calls.count(["automations", "list"]) == lists
+    assert suite.remove_net() is True and calls.count(["automations", "remove"]) == 1
+
+
+@pytest.mark.parametrize(
+    "failure, still_listed",
+    [(OSError("boom"), (2,)), (OSError("boom"), (1,)), (None, (1,))],
+    ids=["omitted once then listed", "listed", "still listed after a remove"],
+)
+def test_remove_net_keeps_the_job_without_proof(
+    tmp_path, monkeypatch, failure, still_listed
+):
+    runner = job_runner([], failure, still_listed)
+    monkeypatch.setattr(harness, "orca_runner", runner)
+    suite = owning_suite(tmp_path, runner, net_id="auto_1", net_name="paid-net")
+    assert suite.remove_net() is False
+    assert (suite.net_id, suite.net_name) == ("auto_1", "paid-net")
+    assert suite.net_removed is None
+
+
+def test_remove_net_with_nothing_created_and_after_a_lost_reply(tmp_path):
+    calls = []
+    runner = job_runner(calls)
+    nothing = owning_suite(tmp_path, runner)
+    assert nothing.remove_net() is True
+    lost = owning_suite(tmp_path, runner, net_name="paid-net")
+    assert lost.remove_net() is False and lost.net_name == "paid-net"
+    assert calls == [] and nothing.net_removed is None and lost.net_removed is None
+
+
+def test_remove_net_lists_with_the_runner_it_is_given(tmp_path, monkeypatch):
+    calls, listed = [], []
+
+    def never(args):
+        raise AssertionError("the default runner was used")
+
+    monkeypatch.setattr(harness, "orca_runner", never)
+    suite = owning_suite(tmp_path, job_runner(calls), net_id="auto_1")
+    assert suite.remove_net(job_runner(listed)) is True
+    assert calls == [["automations", "remove"]] and listed == [["automations", "list"]]
+
+
+def two_sessions(tmp_path, suite):
+    for name in ("coordinator", "worker"):
+        transcript = tmp_path / f"{name}.jsonl"
+        transcript.write_text("{}\n")
+        suite.sessions.append(
+            harness.Session(name, "haiku", f"sid-{name}", f"h-{name}", transcript)
+        )
+    suite.evidence.mkdir(parents=True)
+
+
+def copied(suite) -> list[str]:
+    return sorted(p.name for p in (suite.evidence / "transcripts").iterdir())
+
+
+def test_save_reads_no_screen_after_a_stop_signal_and_still_copies(tmp_path):
+    def runner(args):
+        raise AssertionError(f"an Orca call after a stop signal: {args}")
+
+    suite = owning_suite(tmp_path, runner)
+    two_sessions(tmp_path, suite)
+    suite.signals.append("SIGTERM")
+    suite.save("C1", {})
+    assert copied(suite) == ["sid-coordinator.jsonl", "sid-worker.jsonl"]
+    assert (suite.evidence / "C1.json").is_file()
+
+
+def test_an_interrupt_during_a_screen_read_leaves_every_transcript_copied(tmp_path):
+    def runner(args):
+        raise KeyboardInterrupt
+
+    suite = owning_suite(tmp_path, runner)
+    two_sessions(tmp_path, suite)
+    with pytest.raises(KeyboardInterrupt):
+        suite.save("C1", {})
+    assert copied(suite) == ["sid-coordinator.jsonl", "sid-worker.jsonl"]
