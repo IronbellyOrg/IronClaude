@@ -633,6 +633,312 @@ def test_revert_targets_ledger_worktree_only(tmp_path):
     assert snapshot(main) == main_before
 
 
+# --- a nested .dev repository holds the ledger -------------------------------------
+def nest_dev(repo) -> Path:
+    """Make ``repo/.dev`` its own repository, recorded in ``repo`` as a gitlink."""
+    dev = repo / ".dev"
+    dev.mkdir(exist_ok=True)
+    git(dev, "init", "-q")
+    put(dev, "keep.md", "dev q0\n")
+    git(dev, "add", "keep.md")
+    git(dev, "commit", "-q", "-m", "dev init")
+    git(repo, "add", ".dev")
+    git(repo, "commit", "-q", "-m", "add .dev")
+    return dev
+
+
+def setup_nested(repo):
+    """Q0 state and ledger for a checkout whose ``.dev`` is its own repository."""
+    d = task_dir(repo)
+    ledger = header(repo)
+    (d / "q0-head").write_text(git(repo, "rev-parse", "HEAD").stdout)
+    (d / "review-2.md").write_text("verdict: missing\n")
+    q0 = snapshot(repo)
+    write_ledger(ledger, "1", q0)
+    return ledger, q0
+
+
+def linked_worktree(main) -> Path:
+    wt = main.parent / "wt"
+    git(main, "worktree", "add", "-q", str(wt), "-b", "wtbranch")
+    return wt
+
+
+def test_nested_dev_ledger_reverts_outer_checkout(tmp_path):
+    repo = make_repo(tmp_path)
+    nest_dev(repo)
+    ledger, q0 = setup_nested(repo)
+    put(repo, "a.txt", "attempt\n")
+    put(repo, "new.txt", "attempt\n")
+    r = run_block(repo, ledger)
+    assert r.returncode == 0, r
+    lines = r.stdout.splitlines()
+    for line in ("RESTORED a.txt", "DELETED new.txt", "DONE"):
+        assert line in lines, lines
+    assert (repo / "a.txt").read_text() == "base\n"
+    assert not (repo / "new.txt").exists()
+    assert (repo / RUN / "retries/T1/revert-2.done").read_text().strip() == q0
+
+
+def test_nested_dev_in_linked_worktree_reverts_only_that_worktree(tmp_path):
+    main = make_repo(tmp_path)
+    nest_dev(main)
+    wt = linked_worktree(main)
+    git(tmp_path, "clone", "-q", str(main / ".dev"), str(wt / ".dev"))
+    ledger, _ = setup_nested(wt)
+    put(wt, "a.txt", "linked attempt\n")
+    put(main, "a.txt", "main edit\n")
+    main_before = snapshot(main)
+    r = run_block(main, ledger, cwd=main)
+    assert r.returncode == 0, r
+    assert (wt / "a.txt").read_text() == "base\n"
+    assert (main / "a.txt").read_text() == "main edit\n"
+    assert snapshot(main) == main_before
+
+
+def test_symlinked_dev_of_another_checkout_is_refused(tmp_path):
+    # the linked worktree's .dev is a symlink to the main checkout's nested .dev
+    main = make_repo(tmp_path)
+    nest_dev(main)
+    wt = linked_worktree(main)
+    (wt / ".dev").rmdir()
+    (wt / ".dev").symlink_to(main / ".dev", target_is_directory=True)
+    assert git(wt, "rev-parse", "HEAD").stdout == git(main, "rev-parse", "HEAD").stdout
+    ledger, _ = setup_nested(wt)
+    put(wt, "a.txt", "linked attempt\n")
+    put(main, "a.txt", "main edit\n")
+    before = snapshot(wt), snapshot(main)
+    r = run_block(main, ledger, cwd=main)
+    assert r.returncode == 2 and "REFUSED no-snapshot" in r.stdout, r
+    assert (wt / "a.txt").read_text() == "linked attempt\n"
+    assert (main / "a.txt").read_text() == "main edit\n"
+    assert (snapshot(wt), snapshot(main)) == before
+    assert refs(main) == "" and refs(main / ".dev") == ""
+
+
+def test_nested_dev_refuses_non_tree_start(tmp_path):
+    repo = make_repo(tmp_path)
+    nest_dev(repo)
+    ledger, _ = setup_nested(repo)
+    head = git(repo, "rev-parse", "HEAD").stdout.strip()
+    text = ledger.read_text()
+    ledger.write_text(re.sub(r"(T1: start sha=)\S+", rf"\g<1>{head}", text))
+    put(repo, "a.txt", "attempt\n")
+    before = snapshot(repo)
+    r = run_block(repo, ledger)
+    assert r.returncode == 2 and "REFUSED no-snapshot" in r.stdout, r
+    assert snapshot(repo) == before
+    assert refs(repo) == "" and refs(repo / ".dev") == ""
+
+
+# --- this task's own files inside a nested .dev ------------------------------------
+def save_q0_dev(repo):
+    """The second saved state of Q0: a tree of ``.dev`` and its HEAD."""
+    dev = repo / ".dev"
+    head = git(dev, "rev-parse", "HEAD").stdout.strip()
+    (task_dir(repo) / "q0-dev").write_text(f"{snapshot(dev)} {head}\n")
+
+
+def setup_dev(tmp_path):
+    repo = make_repo(tmp_path)
+    dev = nest_dev(repo)
+    put(dev, "owned.md", "q0\n")
+    put(dev, "other.md", "q0\n")
+    ledger, q0 = setup_nested(repo)
+    save_q0_dev(repo)
+    return repo, ledger, q0
+
+
+def test_nested_dev_own_files_restored_from_q0_dev(tmp_path):
+    repo, ledger, q0 = setup_dev(tmp_path)
+    for rel in ("a.txt", ".dev/owned.md", ".dev/new.md"):
+        put(repo, rel, "attempt\n")
+    put(repo, ".dev/other.md", "another writer\n")
+    review = task_dir(repo) / "review-2.md"
+    kept = ledger.read_text(), review.read_text()
+    r = run_block(repo, ledger, OWN_FILES=".dev/owned.md\n.dev/new.md")
+    assert r.returncode == 0, r
+    lines = r.stdout.splitlines()
+    for line in (
+        "RESTORED a.txt",
+        "RESTORED .dev/owned.md",
+        "DELETED .dev/new.md",
+    ):
+        assert line in lines, lines
+    assert lines.count("DONE") == 1 and lines[-1] == "DONE", lines
+    assert (repo / ".dev/owned.md").read_text() == "q0\n"
+    assert not (repo / ".dev/new.md").exists()
+    assert (repo / ".dev/other.md").read_text() == "another writer\n"
+    assert (ledger.read_text(), review.read_text()) == kept
+    assert (task_dir(repo) / "revert-2.done").read_text().strip() == q0
+    # the replaced bytes are pinned inside .dev
+    sweep = f"refs/superclaude/implement/{SLUG}/retry/T1/sweep-2-1"
+    assert f"SWEEP {sweep} in .dev" in lines, lines
+    assert git(repo / ".dev", "show", f"{sweep}:owned.md").stdout == "attempt\n"
+    assert git(repo / ".dev", "show", f"{sweep}:new.md").stdout == "attempt\n"
+
+
+@pytest.mark.parametrize(
+    "kind,reason",
+    [
+        ("missing", "no-snapshot"),
+        ("commit", "no-snapshot"),
+        ("zero", "no-snapshot"),
+        ("moved-head", "head-moved"),
+    ],
+)
+def test_nested_dev_unusable_saved_state_is_refused(tmp_path, kind, reason):
+    repo, ledger, _ = setup_dev(tmp_path)
+    dev = repo / ".dev"
+    saved = task_dir(repo) / "q0-dev"
+    head = git(dev, "rev-parse", "HEAD").stdout.strip()
+    if kind == "missing":
+        saved.unlink()
+    elif kind == "commit":
+        saved.write_text(f"{head} {head}\n")
+    elif kind == "zero":
+        saved.write_text(f"{'0' * 40} {head}\n")
+    else:
+        git(dev, "commit", "-q", "--allow-empty", "-m", "moved")
+    put(repo, "a.txt", "attempt\n")
+    put(repo, ".dev/owned.md", "attempt\n")
+    before = snapshot(repo), snapshot(dev)
+    r = run_block(repo, ledger, OWN_FILES=".dev/owned.md")
+    assert r.returncode == 2 and f"REFUSED {reason}" in r.stdout.splitlines(), r
+    assert (snapshot(repo), snapshot(dev)) == before
+    assert refs(repo) == "" and refs(dev) == ""
+
+
+def test_dev_that_stopped_being_a_repository_is_refused(tmp_path):
+    repo, ledger, _ = setup_dev(tmp_path)
+    moved = tmp_path / "dev-repository"
+    (repo / ".dev/.git").rename(moved)
+    put(repo, "a.txt", "attempt\n")
+    put(repo, ".dev/owned.md", "attempt\n")
+    r = run_block(repo, ledger, OWN_FILES=".dev/owned.md")
+    assert r.returncode == 2 and "REFUSED no-snapshot" in r.stdout.splitlines(), r
+    assert (repo / "a.txt").read_text() == "attempt\n"
+    assert (repo / ".dev/owned.md").read_text() == "attempt\n"
+    assert refs(repo) == "" and not (moved / "refs/superclaude").exists()
+
+
+@pytest.mark.parametrize("own", ["", ".dev/", "a.txt"])
+def test_nested_dev_without_own_dev_files_needs_no_q0_dev(tmp_path, own):
+    repo, ledger, _ = setup_dev(tmp_path)
+    (task_dir(repo) / "q0-dev").unlink()
+    put(repo, "a.txt", "attempt\n")
+    put(repo, ".dev/other.md", "another writer\n")
+    r = run_block(repo, ledger, OWN_FILES=own)
+    assert r.returncode == 0 and "DONE" in r.stdout.splitlines(), r
+    assert (repo / "a.txt").read_text() == "base\n"
+    assert (repo / ".dev/other.md").read_text() == "another writer\n"
+    assert " in .dev" not in r.stdout and refs(repo / ".dev") == ""
+
+
+@pytest.mark.parametrize("bare", [".dev", ".dev/"])
+def test_bare_dev_entry_selects_nothing_inside_nested_dev(tmp_path, bare):
+    repo, ledger, _ = setup_dev(tmp_path)
+    put(repo, ".dev/owned.md", "attempt\n")
+    put(repo, ".dev/other.md", "another writer\n")
+    r = run_block(repo, ledger, OWN_FILES=f"{bare}\n.dev/owned.md")
+    assert r.returncode == 0, r
+    assert (repo / ".dev/owned.md").read_text() == "q0\n"
+    assert (repo / ".dev/other.md").read_text() == "another writer\n"
+
+
+def test_failing_dev_run_leaves_no_marker_and_a_rerun_completes(tmp_path):
+    repo, ledger, q0 = setup_dev(tmp_path)
+    dev = repo / ".dev"
+    # a ref below the sweep ref name makes that name unwritable
+    blocker = f"refs/superclaude/implement/{SLUG}/retry/T1/sweep-2-1/x"
+    git(dev, "update-ref", blocker, git(dev, "rev-parse", "HEAD").stdout.strip())
+    put(repo, "a.txt", "attempt\n")
+    put(repo, ".dev/owned.md", "attempt\n")
+    done = task_dir(repo) / "revert-2.done"
+    r = run_block(repo, ledger, OWN_FILES=".dev/owned.md")
+    assert r.returncode == 4, r
+    assert "DONE" not in r.stdout and not done.exists()
+    assert (repo / "a.txt").read_text() == "base\n"  # the outer run was clean
+    assert (repo / ".dev/owned.md").read_text() == "attempt\n"
+    git(dev, "update-ref", "-d", blocker)
+    r = run_block(repo, ledger, OWN_FILES=".dev/owned.md")
+    assert r.returncode == 0 and r.stdout.splitlines().count("DONE") == 1, r
+    assert (repo / ".dev/owned.md").read_text() == "q0\n"
+    assert done.read_text().strip() == q0
+
+
+# --- the Q0 command of SKILL.md that saves the nested state --------------------------
+def run_q0_dev(repo):
+    """Run the shipped one-line Q0 command for task 1 in ``repo``."""
+    skill = (_RETRY_REF.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+    lines = [
+        line.strip()
+        for line in skill.splitlines()
+        if "q0-dev" in line and "write-tree" in line
+    ]
+    assert len(lines) == 1
+    command = lines[0].strip("`")
+    for slot, value in (
+        ("<retries>", RUN + "/retries"),
+        ("<slug>", SLUG),
+        ("<id>", "1"),
+    ):
+        command = command.replace(slot, value)
+    return subprocess.run(
+        ["bash", "-c", command],
+        env=_env(identity=False),
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_q0_command_saves_the_state_the_revert_uses(tmp_path):
+    repo = make_repo(tmp_path)
+    dev = nest_dev(repo)
+    put(dev, "owned.md", "q0\n")
+    task_dir(repo)
+
+    def indexes():
+        return [git(r, "ls-files", "-s").stdout for r in (repo, dev)]
+
+    before = indexes()
+    run_q0_dev(repo)
+    assert indexes() == before
+    ledger, _ = setup_nested(repo)
+    saved = (task_dir(repo) / "q0-dev").read_text().split()
+    pin = f"refs/superclaude/implement/{SLUG}/T1"
+    assert git(dev, "rev-parse", pin).stdout.strip() == saved[0]
+    assert git(dev, "rev-parse", "HEAD").stdout.strip() == saved[1]
+    put(repo, ".dev/owned.md", "attempt\n")
+    r = run_block(repo, ledger, OWN_FILES=".dev/owned.md")
+    assert r.returncode == 0 and "RESTORED .dev/owned.md" in r.stdout.splitlines(), r
+    assert (repo / ".dev/owned.md").read_text() == "q0\n"
+
+
+@pytest.mark.parametrize("failing", ["snapshot", "pin"])
+def test_failed_q0_command_leaves_no_q0_dev(tmp_path, failing):
+    repo = make_repo(tmp_path)
+    if failing == "snapshot":  # no commit yet in .dev: its HEAD tree cannot be read
+        git(repo / ".dev", "init", "-q")
+    else:  # a ref below the pin name makes that name unwritable
+        dev = nest_dev(repo)
+        blocker = f"refs/superclaude/implement/{SLUG}/T1/x"
+        git(dev, "update-ref", blocker, git(dev, "rev-parse", "HEAD").stdout.strip())
+    old = task_dir(repo) / "q0-dev"
+    old.write_text("old\n")
+    run_q0_dev(repo)
+    assert not old.exists()
+
+
+def test_q0_command_writes_nothing_when_dev_is_not_a_repository(tmp_path):
+    repo = make_repo(tmp_path)
+    task_dir(repo)
+    r = run_q0_dev(repo)
+    assert r.returncode == 0, r
+    assert not (task_dir(repo) / "q0-dev").exists() and refs(repo) == ""
+
+
 # --- failed-attempt artifacts ----------------------------------------------------
 ART = RUN + "/artifacts"
 SAVED = RUN + "/retries/T1/artifacts-2"

@@ -3933,7 +3933,23 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git update-ref",
-        "On task `complete`, delete the Q0 pin `git update-ref -d \"refs/superclaude/implement/<slug>/T<id>\"` and the task's checkpoint refs (`refs/retry.md`), except that a member of an unsettled commit boundary keeps its Q0 pin and checkpoint refs, and no `accepted/`, `boundary/`, `boundary-wt/` or `rewritten/` pin is deleted here, on any run, flagged or not (`refs/commit-step.md`, Pins and final summary); keep its sweep refs. The final summary lists each kept sweep ref with one `git update-ref -d <ref>` line for the operator. The task's reviewed-tree refs `retry/T<rid>/r<k>-<j>` (`refs/qa.md`) are deleted at `complete` once `first=` and `origin=` are written, and once the accepted pin holds their tree where one is required; sweep refs are kept.",
+        "On task `complete`, delete the Q0 pin `git update-ref -d \"refs/superclaude/implement/<slug>/T<id>\"` and the task's checkpoint refs (`refs/retry.md`), except that a member of an unsettled commit boundary keeps its Q0 pin and checkpoint refs, and no `accepted/`, `boundary/`, `boundary-wt/` or `rewritten/` pin is deleted here, on any run, flagged or not (`refs/commit-step.md`, Pins and final summary); keep its sweep refs. The final summary lists each kept sweep ref with one `git update-ref -d <ref>` line for the operator. A sweep ref in `.dev` is listed with `git -C .dev update-ref -d <ref>` instead. The task's reviewed-tree refs `retry/T<rid>/r<k>-<j>` (`refs/qa.md`) are deleted at `complete` once `first=` and `origin=` are written, and once the accepted pin holds their tree where one is required; sweep refs are kept.",
+    ): (
+        "wc9-allowed",
+        "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
+    ),
+    (
+        "src/superclaude/skills/sc-implement-protocol/SKILL.md",
+        "git add+git update-ref",
+        '`top=$(git rev-parse --show-toplevel); rm -f "<retries>/T<id>/q0-dev"; if [ ! -L "$top/.dev" ] && [ "$(git -C "$top/.dev" rev-parse --show-toplevel 2>/dev/null)" = "$top/.dev" ]; then idx=$(mktemp -u); tree=$(GIT_INDEX_FILE="$idx" git -C "$top/.dev" read-tree HEAD && GIT_INDEX_FILE="$idx" git -C "$top/.dev" add -A && GIT_INDEX_FILE="$idx" git -C "$top/.dev" write-tree) && git -C "$top/.dev" update-ref "refs/superclaude/implement/<slug>/T<id>" "$tree" && echo "$tree $(git -C "$top/.dev" rev-parse HEAD)" > "<retries>/T<id>/q0-dev"; rm -f "$idx"; fi`',
+    ): (
+        "wc9-allowed",
+        "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
+    ),
+    (
+        "src/superclaude/skills/sc-implement-protocol/SKILL.md",
+        "git update-ref",
+        'A task whose start line already exists keeps its files; no new snapshot is taken on resume. Whenever the Q0 pin is deleted and `q0-dev` exists, delete the pin in `.dev` too: `git -C .dev update-ref -d "refs/superclaude/implement/<slug>/T<id>"`.',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4029,7 +4045,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
         "git update-ref",
-        "At `complete`, delete the Q0 pin and the task's checkpoint refs `a<k>`, except that the Q0 pin and checkpoint refs of a member of an unsettled commit boundary are kept, and no `accepted/`, `boundary/`, `boundary-wt/` or `rewritten/` pin is deleted here, on any run, flagged or not (`refs/commit-step.md`, Pins and final summary), but keep its sweep refs: they are the only copy of bytes a revert replaced. The final summary lists them with one `git update-ref -d <ref>` line each for the operator. The task's reviewed-tree refs `retry/T<rid>/r<k>-<j>` (`refs/qa.md`) are also deleted at `complete` once `first=` and `origin=` are written, and once the accepted pin holds their tree where one is required; sweep refs are kept.",
+        "At `complete`, delete the Q0 pin and the task's checkpoint refs `a<k>`, except that the Q0 pin and checkpoint refs of a member of an unsettled commit boundary are kept, and no `accepted/`, `boundary/`, `boundary-wt/` or `rewritten/` pin is deleted here, on any run, flagged or not (`refs/commit-step.md`, Pins and final summary), but keep its sweep refs: they are the only copy of bytes a revert replaced. The final summary lists them with one `git update-ref -d <ref>` line each for the operator. A sweep ref in `.dev` is listed with `git -C .dev update-ref -d <ref>` instead, because it lives in the `.dev` repository. The task's reviewed-tree refs `retry/T<rid>/r<k>-<j>` (`refs/qa.md`) are also deleted at `complete` once `first=` and `origin=` are written, and once the accepted pin holds their tree where one is required; sweep refs are kept.",
     ): (
         "wc9-allowed",
         "/sc:implement retry ladder: private-index snapshot, checkpoint and sweep refs, and revert, allowed by WC-9",
