@@ -3917,7 +3917,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add",
-        '`idx=$(mktemp); GIT_INDEX_FILE="$idx" git read-tree HEAD && GIT_INDEX_FILE="$idx" git add -A && start=$(GIT_INDEX_FILE="$idx" git write-tree); rm -f "$idx"`',
+        '`head=$(git rev-parse --verify -q HEAD); idx=$(mktemp); GIT_INDEX_FILE="$idx" git read-tree "$head" && GIT_INDEX_FILE="$idx" git add -A && start=$(GIT_INDEX_FILE="$idx" git write-tree) && mkdir -p "<retries>/T<id>" && echo "$head" > "<retries>/T<id>/q0-head"; rm -f "$idx"`',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -3941,7 +3941,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add+git update-ref",
-        '`top=$(git rev-parse --show-toplevel); rm -f "<retries>/T<id>/q0-dev"; if [ ! -L "$top/.dev" ] && [ "$(git -C "$top/.dev" rev-parse --show-toplevel 2>/dev/null)" = "$top/.dev" ]; then idx=$(mktemp -u); tree=$(GIT_INDEX_FILE="$idx" git -C "$top/.dev" read-tree HEAD && GIT_INDEX_FILE="$idx" git -C "$top/.dev" add -A && GIT_INDEX_FILE="$idx" git -C "$top/.dev" write-tree) && git -C "$top/.dev" update-ref "refs/superclaude/implement/<slug>/T<id>" "$tree" && echo "$tree $(git -C "$top/.dev" rev-parse HEAD)" > "<retries>/T<id>/q0-dev"; rm -f "$idx"; fi`',
+        '`top=$(git rev-parse --show-toplevel); rm -f "<retries>/T<id>/q0-dev"; if [ ! -L "$top/.dev" ] && [ "$(git -C "$top/.dev" rev-parse --show-toplevel 2>/dev/null)" = "$top/.dev" ]; then idx=$(mktemp -u); head=$(git -C "$top/.dev" rev-parse --verify -q HEAD) && tree=$(GIT_INDEX_FILE="$idx" git -C "$top/.dev" read-tree "$head" && GIT_INDEX_FILE="$idx" git -C "$top/.dev" add -A && GIT_INDEX_FILE="$idx" git -C "$top/.dev" write-tree) && git -C "$top/.dev" update-ref "refs/superclaude/implement/<slug>/T<id>" "$tree" && echo "$tree $head" > "<retries>/T<id>/q0-dev"; rm -f "$idx"; fi`',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",

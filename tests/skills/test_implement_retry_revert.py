@@ -8,6 +8,7 @@ with its cwd inside the temp repo, in an environment that holds no inherited
 
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -868,7 +869,7 @@ def test_failing_dev_run_leaves_no_marker_and_a_rerun_completes(tmp_path):
 
 
 # --- the Q0 command of SKILL.md that saves the nested state --------------------------
-def run_q0_dev(repo):
+def run_q0_dev(repo, **extra):
     """Run the shipped one-line Q0 command for task 1 in ``repo``."""
     skill = (_RETRY_REF.parents[1] / "SKILL.md").read_text(encoding="utf-8")
     lines = [
@@ -886,7 +887,7 @@ def run_q0_dev(repo):
         command = command.replace(slot, value)
     return subprocess.run(
         ["bash", "-c", command],
-        env=_env(identity=False),
+        env=_env(identity=False, **extra),
         cwd=repo,
         capture_output=True,
         text=True,
@@ -937,6 +938,67 @@ def test_q0_command_writes_nothing_when_dev_is_not_a_repository(tmp_path):
     r = run_q0_dev(repo)
     assert r.returncode == 0, r
     assert not (task_dir(repo) / "q0-dev").exists() and refs(repo) == ""
+
+
+def commit_after_write_tree(tmp_path, repo, rel):
+    """A ``git`` shim: another writer commits ``rel`` right after the first ``write-tree``."""
+    real = shutil.which("git")
+    shim = tmp_path / "shim"
+    shim.mkdir()
+    (shim / "git").write_text(
+        "#!/bin/bash\n"
+        f'{real} "$@"; rc=$?\n'
+        f'if [[ " $* " == *" write-tree "* && ! -e "{shim}/done" ]]; then\n'
+        f'  : > "{shim}/done"; unset GIT_INDEX_FILE\n'
+        f'  echo committed > "{repo}/{rel}"\n'
+        f'  {real} -C "{repo}" add "{rel}"\n'
+        f'  {real} -C "{repo}" -c user.name=t -c user.email=t@example.invalid '
+        "commit -q -m race\n"
+        "fi\n"
+        "exit $rc\n"
+    )
+    (shim / "git").chmod(0o755)
+    return f"{shim}:{os.environ['PATH']}"
+
+
+def test_dev_commit_during_q0_is_refused_not_overwritten(tmp_path):
+    repo = make_repo(tmp_path)
+    dev = nest_dev(repo)
+    put(dev, "owned.md", "q0\n")
+    ledger, _ = setup_nested(repo)  # the outer state and ledger
+    old_head = git(dev, "rev-parse", "HEAD").stdout.strip()
+    run_q0_dev(repo, PATH=commit_after_write_tree(tmp_path, dev, "owned.md"))
+    assert git(dev, "rev-parse", "HEAD").stdout.strip() != old_head  # it did land
+    assert (task_dir(repo) / "q0-dev").read_text().split()[1] == old_head
+    r = run_block(repo, ledger, OWN_FILES=".dev/owned.md")
+    assert r.returncode == 2 and "REFUSED head-moved" in r.stdout.splitlines(), r
+    assert (repo / ".dev/owned.md").read_text() == "committed\n"
+
+
+def test_commit_during_q0_is_refused_not_overwritten(tmp_path):
+    repo = make_repo(tmp_path)
+    ledger = header(repo)
+    d = task_dir(repo)
+    (d / "review-2.md").write_text("verdict: missing\n")
+    old_head = git(repo, "rev-parse", "HEAD").stdout.strip()
+    skill = (_RETRY_REF.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+    (line,) = [x for x in skill.splitlines() if "git add -A && start=$(" in x]
+    command = line.strip().strip("`")
+    for slot, value in (("<retries>", RUN + "/retries"), ("<id>", "1")):
+        command = command.replace(slot, value)
+    r = subprocess.run(
+        ["bash", "-c", command + '\necho "$start"'],
+        env=_env(identity=False, PATH=commit_after_write_tree(tmp_path, repo, "a.txt")),
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+    assert git(repo, "rev-parse", "HEAD").stdout.strip() != old_head  # it did land
+    assert (d / "q0-head").read_text().strip() == old_head
+    write_ledger(ledger, "1", r.stdout.strip())
+    r = run_block(repo, ledger)
+    assert r.returncode == 2 and "REFUSED head-moved" in r.stdout.splitlines(), r
+    assert (repo / "a.txt").read_text() == "committed\n"
 
 
 # --- failed-attempt artifacts ----------------------------------------------------
