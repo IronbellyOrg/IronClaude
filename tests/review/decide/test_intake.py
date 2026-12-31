@@ -21,11 +21,14 @@ FORBIDDEN = (
 )
 
 
+DEFAULT_OUTPUT_DIR = "/tmp/decide-synthetic/run"
+
+
 def make_request(**over):
     request = {
         "schema": "decide-request/1",
         "run_id": "20261217T100000Z-synthetic",
-        "output_dir": "/tmp/decide-synthetic/run",
+        "output_dir": DEFAULT_OUTPUT_DIR,
         "repo": "IronbellyOrg/IronClaude",
         "config": "v0",
         "decisions": [
@@ -43,6 +46,10 @@ def make_request(**over):
 
 
 def intake(tmp_path, request, *extra, raw=None):
+    # intake writes run-clock.json into the output folder. The default one is shared by
+    # every run on the machine, so a test that keeps it gets a folder of its own.
+    if isinstance(request, dict) and request.get("output_dir") == DEFAULT_OUTPUT_DIR:
+        request = {**request, "output_dir": str(tmp_path / "default-output")}
     path = tmp_path / "request.json"
     path.write_text(raw if raw is not None else json.dumps(request), encoding="utf-8")
     return CliRunner().invoke(
@@ -58,6 +65,11 @@ def test_valid_request_exits_0_through_the_cli(tmp_path):
 
 def test_empty_decisions_pass_intake(tmp_path):
     assert intake(tmp_path, make_request(decisions=[])).exit_code == 0
+
+
+def test_the_default_output_folder_is_under_the_test_s_tmp_path(tmp_path):
+    assert intake(tmp_path, make_request()).exit_code == 0
+    assert (tmp_path / "default-output" / "run-clock.json").is_file()
 
 
 @pytest.mark.parametrize("planted", ["", "request.json", "models.jsonl", "result.json"])
