@@ -191,3 +191,10 @@ def test_t24_a_cut_off_block_refuses_also_outside_any_dispute(tmp_path):
     cut = report(finding("F1", False, S[7])).rsplit("```", 1)[0]
     pairs = write_reports(tmp_path, *(report(*x) for x in DISPUTE), cut)
     refusal("E-REPORT", pairs, resolution("r1", "r2", "r3"))
+
+
+def test_a_lone_surrogate_escape_in_a_finding_refuses(tmp_path):
+    bad = report(finding("F1", False, S[0], claim="c \ud800"))
+    pairs = write_reports(tmp_path, report(*DISPUTE[0]), bad)
+    with pytest.raises(d.Refused, match="E-REPORT: .*surrogates not allowed"):
+        d.read_reports(pairs, resolution("r1", "r2"))
