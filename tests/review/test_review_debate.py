@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import signal
 from pathlib import Path
 
 import pytest
@@ -1001,3 +1003,20 @@ def test_the_command_is_registered_beside_decide():
     assert (
         CliRunner().invoke(review_group, ["decide", "debate", "--help"]).exit_code == 0
     )
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+def test_a_named_pipe_reply_counts_as_missing(tmp_path):
+    folder = debated(tmp_path)
+    path = folder / "advocate-against.reply.md"
+    path.unlink()
+    os.mkfifo(path)
+    # A wrong fix fails here instead of hanging. Not TimeoutError: it is an OSError.
+    old = signal.signal(signal.SIGALRM, lambda *_: pytest.fail("blocked on the pipe"))
+    signal.alarm(10)
+    try:
+        refused(judge(folder), "E-REPLY-MISSING")
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+    assert load(folder)["calls"][1]["reply_sha256"] is None
