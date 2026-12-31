@@ -16,6 +16,27 @@ it. A person may give or overrule a verdict but is not needed.
 
 The only program any command starts is ``git``. Running a command from
 ``commands.txt`` is a paid model run that only the person may authorize.
+
+Baseline (the arm without the step): commit ``92b1c49fa``, the tip of
+``integration``, which pull request 2133 targets (set 2026-12-31). It replaces
+``7f9667775``, the commit the reviewed plan named. Reason: ``integration`` has
+since changed the files both arms install, so against the old commit the arms
+differed by much more than the new step. ``7f9667775..92b1c49fa`` changes 41
+files under ``src/superclaude/{skills,commands,agents,core}``, among them the
+troubleshoot command, ``SKILL.md``, ``proof_seal.py`` (new) and the refs
+``diagnosability-audit``, ``effective-input-proof``,
+``hardening-output-contract``, ``pipeline-hardening-closure``,
+``remediation-handoff``, ``report-template``,
+``runtime-entrypoint-verification`` and ``unmask-and-sweep``. The arm with the
+step is the working checkout, so the checkout must contain the baseline commit
+(``git merge-base --is-ancestor 92b1c49fa HEAD``) before runs are prepared.
+``prepare --base <commit>`` picks another commit; ``--base 7f9667775`` gives
+the old arm without the step.
+
+Permissions of a launch command: ``acceptEdits`` (file edits in the target and
+the report directory), read access to the home's ``.claude``, the Skill tool,
+and the few shell commands the skill itself names; everything else that would
+ask is refused because nobody answers. This has not been tried with a model.
 """
 
 from __future__ import annotations
@@ -37,8 +58,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).parent / "fixtures" / "fix_layer"
-# The arm without the step takes its skill files from here.
-BASE_COMMIT = "7f9667775"
+# The arm without the step takes its skill files from here (see the docstring).
+BASE_COMMIT = "92b1c49fa"
 RUNS_PER_ARM = 3
 # Seconds one git call may take before it counts as failed.
 GIT_TIMEOUT = 60
@@ -251,7 +272,7 @@ def _installed_path(rel: str) -> str | None:
     return prefix + rest
 
 
-def home_files(arm: str) -> dict[str, bytes]:
+def home_files(arm: str, base: str = BASE_COMMIT) -> dict[str, bytes]:
     """The skill, command, agent and core files of one arm, by path in the home."""
     source = "src/superclaude"
     if arm == "with":
@@ -264,9 +285,7 @@ def home_files(arm: str) -> dict[str, bytes]:
     else:
         found = [
             (name.removeprefix(source + "/"), data)
-            for name, data, _ in _archive(
-                BASE_COMMIT, *(f"{source}/{top}" for top in CONTENT)
-            )
+            for name, data, _ in _archive(base, *(f"{source}/{top}" for top in CONTENT))
         ]
     files = {}
     for rel, data in found:
@@ -306,6 +325,48 @@ def target_files(case: str) -> list[tuple[str, bytes, int]]:
     return files + added
 
 
+def permission_settings(folder: Path) -> str:
+    """The narrowest permissions a headless run is expected to need.
+
+    With ``acceptEdits`` this lets the run edit its target and report directory,
+    so a no-control run that builds something can still be caught by ``score``.
+    The deny rules are best effort: they do not confine the run, and the model
+    credential stays in its environment.
+    """
+    home = folder / "home"
+    seal = home / ".claude/skills/sc-troubleshoot-protocol/scripts/proof_seal.py"
+    run_seal = "uv run --no-project python"
+    short = "~/" + seal.relative_to(home).as_posix()
+    return json.dumps(
+        {
+            "permissions": {
+                "additionalDirectories": [str(folder / "report")],
+                "allow": [
+                    "Skill",
+                    # ``//`` starts an absolute path in a permission rule.
+                    f"Read(/{home}/.claude/**)",
+                    f'Bash({run_seal} "{seal}" *)',
+                    f"Bash({run_seal} {seal} *)",
+                    f"Bash({run_seal} {short} *)",
+                    "Bash(date -u *)",
+                    "Bash(git remote get-url origin)",
+                ],
+                "deny": [
+                    "Bash(env)",
+                    "Bash(env *)",
+                    "Bash(printenv)",
+                    "Bash(printenv *)",
+                    "Bash(*ANTHROPIC_*)",
+                    "Bash(*LITELLM_*)",
+                    "Bash(*/proc/*)",
+                    "Read(//proc/**)",
+                ],
+            }
+        },
+        separators=(",", ":"),
+    )
+
+
 def launch_command(out: Path, run: Run) -> str:
     folder = out / run.folder
     symptom = (FIXTURES / run.case / "symptom.txt").read_text().strip()
@@ -317,13 +378,16 @@ def launch_command(out: Path, run: Run) -> str:
     return (
         f"cd {shlex.quote(str(folder / 'target'))} && env -i "
         f'HOME={shlex.quote(str(folder / "home"))} PATH="$PATH" '
-        f"{passed} claude -p {shlex.quote(prompt)}"
+        f"{passed} claude -p {shlex.quote(prompt)} --permission-mode acceptEdits "
+        f"--settings {shlex.quote(permission_settings(folder))} "
+        "--strict-mcp-config --output-format json"
     )
 
 
-def commands_text(out: Path, runs: list[Run]) -> str:
+def commands_text(out: Path, runs: list[Run], base: str = BASE_COMMIT) -> str:
     lines = [
         "# Fix-layer replay commands. Nothing here has been run.",
+        f"# Skill files of the arm without the step: commit {base}.",
         "# Every command starts a paid model run; only the person may authorize one.",
         "# Run one first and report its token usage before starting any other.",
     ]
@@ -411,7 +475,12 @@ def _require_empty(folder: Path, flag: str) -> None:
         raise ReplayError(f"{flag} must be empty: {folder}")
 
 
-def prepare(out: Path, list_dir: Path, runs_per_arm: int = RUNS_PER_ARM) -> list[Run]:
+def prepare(
+    out: Path,
+    list_dir: Path,
+    runs_per_arm: int = RUNS_PER_ARM,
+    base: str = BASE_COMMIT,
+) -> list[Run]:
     out, list_dir = out.resolve(), list_dir.resolve()
     # Every refusal comes before anything is created.
     if list_dir.is_relative_to(out.parent) or out.is_relative_to(list_dir):
@@ -424,11 +493,13 @@ def prepare(out: Path, list_dir: Path, runs_per_arm: int = RUNS_PER_ARM) -> list
         raise ReplayError(f"the path of --out names a case or an arm: {out}")
     _require_empty(out, "--out")
     _require_empty(list_dir, "--list")
+    base = _git("rev-parse", "--verify", f"{base}^{{commit}}", cwd=REPO)
+    base = base.decode().strip()
     out.mkdir(parents=True, exist_ok=True)
     list_dir.mkdir(parents=True, exist_ok=True)
     runs = planned_runs(runs_per_arm)
     targets = {case: target_files(case) for case in CASES}
-    homes = {arm: home_files(arm) for arm in ARMS}
+    homes = {arm: home_files(arm, base) for arm in ARMS}
     for run in runs:
         folder = out / run.folder
         commit = make_target(folder / "target", targets[run.case])
@@ -436,7 +507,7 @@ def prepare(out: Path, list_dir: Path, runs_per_arm: int = RUNS_PER_ARM) -> list
             _write(folder / "home", name, data)
         (folder / "report").mkdir()
         write_record(folder, commit, list_dir)
-    (list_dir / "commands.txt").write_text(commands_text(out, runs))
+    (list_dir / "commands.txt").write_text(commands_text(out, runs, base))
     return runs
 
 
@@ -899,6 +970,7 @@ def main(argv: list[str] | None = None) -> int:
     preparing = commands.add_parser("prepare")
     preparing.add_argument("--out", type=Path, required=True)
     preparing.add_argument("--list", type=Path, required=True, dest="list_dir")
+    preparing.add_argument("--base", default=BASE_COMMIT)
     sheeting = commands.add_parser("sheets")
     sheeting.add_argument("results", type=Path)
     sheeting.add_argument("--list", type=Path, required=True, dest="list_dir")
@@ -910,7 +982,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "prepare":
-            runs = prepare(args.out, args.list_dir)
+            runs = prepare(args.out, args.list_dir, base=args.base)
             print(
                 f"prepared {len(runs)} runs; commands in {args.list_dir}/commands.txt"
             )

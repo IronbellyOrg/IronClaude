@@ -9,6 +9,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import signal
 import subprocess
@@ -360,6 +361,50 @@ def test_only_set_and_non_empty_variables_are_passed(tmp_path: Path) -> None:
     assert shown.stdout.splitlines() == ["end", "ANTHROPIC_MODEL=a b"]
 
 
+def test_a_launch_command_carries_the_headless_permissions(tmp_path: Path) -> None:
+    run = replay.planned_runs(1)[0]
+    command = replay.launch_command(tmp_path, run)
+    words = shlex.split(command[command.index(" claude -p ") :])
+    assert words[words.index("--permission-mode") + 1] == "acceptEdits"
+    assert words[words.index("--output-format") + 1] == "json"
+    assert "--strict-mcp-config" in words
+    assert "bypass" not in command and "dangerously" not in command
+    granted = json.loads(words[words.index("--settings") + 1])["permissions"]
+    folder = tmp_path / run.folder
+    assert granted["additionalDirectories"] == [str(folder / "report")]
+    skill = ".claude/skills/sc-troubleshoot-protocol/scripts/proof_seal.py"
+    seal, short = f"{folder}/home/{skill}", f"~/{skill}"
+    assert granted["allow"] == [
+        "Skill",
+        f"Read(/{folder}/home/.claude/**)",
+        f'Bash(uv run --no-project python "{seal}" *)',
+        f"Bash(uv run --no-project python {seal} *)",
+        f"Bash(uv run --no-project python {short} *)",
+        "Bash(date -u *)",
+        "Bash(git remote get-url origin)",
+    ]
+    assert {"Bash(env)", "Bash(printenv)", "Read(//proc/**)"} <= set(granted["deny"])
+
+
+def test_the_old_baseline_can_still_be_prepared(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    old = "7f9667775"
+    if not _commits_present() or not _commit_present(old):
+        pytest.skip("the pilot or old baseline commits are not present")
+    # Added to the troubleshoot skill between the two baseline commits.
+    added = ".claude/skills/sc-troubleshoot-protocol/scripts/proof_seal.py"
+    assert added in replay.home_files("without")
+    assert added not in replay.home_files("without", old)
+    root = tmp_path_factory.mktemp("replay")
+    listed = tmp_path_factory.mktemp("list")
+    runs = replay.prepare(root / "results", listed, runs_per_arm=1, base=old)
+    header = (listed / "commands.txt").read_text().splitlines()[1]
+    assert header.endswith(" commit 7f96677757fd7cc55fce08bfc5761803d05b0a5f.")
+    run = next(r for r in runs if r.arm == "without")
+    assert not (root / "results" / run.folder / "home" / added).exists()
+
+
 def test_launcher_runs_a_review_on_a_spec_and_keeps_its_exit_status(
     tmp_path: Path,
 ) -> None:
@@ -406,17 +451,14 @@ def test_platform_reference_lists_hooks_and_settings_without_advice() -> None:
     assert not re.search(r"(?i)\b(should|recommend|prefer|must|consider|fix)\b", text)
 
 
+def _commit_present(commit: str) -> bool:
+    command = ["git", "cat-file", "-e", f"{commit}^{{commit}}"]
+    return subprocess.run(command, cwd=replay.REPO, capture_output=True).returncode == 0
+
+
 def _commits_present() -> bool:
     commits = [c for c, _ in replay.CASES.values() if c] + [replay.BASE_COMMIT]
-    return all(
-        subprocess.run(
-            ["git", "cat-file", "-e", f"{commit}^{{commit}}"],
-            cwd=replay.REPO,
-            capture_output=True,
-        ).returncode
-        == 0
-        for commit in commits
-    )
+    return all(map(_commit_present, commits))
 
 
 def _spied(work) -> list[str]:
