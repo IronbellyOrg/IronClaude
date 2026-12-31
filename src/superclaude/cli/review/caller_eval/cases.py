@@ -13,6 +13,7 @@ import os
 import random
 import re
 import shutil
+import stat
 import subprocess
 import tarfile
 import tempfile
@@ -94,6 +95,80 @@ SCORER = (
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _others_can_change(info: os.stat_result) -> str:
+    """Why someone else than this user and root can change what `info` describes, or ""."""
+    if info.st_uid not in (os.getuid(), 0):
+        return f"it belongs to user {info.st_uid}"
+    if stat.S_ISLNK(info.st_mode):
+        return ""
+    if info.st_mode & stat.S_IWOTH:
+        return "anyone may write to it"
+    if info.st_mode & stat.S_IWGRP and info.st_gid != os.getgid():
+        return f"group {info.st_gid} may write to it"
+    return ""
+
+
+def _sticky(info: os.stat_result) -> bool:
+    """A folder like /tmp: others may add entries, but not rename or remove what is not theirs."""
+    return stat.S_ISDIR(info.st_mode) and bool(info.st_mode & stat.S_ISVTX)
+
+
+def _levels(path: Path) -> list[Path]:
+    """`path`, everything above it, and the same for the target of each link on the way."""
+    pending, seen = [path], {}
+    while pending:
+        start = pending.pop()
+        for level in (start, *start.parents):
+            if level not in seen:
+                seen[level] = None
+                if level.is_symlink():
+                    target = level.parent / os.readlink(level)
+                    pending.append(Path(os.path.abspath(target)))
+    return list(seen)
+
+
+def private_folder(folder: Path, contents: bool = True) -> None:
+    """Stop unless nobody else can change `folder`, a level above it or (`contents`) what it holds.
+
+    As ssh asks of its files: what is checked afterwards then cannot be swapped before it is used.
+    A sticky folder like /tmp is accepted above the named folder only, which is made there first.
+    """
+    # the folder that is used: links are followed before `..`, also links to what is missing
+    named = Path(os.path.realpath(folder))
+
+    def refuse(level: Path, why: str) -> None:
+        raise click.ClickException(
+            f"{folder} is not private: {level}: {why}; use a folder only you can write to"
+        )
+
+    def check(level: Path, info: os.stat_result, above: bool) -> None:
+        why = _others_can_change(info)
+        # a sticky folder above is fine; its owner still has to be this user or root
+        if why and not (above and _sticky(info) and info.st_uid in (os.getuid(), 0)):
+            refuse(level, why)
+
+    # and the way there as typed, so that whose each link is gets looked at
+    typed = Path(os.path.abspath(folder))
+    levels = [
+        level
+        for level in dict.fromkeys([*_levels(typed), *_levels(named)])
+        if os.path.lexists(level)
+    ]
+    for level in levels:
+        check(level, level.lstat(), above=level != named)
+    deepest = next(level for level in (named, *named.parents) if level.exists())
+    if deepest != named and _others_can_change(deepest.stat()):
+        # anyone could make the missing folder first: make it now, then look at whose it is
+        named.mkdir(mode=0o700, parents=True, exist_ok=True)
+        for level in (named, *named.parents):
+            check(level, level.lstat(), above=level != named)
+    if named.exists():
+        check(named, named.stat(), above=False)
+        if contents:
+            for path in named.rglob("*"):
+                check(path, path.lstat(), above=False)
 
 
 def no_link(folder: Path, path: Path) -> Path:
@@ -362,6 +437,9 @@ def _json_bytes(data: object) -> bytes:
 
 def build(dev: Path, out: Path) -> dict:
     """Write every case and key under out; nothing is written unless all of them build."""
+    private_folder(out)
+    # read, not written; its contents are a repository checkout and are not walked
+    private_folder(dev, contents=False)
     dev = dev.resolve()
     built = {"SPEC-44": _spec_44(dev)}
     built.update({cid: _held_out(dev, cid) for cid in HELD_OUT})
@@ -509,6 +587,7 @@ def check_frozen(root: Path, package: Path | None = None) -> list[str]:
 
 
 def freeze(root: Path, package: Path | None = None) -> Path:
+    private_folder(root)
     bad = _listed(root)[1]
     if bad:
         raise click.ClickException(f"cannot freeze: {bad}")

@@ -41,6 +41,9 @@ not adversarial.
 
 ## Known limits
 
+- `--out`, `--dir`, `--runs`, `--replies` and everything inside them must be changeable by you (or root) only,
+  and so must `--dev` and every level above each of them. A sticky folder like `/tmp` may be above them, not
+  be one of them. Access lists are not read, and your primary group counts as you.
 - A request without an agent id counts as the main session's: a background helper call on another model
   would mark the run invalid. None appeared in the trial runs.
 - At most three runs at once: each needs its own proxy slot. A fourth waits a minute and then stops.

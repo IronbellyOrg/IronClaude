@@ -2159,3 +2159,81 @@ def test_an_odd_citation_path_does_not_stop_the_score(tmp_path, path):
     case = {"base": "HEAD", "masked_paths": []}
     shown = scoring.cited_files([scoring.Cited(path)], set(), tmp_path, case)
     assert "not available" in shown and "\n#### forged" not in shown
+
+
+def _open(folder, mode=0o777):
+    folder.mkdir(parents=True, exist_ok=True)
+    folder.chmod(mode)
+    return folder
+
+
+def test_a_folder_others_can_write_to_is_refused(tmp_path, monkeypatch):
+    with pytest.raises(click.ClickException, match="anyone may write to it"):
+        cases.private_folder(_open(tmp_path / "open") / "out")
+    sticky = _open(tmp_path / "sticky", 0o1777)
+    with pytest.raises(click.ClickException, match="anyone may write to it"):
+        cases.private_folder(sticky)
+    cases.private_folder(sticky / "out")
+    # made at once, so that nobody else can make it first
+    assert (sticky / "out").stat().st_mode & 0o777 == 0o700
+    cases.private_folder(tmp_path / "under-tmp")
+    cases.private_folder(Path(__file__).parent)
+    inside = tmp_path / "runs"
+    _open(inside / "a")
+    cases.private_folder(inside, contents=False)
+    with pytest.raises(click.ClickException, match="anyone may write to it"):
+        cases.private_folder(inside)
+    (tmp_path / "link").symlink_to(_open(tmp_path / "open2") / "gone")
+    with pytest.raises(click.ClickException, match="anyone may write to it"):
+        cases.private_folder(tmp_path / "link")
+    own = os.getgid()
+    shared = _open(tmp_path / "shared", 0o775)
+    monkeypatch.setattr(os, "getgid", lambda: own + 1)
+    with pytest.raises(click.ClickException, match=f"group {own} may write to it"):
+        cases.private_folder(shared)
+    monkeypatch.setattr(os, "getuid", lambda: 12345)
+    with pytest.raises(click.ClickException, match="it belongs to user"):
+        cases.private_folder(tmp_path)
+
+
+def test_cases_and_freeze_refuse_an_open_folder(sources, built, tmp_path):
+    dev, _ = sources
+    result = cli("cases", "--dev", dev, "--out", _open(tmp_path / "open") / "out")
+    assert result.exit_code != 0 and "is not private" in result.output
+    assert not (tmp_path / "open/out").exists()
+    out, package = built
+    _open(out)
+    with pytest.raises(click.ClickException, match="is not private"):
+        cases.freeze(out, package)
+    result = cli("freeze", "--dir", out, "--check")
+    assert result.exit_code != 0 and "is not private" in result.output
+
+
+def test_run_refuses_an_open_folder(study, tmp_path):
+    _, _, go = study
+    go.runs = _open(tmp_path / "open") / "runs"
+    fake = Fake()
+    with pytest.raises(click.ClickException, match="is not private"):
+        go(fake)
+    assert not fake.order
+
+
+@pytest.mark.parametrize("folder", ["records", "records/spec-panel", "out"])
+def test_score_refuses_an_open_folder(scored, unchanged, tmp_path, folder):
+    _open(tmp_path / folder)
+    judge = FakeJudge()
+    with pytest.raises(click.ClickException, match="is not private"):
+        run_score(scored, tmp_path / "out", judge)
+    assert not judge.prompts
+
+
+def test_the_folder_that_is_checked_is_the_one_that_is_used(tmp_path):
+    sticky = _open(tmp_path / "sticky", 0o1777)
+    (tmp_path / "link").symlink_to(sticky / "gone")
+    cases.private_folder(tmp_path / "link")
+    assert (sticky / "gone").stat().st_mode & 0o777 == 0o700
+    sub = _open(tmp_path / "open", 0o777) / "sub"
+    sub.mkdir(mode=0o755)
+    (tmp_path / "s").symlink_to(sub)
+    with pytest.raises(click.ClickException, match="anyone may write to it"):
+        cases.private_folder(tmp_path / "s/../out")

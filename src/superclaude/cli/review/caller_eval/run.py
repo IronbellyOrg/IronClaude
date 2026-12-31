@@ -1013,6 +1013,8 @@ def run(
 ) -> Path:
     """One run; returns the folder that holds its run.json."""
     deps = deps or Deps()
+    cases.private_folder(root)
+    cases.private_folder(out)
     root = root.resolve()
     frozen = None
     if (root / "freeze.json").exists():

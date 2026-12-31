@@ -35,6 +35,7 @@ def freeze_command(root: Path, check: bool) -> None:
     if not check:
         click.echo(f"written: {cases.freeze(root)}")
         return
+    cases.private_folder(root)
     problems = cases.check_frozen(root)
     if problems:
         raise click.ClickException("\n".join(problems))

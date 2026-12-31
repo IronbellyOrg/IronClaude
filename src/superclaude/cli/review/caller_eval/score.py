@@ -578,6 +578,9 @@ def score(
 ) -> dict:
     """Write score.json, score.md and judge-replies/ under out; returns the figures."""
     deps = deps or runs.Deps()
+    for folder in (root, out, runs_dir, replies):
+        if folder:
+            cases.private_folder(folder)
     root = root.resolve()
     if not (root / "freeze.json").exists():
         raise click.ClickException(
