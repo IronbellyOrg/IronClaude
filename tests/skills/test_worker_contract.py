@@ -140,7 +140,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:model-update`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -5319,6 +5319,46 @@ WRITE_VERB_CLASSIFICATION = {
     ): (
         "read-only",
         "prose that says which gh calls the closeout skill makes itself; gh pr view only reads",
+    ),
+    (
+        "src/superclaude/skills/sc-model-update-protocol/SKILL.md",
+        "gh api",
+        "4. `git fetch origin` in both. Each checkout must be on a feature branch. A first run needs a clean tree. A rerun may hold only what an earlier run of this update recorded in `$S/run`; the script checks that and refuses anything else, so do not tidy it. On a protected branch with a clean tree, create `<login>/issue-<N>` from the fetched development branch (`<login>` from `gh api user -q .login`; `<login>/model-<short name>` for a manual update). Otherwise stop.",
+    ): (
+        "never-worker",
+        "/sc:model-update is coordinator or person only; gh api user only reads the login for a branch name",
+    ),
+    (
+        "src/superclaude/skills/sc-model-update-protocol/SKILL.md",
+        "gh pr",
+        "2. Look for an open pull request: `gh pr list --repo <repo> --head <branch> --state open --json url`. When there is one, do not open another: reattach its review with `/sc:pr-submit --monitor 3 --pr <N>`, then go to step 6.",
+    ): (
+        "never-worker",
+        "/sc:model-update is coordinator or person only; it looks up, reattaches and links the paired pull requests",
+    ),
+    (
+        "src/superclaude/skills/sc-model-update-protocol/SKILL.md",
+        "git add",
+        "3. Stage only the recorded patch's `files` and the files of completed person items, with `git add -- <paths>`, never `-A`. A person item does not own its whole file: read `git diff --cached`, and stop if it holds anything the update does not need.",
+    ): (
+        "never-worker",
+        "/sc:model-update is coordinator or person only; it stages the recorded files before submitting",
+    ),
+    (
+        "src/superclaude/skills/sc-model-update-protocol/SKILL.md",
+        "git push",
+        "4. Commit and `git push -u origin <branch>`, skipping what is already committed or pushed.",
+    ): (
+        "never-worker",
+        "/sc:model-update is coordinator or person only; it pushes the feature branch before submitting",
+    ),
+    (
+        "src/superclaude/skills/sc-model-update-protocol/SKILL.md",
+        "gh pr",
+        'After the Coder pull request opens, add its link to the IronClaude one, once: when `gh pr view <number> --repo IronbellyOrg/IronClaude --json comments` does not already hold the Coder link, run `gh pr comment <number> --repo IronbellyOrg/IronClaude --body "Paired Coder pull request: <url>"`.',
+    ): (
+        "never-worker",
+        "/sc:model-update is coordinator or person only; it looks up, reattaches and links the paired pull requests",
     ),
 }
 

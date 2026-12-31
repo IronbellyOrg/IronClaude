@@ -36,7 +36,7 @@ _PACKAGE = "TASK-RESEARCH-recommend-refresh-20261024-044336"
 # /sc:handoff, the iteration planning and ClickUp skills add /sc:iteration-plan and
 # /sc:iteration-clickup, and issue #917 adds /sc:decide. The package is frozen, so the
 # shipped set is compared minus these additions.
-_POST_REFRESH_ADDITIONS = {"closeout", "coordinator", "decide", "graph", "handoff", "impact", "issue", "iteration-clickup", "iteration-plan", "release", "release-pipeline", "release-prep", "release-testing", "spec-panel-stoprule", "sweep", "worktrees"}  # fmt: skip
+_POST_REFRESH_ADDITIONS = {"closeout", "coordinator", "decide", "graph", "handoff", "impact", "issue", "iteration-clickup", "iteration-plan", "model-update", "release","release-pipeline", "release-prep", "release-testing", "spec-panel-stoprule", "sweep", "worktrees"}  # fmt: skip
 # Commands removed after the frozen package was written: /sc:spawn (replaced by
 # Orca), build, save, load, improve, cli-portify, index, index-repo and
 # review-translation (moved to the snapshot fork) went in 6.0.0, as did the roadmap,

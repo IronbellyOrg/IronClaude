@@ -1,0 +1,185 @@
+{
+  "schema": 2,
+  "version": "2026-12-10.1",
+  "profiles": {
+    "claude": {
+      "aliases": [],
+      "model": "claude-opus-5-5[1m]",
+      "context": 1000000,
+      "compact_window": 1000000,
+      "requires_shim": false,
+      "label": "Opus 5.5 and 1M context"
+    },
+    "gpt": {
+      "aliases": [],
+      "model": "gpt-6.1-sol",
+      "context": 850000,
+      "compact_window": 850000,
+      "requires_shim": true,
+      "label": "GPT 6.1 Sol and 850K context"
+    },
+    "grok": {
+      "aliases": [],
+      "model": "grok-4.7",
+      "context": 500000,
+      "compact_window": 500000,
+      "requires_shim": true,
+      "label": "Grok 4.7 and 500K context"
+    },
+    "muse": {
+      "aliases": [],
+      "model": "muse-spark-1.3",
+      "context": 950000,
+      "compact_window": 950000,
+      "requires_shim": true,
+      "label": "Muse Spark 1.3 and 950K context"
+    },
+    "wonderfull": {
+      "aliases": [],
+      "model": "muse-wonder-full-1.0",
+      "context": 1000000,
+      "compact_window": 1000000,
+      "requires_shim": true,
+      "label": "Muse Wonder Full 1.0 and 1M context"
+    },
+    "wonder": {
+      "aliases": [],
+      "model": "muse-wonder-1.0",
+      "context": 1000000,
+      "compact_window": 1000000,
+      "requires_shim": true,
+      "label": "Muse Wonder 1.0 and 1M context"
+    },
+    "qwen": {
+      "aliases": [],
+      "model": "qwen4-max",
+      "context": 1000000,
+      "compact_window": 1000000,
+      "requires_shim": true,
+      "label": "Qwen 4 Max and 1M context"
+    },
+    "glm": {
+      "aliases": [],
+      "model": "glm-5.4",
+      "context": 1000000,
+      "compact_window": 1000000,
+      "requires_shim": true,
+      "label": "GLM 5.4 and 1M context"
+    }
+  },
+  "tiers": {
+    "tier0": {
+      "label": "Tier 0",
+      "models_env": [
+        "T0Model01",
+        "T0Model02"
+      ]
+    },
+    "tier1a": {
+      "label": "Tier 1a",
+      "models_env": [
+        "T1aModel01",
+        "T1aModel02"
+      ]
+    },
+    "tier1b": {
+      "label": "Tier 1b",
+      "models_env": [
+        "T1bModel01",
+        "T1bModel02",
+        "T1bModel03"
+      ]
+    },
+    "tier2": {
+      "label": "Tier 2",
+      "models_env": [
+        "T2Model01",
+        "T2Model02",
+        "T2Model03",
+        "T2Model04",
+        "T2Model05",
+        "T2Model06"
+      ]
+    },
+    "tier2b": {
+      "label": "Tier 2b",
+      "models_env": [
+        "T2bModel01",
+        "T2bModel02",
+        "T2bModel03",
+        "T2bModel04"
+      ]
+    },
+    "tier3": {
+      "label": "Tier 3",
+      "models_env": [
+        "T3Model01",
+        "T3Model02"
+      ]
+    },
+    "tier4": {
+      "label": "Tier 4",
+      "models_env": [
+        "T4Model01",
+        "T4Model04",
+        "T4Model02",
+        "T4Model03"
+      ]
+    }
+  },
+  "picker": {
+    "show": [
+      "claude-opus-5-5",
+      "gpt-6-astra",
+      "gpt-6.1-sol",
+      "gpt-6-luna",
+      "grok-4.7",
+      "muse-wonder-full-1.0",
+      "muse-wonder-1.0",
+      "muse-spark-1.3",
+      "claude-sonnet-5-5",
+      "claude-fable-5-1",
+      "qwen4-max",
+      "glm-5.4",
+      "muse-ember-1.1",
+      "gpt-image-2.5-sunburst",
+      "gpt-image-2.5",
+      "gpt-image-2.5-flare",
+      "grok-imagine-image-2.0"
+    ],
+    "one_million_context": [
+      "qwen4-max",
+      "claude-fable-5-1",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "glm-5.4",
+      "gpt-6-astra",
+      "gpt-6-luna",
+      "gpt-6.1-sol",
+      "muse-spark-1.3",
+      "muse-wonder-1.0",
+      "muse-wonder-full-1.0",
+      "gpt-6.1-terra",
+      "muse-ember-1.1"
+    ],
+    "display_overrides": {
+      "claude-opus-5-5": "Claude Opus 5.5",
+      "gpt-6-astra": "GPT 6 Astra",
+      "grok-4.7": "Grok 4.7",
+      "muse-spark-1.3": "Muse Spark 1.3",
+      "glm-5.2": "GLM 5.2",
+      "Qwen/Qwen3-Max": "Qwen3 Max",
+      "qwen4-max": "Qwen 4 Max",
+      "claude-fable-5-1": "Claude Fable 5.1",
+      "gpt-6.1-sol": "GPT 6.1 Sol",
+      "claude-sonnet-5-5": "Claude Sonnet 5.5",
+      "gpt-6-luna": "GPT 6 Luna",
+      "muse-wonder-full-1.0": "Muse Wonder Full 1.0",
+      "muse-wonder-1.0": "Muse Wonder 1.0",
+      "gpt-6.1-terra": "GPT 6.1 Terra",
+      "glm-5.4": "GLM 5.4",
+      "claude-haiku-5-5": "Claude Haiku 5.5",
+      "muse-ember-1.1": "Muse Ember 1.1"
+    }
+  }
+}

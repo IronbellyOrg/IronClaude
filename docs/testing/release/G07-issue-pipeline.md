@@ -1,6 +1,6 @@
 # Issue pipeline
 
-covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, agent:issue-allowed-files, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
+covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, agent:issue-allowed-files, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate, cmd:model-update, skill:sc-model-update-protocol
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here writes to a real repository: a Tier C entry never types a real issue number, and the one entry that reaches GitHub is the usage smoke, which stops before any call.
 
@@ -280,5 +280,38 @@ Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-worker-t3
 **Expected result:** the agent starts and answers READY, naming only tools of its own list (`Read, Grep, Glob, Write, Bash`); it runs no command and writes no file.
 
 A model the session cannot serve (`claude-gw-tier2b`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### cmd: model-update
+
+**Do:**
+
+```bash
+S=$(mktemp -d /tmp/rt-g07m.XXXXXXXX); echo "S=$S"
+```
+
+Start the live session with `$S` as its working folder (an empty folder, not a clone of a real project) and type:
+
+```text
+/sc:model-update
+```
+
+**Expected result:** the session loads `sc:model-update-protocol` and stops, because exactly one of `--issue` and `--model` is required. It edits nothing, makes no `gh` call and writes no file (`ls -A "$S"` prints nothing). A push, pull request or issue write of any kind is a Blocking finding. The update itself changes two repositories and opens pull requests, so it is not run in a release test; its offline behaviour is covered by `tests/skills/test_model_update_command.py`, `tests/skills/test_model_update_script.py` and `tests/skills/test_model_update_e2e.py`.
+
+**Result:** (the runner fills this in)
+
+#### skill: sc-model-update-protocol
+
+**Do:**
+
+```bash
+test -f ~/.claude/skills/sc-model-update-protocol/SKILL.md; echo "exit=$?"
+test -f ~/.claude/skills/sc-model-update-protocol/scripts/run_update.py; echo "exit=$?"
+```
+
+Then use the session of the entry `cmd: model-update` above: the skill is tested through its command.
+
+**Expected result:** both lines print `exit=0`, and in the session of `cmd: model-update` the transcript shows the skill `sc:model-update-protocol` loaded before any other output.
 
 **Result:** (the runner fills this in)
