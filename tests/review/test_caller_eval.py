@@ -1932,3 +1932,13 @@ def test_a_link_in_a_run_folder_stops_the_score(scored, unchanged, tmp_path, lin
     path.symlink_to(target)
     with pytest.raises(click.ClickException, match=f"{linked} is a symlink"):
         run_score(scored, tmp_path / "out")
+
+
+def test_a_missing_reviewer_is_invalid_when_a_family_is_unknown(study):
+    _, _, go = study
+    fake = Fake("reflect", "post")
+    fake.files["return-contract.yaml"]["reviewer_models"] = ["sonnet", "no-such-model"]
+    del fake.agents[0]
+    record, _ = go(fake, "reflect", "C2")
+    assert not record["valid"]
+    assert any("1 briefed reviewer(s) ran, 2 needed" in r for r in record["reasons"])

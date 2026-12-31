@@ -780,6 +780,12 @@ def judge_run(
                 problems.append(
                     "reviewer_cards and reviewer_models do not name two or more reviewers"
                 )
+            # the family counts below are skipped when a family is unknown
+            need = max(2, len(written))
+            if len(per_agent) < need:
+                problems.append(
+                    f"seat mismatch: {len(per_agent)} briefed reviewer(s) ran, {need} needed"
+                )
             found, noted = _seats_by_family(list(per_agent.values()), entries, classes)
             problems += found
             notes += noted
