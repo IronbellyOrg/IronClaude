@@ -138,7 +138,7 @@ class Judge:
                 raise _fail(name, "the saved reply answered another prompt")
         else:
             reply, served = self.call(self.model, text, self.deps)
-        (self.out / file).write_text(
+        cases.no_link(self.out, self.out / file).write_text(
             json.dumps(
                 {
                     "model": self.model,
@@ -580,6 +580,9 @@ def score(
     if problems:
         raise click.ClickException("the frozen folder differs:\n" + "\n".join(problems))
     _refuse_links(runs_dir, replies, out / "judge-replies")
+    # before any judge call is paid for
+    for name in ("judge-replies", "score.json", "score.md"):
+        cases.no_link(out, out / name)
     frozen = (root / "freeze.json").read_bytes()
     planned = json.loads(frozen)["order"]
     stale = [
@@ -614,7 +617,8 @@ def score(
         if not record:
             missing.append(name)
             continue
-        key = json.loads((root / "keys" / f"{cid}.json").read_bytes())["items"]
+        key_file = cases.no_link(root, root / "keys" / f"{cid}.json")
+        key = json.loads(key_file.read_bytes())["items"]
         records.append((caller, cid, name, record, key))
         if not record.get("valid"):
             continue
@@ -628,7 +632,8 @@ def score(
                 raise _fail(name, f"judge {model} is of a reviewer seat's family")
         # the judge is sent these files
         runs._refuse_reserved_inputs(root, cid)
-        case = json.loads((root / "cases" / cid / "case.json").read_bytes())
+        case_file = cases.no_link(root, root / "cases" / cid / "case.json")
+        case = json.loads(case_file.read_bytes())
         inputs = sorted(
             p for p in (root / "cases" / cid / "input").rglob("*") if p.is_file()
         )
@@ -711,8 +716,8 @@ def score(
         "missing": sorted(missing),
         "callers": summarise(rows),
     }
-    (out / "score.json").write_text(
+    cases.no_link(out, out / "score.json").write_text(
         json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8"
     )
-    (out / "score.md").write_text(markdown(result), encoding="utf-8")
+    cases.no_link(out, out / "score.md").write_text(markdown(result), encoding="utf-8")
     return result

@@ -1841,7 +1841,9 @@ def test_a_case_folder_that_is_a_link_stops_the_run(study, tmp_path, folder):
     (root / folder).rename(tmp_path / "moved")
     (root / folder).symlink_to(tmp_path / "moved")
     fake = Fake()
-    with pytest.raises(click.ClickException, match="a case input may not hold"):
+    with pytest.raises(
+        click.ClickException, match="a symlink|a case input may not hold"
+    ):
         go(fake)
     assert not fake.order
 
@@ -1978,3 +1980,78 @@ def test_a_run_that_starts_too_many_agents_is_invalid(study, total, valid):
     assert record["valid"] is valid, record["reasons"]
     if not valid:
         assert f"the run started {total} agents, more than 40" in record["reasons"]
+
+
+def _planted(path, target):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.symlink_to(target)
+
+
+@pytest.mark.parametrize("name", ["cases.json", "cases", "keys/SD-1.json"])
+def test_cases_writes_through_no_planted_link(sources, tmp_path, name):
+    dev, out = sources
+    target = tmp_path / "theirs"
+    _planted(out / name, target)
+    result = cli("cases", "--dev", dev, "--out", out)
+    assert result.exit_code != 0 and "a symlink" in result.output
+    assert not target.exists()
+
+
+def test_freeze_writes_through_no_planted_link(built, tmp_path):
+    out, package = built
+    target = tmp_path / "theirs"
+    _planted(out / "freeze.json", target)
+    with pytest.raises(click.ClickException, match="a symlink"):
+        cases.freeze(out, package)
+    assert not target.exists()
+
+
+@pytest.mark.parametrize("name", ["spec-panel", "spec-panel/C1", "spec-panel/C1/rep1"])
+def test_run_copies_through_no_planted_link(study, tmp_path, name):
+    _, _, go = study
+    target = tmp_path / "theirs"
+    target.mkdir()
+    _planted(go.runs / name, target)
+    fake = Fake()
+    with pytest.raises(click.ClickException, match="a symlink"):
+        go(fake)
+    assert not fake.order and not list(target.iterdir())
+
+
+def test_run_refuses_a_rep_folder_that_exists(study):
+    _, _, go = study
+    (go.runs / "spec-panel/C1/rep1").mkdir(parents=True)
+    fake = Fake()
+    with pytest.raises(click.ClickException, match="already exists"):
+        go(fake)
+    assert not fake.order
+
+
+@pytest.mark.parametrize("name", ["score.json", "score.md", "judge-replies"])
+def test_score_writes_through_no_planted_link(scored, unchanged, tmp_path, name):
+    target = tmp_path / "theirs"
+    _planted(tmp_path / "out" / name, target)
+    judge = FakeJudge()
+    with pytest.raises(click.ClickException, match="a symlink"):
+        run_score(scored, tmp_path / "out", judge)
+    assert not judge.prompts and not target.exists()
+
+
+def test_replay_writes_through_no_planted_link(tmp_path):
+    (tmp_path / "root").mkdir()
+    target = tmp_path / "theirs"
+    _planted(tmp_path / "list.json", target)
+    result = CliRunner().invoke(
+        main,
+        [
+            "review",
+            "replay",
+            "--root",
+            str(tmp_path / "root"),
+            "--inputs",
+            str(tmp_path / "list.json"),
+            "--write-inputs",
+        ],
+    )
+    assert result.exit_code != 0 and "a symlink" in result.output
+    assert not target.exists()

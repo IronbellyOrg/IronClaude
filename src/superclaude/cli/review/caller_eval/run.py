@@ -902,7 +902,7 @@ def secrets_of(*envs: Mapping[str, str]) -> list[str]:
 def _copy_reports(report: Path, out: Path, secrets: list[str]) -> None:
     for path in sorted(report.rglob("*")):
         if path.is_file() and not path.is_symlink() and path.suffix in COPIED:
-            target = out / "report" / path.relative_to(report)
+            target = cases.no_link(out, out / "report" / path.relative_to(report))
             target.parent.mkdir(parents=True, exist_ok=True)
             text = path.read_text(encoding="utf-8", errors="replace")
             target.write_text(runner_env.redact(text, secrets), encoding="utf-8")
@@ -945,13 +945,13 @@ def run(
     root = root.resolve()
     frozen = None
     if (root / "freeze.json").exists():
-        frozen = cases.sha((root / "freeze.json").read_bytes())
+        frozen = cases.sha(cases.no_link(root, root / "freeze.json").read_bytes())
         problems = cases.check_frozen(root)
         if problems:
             raise click.ClickException(
                 "the frozen folder differs:\n" + "\n".join(problems)
             )
-    case = _json_file(root / "cases" / cid / "case.json")
+    case = _json_file(cases.no_link(root, root / "cases" / cid / "case.json"))
     if not case or caller not in case.get("args", {}):
         raise click.ClickException(f"no case {cid} for {caller} under {root}")
     args = case["args"][caller]
@@ -972,9 +972,11 @@ def run(
         ),
     )
     runs_root = out.resolve()
-    out = runs_root / caller / cid / f"rep{rep}"
+    out = cases.no_link(runs_root, runs_root / caller / cid / f"rep{rep}")
     if (out / "run.json").exists():
         raise click.ClickException(f"{out} already holds a run")
+    if out.exists():
+        raise click.ClickException(f"{out} already exists")
 
     _refuse_reserved_inputs(root, cid)
     scratch = Path(deps.mkdtemp()).resolve()
@@ -1097,9 +1099,10 @@ def run(
             "reasons": problems + notes,
             **found,
         }
-        out.mkdir(parents=True, exist_ok=True)
+        # looked at again: the run took minutes, and a link may have been put there since
+        cases.no_link(runs_root, out).mkdir(parents=True, exist_ok=False)
         _copy_reports(report, out, secrets)
-        (out / "run.json").write_text(
+        cases.no_link(out, out / "run.json").write_text(
             runner_env.redact(json.dumps(record, indent=1, sort_keys=True), secrets)
             + "\n",
             encoding="utf-8",

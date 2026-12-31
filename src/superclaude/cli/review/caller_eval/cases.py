@@ -94,7 +94,26 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _read(path: Path) -> bytes:
+def no_link(folder: Path, path: Path) -> Path:
+    """`path`, below the folder a person named, refused when a link is at it or between the two.
+
+    Every file this package reads or writes in such a folder goes through here, so a planted link
+    leads neither a read nor a write out of it.
+    """
+    try:
+        parts = path.relative_to(folder).parts
+    except ValueError:
+        raise click.ClickException(f"{path} is outside {folder}") from None
+    level = folder
+    for part in parts:
+        level = level / part
+        if part == ".." or level.is_symlink():
+            raise click.ClickException(f"{level}: a symlink or `..` is refused")
+    return path
+
+
+def _read(folder: Path, path: Path) -> bytes:
+    no_link(folder, path)
     try:
         return path.read_bytes()
     except OSError as exc:
@@ -159,7 +178,7 @@ def _spec_44(dev: Path) -> dict:
     ledger = _load(
         _git(repo, "show", f"{EXPERIMENT}/ledger.json"), f"{EXPERIMENT}/ledger.json"
     )
-    grades = _load(_read(dev / REGRADE), dev / REGRADE)
+    grades = _load(_read(dev, dev / REGRADE), dev / REGRADE)
     try:
         blocking = set(grades["set_B"])
         items = [
@@ -201,18 +220,18 @@ def _spec_44(dev: Path) -> dict:
 
 def _held_out(dev: Path, cid: str) -> dict:
     plan_dir, spec_dir = HELD_OUT[cid]
-    plan_files = _members(dev / ARCHIVE, f"{plan_dir}/{cid}")
+    plan_files = _members(no_link(dev, dev / ARCHIVE), f"{plan_dir}/{cid}")
     spec_files = (
         plan_files
         if spec_dir == plan_dir
-        else _members(dev / ARCHIVE, f"{spec_dir}/{cid}")
+        else _members(no_link(dev, dev / ARCHIVE), f"{spec_dir}/{cid}")
     )
     try:
         truth = _load(
             plan_files["ground-truth.json"],
             f"{dev / ARCHIVE} ({plan_dir}/{cid}/ground-truth.json)",
         )
-        package = _load(_read(dev / PACKAGES), dev / PACKAGES)["packages"][cid]
+        package = _load(_read(dev, dev / PACKAGES), dev / PACKAGES)["packages"][cid]
         items = [
             _item(
                 i["id"],
@@ -255,10 +274,10 @@ def _authored(out: Path, cid: str) -> dict:
             raise click.ClickException(
                 f"{path} is a symlink; a case holds plain files only"
             )
-    spec = _load(_read(folder / "case.json"), folder / "case.json")
-    key = _load(_read(folder / "key.json"), folder / "key.json")
+    spec = _load(_read(out, folder / "case.json"), folder / "case.json")
+    key = _load(_read(out, folder / "key.json"), folder / "key.json")
     files = {
-        p.relative_to(folder / "input").as_posix(): _read(p)
+        p.relative_to(folder / "input").as_posix(): _read(out, p)
         for p in sorted((folder / "input").rglob("*"))
         if p.is_file()
     }
@@ -370,6 +389,9 @@ def build(dev: Path, out: Path) -> dict:
         files[f"keys/{cid}.json"] = _json_bytes(
             {"case": cid, "callers": case["callers"], "items": case["items"]}
         )
+    # all targets first: nothing is removed or written when one of them is a link
+    for rel in ("cases", "keys", "cases.json", *files):
+        no_link(out, out / rel)
     for folder in ("cases", "keys"):
         shutil.rmtree(out / folder, ignore_errors=True)
     for rel, data in files.items():
@@ -387,7 +409,7 @@ def build(dev: Path, out: Path) -> dict:
 def _listed(root: Path) -> tuple[dict, str | None]:
     """(the file list of cases.json, what is wrong with it or None)."""
     try:
-        files = json.loads((root / "cases.json").read_bytes())["files"]
+        files = json.loads(no_link(root, root / "cases.json").read_bytes())["files"]
         if not isinstance(files, dict):
             raise TypeError("files is not an object")
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -411,8 +433,8 @@ def _hashes(root: Path, package: Path) -> tuple[dict[str, str], list[str]]:
     """(sha256 by name, names that could not be read) of everything a freeze covers."""
     names = {"cases.json": root / "cases.json"}
     for folder in ("cases", "keys"):
-        for path in sorted((root / folder).rglob("*")):
-            if path.is_file():
+        for path in sorted(no_link(root, root / folder).rglob("*")):
+            if no_link(root, path).is_file():
                 names[path.relative_to(root).as_posix()] = path
     names.update({rel: root / rel for rel in _listed(root)[0]})
     names.update({f"code:{name}": package / name for name in SCORER})
@@ -422,6 +444,8 @@ def _hashes(root: Path, package: Path) -> tuple[dict[str, str], list[str]]:
         names["code:tier-override"] = override
     found, missing = {}, []
     for name, path in names.items():
+        if not name.startswith("code:"):
+            no_link(root, path)
         try:
             found[name] = sha(path.read_bytes())
         except OSError:
@@ -447,7 +471,7 @@ def check_frozen(root: Path, package: Path | None = None) -> list[str]:
     bad = _listed(root)[1]
     if bad:
         problems.append(bad)
-    freeze = root / "freeze.json"
+    freeze = no_link(root, root / "freeze.json")
     if not freeze.exists():
         return problems
     try:
@@ -479,7 +503,7 @@ def freeze(root: Path, package: Path | None = None) -> Path:
     found, missing = _hashes(root, package or Path(__file__).parent)
     if missing:
         raise click.ClickException(f"cannot freeze, missing: {', '.join(missing)}")
-    path = root / "freeze.json"
+    path = no_link(root, root / "freeze.json")
     path.write_bytes(
         _json_bytes(
             {
