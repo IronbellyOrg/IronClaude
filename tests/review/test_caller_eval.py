@@ -1812,6 +1812,8 @@ def test_a_model_served_under_its_second_name_holds_its_seat():
         ".claude/settings.json",
         "docs/.claude/agents/a.md",
         ".mcp.json",
+        ".superclaude/review-panel.json",
+        ".git/config",
         "bin/superclaude",
         "report/REPORT.md",
     ],

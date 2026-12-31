@@ -880,11 +880,12 @@ def _refuse_reserved_inputs(root: Path, cid: str) -> None:
         if (
             path.is_symlink()
             or set(parts[:1]) & {"home", "report", "bin"}
-            or {".claude", ".mcp.json"} & set(parts)
+            # session settings, the panel's project override and a git config of its own
+            or {".claude", ".mcp.json", ".superclaude", ".git"} & set(parts)
         ):
             raise click.ClickException(
                 f"{path}: a case input may not hold home/, report/, bin/, .claude, "
-                ".mcp.json or a symlink"
+                ".mcp.json, .superclaude, .git or a symlink"
             )
 
 
