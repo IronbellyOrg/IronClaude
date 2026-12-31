@@ -30,6 +30,8 @@ NAMES_CLAUDE_ONLY = {
     "src/superclaude/cli/review/data/review-panel.reflect-pre-x2.json",
     "src/superclaude/cli/review/data/review-panel.reflect-pre.json",
     "src/superclaude/cli/review/data/review-tiers.default.json",
+    # the opt-in of /sc:design for a machine without the gateway (issue 1086)
+    "src/superclaude/cli/review/panel_cmd.py",
     "src/superclaude/rules/prompts/document_review_loop_prompts.md",
     "src/superclaude/skills/sc-reflect-protocol/SKILL.md",
 }

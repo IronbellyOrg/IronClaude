@@ -532,6 +532,24 @@ def test_the_panel_block_states_each_start_and_fallback_rule(letter, rule):
     assert rule in difference(letter)
 
 
+def test_an_exhausted_first_reviewer_names_its_cause_and_not_an_update():
+    assert "an `ExclusionExhausted` anchor is a failed resolve" in difference("a")
+    assert "`ExclusionExhausted`" in rule_d4()
+    bullets = difference("e").splitlines()
+    cause = next(b for b in bullets if b.startswith("  - No eligible first reviewer."))
+    for rule in (
+        "fails with `ExclusionExhausted`",
+        "the executor's model class (the plan's author)",
+        "`panel_fallback_reason: resolve_failed`",
+        "a banner that says no reviewer set ran because no first reviewer is eligible",
+        "Do not tell the user to run `superclaude update`",
+        "The older list never runs for this",
+    ):
+        assert rule in cause
+    other = next(b for b in bullets if b.startswith("  - No readable resolve."))
+    assert "for any other reason" in other
+
+
 def test_the_fallback_rule_leaves_a_refused_route_out():
     assert "except a route refused with `reason: agent_file_differs`" in rule_d4()
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 
 import click
@@ -36,6 +37,12 @@ def command() -> None:
     "env",
     default=None,
     help="Environment name (default: $SUPERCLAUDE_REVIEW_ENV, else gateway).",
+)
+@click.option(
+    "--claude-without-gateway",
+    "claude_without_gateway",
+    is_flag=True,
+    help="With no --env and no $SUPERCLAUDE_REVIEW_ENV, use anthropic-only on a machine without the gateway.",
 )
 @click.option("--run-id", required=True, help="Review loop id; seeds the random slots.")
 @click.option(
@@ -72,6 +79,7 @@ def resolve_cmd(
     template,
     tiers_path,
     env,
+    claude_without_gateway,
     run_id,
     kind,
     seed,
@@ -81,6 +89,14 @@ def resolve_cmd(
     launch_role,
 ) -> None:
     """Print the reviewers of a panel as JSON (schema review-panel-resolution/1)."""
+    # $SUPERCLAUDE_REVIEW_ENV still names its own environment: ``select_env`` reads it
+    if (
+        claude_without_gateway
+        and not env
+        and not os.environ.get("SUPERCLAUDE_REVIEW_ENV")
+        and not pnl.gateway_present()
+    ):
+        env = "anthropic-only"
     try:
         panel = pnl.load_panel(template)
         tiers = pnl.load_tiers(tiers_path)
