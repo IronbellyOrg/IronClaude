@@ -1833,7 +1833,7 @@ def test_a_recorded_path_that_leaves_the_report_reads_nothing(tmp_path):
     assert not named.exists()
 
 
-@pytest.mark.parametrize("folder", ["cases/C1", "cases/C1/input"])
+@pytest.mark.parametrize("folder", ["cases", "cases/C1", "cases/C1/input"])
 def test_a_case_folder_that_is_a_link_stops_the_run(study, tmp_path, folder):
     _, root, go = study
     (root / folder).rename(tmp_path / "moved")
@@ -1842,3 +1842,77 @@ def test_a_case_folder_that_is_a_link_stops_the_run(study, tmp_path, folder):
     with pytest.raises(click.ClickException, match="a case input may not hold"):
         go(fake)
     assert not fake.order
+
+
+def test_a_recorded_run_with_its_engine_key_at_the_top_level_is_valid(tmp_path):
+    saved = FIXTURES / "caller_eval_trial6_np2"
+    report = tmp_path / "report"
+    shutil.copytree(saved, report)
+    record = json.loads((saved / "calls.json").read_text())
+    stamp = "2026-12-30T10:00:00"
+    lines = [f"{stamp} RESPONSE backend served model={m}" for m in record["served"]]
+    lines += [
+        f"{stamp} AGENT asked={c['asked']} agent={c['agent']} served={c['served']}"
+        for c in record["calls"]
+    ]
+    agents = {
+        c["agent"]: {
+            "type": c["type"],
+            "prompt": c["prompt"].replace("/tmp/caller-eval-_81v1au8", str(tmp_path)),
+        }
+        for c in record["calls"]
+    }
+
+    def judge(extra=()):
+        return runs.judge_run(
+            "reflect",
+            "pre",
+            report,
+            "\n".join([*lines, *extra]) + "\n",
+            {name: {} for name in record["models"]},
+            agents,
+            list(panel.load_tiers()["environments"]["anthropic-only"]["launch"]),
+            panel.load_tiers(),
+            "anthropic-only",
+            tmp_path,
+        )
+
+    found = judge()
+    assert found["problems"] == [] and found["blocking"] == 1
+    # one more answer that no agent asked for is the main session's
+    other = f"{stamp} RESPONSE backend served model=claude-opus-5-6"
+    assert judge([other])["problems"] == ["main session served by 'claude-opus-5-6'"]
+    # without the key the manifest and cards are judged
+    contract = report / "return-contract.yaml"
+    contract.write_text(contract.read_text().replace("t2_engine_effective: panel", ""))
+    assert judge()["notes"] == ["t2_engine_effective missing from the contract"]
+    (report / "panel/cards/reviewer-2.md").unlink()
+    assert judge()["problems"]
+
+
+def test_the_judge_gets_every_citation_of_a_finding(tmp_path):
+    from superclaude.cli.review.caller_eval import score as scoring
+
+    report = tmp_path / "report"
+    ledger(report, {"L1": ("two places", "a")})
+    cites = [
+        {"role": "source", "path": f"src/{n}.py", "line_start": 1, "line_end": 1}
+        for n in "ab"
+    ]
+    text = (report / "r.md").read_text()
+    text = text.replace(
+        '"claim": "two places"',
+        f'"claim": "two places", "citations": {json.dumps(cites)}',
+    )
+    write(report / "r.md", text)
+    found, texts = scoring.report_findings(tmp_path, "spec-panel")
+    assert found[0]["citations"] == cites
+    assert {"src/a.py", "src/b.py"} <= set(texts)
+
+
+def test_a_linked_input_stops_the_score(scored, unchanged, tmp_path):
+    _, root, _, _ = scored
+    (root / "cases/C1/input").rename(tmp_path / "moved")
+    (root / "cases/C1/input").symlink_to(tmp_path / "moved")
+    with pytest.raises(click.ClickException, match="a case input may not hold"):
+        run_score(scored, tmp_path / "out")

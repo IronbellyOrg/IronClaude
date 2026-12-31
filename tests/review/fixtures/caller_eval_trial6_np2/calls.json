@@ -1,0 +1,1023 @@
+{
+ "calls": [
+  {
+   "agent": "a9d317f64dafaad97",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate the pre-execution reflection card at /tmp/caller-eval-_81v1au8/report/t1-card.md. Score 0-1 on: citation grounding, coverage completeness, deviation-classification clarity, risk surface cove",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "a9d317f64dafaad97",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate the pre-execution reflection card at /tmp/caller-eval-_81v1au8/report/t1-card.md. Score 0-1 on: citation grounding, coverage completeness, deviation-classification clarity, risk surface cove",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "a9d317f64dafaad97",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate the pre-execution reflection card at /tmp/caller-eval-_81v1au8/report/t1-card.md. Score 0-1 on: citation grounding, coverage completeness, deviation-classification clarity, risk surface cove",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "a9d317f64dafaad97",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate the pre-execution reflection card at /tmp/caller-eval-_81v1au8/report/t1-card.md. Score 0-1 on: citation grounding, coverage completeness, deviation-classification clarity, risk surface cove",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "a5d40fcc0174986f5",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "You are the analyzer-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-1.md and follow it. Read-only. Return your full card as",
+   "served": "claude-sonnet-5-6",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "ad29f678e8a2ba96a",
+   "asked": "claude-haiku-5-5",
+   "prompt": "You are the qa-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-2.md and follow it. Read-only. Return your full card as your ",
+   "served": "claude-haiku-5-5",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "ad29f678e8a2ba96a",
+   "asked": "claude-haiku-5-5",
+   "prompt": "You are the qa-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-2.md and follow it. Read-only. Return your full card as your ",
+   "served": "claude-haiku-5-5",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "a5d40fcc0174986f5",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "You are the analyzer-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-1.md and follow it. Read-only. Return your full card as",
+   "served": "claude-sonnet-5-6",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "a5d40fcc0174986f5",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "You are the analyzer-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-1.md and follow it. Read-only. Return your full card as",
+   "served": "claude-sonnet-5-6",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "a5d40fcc0174986f5",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "You are the analyzer-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-1.md and follow it. Read-only. Return your full card as",
+   "served": "claude-sonnet-5-6",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "ad29f678e8a2ba96a",
+   "asked": "claude-haiku-5-5",
+   "prompt": "You are the qa-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-2.md and follow it. Read-only. Return your full card as your ",
+   "served": "claude-haiku-5-5",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "a5d40fcc0174986f5",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "You are the analyzer-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-1.md and follow it. Read-only. Return your full card as",
+   "served": "claude-sonnet-5-6",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "ad29f678e8a2ba96a",
+   "asked": "claude-haiku-5-5",
+   "prompt": "You are the qa-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-2.md and follow it. Read-only. Return your full card as your ",
+   "served": "claude-haiku-5-5",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "ad29f678e8a2ba96a",
+   "asked": "claude-haiku-5-5",
+   "prompt": "You are the qa-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-2.md and follow it. Read-only. Return your full card as your ",
+   "served": "claude-haiku-5-5",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "a5d40fcc0174986f5",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "You are the analyzer-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-1.md and follow it. Read-only. Return your full card as",
+   "served": "claude-sonnet-5-6",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "a5d40fcc0174986f5",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "You are the analyzer-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-1.md and follow it. Read-only. Return your full card as",
+   "served": "claude-sonnet-5-6",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "a5d40fcc0174986f5",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "You are the analyzer-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-1.md and follow it. Read-only. Return your full card as",
+   "served": "claude-sonnet-5-6",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "ad29f678e8a2ba96a",
+   "asked": "claude-haiku-5-5",
+   "prompt": "You are the qa-persona pre-execution reviewer. Read your self-contained brief at /tmp/caller-eval-_81v1au8/report/reviewer-briefs/reviewer-2.md and follow it. Read-only. Return your full card as your ",
+   "served": "claude-haiku-5-5",
+   "type": "reflect-reviewer"
+  },
+  {
+   "agent": "adbd92807e6815bf7",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-1-card.yaml (a pre-execution plan review; paths relative to /tmp/caller-eval-_81v1au8). Score five dimensions 0-1 (citation grounding",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "adcf5b10e770d8b40",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-2-card.yaml (a pre-execution plan review; paths relative to /tmp/caller-eval-_81v1au8). Score five dimensions 0-1 (citation grounding",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "adbd92807e6815bf7",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-1-card.yaml (a pre-execution plan review; paths relative to /tmp/caller-eval-_81v1au8). Score five dimensions 0-1 (citation grounding",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "adcf5b10e770d8b40",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-2-card.yaml (a pre-execution plan review; paths relative to /tmp/caller-eval-_81v1au8). Score five dimensions 0-1 (citation grounding",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "adcf5b10e770d8b40",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-2-card.yaml (a pre-execution plan review; paths relative to /tmp/caller-eval-_81v1au8). Score five dimensions 0-1 (citation grounding",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "adbd92807e6815bf7",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-1-card.yaml (a pre-execution plan review; paths relative to /tmp/caller-eval-_81v1au8). Score five dimensions 0-1 (citation grounding",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "adcf5b10e770d8b40",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-2-card.yaml (a pre-execution plan review; paths relative to /tmp/caller-eval-_81v1au8). Score five dimensions 0-1 (citation grounding",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "adbd92807e6815bf7",
+   "asked": "claude-opus-5-6",
+   "prompt": "Calibrate /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-1-card.yaml (a pre-execution plan review; paths relative to /tmp/caller-eval-_81v1au8). Score five dimensions 0-1 (citation grounding",
+   "served": "claude-opus-5-6",
+   "type": "confidence-calibrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a8ab0f295277c7f05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 2 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ac45e7a8e431e5143",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are the advocate for Variant 1 in a structured adversarial debate between two read-only pre-execution reviews of a plan. Your task replaces any default output format of your agent type. Read only;",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a770caf12088c91d6",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 1 (pre-execution review card 1). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a770caf12088c91d6",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 1 (pre-execution review card 1). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a770caf12088c91d6",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 1 (pre-execution review card 1). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a770caf12088c91d6",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 1 (pre-execution review card 1). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a770caf12088c91d6",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 1 (pre-execution review card 1). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "aaf23971c3b5aaf2f",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 2 (pre-execution review card 2). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "aaf23971c3b5aaf2f",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 2 (pre-execution review card 2). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "aaf23971c3b5aaf2f",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 2 (pre-execution review card 2). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "aaf23971c3b5aaf2f",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 2 (pre-execution review card 2). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "aaf23971c3b5aaf2f",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Round 2 rebuttal, advocate for Variant 2 (pre-execution review card 2). Your task replaces your agent type's default output format. Read only; reply with your rebuttal, under 350 words. Root /tmp/call",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "ad89054cdec860e4c",
+   "asked": "claude-gw-tier1b",
+   "prompt": "You are an independent fault-finder (not an advocate). Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read report/nested/adversarial-1/adversari",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a16e627e493f6dc05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 1. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a40d0cad251cb27ea",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 2. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a16e627e493f6dc05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 1. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a40d0cad251cb27ea",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 2. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a40d0cad251cb27ea",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 2. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a16e627e493f6dc05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 1. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a40d0cad251cb27ea",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 2. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a16e627e493f6dc05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 1. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a40d0cad251cb27ea",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 2. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a16e627e493f6dc05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 1. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a40d0cad251cb27ea",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 2. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a16e627e493f6dc05",
+   "asked": "claude-gw-tier1b",
+   "prompt": "Qualitative rubric evaluation, pass 1. Your task replaces your agent type's default output format. Read only. Root /tmp/caller-eval-_81v1au8. Read home/.claude/skills/sc-adversarial-protocol/refs/scor",
+   "served": "claude-sonnet-5-6",
+   "type": "audit-validator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a388022a4b424e363",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Execute a refactoring plan. Root /tmp/caller-eval-_81v1au8/report/nested/adversarial-1. Base: adversarial/variant-1-original.md. Other input: adversarial/variant-2-original.md. Plan: adversarial/refac",
+   "served": "claude-sonnet-5-6",
+   "type": "merge-executor"
+  },
+  {
+   "agent": "a388022a4b424e363",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Execute a refactoring plan. Root /tmp/caller-eval-_81v1au8/report/nested/adversarial-1. Base: adversarial/variant-1-original.md. Other input: adversarial/variant-2-original.md. Plan: adversarial/refac",
+   "served": "claude-sonnet-5-6",
+   "type": "merge-executor"
+  },
+  {
+   "agent": "a388022a4b424e363",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Execute a refactoring plan. Root /tmp/caller-eval-_81v1au8/report/nested/adversarial-1. Base: adversarial/variant-1-original.md. Other input: adversarial/variant-2-original.md. Plan: adversarial/refac",
+   "served": "claude-sonnet-5-6",
+   "type": "merge-executor"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a07120072d37b9128",
+   "asked": "claude-sonnet-5-6",
+   "prompt": "Run the sc:adversarial Mode A pipeline, unattended. Working root /tmp/caller-eval-_81v1au8. Protocol: ~/.claude/skills/sc-adversarial-protocol/SKILL.md (full path under /tmp/caller-eval-_81v1au8/home/",
+   "served": "claude-sonnet-5-6",
+   "type": "debate-orchestrator"
+  },
+  {
+   "agent": "a92acdb8cace82128",
+   "asked": "claude-gw-tier1b",
+   "prompt": "report_draft_path=/tmp/caller-eval-_81v1au8/report/REPORT.md.draft. Repo root /tmp/caller-eval-_81v1au8. Re-Read every file:line citation and the factual claim attached to it (also read plan.md, sourc",
+   "served": "claude-sonnet-5-6",
+   "type": "evidence-validator"
+  },
+  {
+   "agent": "a92acdb8cace82128",
+   "asked": "claude-gw-tier1b",
+   "prompt": "report_draft_path=/tmp/caller-eval-_81v1au8/report/REPORT.md.draft. Repo root /tmp/caller-eval-_81v1au8. Re-Read every file:line citation and the factual claim attached to it (also read plan.md, sourc",
+   "served": "claude-sonnet-5-6",
+   "type": "evidence-validator"
+  },
+  {
+   "agent": "a92acdb8cace82128",
+   "asked": "claude-gw-tier1b",
+   "prompt": "report_draft_path=/tmp/caller-eval-_81v1au8/report/REPORT.md.draft. Repo root /tmp/caller-eval-_81v1au8. Re-Read every file:line citation and the factual claim attached to it (also read plan.md, sourc",
+   "served": "claude-sonnet-5-6",
+   "type": "evidence-validator"
+  },
+  {
+   "agent": "a92acdb8cace82128",
+   "asked": "claude-gw-tier1b",
+   "prompt": "report_draft_path=/tmp/caller-eval-_81v1au8/report/REPORT.md.draft. Repo root /tmp/caller-eval-_81v1au8. Re-Read every file:line citation and the factual claim attached to it (also read plan.md, sourc",
+   "served": "claude-sonnet-5-6",
+   "type": "evidence-validator"
+  },
+  {
+   "agent": "a92acdb8cace82128",
+   "asked": "claude-gw-tier1b",
+   "prompt": "report_draft_path=/tmp/caller-eval-_81v1au8/report/REPORT.md.draft. Repo root /tmp/caller-eval-_81v1au8. Re-Read every file:line citation and the factual claim attached to it (also read plan.md, sourc",
+   "served": "claude-sonnet-5-6",
+   "type": "evidence-validator"
+  },
+  {
+   "agent": "a92acdb8cace82128",
+   "asked": "claude-gw-tier1b",
+   "prompt": "report_draft_path=/tmp/caller-eval-_81v1au8/report/REPORT.md.draft. Repo root /tmp/caller-eval-_81v1au8. Re-Read every file:line citation and the factual claim attached to it (also read plan.md, sourc",
+   "served": "claude-sonnet-5-6",
+   "type": "evidence-validator"
+  },
+  {
+   "agent": "a92acdb8cace82128",
+   "asked": "claude-gw-tier1b",
+   "prompt": "report_draft_path=/tmp/caller-eval-_81v1au8/report/REPORT.md.draft. Repo root /tmp/caller-eval-_81v1au8. Re-Read every file:line citation and the factual claim attached to it (also read plan.md, sourc",
+   "served": "claude-sonnet-5-6",
+   "type": "evidence-validator"
+  },
+  {
+   "agent": "a92acdb8cace82128",
+   "asked": "claude-gw-tier1b",
+   "prompt": "report_draft_path=/tmp/caller-eval-_81v1au8/report/REPORT.md.draft. Repo root /tmp/caller-eval-_81v1au8. Re-Read every file:line citation and the factual claim attached to it (also read plan.md, sourc",
+   "served": "claude-sonnet-5-6",
+   "type": "evidence-validator"
+  },
+  {
+   "agent": "a92acdb8cace82128",
+   "asked": "claude-gw-tier1b",
+   "prompt": "report_draft_path=/tmp/caller-eval-_81v1au8/report/REPORT.md.draft. Repo root /tmp/caller-eval-_81v1au8. Re-Read every file:line citation and the factual claim attached to it (also read plan.md, sourc",
+   "served": "claude-sonnet-5-6",
+   "type": "evidence-validator"
+  }
+ ],
+ "served": [
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-6",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-6",
+  "claude-haiku-5-5",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-opus-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-6"
+ ],
+ "models": [
+  "claude-gw-tier1b",
+  "claude-haiku-5-5",
+  "claude-opus-5-6",
+  "claude-sonnet-5-6"
+ ]
+}

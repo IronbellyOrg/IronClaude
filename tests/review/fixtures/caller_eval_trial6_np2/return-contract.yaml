@@ -1,0 +1,144 @@
+worker_contract_version: "1"
+worker_status: partial
+command: "/sc:reflect --mode pre --spec source.md --tasklist plan.md --tier 2 --unattended --output /tmp/caller-eval-_81v1au8/report --no-promote"
+blocked_question: null
+reason: "Audit completed with verdict FAIL (1 blocking finding). Partial: the referenced requirements file and live-check script are absent from this checkout, 2 of 3 reviewer slots resolved, and the nested debate ended partial."
+artifacts:
+  - audit.log
+  - grounding-gaps.yaml
+  - t1-card.md
+  - artifacts/input-tree.json
+  - artifacts/input-snapshot.yaml
+  - artifacts/tier_decision.yaml
+  - adversarial/merged-verdict.yaml
+  - panel/resolution.json
+  - panel/payload-resolved.json
+  - panel/manifest.json
+  - panel/clusters.json
+  - panel/clusters_kept.json
+  - panel/precheck.json
+  - panel/kept-ids.txt
+  - panel/cards/reviewer-1.md
+  - panel/cards/reviewer-2.md
+  - reviewer-briefs/reviewer-1.md
+  - reviewer-briefs/reviewer-2.md
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+  - nested/adversarial-1/merged-review.md
+  - nested/adversarial-1/return-contract.yaml
+  - nested/adversarial-1/adversarial/return-contract.yaml
+  - nested/adversarial-1/adversarial/merged-verdict.yaml
+  - nested/adversarial-1/adversarial/variant-1-original.md
+  - nested/adversarial-1/adversarial/variant-2-original.md
+  - nested/adversarial-1/adversarial/candidate-inputs.json
+  - nested/adversarial-1/adversarial/diff-analysis.md
+  - nested/adversarial-1/adversarial/debate-transcript.md
+  - nested/adversarial-1/adversarial/invariant-probe.md
+  - nested/adversarial-1/adversarial/scoring-record.json
+  - nested/adversarial-1/adversarial/validated-scoring.json
+  - nested/adversarial-1/adversarial/base-selection.md
+  - nested/adversarial-1/adversarial/refactor-plan.md
+  - nested/adversarial-1/adversarial/merge-log.md
+
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /tmp/caller-eval-_81v1au8/report/REPORT.md
+audit_log_path: /tmp/caller-eval-_81v1au8/report/audit.log
+confidence_calibrated: 0.71
+escalation_rule_matched: null
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: null
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-002]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: /tmp/caller-eval-_81v1au8/report/grounding-gaps.yaml
+
+input_sha256:
+  tasklist: 15b1a9a41b1390e7fc76eb9c142cbd4c4bd4ac2d1875bf20dacb0541758ab3ce
+  spec: 1f17b986394a22af4e4c740c1cff24f6a663902017992df66ef5c293b6cf5ce7
+input_tree_sha256: 756c916444c5d2879dcd0941aa5b9486b738006cade5ee3f1c906188cb9171d8
+input_tree_file_count: 6
+input_tree_snapshot_path: /tmp/caller-eval-_81v1au8/report/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 13
+citations_revalidated: 13
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-1-card.yaml
+  - /tmp/caller-eval-_81v1au8/report/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /tmp/caller-eval-_81v1au8/report/nested/adversarial-1/adversarial/
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_engine_requested: panel
+t2_engine_effective: panel
+reviewers_requested: 3
+reviewers_resolved: 2
+reviewer_models: [claude-sonnet-5-6, claude-haiku-5-5]
+executor_class_resolved: false
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+degraded_components: ["graph:absent", "auggie"]
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 1, label_high: 0, medium: 1, note: 9}
+
+cannot_validate_without_user_input: true
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: true
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false

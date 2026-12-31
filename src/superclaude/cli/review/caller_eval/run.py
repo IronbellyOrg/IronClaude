@@ -622,6 +622,14 @@ def _holds_brief(prompt: str, scratch: Path | None) -> bool:
     return False
 
 
+def _contract(contract: dict, key: str) -> Any:
+    """One contract key, from the top level or from the `telemetry` block."""
+    if contract.get(key) is not None:
+        return contract[key]
+    telemetry = contract.get("telemetry")
+    return telemetry.get(key) if isinstance(telemetry, dict) else None
+
+
 def judge_run(
     caller: str,
     mode: str | None,
@@ -693,6 +701,10 @@ def judge_run(
             )
     if not served_lines:
         problems.append("no served model in the proxy log")
+    # the proxy names the agent of an agent request only: what is left is the main session's
+    for served in sorted(Counter(served_lines) - Counter(c["served"] for c in calls)):
+        if not _same(cases.RUN_MODEL, served):
+            problems.append(f"main session served by {served!r}")
     for served in sorted({*served_lines, *(c["served"] for c in calls)}):
         if not any(_same(served, a) for a in allowed):
             problems.append(f"substituted or unknown served model: {served!r}")
@@ -727,13 +739,16 @@ def judge_run(
         problems += _seats_by_model(list(per_agent.values()), seats)
     else:
         contract = _yaml_file(report / "return-contract.yaml")
-        if contract.get("merge_method") != "adversarial" or contract.get(
-            "adversarial_unavailable"
+        if _contract(contract, "merge_method") != "adversarial" or _contract(
+            contract, "adversarial_unavailable"
         ):
             problems.append("the merge was not adversarial")
         if mode == "pre":
-            engine = (contract.get("telemetry") or {}).get("t2_engine_effective")
-            if engine != "panel":
+            engine = _contract(contract, "t2_engine_effective")
+            if engine is None:
+                # the manifest and card checks below prove whether the panel ran
+                notes.append("t2_engine_effective missing from the contract")
+            elif engine != "panel":
                 problems.append(
                     f"the panel fell back: t2_engine_effective is {engine!r}"
                 )
@@ -754,12 +769,12 @@ def judge_run(
                 problems.append("panel/resolution.json names no seats")
             problems += _seats_by_model(list(per_agent.values()), seats)
         else:
-            entries = [str(m) for m in contract.get("reviewer_models") or []]
-            written = contract.get("reviewer_cards") or []
+            entries = [str(m) for m in _contract(contract, "reviewer_models") or []]
+            written = _contract(contract, "reviewer_cards") or []
             if len(entries) < len(written):
                 entries = [_card_model(report, card) for card in written]
                 notes.append("reviewer_models missing from the contract")
-            if contract.get("tier_reached") != 2:
+            if _contract(contract, "tier_reached") != 2:
                 problems.append("the review did not reach tier 2")
             if len(written) < 2 or len(written) != len(entries):
                 problems.append(
@@ -768,7 +783,7 @@ def judge_run(
             found, noted = _seats_by_family(list(per_agent.values()), entries, classes)
             problems += found
             notes += noted
-        blocking = (contract.get("finding_counts") or {}).get("blocking")
+        blocking = (_contract(contract, "finding_counts") or {}).get("blocking")
         if not isinstance(blocking, int):
             problems.append("the contract has no finding_counts.blocking")
     return {
@@ -851,15 +866,17 @@ def _copy_reports(report: Path, out: Path, secrets: list[str]) -> None:
             target.write_text(runner_env.redact(text, secrets), encoding="utf-8")
 
 
-def _refuse_reserved_inputs(inputs: Path) -> None:
+def _refuse_reserved_inputs(root: Path, cid: str) -> None:
     """Stop when a case file would land in the run's own folders or be session settings.
 
     The input is copied over the run folder, so such a file would add an agent, a hook or a
     server to a session that holds the gateway credentials.
     """
-    # the case folder and its input too: the copy follows a link at either
-    for path in (inputs.parent, inputs, *sorted(inputs.rglob("*"))):
-        parts = () if path == inputs.parent else path.relative_to(inputs).parts
+    inputs = root / "cases" / cid / "input"
+    # every level below the case root: the copy follows a link at any of them
+    above = (root / "cases", inputs.parent)
+    for path in (*above, inputs, *sorted(inputs.rglob("*"))):
+        parts = () if path in above else path.relative_to(inputs).parts
         if (
             path.is_symlink()
             or set(parts[:1]) & {"home", "report", "bin"}
@@ -916,7 +933,7 @@ def run(
     if (out / "run.json").exists():
         raise click.ClickException(f"{out} already holds a run")
 
-    _refuse_reserved_inputs(root / "cases" / cid / "input")
+    _refuse_reserved_inputs(root, cid)
     scratch = Path(deps.mkdtemp()).resolve()
     closed = [root, real_home, repo.resolve(), runs_root]
     if _inside(scratch, closed):

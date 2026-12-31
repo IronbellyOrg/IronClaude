@@ -270,10 +270,16 @@ def report_findings(folder: Path, caller: str) -> tuple[list[dict] | str, list[s
                     "row": str(row.get("lid")),
                     "blocking": bool(member.get("blocking")),
                     **{k: own.get(k) for k in ("claim", "anchor", "anchor2")},
+                    **{k: own[k] for k in ("citations", "refs") if own.get(k)},
                     **({"location": row["location"]} if row.get("location") else {}),
                 }
             )
             texts += [str(own.get(k)) for k in ("claim", "anchor", "anchor2", "refs")]
+            texts += [
+                str(c.get("path"))
+                for c in own.get("citations") or []
+                if isinstance(c, dict)
+            ]
     if len({f["id"] for f in kept}) != len(kept):
         raise ValueError("one member finding is in the ledger twice")
     return kept, texts
@@ -609,6 +615,8 @@ def score(
         for model, family in zip((judge_model, second_model), judges, strict=True):
             if family in seated:
                 raise _fail(name, f"judge {model} is of a reviewer seat's family")
+        # the judge is sent these files
+        runs._refuse_reserved_inputs(root, cid)
         case = json.loads((root / "cases" / cid / "case.json").read_bytes())
         inputs = sorted(
             p for p in (root / "cases" / cid / "input").rglob("*") if p.is_file()

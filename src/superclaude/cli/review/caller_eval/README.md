@@ -41,6 +41,8 @@ not adversarial.
 
 ## Known limits
 
+- A request without an agent id counts as the main session's: a background helper call on another model
+  would mark the run invalid. None appeared in the trial runs.
 - At most three runs at once: each needs its own proxy slot. A fourth waits a minute and then stops.
 - A run that skips a required step is invalid, and that is a result of the command, not a harness fault. In the
   fifth trial `reflect` on `post-large-diff-mixed` skipped its required debate "because of token cost".
