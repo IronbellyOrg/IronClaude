@@ -1,6 +1,6 @@
 # Session start and ccsession
 
-covers: skill:ccsession-tag, hook:session-init.sh, hook:codegraph-session-start.sh, hook:pragmatic-subagent.js, hook:ccsession-session-start.sh, hook:ccsession-session-name.sh
+covers: skill:ccsession-tag, hook:session-init.sh, hook:codegraph-session-start.sh, hook:pragmatic-subagent.js, hook:ccsession-session-start.sh, hook:ccsession-session-name.sh, cli:model-policy
 
 The `ccsession` launcher and its naming hooks, and the hooks that run when a session starts. This file refreshes `docs/testing/v5.0.0/user/D08-ccsession.md`, `docs/testing/v5.0.0/sysop/E01-ccsession-tier-policy.md` and `docs/testing/v5.0.0/sysop/E02-ccsession-model-data-publishing.md` (history, never edited) by `reuse:` lines, with a new `**Expected result:**` for this release. Behaviour that `tests/` already runs is covered by C1 and is not repeated: `tests/unit/test_ccsession_tag.py` (the launcher, the shim and both naming hooks with fed events), `tests/unit/test_ccsession_tiers.py`, `tests/unit/test_install_ccsession.py`, `tests/unit/test_session_keep.py`, `tests/cli/test_codegraph_session_start_hook.py` and `tests/hooks/test_pragmatic_subagent.py`. So of the hooks of this group only `session-init.sh` has no behaviour test in `tests/` (checked on this tree) and gets a new Tier B run; the other four entries check the installed copy, and `pragmatic-subagent.js` also runs it once (read only).
 
@@ -99,6 +99,19 @@ hookcheck skills/ccsession-tag/hooks/session-name.sh ccsession-tag/hooks/session
 **Expected result:** `skills/ccsession-tag/hooks/session-name.sh present=0 syntax=0 registered=2`.
 
 It is registered for `UserPromptSubmit` and `SessionEnd` (and called by `session-start.sh`): it keeps ccsession's name list in step with the session's name and always exits 0. Behaviour with a fed event: covered by C1 in `tests/unit/test_ccsession_tag.py` (`test_framework_hooks_register_the_rename_hook` and the hook tests).
+
+**Result:** (the runner fills this in)
+
+#### cli: model-policy
+
+**Do:**
+
+```bash
+superclaude model-policy decide --help; echo "exit=$?"
+superclaude model-policy refresh-evidence --help; echo "exit=$?"
+```
+
+**Expected result:** the line `Usage: superclaude model-policy decide [OPTIONS]`, the options `--candidates`, `--out`, `--previous`, `--tiers-page` and `--help`, and `exit=0`; then the line `Usage: superclaude model-policy refresh-evidence [OPTIONS]`, the options `--out`, `--tiers-page` and `--help`, and `exit=0`. Help reads no file and sends nothing. The behaviour of the command is covered by C1 in `tests/cli/model_policy/`.
 
 **Result:** (the runner fills this in)
 

@@ -630,5 +630,9 @@ from superclaude.cli.evidence.cli import evidence_group  # noqa: E402,I001  # in
 
 main.add_command(evidence_group, name="evidence")
 
+from superclaude.cli.model_policy.commands import model_policy_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(model_policy_group, name="model-policy")
+
 if __name__ == "__main__":
     main()
