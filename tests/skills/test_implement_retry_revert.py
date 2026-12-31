@@ -2087,6 +2087,95 @@ def test_dev_with_a_linked_head_that_leads_nowhere_is_refused(tmp_path):
     assert r.returncode == 2, r
 
 
+# --- a command whose output is read fails: the steps stop, no part of it is used ---
+def failing(tmp_path, program, words, nth=1) -> str:
+    """A PATH where ``program`` does its work and then fails, on call ``nth`` of ``words``."""
+    real = shutil.which(program)
+    shim = tmp_path / "shim"
+    shim.mkdir()
+    (shim / program).write_text(
+        "#!/bin/bash\n"
+        f"if [[ \" $* \" == *'{words}'* ]]; then\n"
+        f'  echo >>"{shim}/calls"\n'
+        f'  if [ "$(wc -l <"{shim}/calls")" -eq {nth} ]; then {real} "$@"; exit 1; fi\n'
+        "fi\n"
+        f'exec {real} "$@"\n'
+    )
+    (shim / program).chmod(0o755)
+    return f"{shim}:{os.environ['PATH']}"
+
+
+@pytest.mark.parametrize(
+    "words, nth, restored",
+    [
+        pytest.param("--name-only", 1, False, id="paths-to-restore"),
+        pytest.param("--name-only", 2, True, id="paths-still-different"),
+        pytest.param("--name-only", 3, True, id="paths-changed-by-the-undo"),
+        pytest.param("ls-tree -r -z", 1, False, id="submodules"),
+        pytest.param("--format=%(refname)", 1, False, id="sweep-refs"),
+    ],
+)
+def test_undo_stops_when_a_listing_fails(tmp_path, words, nth, restored):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    r = run_block(repo, ledger, PATH=failing(tmp_path, "git", words, nth))
+    lines = r.stdout.splitlines()
+    assert r.returncode == 3 and "DONE" not in lines, r
+    assert any(line.startswith("FAILED ") for line in lines), r
+    assert not (task_dir(repo) / "revert-2.done").exists()
+    assert (repo / "a.txt").read_text() == ("base\n" if restored else "attempt\n")
+
+
+def test_undo_stops_when_reading_the_ledger_fails(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    before, refs_before = snapshot(repo), refs(repo)
+    r = run_block(repo, ledger, PATH=failing(tmp_path, "grep", "progress.md"))
+    assert r.returncode == 3 and r.stdout.splitlines() == ["UNBOUND"], r
+    assert snapshot(repo) == before and refs(repo) == refs_before
+
+
+@pytest.mark.parametrize(
+    "program, words",
+    [
+        pytest.param("find", "-mindepth 1", id="folders"),
+        pytest.param("sort", "-z", id="folder-order"),
+        pytest.param("find", "-type f -o -type l", id="files"),
+    ],
+)
+def test_a_refused_undo_moves_nothing_back_when_listing_saved_files_fails(
+    tmp_path, program, words
+):
+    repo, ledger, _ = setup(tmp_path)
+    saved = put(repo, f"{SAVED}/t1-test.log", "saved\n")
+    put(repo, f"{RUN}/retries/T1/artifacts-2.dup-1/dup.log", "saved dup\n")
+    move_head(repo)
+    r = run_block(repo, ledger, PATH=failing(tmp_path, program, words))
+    assert r.returncode == 3 and "UNMOVED" not in r.stdout, r
+    assert "FAILED " in r.stdout, r
+    assert saved.read_text() == "saved\n" and not (repo / ART).exists()
+
+
+def test_a_snapshot_stops_when_the_index_listing_fails(tmp_path):
+    repo = make_repo(tmp_path)
+    start = shipped_command("add -A && start=$(", repo).stdout
+    put(repo, "a.txt", "changed\n")
+    path = failing(tmp_path, "git", "ls-files -s -z")
+    r = review_diff(repo, start, "a.txt", PATH=path)
+    assert r.returncode != 0 and r.stdout == "", r
+
+
+def test_restore_stops_when_the_pin_listing_fails(tmp_path):
+    repo = helper_repo(tmp_path)
+    tree = pinned_tree(repo)
+    put(repo, "a.txt", "uncommitted\n")
+    args = (f"--source={tree}", "--worktree", "--", ":(literal)a.txt")
+    path = failing(tmp_path, "git", "--format=%(objecttype)")
+    r = run_helper(repo, "restore", *args, PATH=path)
+    assert r.returncode != 0, r
+    assert (repo / "a.txt").read_text() == "uncommitted\n"
+
+
 # --- failed-attempt artifacts ----------------------------------------------------
 ART = RUN + "/artifacts"
 SAVED = RUN + "/retries/T1/artifacts-2"

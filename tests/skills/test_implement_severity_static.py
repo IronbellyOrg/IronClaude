@@ -394,7 +394,7 @@ _ALLOW = [
     ("refs/retry.md", "Finished reverts and collisions: (a", "blocking"),
     ("refs/retry.md", "`no-evidence` is a t", "blocking"),
     ("refs/retry.md", "**The revert block.*", "definition"),
-    ("refs/retry.md", "last=$(grep -v '^$' ", "definition"),
+    ("refs/retry.md", "last=$(set -o pipefa", "definition"),
     ("refs/retry.md", "**Terminal halt.** E", "blocking"),
     ("refs/retry.md", "Reason-to-`review=` ", "definition"),
     ("refs/retry.md", "| `operator-review` ", "definition"),

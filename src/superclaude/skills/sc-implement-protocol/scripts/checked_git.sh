@@ -200,7 +200,9 @@ sc_git() {
       -c core.sshCommand=false -c core.askPass= -c credential.helper= -c submodule.recurse=false
       -c gc.auto=0)
     if [ "$1" = add ]; then
-      # record each submodule's commit here, so that the add does not look inside it
+      # record each submodule's commit here, so that the add does not look inside it; the
+      # listing is read from a file, only once the command that wrote it has succeeded
+      "${run[@]}" ls-files -s -z >"$priv/sc-list" || { echo "sc_git: failed: ls-files" >&2; exit 2; }
       while IFS= read -r -d '' rec; do
         [[ $rec == 160000\ * ]] || continue
         sha=${rec#* }
@@ -211,13 +213,14 @@ sc_git() {
         now=$(sc_git "$root/$sub" . rev-parse -q --verify HEAD 2>/dev/null) && sha=$now
         "${run[@]}" update-index --cacheinfo "160000,$sha,$sub" &&
           "${run[@]}" update-index --skip-worktree -- "$sub" || exit 2
-      done < <("${run[@]}" ls-files -s -z)
+      done <"$priv/sc-list"
     fi
     if [ "$1" = restore ]; then
       # from a tree the steps pinned, never from any other object
       src=${2#--source=}
-      "${run[@]}" for-each-ref --format='%(objecttype) %(objectname)' refs/superclaude/ |
-        grep -qx "tree $src" ||
+      "${run[@]}" for-each-ref --format='%(objecttype) %(objectname)' refs/superclaude/ >"$priv/sc-list" ||
+        { echo "sc_git: failed: for-each-ref" >&2; exit 2; }
+      grep -qx "tree $src" "$priv/sc-list" ||
         { echo "sc_git: refused: $src is not a tree that a ref under refs/superclaude/ names" >&2; exit 2; }
       # one file of the source tree per path, with no ignored file or repository in its way
       for spec in "${@:5}"; do
