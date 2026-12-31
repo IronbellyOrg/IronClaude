@@ -44,8 +44,8 @@ commands in the target and the report directory), Claude Code's own read-only
 commands there, read access to the home's ``.claude``, two skills and the few
 shell commands they name. Anything else that would ask is refused because
 nobody answers. This is not a sandbox: an allowed command runs with the
-account's full rights, and a deny rule matches command text only. No model has
-run with it.
+account's full rights, and a deny rule matches command text only. One check run
+(2026-12-31) has run with it.
 """
 
 from __future__ import annotations
@@ -158,7 +158,12 @@ LABEL_SENTENCE = (
 TEMPLATE_ANCHOR = "For an established diagnosis, describe the proposed change"
 
 # Changes under the isolated home that are Claude Code's own run records.
-LEFT_OUT_FILES = {".claude.json", ".claude/history.jsonl"}
+LEFT_OUT_FILES = {".claude.json", ".claude/history.jsonl", ".claude/.last-cleanup"}
+# The one plugin record Claude Code writes itself; anything else under
+# ``.claude/plugins/`` counts as a change.
+LEFT_OUT_PLUGIN_RECORD = re.compile(
+    r"\.claude/plugins/store/cc-plugin-agents-md_builtin-[0-9a-f]+\.json"
+)
 LEFT_OUT_FOLDERS = {
     "backups",
     "cache",
@@ -574,6 +579,8 @@ def prepare(
 
 def _left_out(rel: str) -> bool:
     if rel in LEFT_OUT_FILES or rel.startswith(".cache/"):
+        return True
+    if LEFT_OUT_PLUGIN_RECORD.fullmatch(rel):
         return True
     parts = rel.split("/")
     if len(parts) < 3 or parts[0] != ".claude" or parts[1] not in LEFT_OUT_FOLDERS:

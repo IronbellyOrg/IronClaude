@@ -1142,10 +1142,34 @@ def test_no_control_run_may_change_only_left_out_paths(results: Path) -> None:
         ".claude/history.jsonl",
         ".claude/projects/p/s.jsonl",
         ".claude/todos/t.json",
+        # Written by Claude Code itself in the check run of 2026-12-31.
+        ".claude/.last-cleanup",
+        PLUGIN_RECORD,
     ):
         _put(folder / "home" / rel)
     _put(folder / "target" / ".dev" / "troubleshoot" / "diagnosability-rounds.json")
     assert _kinds(results) == ["pass"]
+
+
+PLUGIN_RECORD = ".claude/plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json"
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        ".claude/plugins/store/another-plugin.json",
+        ".claude/plugins/installed_plugins.json",
+        PLUGIN_RECORD.replace("/store/", "/"),
+        PLUGIN_RECORD + ".sh",
+        PLUGIN_RECORD.removesuffix(".json") + "/hook.sh",
+    ],
+)
+def test_no_control_run_fails_on_another_file_under_plugins(
+    results: Path, rel: str
+) -> None:
+    folder = _make_run(results, "no-control")
+    _put(folder / "home" / rel)
+    assert _score(results)[0][0].paths == (f"home/{rel}",)
 
 
 def test_a_renamed_file_is_printed_with_both_whole_names(results: Path) -> None:
