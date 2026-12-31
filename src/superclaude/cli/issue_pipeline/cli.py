@@ -9,15 +9,17 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import click
 
 from superclaude.cli.issue_watch import cycle, predicates, record
 from superclaude.cli.issue_watch import github as gh
+from superclaude.cli.issue_watch.launch import check_origin
 from superclaude.cli.issue_watch.runner import Runner, SubprocessRunner
 
 from . import (
@@ -27,6 +29,8 @@ from . import (
     complete,
     discover,
     handoff,
+    model_pending,
+    paired_models,
     plan_hash,
     reads,
     release,
@@ -1045,6 +1049,183 @@ def claim_status_command(
 
 def _claim_timeout() -> float | None:
     return cycle.GH_TIMEOUT_S
+
+
+# --- model-pair: paired model issues (issue 1708) ------------------------------------
+
+_PAIR_JOURNAL = "~/.claude/state/model-pairs"
+_JOURNAL_OPTION = click.option(
+    "--journal-dir",
+    type=click.Path(path_type=Path),
+    default=_PAIR_JOURNAL,
+    show_default=True,
+    help="Private journal of the pairs.",
+)
+
+
+def _refuse_pair(word: str) -> NoReturn:
+    click.echo(json.dumps({"refused": word}))
+    raise SystemExit(_EXIT_REFUSED)
+
+
+def _pair_inputs(side: paired_models.Side) -> claim_status.ClaimInputs:
+    """The approval inputs of one side's own watcher configuration."""
+    path = _config_for_repo(side.repo) or Path(_DEFAULT_CONFIG)
+    try:
+        inputs, repo = _load_claim_inputs(path.expanduser())
+    except cycle.ConfigError as exc:
+        raise claim_status.ClaimRefused(exc.reason) from None
+    if repo.lower() != side.repo.lower():
+        raise claim_status.ClaimRefused("no_config")
+    return inputs
+
+
+@issue_pipeline_group.command("model-pair")
+@click.argument("record", type=click.Path(path_type=Path))
+@click.option("--ic-repo", required=True, help="owner/name of the IronClaude side.")
+@click.option("--ic-checkout", type=click.Path(path_type=Path), required=True)
+@click.option("--ic-approvals", type=click.Path(path_type=Path), required=True)
+@click.option("--coder-repo", required=True, help="owner/name of the Coder side.")
+@click.option("--coder-checkout", type=click.Path(path_type=Path), required=True)
+@click.option("--coder-approvals", type=click.Path(path_type=Path), required=True)
+@_JOURNAL_OPTION
+@click.option("--pair", default=None, help="Act on this pair only (its first id).")
+@click.option("--begin", type=click.Choice(paired_models.SIDES), default=None)
+@click.option("--issue", default=None, help="SIDE=N: record a created issue.")
+@click.option("--clear", type=click.Choice(paired_models.SIDES), default=None)
+def model_pair_command(
+    record: Path,
+    ic_repo: str,
+    ic_checkout: Path,
+    ic_approvals: Path,
+    coder_repo: str,
+    coder_checkout: Path,
+    coder_approvals: Path,
+    journal_dir: Path,
+    pair: str | None,
+    begin: str | None,
+    issue: str | None,
+    clear: str | None,
+) -> None:
+    """Print each pair's state and at most one next step for the RECORD of model decisions.
+
+    Reads GitHub and writes only its private journal and prepared text files. It never
+    writes to GitHub or Orca and never starts a worker.
+    """
+    if sum(value is not None for value in (begin, issue, clear)) > 1:
+        _refuse_pair("one-action")
+    recorded = None
+    if issue is not None:
+        found = re.fullmatch(r"(ic|coder)=([1-9][0-9]{0,8})", issue)
+        if found is None:
+            _refuse_pair("bad-issue")
+        recorded = (found[1], int(found[2]))
+    if not (gh.valid_repo(ic_repo) and gh.valid_repo(coder_repo)):
+        _refuse_pair("bad-repo")
+    approvals = [p.expanduser().resolve() for p in (ic_approvals, coder_approvals)]
+    if approvals[0] == approvals[1] or not all(p.is_dir() for p in approvals):
+        _refuse_pair("approvals-dir")
+    runner = _make_runner()
+    sides = {}
+    for name, repo, checkout, folder in (
+        ("ic", ic_repo, ic_checkout, approvals[0]),
+        ("coder", coder_repo, coder_checkout, approvals[1]),
+    ):
+        checkout = checkout.expanduser().resolve()
+        if check_origin(runner, checkout, cycle.GH_TIMEOUT_S, repo) is not None:
+            _refuse_pair("origin-mismatch")
+        sides[name] = paired_models.Side(name, repo, checkout, folder)
+    try:
+        result = paired_models.run(
+            record,
+            sides,
+            runner,
+            _pair_inputs,
+            journal_dir.expanduser(),
+            pair=pair,
+            begin=begin,
+            issue=recorded,
+            clear=clear,
+        )
+    except paired_models.Refused as exc:
+        _refuse_pair(exc.word)
+    click.echo(json.dumps(result, sort_keys=True))
+
+
+@issue_pipeline_group.command("model-pending")
+@click.option("--coder-repo", required=True, help="owner/name of the Coder side.")
+@click.option("--coder-checkout", type=click.Path(path_type=Path), required=True)
+@click.option("--name", "names", multiple=True, help="A model name a person typed.")
+@click.option("--interval", type=click.IntRange(min=60), default=300, show_default=True)
+@click.option("--once", is_flag=True, help="Read once instead of watching.")
+@click.option(
+    "--out",
+    type=click.Path(path_type=Path),
+    help="With --once and --name: a new file for the named waiting names.",
+)
+def model_pending_command(
+    coder_repo: str,
+    coder_checkout: Path,
+    names: tuple[str, ...],
+    interval: int,
+    once: bool,
+    out: Path | None,
+) -> None:
+    """Print the model names waiting in the Coder store; watch them without --once.
+
+    Reads only, through the Coder checkout's own wrapper. A printed name is data: it
+    grants no filing right.
+    """
+    if not gh.valid_repo(coder_repo):
+        _refuse_pair("bad-repo")
+    if not all(model_pending.safe_name(name) for name in names):
+        _refuse_pair("bad-name")
+    checkout = coder_checkout.expanduser().resolve()
+    if out is not None:
+        if not (once and names):
+            _refuse_pair("out-needs-once-and-name")
+        out = out.expanduser()
+        out = out.parent.resolve() / out.name  # the last name is never followed
+        if out.is_relative_to(checkout):
+            _refuse_pair("out-in-checkout")
+        # Only a path with nothing there: nothing is removed or replaced, and a
+        # failed run leaves no old file a caller could take for this read.
+        if out.is_symlink() or out.exists() or not out.parent.is_dir():
+            _refuse_pair("unsafe-out")
+    runner = _make_runner()
+
+    def reader() -> dict:
+        return model_pending.read(runner, checkout, coder_repo)
+
+    if not once:
+        model_pending.watch(reader, set(names), click.echo, interval)
+        return
+    try:
+        data = reader()
+    except model_pending.Unreadable:
+        click.echo("pending-unreadable")
+        raise SystemExit(2) from None
+    if out is not None:
+        chosen = model_pending.filtered(data, set(names))
+        if chosen is None:
+            click.echo("absent")
+            raise SystemExit(1)
+        if not model_pending.write_new(out, json.dumps(chosen)):
+            _refuse_pair("unsafe-out")  # something appeared during the read
+    for line in model_pending.lines(data, set(names)):
+        click.echo(line)
+
+
+@issue_pipeline_group.command("model-pair-show")
+@click.argument("candidate")
+@_JOURNAL_OPTION
+def model_pair_show_command(candidate: str, journal_dir: Path) -> None:
+    """Print the exact private results of the pair that holds CANDIDATE."""
+    try:
+        result = paired_models.show(journal_dir.expanduser(), candidate)
+    except paired_models.Refused as exc:
+        _refuse_pair(exc.word)
+    click.echo(json.dumps(result, indent=2, sort_keys=True))
 
 
 # --- pending-list: read-only (issue 770) ---------------------------------------------

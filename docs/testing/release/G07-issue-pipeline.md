@@ -1,6 +1,6 @@
 # Issue pipeline
 
-covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, agent:issue-allowed-files, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
+covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, skill:sc-model-update-pair, agent:iterplan-worker, agent:issue-allowed-files, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here writes to a real repository: a Tier C entry never types a real issue number, and the one entry that reaches GitHub is the usage smoke, which stops before any call.
 
@@ -170,6 +170,25 @@ test -f ~/.claude/skills/sc-issue-protocol/SKILL.md; echo "exit=$?"
 Then use the session of the entry `cmd: issue` above: the skill is tested through its command.
 
 **Expected result:** `exit=0`, and in the session of `cmd: issue` the transcript shows the skill `sc:issue-protocol` loaded before any other output.
+
+**Result:** (the runner fills this in)
+
+#### skill: sc-model-update-pair
+
+**Do:**
+
+```bash
+test -f ~/.claude/skills/sc-model-update-pair/SKILL.md; echo "exit=$?"
+T=$(mktemp -d /tmp/rt-g07m.XXXXXXXX)
+echo '{"schema":"other"}' > "$T/record.json"
+mkdir "$T/a" "$T/b"
+superclaude issue-pipeline model-pair "$T/record.json" \
+  --ic-repo o/ic --ic-checkout "$T" --ic-approvals "$T/a" \
+  --coder-repo o/coder --coder-checkout "$T" --coder-approvals "$T/b" \
+  --journal-dir "$T/journal"; echo "exit=$?"
+```
+
+**Expected result:** `exit=0` for the skill file. The command stops before any GitHub call, because `$T` is no checkout of `o/ic`: it prints `{"refused": "origin-mismatch"}` and `exit=1`.
 
 **Result:** (the runner fills this in)
 
