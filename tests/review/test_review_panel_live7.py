@@ -109,7 +109,8 @@ def _assert_tiers_match_ccsession_slots(tiers):
     }
     for tier, models in expected.items():
         assert tiers["aliases"][tier]["models"] == models
-        assert len(models) == len(slots[tier]["models_env"]), tier
+        order = slots[tier].get("order_env", slots[tier]["models_env"])
+        assert len(models) == len(order), tier
     for profile, native, label in (
         ("glm", "glm-5.4", "GLM 5.4"),
         ("qwen", "qwen4-max", "Qwen 4 Max"),

@@ -5151,3 +5151,163 @@ def test_a_reply_that_breaks_off_still_writes_the_agent_line(shim) -> None:
     assert _agent_lines(log) == [
         "AGENT asked=claude-haiku-5-5 agent=a1b2c3d4e5f60718 served=claude-haiku-5-5"
     ]
+
+
+# --- optional tier slots: order_env (issue 1707) --------------------------------
+
+NEW_SLOT = "T2Model07"
+NEW_ENV = f"export {NEW_SLOT}=grok-9.9\nexport {NEW_SLOT}_WINDOW=900000\n"
+
+
+def _with_order(data: dict | None = None, index: int = 1) -> dict:
+    """The shipped data with one optional Tier 2 slot at `index` of the order."""
+    data = data or json.loads(json.dumps(models.load()[0]))
+    order = list(data["tiers"]["tier2"]["models_env"])
+    order.insert(index, NEW_SLOT)
+    data["tiers"]["tier2"]["order_env"] = order
+    return data
+
+
+def _set_env(tmp_path: Path, monkeypatch, extra: str = "") -> dict:
+    path = _defaults(tmp_path, TIER_BLOCK + extra)
+    monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(path))
+    return models.tier_env()
+
+
+def _tier2(data: dict, tenv: dict) -> list:
+    return [m for _, m, _ in models.resolve_tiers(data, tenv)["tier2"]["models"]]
+
+
+@pytest.mark.parametrize("index", [0, 1, 6])
+def test_set_optional_slot_sits_at_its_order_position(
+    tmp_path: Path, monkeypatch, index: int
+) -> None:
+    data = _with_order(index=index)
+    plain = _tier2(models.load()[0], _set_env(tmp_path, monkeypatch))
+    tenv = _set_env(tmp_path, monkeypatch, NEW_ENV)
+    assert models.validate(data) == ""
+    assert _tier2(data, tenv) == plain[:index] + ["grok-9.9"] + plain[index:]
+    assert models.model_window("grok-9.9", data, tenv) == (900000, NEW_SLOT)
+    assert (
+        models.stand_in_tier(
+            f"claude-gw-{NEW_SLOT.lower()}", data, *models.tier_access(data, tenv)
+        )[1]["models"][0][1]
+        == "grok-9.9"
+    )
+
+
+@pytest.mark.parametrize(
+    ("extra", "warns"),
+    [
+        ("", 0),
+        (f"export {NEW_SLOT}=\nexport {NEW_SLOT}_WINDOW=\n", 0),
+        (f"export {NEW_SLOT}=grok-9.9\n", 1),
+        (f"export {NEW_SLOT}_WINDOW=900000\n", 1),
+        (f"export {NEW_SLOT}='not a model'\nexport {NEW_SLOT}_WINDOW=900000\n", 1),
+        (f"export {NEW_SLOT}=grok-9.9\nexport {NEW_SLOT}_WINDOW=big\n", 1),
+    ],
+)
+def test_unusable_optional_slot_is_skipped(
+    tmp_path: Path, monkeypatch, extra: str, warns: int
+) -> None:
+    data = _with_order()
+    plain = _tier2(models.load()[0], _set_env(tmp_path, monkeypatch))
+    tenv = _set_env(tmp_path, monkeypatch, extra)
+    assert _tier2(data, tenv) == plain
+    assert len(models.tier_slots(data["tiers"]["tier2"], tenv)[1]) == warns
+    with pytest.raises(ValueError, match=f"{NEW_SLOT} is not set or not usable"):
+        models.stand_in_tier(
+            f"claude-gw-{NEW_SLOT.lower()}", data, *models.tier_access(data, tenv)
+        )
+
+
+def test_without_order_env_the_required_slots_are_read_as_before() -> None:
+    tier = {"models_env": ["T2Model02", "T2Model01"]}
+    assert models.tier_slots(tier, {}) == (["T2Model02", "T2Model01"], [])
+
+
+def test_optional_glm_is_still_tried_last_by_the_shim(
+    tmp_path: Path, monkeypatch
+) -> None:
+    data = _with_order(index=0)
+    cache = tmp_path / "cache" / "ccsession"
+    cache.mkdir(parents=True)
+    data["version"] = "9999-01-01.1"
+    (cache / "models.json").write_text(json.dumps(data))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    _set_env(
+        tmp_path,
+        monkeypatch,
+        f"export {NEW_SLOT}=glm-9.9\nexport {NEW_SLOT}_WINDOW=900000\n",
+    )
+    module = runpy.run_path(
+        str(SKILL_DIR / "local-gateway-alias-proxy.py"), run_name="order_test"
+    )
+    tier = module["model_data"].glm_last(
+        module["curation"]()["tiers"]["tier2"]["models"]
+    )
+    assert tier[-2:] == [e for e in tier if e[1] in ("glm-9.9", "glm-5.3")], (
+        "both GLM models are last"
+    )
+    name, walked = module["named_fallback"]("muse-spark-1.3")
+    assert name == "tier2" and walked["models"][0][1] == "muse-spark-1.3"
+    assert not any("glm" in m for _, m, _ in walked["models"])
+
+
+def test_missing_required_slot_still_stops_with_order_env(
+    tmp_path: Path, monkeypatch
+) -> None:
+    text = TIER_BLOCK.replace("export T2Model03_WINDOW=1000000\n", "") + NEW_ENV
+    monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path, text)))
+    with pytest.raises(ValueError, match="T2Model03_WINDOW"):
+        models.resolve_tiers(_with_order())
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda o: o[1:],  # drops a required slot
+        lambda o: [o[2], o[1], o[0], *o[3:]],  # reorders required slots
+        lambda o: [*o, o[0]],  # repeats one
+        lambda o: [*o, "T3Model09"],  # another tier's slot
+        lambda o: [*o, *(f"T2Model{n}" for n in range(20, 24))],  # more than 10
+        lambda o: [s for s in o if s != NEW_SLOT],  # adds nothing
+        lambda o: None,
+    ],
+)
+def test_validate_rejects_a_bad_order_env(change) -> None:
+    data = _with_order()
+    tier = data["tiers"]["tier2"]
+    tier["order_env"] = change(tier["order_env"])
+    assert "order_env" in models.validate(data)
+
+
+def test_status_names_unset_and_half_set_optional_slots(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    data = _with_order()
+    monkeypatch.setattr(models, "load", lambda: (data, "test"))
+    _set_env(tmp_path, monkeypatch)
+    assert models.main(["models.py", "status"]) == 0
+    assert f"{NEW_SLOT} not set (tier2)" in capsys.readouterr().out
+    _set_env(tmp_path, monkeypatch, f"export {NEW_SLOT}=grok-9.9\n")
+    models.main(["models.py", "status"])
+    out = capsys.readouterr().out
+    assert f"{NEW_SLOT}_WINDOW" in out and "optional slot skipped" in out
+
+
+@pytest.mark.parametrize("extra", ["", NEW_ENV])
+def test_the_released_reader_accepts_order_env(
+    tmp_path: Path, monkeypatch, extra: str
+) -> None:
+    """A reader without order_env support reads only the required slots."""
+    old = {"__name__": "old_models", "__file__": str(SKILL_DIR / "models.py")}
+    source = Path(__file__).parent / "fixtures" / "ccsession_models_master.py.txt"
+    exec(compile(source.read_text(), str(source), "exec"), old)
+    assert "tier_slots" not in old
+    data = _with_order()
+    tenv = _set_env(tmp_path, monkeypatch, extra)
+    assert old["validate"](data) == ""
+    assert [
+        slot for slot, _, _ in old["resolve_tiers"](data, tenv)["tier2"]["models"]
+    ] == data["tiers"]["tier2"]["models_env"]

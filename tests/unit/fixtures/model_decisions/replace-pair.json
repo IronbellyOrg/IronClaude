@@ -1,0 +1,211 @@
+{
+  "_note": "Synthetic names, scores, prices and tiers, for tests. Not real models or results. Opus costs more than before: reported, not held. Sonnet sits in two tiers with different defaults (850000, 500000), so settings.tier_window is null; its old Tier 1b slot has its own window of 400000, which stays.",
+  "schema": "model-decisions/1",
+  "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+  "results": [
+    {
+      "candidate_id": "gateway-model:example-opus-5.6",
+      "upstream_id": "example-opus-5.6",
+      "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+      "group": [
+        "gateway-model:example-opus-5.6",
+        "gateway-model:example-sonnet-5.6"
+      ],
+      "action": "replace",
+      "reason": "higher_version",
+      "predecessor": "example-opus-5.5",
+      "availability": {
+        "requested_id": "example-opus-5.6",
+        "served_id": "example-opus-5.6",
+        "matches_candidate": true,
+        "outcome": "answered",
+        "at": "2027-01-05T00:00:00Z",
+        "route": "gateway-direct",
+        "settings": {
+          "max_tokens": 16
+        },
+        "attempt": 1
+      },
+      "placements": [
+        {
+          "tier": "tier1a",
+          "index": 0,
+          "before": [
+            "example-opus-5.5",
+            "example-sonnet-5.5"
+          ],
+          "after": [
+            "example-opus-5.6",
+            "example-sonnet-5.6"
+          ],
+          "tier_window": 850000,
+          "slot_window": "preserve"
+        }
+      ],
+      "settings": {
+        "source": "inherit_predecessor",
+        "tier_window": 850000,
+        "effort": "high"
+      },
+      "evidence": {
+        "edition": "v5.1",
+        "predecessor_edition": "v5.1",
+        "effort": "max",
+        "read": "2027-01-05",
+        "source": "synthetic:example-opus-5.6",
+        "scores": {
+          "intelligence_index": 65,
+          "hle_diamond": 75.0,
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": 73.0
+        },
+        "predecessor_scores": {
+          "intelligence_index": 55,
+          "hle_diamond": 68.0,
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": 60.0
+        },
+        "price_per_million": {
+          "input": 5.0,
+          "cached_input": 0.25,
+          "output": 25.0
+        },
+        "predecessor_price_per_million": {
+          "input": 4.0,
+          "cached_input": 0.2,
+          "output": 20.0
+        },
+        "price_increase": true,
+        "context_window_tokens": 1000000,
+        "predecessor_context_window_tokens": 1000000
+      },
+      "open_questions": []
+    },
+    {
+      "candidate_id": "gateway-model:example-sonnet-5.6",
+      "upstream_id": "example-sonnet-5.6",
+      "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+      "group": [
+        "gateway-model:example-opus-5.6",
+        "gateway-model:example-sonnet-5.6"
+      ],
+      "action": "replace",
+      "reason": "higher_version",
+      "predecessor": "example-sonnet-5.5",
+      "availability": {
+        "requested_id": "example-sonnet-5.6",
+        "served_id": "example-sonnet-5.6",
+        "matches_candidate": true,
+        "outcome": "answered",
+        "at": "2027-01-05T00:00:00Z",
+        "route": "gateway-direct",
+        "settings": {
+          "max_tokens": 16
+        },
+        "attempt": 1
+      },
+      "placements": [
+        {
+          "tier": "tier1a",
+          "index": 1,
+          "before": [
+            "example-opus-5.5",
+            "example-sonnet-5.5"
+          ],
+          "after": [
+            "example-opus-5.6",
+            "example-sonnet-5.6"
+          ],
+          "tier_window": 850000,
+          "slot_window": "preserve"
+        },
+        {
+          "tier": "tier1b",
+          "index": 0,
+          "before": [
+            "example-sonnet-5.5",
+            "example-gpt-6.1-sol"
+          ],
+          "after": [
+            "example-sonnet-5.6",
+            "example-gpt-6.1-sol"
+          ],
+          "tier_window": 500000,
+          "slot_window": "preserve"
+        }
+      ],
+      "settings": {
+        "source": "inherit_predecessor",
+        "tier_window": null,
+        "effort": "high"
+      },
+      "evidence": {
+        "edition": "v5.1",
+        "predecessor_edition": "v5.1",
+        "effort": "max",
+        "read": "2027-01-05",
+        "source": "synthetic:example-sonnet-5.6",
+        "scores": {
+          "intelligence_index": 59,
+          "hle_diamond": 66.0,
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": 62.0
+        },
+        "predecessor_scores": {
+          "intelligence_index": 50,
+          "hle_diamond": 54.0,
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": 55.0
+        },
+        "price_per_million": {
+          "input": 2.0,
+          "cached_input": 0.1,
+          "output": 10.0
+        },
+        "predecessor_price_per_million": {
+          "input": 2.0,
+          "cached_input": 0.1,
+          "output": 10.0
+        },
+        "price_increase": false,
+        "context_window_tokens": 1000000,
+        "predecessor_context_window_tokens": 1000000
+      },
+      "open_questions": []
+    }
+  ],
+  "_fixture_tiers": {
+    "edition": "v5.1",
+    "tier1a": {
+      "window": 850000,
+      "models": [
+        [
+          "example-opus-5.5",
+          55
+        ],
+        [
+          "example-sonnet-5.5",
+          50
+        ]
+      ]
+    },
+    "tier1b": {
+      "window": 500000,
+      "models": [
+        [
+          "example-sonnet-5.5",
+          50
+        ],
+        [
+          "example-gpt-6.1-sol",
+          49
+        ]
+      ]
+    },
+    "existing_slot_windows": {
+      "tier1b": {
+        "example-sonnet-5.5": 400000
+      }
+    }
+  }
+}

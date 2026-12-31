@@ -1,0 +1,194 @@
+{
+  "_note": "Synthetic names, scores, prices and tiers, for tests. Not real models or results.",
+  "schema": "model-decisions/1",
+  "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+  "results": [
+    {
+      "candidate_id": "gateway-model:example-opus-5.6",
+      "upstream_id": "example-opus-5.6",
+      "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+      "group": [
+        "gateway-model:example-opus-5.6"
+      ],
+      "action": "held",
+      "reason": "edition_changed",
+      "predecessor": "example-opus-5.5",
+      "availability": {
+        "requested_id": "example-opus-5.6",
+        "served_id": "example-opus-5.6",
+        "matches_candidate": true,
+        "outcome": "answered",
+        "at": "2027-01-05T00:00:00Z",
+        "route": "gateway-direct",
+        "settings": {
+          "max_tokens": 16
+        },
+        "attempt": 1
+      },
+      "placements": [],
+      "settings": null,
+      "evidence": {
+        "edition": "v5.1",
+        "predecessor_edition": "v5.0.2",
+        "effort": "max",
+        "read": "2027-01-05",
+        "source": "synthetic:example-opus-5.6",
+        "scores": {
+          "intelligence_index": 65,
+          "hle_diamond": "n/a",
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": "n/a"
+        },
+        "predecessor_scores": {
+          "intelligence_index": 59,
+          "hle_diamond": "n/a",
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": "n/a"
+        },
+        "price_per_million": {
+          "input": 4.0,
+          "cached_input": 0.2,
+          "output": 20.0
+        },
+        "predecessor_price_per_million": {
+          "input": 4.0,
+          "cached_input": 0.2,
+          "output": 20.0
+        },
+        "price_increase": false,
+        "context_window_tokens": "n/a",
+        "predecessor_context_window_tokens": null
+      },
+      "open_questions": [
+        "Table rows are on v5.0.2 and the publisher is on v5.1: refresh all scores."
+      ]
+    },
+    {
+      "candidate_id": "gateway-model:example-orion-2",
+      "upstream_id": "example-orion-2",
+      "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+      "group": [
+        "gateway-model:example-orion-2"
+      ],
+      "action": "held",
+      "reason": "availability",
+      "predecessor": null,
+      "availability": {
+        "requested_id": "example-orion-2",
+        "served_id": "example-orion-1",
+        "matches_candidate": false,
+        "outcome": "substituted",
+        "at": "2027-01-05T00:00:00Z",
+        "route": "gateway-direct",
+        "settings": {
+          "max_tokens": 16
+        },
+        "attempt": 1
+      },
+      "placements": [],
+      "settings": null,
+      "evidence": null,
+      "open_questions": []
+    },
+    {
+      "candidate_id": "gateway-model:example-lyra-1",
+      "upstream_id": "example-lyra-1",
+      "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+      "group": [
+        "gateway-model:example-lyra-1"
+      ],
+      "action": "held",
+      "reason": "no_scores",
+      "predecessor": null,
+      "availability": {
+        "requested_id": "example-lyra-1",
+        "served_id": "example-lyra-1",
+        "matches_candidate": true,
+        "outcome": "answered",
+        "at": "2027-01-05T00:00:00Z",
+        "route": "gateway-direct",
+        "settings": {
+          "max_tokens": 16
+        },
+        "attempt": 1
+      },
+      "placements": [],
+      "settings": null,
+      "evidence": {
+        "edition": "v5.1",
+        "predecessor_edition": null,
+        "effort": "max",
+        "read": "2027-01-05",
+        "source": "synthetic:example-lyra-1",
+        "scores": {
+          "intelligence_index": "n/a",
+          "hle_diamond": "n/a",
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": "n/a"
+        },
+        "predecessor_scores": null,
+        "price_per_million": {
+          "input": "n/a",
+          "cached_input": "n/a",
+          "output": "n/a"
+        },
+        "predecessor_price_per_million": null,
+        "price_increase": null,
+        "context_window_tokens": "n/a",
+        "predecessor_context_window_tokens": null
+      },
+      "open_questions": []
+    },
+    {
+      "candidate_id": "gateway-model:example-vega-1",
+      "upstream_id": "example-vega-1",
+      "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+      "group": [
+        "gateway-model:example-vega-1"
+      ],
+      "action": "held",
+      "reason": "placement_undetermined",
+      "predecessor": null,
+      "availability": {
+        "requested_id": "example-vega-1",
+        "served_id": "example-vega-1",
+        "matches_candidate": true,
+        "outcome": "answered",
+        "at": "2027-01-05T00:00:00Z",
+        "route": "gateway-direct",
+        "settings": {
+          "max_tokens": 16
+        },
+        "attempt": 1
+      },
+      "placements": [],
+      "settings": null,
+      "evidence": {
+        "edition": "v5.1",
+        "predecessor_edition": null,
+        "effort": "max",
+        "read": "2027-01-05",
+        "source": "synthetic:example-vega-1",
+        "scores": {
+          "intelligence_index": 43,
+          "hle_diamond": "n/a",
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": "n/a"
+        },
+        "predecessor_scores": null,
+        "price_per_million": {
+          "input": 1.5,
+          "cached_input": 0.1,
+          "output": 4.5
+        },
+        "predecessor_price_per_million": null,
+        "price_increase": null,
+        "context_window_tokens": "n/a",
+        "predecessor_context_window_tokens": null
+      },
+      "open_questions": [
+        "43 does not fall between two ordered peers in exactly one tier."
+      ]
+    }
+  ]
+}

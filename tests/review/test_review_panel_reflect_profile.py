@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -78,9 +79,9 @@ def test_packaged_tiers_validate_and_map_every_model(tiers):
     assert {tiers["classes"][m] for m in ids} >= {"gpt", "glm", "grok", "qwen", "muse"}
 
 
-def test_packaged_tiers_hash_and_resolutions_are_pinned(tiers):
-    golden = json.loads((FIX / "panel-golden-packaged-tiers.json").read_text())
-    assert pnl.sha256_json(tiers) == golden["tiers_sha256"]
+def build_golden(tiers: dict) -> dict:
+    """The packaged-tier record: the tier file's hash and two anthropic-only runs."""
+    golden = {"tiers_sha256": pnl.sha256_json(tiers)}
     for name in ("default", "live7"):
         res = pnl.resolve(
             golden_panel(name),
@@ -91,8 +92,15 @@ def test_packaged_tiers_hash_and_resolutions_are_pinned(tiers):
             None,
             100,
         )
-        key = f"{name}|anthropic-only|first"
-        assert json.dumps(res, sort_keys=True, separators=(",", ":")) == golden[key]
+        golden[f"{name}|anthropic-only|first"] = json.dumps(
+            res, sort_keys=True, separators=(",", ":")
+        )
+    return golden
+
+
+def test_packaged_tiers_hash_and_resolutions_are_pinned(tiers):
+    golden = json.loads((FIX / "panel-golden-packaged-tiers.json").read_text())
+    assert build_golden(tiers) == golden
     frozen = json.loads((FIX / "review-tiers.frozen-1.0.0.json").read_text())
     assert pnl.sha256_json(frozen) != golden["tiers_sha256"]  # changed by design
 
@@ -255,3 +263,12 @@ def test_reflect_default_tier2_keeps_its_reviewers_and_the_limit_of_three(
         len(rows) <= 3 for pair in _REFLECT_ROWS.values() for rows in pair if rows
     )
     _check_graders_for(judges)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["--write"]:
+        sys.exit("usage: test_review_panel_reflect_profile.py --write")
+    record = json.dumps(build_golden(pnl.load_tiers()), indent=1, sort_keys=True)
+    (FIX / "panel-golden-packaged-tiers.json").write_text(
+        record + "\n", encoding="utf-8"
+    )

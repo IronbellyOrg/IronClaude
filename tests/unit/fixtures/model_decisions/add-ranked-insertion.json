@@ -1,0 +1,230 @@
+{
+  "_note": "Synthetic names, scores, prices and tiers, for tests. Not real models or results. Middle, first and last, each evaluated alone against the fixture tier.",
+  "schema": "model-decisions/1",
+  "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+  "results": [
+    {
+      "candidate_id": "gateway-model:example-nova-1",
+      "upstream_id": "example-nova-1",
+      "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+      "group": [
+        "gateway-model:example-nova-1"
+      ],
+      "action": "add",
+      "reason": "ranked_in_tier",
+      "predecessor": null,
+      "availability": {
+        "requested_id": "example-nova-1",
+        "served_id": "example-nova-1",
+        "matches_candidate": true,
+        "outcome": "answered",
+        "at": "2027-01-05T00:00:00Z",
+        "route": "gateway-direct",
+        "settings": {
+          "max_tokens": 16
+        },
+        "attempt": 1
+      },
+      "placements": [
+        {
+          "tier": "tier2",
+          "index": 1,
+          "before": [
+            "example-alpha-1",
+            "example-beta-1"
+          ],
+          "after": [
+            "example-alpha-1",
+            "example-nova-1",
+            "example-beta-1"
+          ],
+          "tier_window": 500000,
+          "slot_window": "tier_default"
+        }
+      ],
+      "settings": {
+        "source": "tier_default",
+        "tier_window": 500000,
+        "effort": "high"
+      },
+      "evidence": {
+        "edition": "v5.1",
+        "predecessor_edition": null,
+        "effort": "max",
+        "read": "2027-01-05",
+        "source": "synthetic:example-nova-1",
+        "scores": {
+          "intelligence_index": 50,
+          "hle_diamond": "n/a",
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": "n/a"
+        },
+        "predecessor_scores": null,
+        "price_per_million": {
+          "input": 2.0,
+          "cached_input": 0.1,
+          "output": 10.0
+        },
+        "predecessor_price_per_million": null,
+        "price_increase": null,
+        "context_window_tokens": 1000000,
+        "predecessor_context_window_tokens": null
+      },
+      "open_questions": []
+    },
+    {
+      "candidate_id": "gateway-model:example-nova-2",
+      "upstream_id": "example-nova-2",
+      "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+      "group": [
+        "gateway-model:example-nova-2"
+      ],
+      "action": "add",
+      "reason": "ranked_in_tier",
+      "predecessor": null,
+      "availability": {
+        "requested_id": "example-nova-2",
+        "served_id": "example-nova-2",
+        "matches_candidate": true,
+        "outcome": "answered",
+        "at": "2027-01-05T00:00:00Z",
+        "route": "gateway-direct",
+        "settings": {
+          "max_tokens": 16
+        },
+        "attempt": 1
+      },
+      "placements": [
+        {
+          "tier": "tier2",
+          "index": 0,
+          "before": [
+            "example-alpha-1",
+            "example-beta-1"
+          ],
+          "after": [
+            "example-nova-2",
+            "example-alpha-1",
+            "example-beta-1"
+          ],
+          "tier_window": 500000,
+          "slot_window": "tier_default"
+        }
+      ],
+      "settings": {
+        "source": "tier_default",
+        "tier_window": 500000,
+        "effort": "high"
+      },
+      "evidence": {
+        "edition": "v5.1",
+        "predecessor_edition": null,
+        "effort": "max",
+        "read": "2027-01-05",
+        "source": "synthetic:example-nova-2",
+        "scores": {
+          "intelligence_index": 70,
+          "hle_diamond": "n/a",
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": "n/a"
+        },
+        "predecessor_scores": null,
+        "price_per_million": {
+          "input": 2.0,
+          "cached_input": 0.1,
+          "output": 10.0
+        },
+        "predecessor_price_per_million": null,
+        "price_increase": null,
+        "context_window_tokens": 1000000,
+        "predecessor_context_window_tokens": null
+      },
+      "open_questions": []
+    },
+    {
+      "candidate_id": "gateway-model:example-nova-3",
+      "upstream_id": "example-nova-3",
+      "parent": "https://github.com/IronbellyOrg/IronClaude/issues/1455",
+      "group": [
+        "gateway-model:example-nova-3"
+      ],
+      "action": "add",
+      "reason": "ranked_in_tier",
+      "predecessor": null,
+      "availability": {
+        "requested_id": "example-nova-3",
+        "served_id": "example-nova-3",
+        "matches_candidate": true,
+        "outcome": "answered",
+        "at": "2027-01-05T00:00:00Z",
+        "route": "gateway-direct",
+        "settings": {
+          "max_tokens": 16
+        },
+        "attempt": 1
+      },
+      "placements": [
+        {
+          "tier": "tier2",
+          "index": 2,
+          "before": [
+            "example-alpha-1",
+            "example-beta-1"
+          ],
+          "after": [
+            "example-alpha-1",
+            "example-beta-1",
+            "example-nova-3"
+          ],
+          "tier_window": 500000,
+          "slot_window": "tier_default"
+        }
+      ],
+      "settings": {
+        "source": "tier_default",
+        "tier_window": 500000,
+        "effort": "high"
+      },
+      "evidence": {
+        "edition": "v5.1",
+        "predecessor_edition": null,
+        "effort": "max",
+        "read": "2027-01-05",
+        "source": "synthetic:example-nova-3",
+        "scores": {
+          "intelligence_index": 30,
+          "hle_diamond": "n/a",
+          "terminal_bench_4_0": "n/a",
+          "terminal_bench_4_1": "n/a"
+        },
+        "predecessor_scores": null,
+        "price_per_million": {
+          "input": 2.0,
+          "cached_input": 0.1,
+          "output": 10.0
+        },
+        "predecessor_price_per_million": null,
+        "price_increase": null,
+        "context_window_tokens": 1000000,
+        "predecessor_context_window_tokens": null
+      },
+      "open_questions": []
+    }
+  ],
+  "_fixture_tiers": {
+    "edition": "v5.1",
+    "tier2": {
+      "window": 500000,
+      "models": [
+        [
+          "example-alpha-1",
+          60
+        ],
+        [
+          "example-beta-1",
+          40
+        ]
+      ]
+    }
+  }
+}

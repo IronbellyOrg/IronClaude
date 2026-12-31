@@ -4,6 +4,7 @@ Later tasks add the batch, arm, scoring, freeze and runner tests to this file.
 """
 
 import copy
+import hashlib
 import json
 import re
 import shutil
@@ -23,6 +24,7 @@ from superclaude.cli.review import (  # noqa: E402
     review_group,
 )
 from superclaude.cli.review import grader_select as gs  # noqa: E402
+from superclaude.cli.review import panel as pnl  # noqa: E402
 from superclaude.cli.review.decide.eval import evidence, proxy  # noqa: E402
 from superclaude.cli.review.decide.eval import stats as decide_stats  # noqa: E402
 from superclaude.cli.review.grader_eval import arms as ge_arms  # noqa: E402
@@ -35,6 +37,10 @@ from superclaude.cli.review.grader_eval import validity as ge_validity  # noqa: 
 
 EVAL_DIR = Path(__file__).resolve().parent / "grader_eval"
 CASES = EVAL_DIR / "cases.json"
+# The tier file as the study froze it. The live one moves with model upgrades.
+STUDY_TIERS = (
+    Path(__file__).resolve().parent / "fixtures/review-tiers.grader-eval-1438.json"
+)
 CANARIES = (
     Path(__file__).resolve().parents[2]
     / "src/superclaude/skills/sc-spec-panel-stoprule-protocol/refs/canaries.json"
@@ -270,9 +276,16 @@ def test_batches_reject_an_omitted_or_repeated_item():
 # ---------------------------------------------------------------- arms (Task 5)
 
 
+@pytest.mark.parametrize("folder", [".", "studies/grader-eval-1438-2"])
+def test_the_study_tier_list_is_the_one_each_freeze_recorded(folder):
+    frozen = json.loads((EVAL_DIR / folder / "freeze.json").read_text(encoding="utf-8"))
+    digest = hashlib.sha256(STUDY_TIERS.read_bytes()).hexdigest()
+    assert frozen["arms"][ge_freeze.TIERS_FILE] == digest
+
+
 def test_arms_file_lists_every_arm_of_the_analysis_plan():
-    tiers = ge_arms.load_tiers()
-    data = ge_arms.load_arms()
+    tiers = ge_arms.load_tiers(STUDY_TIERS)
+    data = ge_arms.load_arms(tiers_path=STUDY_TIERS)
     assert data["arms"] == ge_arms.derive_arms(
         tiers, data["models"][data["arms"][0]["seats"][0]]["effort"]
     )
@@ -293,8 +306,8 @@ def test_arms_file_lists_every_arm_of_the_analysis_plan():
 
 
 def test_the_excluded_model_is_in_no_arm_and_is_refused():
-    tiers = ge_arms.load_tiers()
-    data = ge_arms.load_arms()
+    tiers = ge_arms.load_tiers(STUDY_TIERS)
+    data = ge_arms.load_arms(tiers_path=STUDY_TIERS)
     assert ge_arms.EXCLUDED_MODELS == ("glm-5.4",)
     assert any("glm-5.4" in row["models"] for row in tiers["aliases"].values())
     assert "glm-5.4" not in data["models"]
@@ -311,6 +324,17 @@ def test_the_excluded_model_is_in_no_arm_and_is_refused():
         ge_arms.validate_arms(bad, tiers)
 
 
+def test_the_current_tier_file_still_yields_a_valid_set_of_arms():
+    tiers = ge_arms.load_tiers()
+    doc = ge_arms.build_document(tiers)
+    ge_arms.validate_arms(doc, tiers)
+    kinds = [a["kind"] for a in doc["arms"]]
+    assert kinds.count("gold") == 1 and "larger" in kinds and "smaller" in kinds
+    listed = {m for row in tiers["aliases"].values() for m in row["models"]}
+    seats = {m for a in doc["arms"] for m in a["seats"]}
+    assert seats <= listed and not seats & set(ge_arms.EXCLUDED_MODELS)
+
+
 def test_the_first_study_keeps_its_folder_and_later_studies_get_their_own():
     layout = ge_freeze.Layout()
     first = ge_freeze.storage_dir(layout, "grader-eval-1438-1")
@@ -320,8 +344,8 @@ def test_the_first_study_keeps_its_folder_and_later_studies_get_their_own():
 
 
 def test_arms_reject_a_model_missing_from_the_tier_file():
-    tiers = ge_arms.load_tiers()
-    data = copy.deepcopy(ge_arms.load_arms())
+    tiers = ge_arms.load_tiers(STUDY_TIERS)
+    data = copy.deepcopy(ge_arms.load_arms(tiers_path=STUDY_TIERS))
     data["models"]["not-a-listed-model"] = {
         "tier": "tier2",
         "family": "x",
@@ -333,7 +357,7 @@ def test_arms_reject_a_model_missing_from_the_tier_file():
 
 
 def test_pruning_a_model_removes_every_arm_that_seats_it():
-    data = ge_arms.load_arms()
+    data = ge_arms.load_arms(tiers_path=STUDY_TIERS)
     model = next(m for m, v in data["models"].items() if v["size"] == "smaller")
     pruned = ge_arms.prune(data, [model])
     assert model not in pruned["models"]
@@ -533,13 +557,17 @@ def _mirror(tmp_path, head="a" * 40):
     real = ge_freeze.Layout()
     rels = (
         set(ge_freeze.scorer_paths(real))
-        | {ge_freeze.CASES_FILE, ge_freeze.ARMS_FILE, ge_freeze.TIERS_FILE}
+        | {ge_freeze.CASES_FILE, ge_freeze.ARMS_FILE}
         | set(ge_freeze.ENV_FILES)
     )
     for rel in rels:
         dest = tmp_path / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(real.path(rel), dest)
+    # The copied study reads the tier file it was frozen with, not the live one.
+    tiers = tmp_path / ge_freeze.TIERS_FILE
+    tiers.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(STUDY_TIERS, tiers)
     return ge_freeze.Layout(repo=tmp_path, head=lambda: head)
 
 
@@ -947,7 +975,7 @@ class GatewayFakes(fk.Fakes):
 
 
 def test_a_claude_model_is_launched_under_its_own_name():
-    for model in ge_arms.load_arms()["models"]:
+    for model in ge_arms.load_arms(tiers_path=STUDY_TIERS)["models"]:
         launched = ge_validity.launch_id(model)
         if model.startswith("claude"):
             assert launched == model
@@ -1165,8 +1193,8 @@ def _synthetic_rows(doc, data, bad_models=(), invalid_models=()):
 
 def test_scores_answer_both_hypotheses_and_are_deterministic():
     data = ge_batches.load_cases()
-    doc = _without_doubled_large_models(ge_arms.load_arms())
-    tiers = ge_arms.load_tiers()
+    doc = _without_doubled_large_models(ge_arms.load_arms(tiers_path=STUDY_TIERS))
+    tiers = ge_arms.load_tiers(STUDY_TIERS)
     bad = {"claude-sonnet-5-6", "gpt-6.1-sol"}
     rows = _synthetic_rows(doc, data, bad_models=bad)
     one = ge_scorecard.build_scores(
@@ -1195,14 +1223,14 @@ def test_scores_answer_both_hypotheses_and_are_deterministic():
 
 def test_scores_with_an_unavailable_reference_pass_no_arm():
     data = ge_batches.load_cases()
-    doc = _without_doubled_large_models(ge_arms.load_arms())
+    doc = _without_doubled_large_models(ge_arms.load_arms(tiers_path=STUDY_TIERS))
     gold = doc["arms"][0]["seats"][0]
     rows = _synthetic_rows(doc, data, invalid_models={gold})
     out = ge_scorecard.build_scores(
         doc,
         data,
         rows,
-        ge_arms.load_tiers(),
+        ge_arms.load_tiers(STUDY_TIERS),
         study_id="s",
         freeze_root="r",
         resamples=10,
@@ -1269,24 +1297,29 @@ def test_the_score_command_refuses_inputs_that_changed_after_the_freeze(study):
     assert not (folder / "scores.json").exists()
 
 
-def test_shipping_figures_count_only_arms_an_installed_template_resolves():
-    layout = ge_freeze.Layout()
-    study_id = ge_freeze.study_id_of(layout)
-    tiers = ge_arms.load_tiers()
+def _study_scores(layout, study_id):
+    """The closed study's scores, from its own arms and tier file."""
     rows = [
         r
         for r in ge_freeze.read_rows(layout, study_id)
         if r.get("scored") is True and r.get("study") == study_id
     ]
-    scores = ge_scorecard.build_scores(
-        ge_arms.load_arms(),
+    return ge_scorecard.build_scores(
+        ge_arms.load_arms(tiers_path=STUDY_TIERS),
         ge_batches.load_cases(),
         rows,
-        tiers,
+        ge_arms.load_tiers(STUDY_TIERS),
         study_id=study_id,
         freeze_root="r",
         resamples=1,
     )
+
+
+def test_shipping_figures_count_only_arms_an_installed_template_resolves():
+    layout = ge_freeze.Layout()
+    study_id = ge_freeze.study_id_of(layout)
+    tiers = ge_arms.load_tiers(STUDY_TIERS)
+    scores = _study_scores(layout, study_id)
     # The frozen scorer marks by seat count, so it lists a setup no template can resolve.
     assert "qwen4-max" in scores["fallback"]["shipped_candidates"]
     # `decide-eval-solo-t3` seats Qwen 4 Max since issue 1717 (GLM is never seated), a setup the
@@ -1319,7 +1352,56 @@ def test_the_fallback_branch_also_drops_arms_no_template_resolves():
         "first_hypothesis": {"passing": ["gpt-6.1-sol", "muse-wonder-1.0"]},
         "second_hypothesis": {"passing": []},
     }
-    fallback = gs.shipping_figures(scores, ge_arms.load_tiers())["fallback"]
+    fallback = gs.shipping_figures(scores, ge_arms.load_tiers(STUDY_TIERS))["fallback"]
     assert fallback["branch"] == "fallback"
     assert fallback["shipped_candidates"] == ["muse-wonder-1.0"]
     assert "muse" in fallback["uncovered_families"]
+
+
+def test_live_shipping_figures_follow_the_installed_templates():
+    """With today's tier file: what counts as shipped is what a template seats."""
+    layout = ge_freeze.Layout()
+    scores = _study_scores(layout, ge_freeze.study_id_of(layout))
+    tiers = ge_arms.load_tiers()
+    seated = set()
+    for panel in gs.packaged_panels():
+        try:
+            seats = pnl.resolve(panel, tiers, "gateway", "shipping", "first")
+        except (ValueError, pnl.NoModelAvailable):
+            continue
+        seated.add(tuple(sorted(r["model"] for r in seats["reviewers"])))
+    fallback = gs.shipping_figures(scores, tiers)["fallback"]
+    shipped = fallback["shipped_candidates"]
+    assert all(tuple(sorted(scores["arms"][i]["seats"])) in seated for i in shipped)
+    hypothesis = {"pass": "second_hypothesis", "fallback": "first_hypothesis"}
+    passing = scores[hypothesis[fallback["branch"]]]["passing"]
+    evaluated = [
+        arm["id"]
+        for arm in gs.load_evaluated()["arms"]
+        if tuple(sorted(arm["seats"])) in seated
+    ]
+    checked = set(evaluated) & set(passing)
+    assert checked, "no installed template seats an evaluated passing grader"
+    assert checked <= set(shipped)
+
+
+def test_a_successor_with_no_evaluation_is_neither_shipped_nor_picked():
+    layout = ge_freeze.Layout()
+    scores = _study_scores(layout, ge_freeze.study_id_of(layout))
+    tiers = ge_arms.load_tiers()
+    panel = pnl.load_panel("@grader-a")
+    seated = pnl.resolve(panel, tiers, "gateway", "r1")["reviewers"][0]["model"]
+    successor = f"{seated}-unevaluated"
+    swapped = json.loads(
+        json.dumps(tiers).replace(json.dumps(seated), json.dumps(successor))
+    )
+    shipped = gs.shipping_figures(scores, swapped)["fallback"]["shipped_candidates"]
+    for arm_id in shipped:
+        assert not {seated, successor} & set(scores["arms"][arm_id]["seats"])
+    judge = next(
+        model
+        for model, family in swapped["classes"].items()
+        if family != swapped["classes"][successor]
+    )
+    with pytest.raises(gs.FamilyCollision, match="equals no evaluated passing arm"):
+        gs.select_grader([panel], [judge], swapped, "gateway", "r1")

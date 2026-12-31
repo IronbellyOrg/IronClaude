@@ -196,6 +196,22 @@ def validate(data) -> str:
             t.get("label", "")
         ):
             return f"tier {name!r} has an invalid label"
+        if "order_env" in t:
+            order, number = t["order_env"], _TIER.match(name)[1]
+            if (
+                not isinstance(order, list)
+                or not len(slots) < len(order) <= 10
+                or not all(
+                    isinstance(v, str) and (m := _SLOT.match(v)) and m[1] == number
+                    for v in order
+                )
+                or len(set(order)) != len(order)
+                or [v for v in order if v in slots] != slots
+            ):
+                return (
+                    f"tier {name!r} has an invalid order_env: models_env in order "
+                    "plus at least one optional slot of the tier, 10 at most"
+                )
     picker = data.get("picker")
     if not isinstance(picker, dict):
         return "picker must be an object"
@@ -491,6 +507,31 @@ def _window(tenv, name):
     return int(raw)
 
 
+def tier_slots(t: dict, tenv: dict) -> tuple:
+    """(slots to read in failover order, warnings).
+
+    models_env slots are required. A slot only in order_env is optional: it is
+    read when its model and window are both valid, so data that names a new slot
+    never stops a launch in a workspace that has not set it.
+    """
+    required = t["models_env"]
+    slots, warnings = [], []
+    for slot in t.get("order_env", required):
+        if slot not in required:
+            model, window = tenv.get(slot, ""), tenv.get(f"{slot}_WINDOW", "")
+            if not model and not window:
+                continue
+            try:
+                if not _ID.match(model):
+                    raise ValueError(f"{slot} is missing or not a model name")
+                _window(tenv, f"{slot}_WINDOW")
+            except ValueError as exc:
+                warnings.append(f"{exc}; optional slot skipped")
+                continue
+        slots.append(slot)
+    return slots, warnings
+
+
 def tier_number(name: str) -> str:
     name = name.strip().lower()
     m = _TIER.match(name) or re.match(r"^([0-9]{1,2}[a-z]?)$", name)
@@ -663,7 +704,7 @@ def _all_tiers(data=None, tenv=None) -> dict:
     for name, t in data["tiers"].items():
         n = tier_number(name)
         models = []
-        for slot in t["models_env"]:
+        for slot in tier_slots(t, tenv)[0]:
             model = tenv.get(slot, "")
             if not model:
                 raise ValueError(f"{slot} is not set (needed by {name})")
@@ -750,7 +791,7 @@ def model_window(model: str, data=None, tenv=None) -> tuple:
     # gives its window, as in compact_settings. The workspace file can keep
     # slots no tier reads (old Tier 1 for older ccsession); they must not win.
     for tier in data["tiers"].values():
-        for key in tier["models_env"]:
+        for key in tier_slots(tier, tenv)[0]:
             value = tenv.get(key, "")
             # The real name, or the claude-gw- id the show-all picker shows.
             if value and model in (value, gateway_alias(value)):
@@ -870,13 +911,18 @@ def stand_in_tier(name: str, data: dict, tiers: dict, access) -> tuple:
             "claude-gw-t<tier>model<NN>"
         )
     for tier_name, listed in data["tiers"].items():
-        for key in listed["models_env"]:
+        for key in listed.get("order_env", listed["models_env"]):
             if key.lower() != slot[1]:
                 continue
             tier = tiers.get(tier_name)
             if not tier:
                 raise ValueError(unavailable(tier_name, access))
-            named = next(entry for entry in tier["models"] if entry[0] == key)
+            named = next((entry for entry in tier["models"] if entry[0] == key), None)
+            if not named:
+                raise ValueError(
+                    f"{key} is not set or not usable (optional slot of {tier_name}); "
+                    "`ccsession --models-status` says which"
+                )
             models = {}
             for entry in (named, *tier["models"]):
                 models.setdefault(entry[1], entry)
@@ -1245,6 +1291,15 @@ def main(argv) -> int:
                 print(
                     f"Access:             {who}: not listed; default tier, every tier"
                 )
+            tenv = tier_env()
+            for name, t in data["tiers"].items():
+                for slot in t.get("order_env", ()):
+                    if slot in t["models_env"]:
+                        continue
+                    if not tenv.get(slot) and not tenv.get(f"{slot}_WINDOW"):
+                        print(f"Optional slot:      {slot} not set ({name})")
+                for warning in tier_slots(t, tenv)[1]:
+                    print(f"Warning:            {warning}")
         else:
             print("Tier mode:          off (no T<N>_WINDOW in the workspace env)")
         return 0

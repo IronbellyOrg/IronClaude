@@ -2,9 +2,10 @@
 
 One place to see which model sits in which tier, and the evals and prices that put it there.
 
-- **Scores and prices checked:** 2026-12-09, Artificial Analysis Intelligence Index v5.0.2 (Muse Ember 1.1 rows:
-  2026-12-10; GPT-6.3 Astra rows: 2026-12-18; Claude Opus 5.6 and Sonnet 5.6 rows: 2026-12-22, on index **v5.1**,
-  see footnote [o]). v4.3.2 tables: 2026-09-30 (Muse Wonder rows: 2026-10-14).
+- **Scores and prices checked:** scores of every current row on 2026-12-26, Artificial Analysis Intelligence Index
+  v5.1.1 (marked in each cell; see the v5.1.1 note in section 7). Prices and AA $/task are from the earlier reads:
+  2026-12-09 (Muse Ember 1.1: 2026-12-10; GPT-6.3 Astra: 2026-12-18; Claude Opus 5.6 and Sonnet 5.6: 2026-12-22).
+  v4.3.2 tables: 2026-09-30 (Muse Wonder rows: 2026-10-14).
 - **Claude Opus 5.6 and Sonnet 5.6 replaced 5.5:** 2026-12-22, in the same positions (Opus first and Sonnet second in
   Tier 1a, Sonnet first in Tier 1b), by owner direction (issue 1643). The 5.5 models are recorded in section 4. The
   Coder env half is Coder issue 752.
@@ -16,8 +17,8 @@ One place to see which model sits in which tier, and the evals and prices that p
   bullet above). Before that 2026-12-18 (issue 1444: GPT-6.3 Astra replaced GPT-6 Astra and took first place in
   Tier 0). Before that 2026-12-10 (issue 523: Muse Ember 1.1 joined Tier 4).
   The change before that was on 2026-11-30 (issue 926): `glm-5.4` replaces `glm-5.3` and
-  `qwen4-max` replaces `Qwen3.8-max`, in the same positions. Their v5.0.2 scores and prices are in table 2a
-  (read 2026-12-09); on 2026-11-30 they were not known.
+  `qwen4-max` replaces `Qwen3.8-max`, in the same positions. Their scores and prices are in table 2a
+  (first read 2026-12-09; the scores shown are v5.1.1); on 2026-11-30 they were not known.
 - **Earlier tier decisions:** 2026-11-11 (owner decisions of 2026-11-10 and 2026-11-11, IronClaude issue 488 and Coder
   issue 494: new Tier 2b, Tier 3 cut to GLM-5.3 and Qwen3.8 Max, Tier 4 adds Claude Haiku 5.5 and Grok 4.7).
   On 2026-11-12 the owner confirmed Claude Haiku 5.5 in Tier 4 as an exception to the placement rules, pinned
@@ -113,27 +114,23 @@ preserves these observations; the earlier 915 pilot sent neither replacement to 
 
 GLM is tried last on tier and slot requests, whatever its position in the order below.
 
-| Tier | Role | Models in failover order (gateway id) | Intelligence (v5.0.2) | Price range | Tier window | ccsession profile |
+| Tier | Role | Models in failover order (gateway id) | Intelligence (v5.1.1) | Price range | Tier window | ccsession profile |
 |---|---|---|---|---|---|---|
-| **Tier 0** | Premium. Top-priced reasoning, used on purpose, never by default. | GPT-6.3 Astra (`gpt-6.3-astra`, first since 2026-12-18, issue 1444), Claude Fable 5.1 (`claude-fable-5-1`) | 49-64 | $8.00-10.00 / $0.25-0.40 / $40.00-50.00 | 850K | none |
-| **Tier 1a** | Claude frontier. | Claude Opus 5.6 (`claude-opus-5-6`), Claude Sonnet 5.6 (`claude-sonnet-5-6`) | 59-65 (v5.1, see [o]) | $2.00-4.00 / $0.10-0.20 / $10.00-20.00 | 850K | `claude` (Opus) |
-| **Tier 1b** | Frontier mix. Start tier for roles above Member. | Claude Sonnet 5.6 (`claude-sonnet-5-6`), GPT-6.1 Sol (`gpt-6.1-sol`), Muse Wonder Full 1.0 (`muse-wonder-full-1.0`) | Sonnet 5.6 59 (v5.1, see [o]); GPT-6.1 Sol 55 and Muse Wonder Full 50 (v5.0.2); not ranked across editions | $2.00 / $0.10 / $10.00; Muse Wonder Full on subscription | 850K | `gpt` (6.1 Sol), `wonderfull` |
-| **Tier 2** | Start tier for Members; replacements retain predecessor positions by owner direction. | GPT-6.1 Sol (`gpt-6.1-sol`), GLM 5.4 (`glm-5.4`), Grok 4.7 (`grok-4.7`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`), Muse Spark 1.3 (`muse-spark-1.3`) | 35-55 | $1.25-4.00 / $0.075-0.50 / $4.25-20.00; Muse Wonder on subscription | 500K | `grok`, `qwen`, `glm`, `muse`, `wonder` |
-| **Tier 2b** | Review-panel and fallback tier. Terra follows the unchanged general 429 count: first two other 429s go back to Claude Code, third parks Terra; immediate-switch errors switch at once. The historical 2026-11-12 next model was GLM-5.3; the desired replacement is GLM 5.4 (see README). | GPT-6.1 Terra (`gpt-6.1-terra`), GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`) | 42-51 | $1.00-4.00 / $0.05-0.26 / $4.40-20.00; Muse Wonder on subscription | 900K | none |
-| **Tier 3** | GLM 5.4 first; unchanged relative positions. | GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`) | 42-43 | $1.40-1.50 / $0.075-0.26 / $4.40-4.50 | 900K | none |
-| **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Muse Ember 1.1 (`muse-ember-1.1`, own window 1M, second place per issue 523), Claude Haiku 5.5 (`claude-haiku-5-5`, v5.0.2 score 37, placed by the owner), Grok 4.7 (`grok-4.7`, last because its own window is 500K) | 28-41 | $0.07-2.00 / $0.002-0.50 / $0.35-6.00 | 500K | none |
+| **Tier 0** | Premium. Top-priced reasoning, used on purpose, never by default. | GPT-6.3 Astra (`gpt-6.3-astra`, first since 2026-12-18, issue 1444), Claude Fable 5.1 (`claude-fable-5-1`) | 61 (Fable 5.1 n/a) | $8.00-10.00 / $0.25-0.40 / $40.00-50.00 | 850K | none |
+| **Tier 1a** | Claude frontier. | Claude Opus 5.6 (`claude-opus-5-6`), Claude Sonnet 5.6 (`claude-sonnet-5-6`) | 59-65 | $2.00-4.00 / $0.10-0.20 / $10.00-20.00 | 850K | `claude` (Opus) |
+| **Tier 1b** | Frontier mix. Start tier for roles above Member. | Claude Sonnet 5.6 (`claude-sonnet-5-6`), GPT-6.1 Sol (`gpt-6.1-sol`), Muse Wonder Full 1.0 (`muse-wonder-full-1.0`) | 46-59 (GPT-6.1 Sol n/a) | $2.00 / $0.10 / $10.00; Muse Wonder Full on subscription | 850K | `gpt` (6.1 Sol), `wonderfull` |
+| **Tier 2** | Start tier for Members; replacements retain predecessor positions by owner direction. | GPT-6.1 Sol (`gpt-6.1-sol`), GLM 5.4 (`glm-5.4`), Grok 4.7 (`grok-4.7`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`), Muse Spark 1.3 (`muse-spark-1.3`) | 34-40 (GPT-6.1 Sol and Muse Spark 1.3 n/a) | $1.25-4.00 / $0.075-0.50 / $4.25-20.00; Muse Wonder on subscription | 500K | `grok`, `qwen`, `glm`, `muse`, `wonder` |
+| **Tier 2b** | Review-panel and fallback tier. Terra follows the unchanged general 429 count: first two other 429s go back to Claude Code, third parks Terra; immediate-switch errors switch at once. The historical 2026-11-12 next model was GLM-5.3; the desired replacement is GLM 5.4 (see README). | GPT-6.1 Terra (`gpt-6.1-terra`), GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`) | 37-47 | $1.00-4.00 / $0.05-0.26 / $4.40-20.00; Muse Wonder on subscription | 900K | none |
+| **Tier 3** | GLM 5.4 first; unchanged relative positions. | GLM 5.4 (`glm-5.4`), Qwen 4 Max (`qwen4-max`) | 37-39 | $1.40-1.50 / $0.075-0.26 / $4.40-4.50 | 900K | none |
+| **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Muse Ember 1.1 (`muse-ember-1.1`, own window 1M, second place per issue 523), Claude Haiku 5.5 (`claude-haiku-5-5`, v5.0.2 score 37, placed by the owner), Grok 4.7 (`grok-4.7`, last because its own window is 500K) | 24-37 | $0.07-2.00 / $0.002-0.50 / $0.35-6.00 | 500K | none |
 
-**Note on Tier 0 versus Tier 1a.** Tier 0 is a price category, not a capability step. Opus 5.6 (65) and Sonnet 5.6 (59)
-were scored on index v5.1; Claude Fable 5.1 (49) and GPT-6.3 Astra (64) were scored on v5.0.2. Scores from different
-index editions are not ranked against each other, so no Intelligence comparison between Tier 0 and the two 5.6 models
-is made here (footnote [o]). Tier 0 is kept for the
-cases where its specific strengths (Fable's HLE score, Astra's HLE score) are worth 2-5x the price (Tier 0 input
+**Note on Tier 0 versus Tier 1a.** Tier 0 is a price category, not a capability step. On v5.1.1 Opus 5.6 scores 65,
+GPT-6.3 Astra 61 and Sonnet 5.6 59; Claude Fable 5.1 shows no Intelligence score (n/a). The original reason for
+keeping Tier 0, given on earlier index editions, was that its specific strengths (Fable's HLE score, Astra's HLE score) are worth 2-5x the price (Tier 0 input
 $8.00-10.00 and output $40.00-50.00 against Opus 5.6 at $4.00 / $20.00 and Sonnet 5.6 at $2.00 / $10.00; the 5.6
-list prices equal the 5.5 prices). On v5.0.2 the HLE-Diamond of GPT-6.3 Astra (74.6, see footnote [n]) is above Fable
-5.1 (60.1); Opus 5.6 prints an HLE-Diamond of 75.9 and Sonnet 5.6 of 65.7 (index v5.1, footnote [o]), so the
-three are listed side by side but not ranked. GPT-6.3 Astra has no Terminal-Bench 4.0 line on its page (n/a), and the
-two 5.6 pages print Terminal-Bench 4.1 (73.2 and 62.6), not 4.0 (n/a in the 4.0 column); Fable's Terminal-Bench 4.0
-(52.0) is not compared with them. The tier decision is the owner's and is left as written.
+list prices equal the 5.5 prices). The HLE-Diamond of Opus 5.6 (75.9) is above GPT-6.3 Astra (73.9), Sonnet 5.6
+(65.7) and Fable 5.1 (60.1). GPT-6.3 Astra, Opus 5.6 and Sonnet 5.6 show no Terminal-Bench 4.0 value (n/a), so
+Fable's (52.0) is not compared with them. The tier decision is the owner's and is left as written.
 
 **Tier 1a and 1b on 2026-12-22 (issue 1643).** By owner direction Claude Opus 5.6 (`claude-opus-5-6`) replaced Claude
 Opus 5.5 and Claude Sonnet 5.6 (`claude-sonnet-5-6`) replaced Claude Sonnet 5.5, each in its predecessor's position;
@@ -158,70 +155,70 @@ presence only. No request was sent to 6.3 and its maximum context is **UNVERIFIE
 1M picker setting are configured policy; the model page prints a 1M context window).
 
 **Candidates not yet placed** (scored, would fit, but not served by the company gateway on
-2026-10-14): Xiaomi MiMo-V2.6-Pro (Tier 2 fit on v4.3.2 scores; v5.0.2 score 30, below the Tier 2 range of
-35-55), Z AI GLM-5.3-Flash and DeepSeek V4.1 Flash (a budget-strong band between Tier 2 and Tier 3 on v4.3.2
-scores; GLM-5.3-Flash is 28 on v5.0.2 and DeepSeek V4.1 Flash has no v5.0.2 score), Xiaomi MiMo-V2.6-Flash
-(Tier 3 fit on v4.3.2 scores; v5.0.2 score 27, below the Tier 3 range of 42-43), Google Gemini 4
+2026-10-14): Xiaomi MiMo-V2.6-Pro (Tier 2 fit on v4.3.2 scores; v5.1.1 score 27, below the Tier 2 range of
+34-40), Z AI GLM-5.3-Flash and DeepSeek V4.1 Flash (a budget-strong band between Tier 2 and Tier 3 on v4.3.2
+scores; GLM-5.3-Flash is 26 on v5.1.1 and DeepSeek V4.1 Flash has no v5.0.2 score), Xiaomi MiMo-V2.6-Flash
+(Tier 3 fit on v4.3.2 scores; no v5.1.1 Intelligence score), Google Gemini 4
 Argon (Tier 1 watchlist, limited access). See section 2.
 
 **Subscription models.** Muse Wonder Full and Muse Wonder are covered by the Muse Code
 subscription, so their per-token price does not count against them. Muse Wonder sits in Tiers 2
-and 2b rather than Tier 1b even though it scores 52.
+and 2b rather than Tier 1b; it scores 40 on v5.1.1.
 
 **Label history.** The original research labelled these tiers X, 0, 1, 3 (premium, frontier,
 strong, budget) plus an empty "2". The deployed names above are what the env and ccsession use.
 
 ## 2. Full scoreboard
 
-Table 2a is ordered by intelligence (v5.0.2); table 2b keeps its earlier order. Status:
+Table 2a keeps the order of its v5.0.2 read and was not re-sorted; table 2b keeps its earlier order. Status:
 **Tier N** names packaged membership, not proof of the deployed workspace slots. **Candidate** waits
 on gateway access, **Removed** is superseded in the package, **Excluded** lost the score/price comparison.
 Gateway is the historical 2026-10-14 observation except replacement rows [i], dated 2026-11-30.
 
-### 2a. Scoreboard, Intelligence Index v5.0.2
+### 2a. Scoreboard (removed rows: Intelligence Index v5.0.2; current rows: v5.1.1, marked)
 
-Read from the Artificial Analysis model pages on 2026-12-09 (Muse Ember 1.1: 2026-12-10; GPT-6.3 Astra: 2026-12-18;
-Claude Opus 5.6 and Sonnet 5.6: 2026-12-22) at the effort named in the Model cell (maximum where the page shows one).
-Every model with a v5.0.2 score is in this table. **The two Claude 5.6 rows are on index v5.1** (their pages print
-v5.1 only), so their Intelligence cells say so and are not ranked against the v5.0.2 rows (footnote [o]). In this
+Scores of current rows were read from the Artificial Analysis model pages on 2026-12-26 on index v5.1.1, and each score
+cell carries that mark. Removed rows keep their v5.0.2 numbers, the edition in the column header, read at maximum effort
+where the page showed one. The effort is the one named in the Model cell; the v5.1.1 note in section 7 lists the published effort of current rows that name none. Prices and
+AA $/task are from the earlier reads (2026-12-09 to 2026-12-22). In this
 table Gateway is checked against the gateway model list read on 2026-12-09 (`GET /v1/models`; Muse Ember 1.1:
 read again on 2026-12-10; GPT-6.3 Astra: the list read on 2026-12-17; the 5.6 rows: by request on 2026-12-22, footnote [o]).
 
 | Model | Provider | Status | Intelligence (v5.0.2) | HLE-Diamond % | Terminal-Bench 4.0 % | Input | Cached input | Output | AA $/task | Gateway |
 |---|---|---|---|---|---|---|---|---|---|---|
-| GPT-6.3 Astra (Max) [n] | OpenAI | **Tier 0** (first) | 64 | 74.6 | n/a | $8.00 | $0.40 | $40.00 | $6.13 | yes |
-| GPT-6.2 Astra (Max) [l] | OpenAI | Candidate (not placed) | 62 | 72.2 | 64.1 | $8.00 | $0.40 | $40.00 | $4.00 | yes |
-| Claude Opus 5.6 (Max) [o] | Anthropic | **Tier 1a** | 65 (v5.1) | 75.9 | n/a | $4.00 | $0.20 | $20.00 | $11.56 | yes, by request [o] |
+| GPT-6.3 Astra (Max) [n] | OpenAI | **Tier 0** (first) | 61 (v5.1.1) | 73.9 (v5.1.1) | n/a (v5.1.1) | $8.00 | $0.40 | $40.00 | $6.13 | yes |
+| GPT-6.2 Astra (Max) [l] | OpenAI | Candidate (not placed) | n/a (v5.1.1) | 72.2 (v5.1.1) | 64.1 (v5.1.1) | $8.00 | $0.40 | $40.00 | $4.00 | yes |
+| Claude Opus 5.6 (Max) [o] | Anthropic | **Tier 1a** | 65 (v5.1.1) | 75.9 (v5.1.1) | n/a (v5.1.1) | $4.00 | $0.20 | $20.00 | $11.56 | yes, by request [o] |
 | Claude Opus 5.5 [a] | Anthropic | Removed 2026-12-22 (replaced by Claude Opus 5.6) | 59 | 67.9 | 59.6 | $4.00 | $0.20 | $20.00 | $10.04 | yes |
-| Claude Sonnet 5.6 (Max) [o] | Anthropic | **Tier 1a, 1b** | 59 (v5.1) | 65.7 | n/a | $2.00 | $0.10 | $10.00 | $7.89 (effort not named, [o]) | yes, by request [o] |
-| GPT-6.2 Sol (Max) [k] | OpenAI | Candidate (not placed) | 57 | 64.0 | 60.1 | $2.00 | $0.10 | $10.00 | $1.01 | yes |
+| Claude Sonnet 5.6 (Max) [o] | Anthropic | **Tier 1a, 1b** | 59 (v5.1.1) | 65.7 (v5.1.1) | n/a (v5.1.1) | $2.00 | $0.10 | $10.00 | $7.89 (effort not named, [o]) | yes, by request [o] |
+| GPT-6.2 Sol (Max) [k] | OpenAI | Candidate (not placed) | 54 (v5.1.1) | 64.0 (v5.1.1) | 60.1 (v5.1.1) | $2.00 | $0.10 | $10.00 | $1.01 | yes |
 | GPT-6 Astra | OpenAI | Removed 2026-12-18 (replaced by GPT-6.3 Astra) | 57 | 63.8 | 59.1 | $10.00 | $1.00 | $50.00 | $6.24 | yes |
-| GPT-6.1 Sol | OpenAI | **Tier 1b, 2** | 55 | 58.8 | 56.1 | $2.00 | $0.10 | $10.00 | $1.27 | yes |
+| GPT-6.1 Sol | OpenAI | **Tier 1b, 2** | n/a (v5.1.1) | 58.8 (v5.1.1) | 56.1 (v5.1.1) | $2.00 | $0.10 | $10.00 | $1.27 | yes |
 | Claude Sonnet 5.5 [a] | Anthropic | Removed 2026-12-22 (replaced by Claude Sonnet 5.6) | 55 | 53.3 | 63.6 | $2.00 | $0.10 | $10.00 | $10.02 | yes |
-| GPT-6.1 Terra | OpenAI | **Tier 2b** | 51 | 47.3 | 55.6 | $1.00 | $0.05 | $5.00 | $0.96 | yes |
-| Gemini 4 Argon (High) [b] | Google | Candidate (Tier 1 watchlist) | 51 | 56.7 | 57.1 | $4.00 | n/a | $20.00 | $7.06 | no |
-| Muse Wonder Full (Max) [h] | Meta | **Tier 1b** | 50 | 48.5 | 57.1 | subscription | subscription | subscription | n/a | yes |
-| Claude Fable 5.1 [a] | Anthropic | **Tier 0** | 49 | 60.1 | 52.0 | $10.00 | $0.25 | $50.00 | $12.99 | yes |
+| GPT-6.1 Terra | OpenAI | **Tier 2b** | 47 (v5.1.1) | 47.3 (v5.1.1) | 55.6 (v5.1.1) | $1.00 | $0.05 | $5.00 | $0.96 | yes |
+| Gemini 4 Argon (High) [b] | Google | Candidate (Tier 1 watchlist) | n/a (v5.1.1) | 56.7 (v5.1.1) | 57.1 (v5.1.1) | $4.00 | n/a | $20.00 | $7.06 | no |
+| Muse Wonder Full (Max) [h] | Meta | **Tier 1b** | 46 (v5.1.1) | 48.5 (v5.1.1) | 57.1 (v5.1.1) | subscription | subscription | subscription | n/a | yes |
+| Claude Fable 5.1 [a] | Anthropic | **Tier 0** | n/a (v5.1.1) | 60.1 (v5.1.1) | 52.0 (v5.1.1) | $10.00 | $0.25 | $50.00 | $12.99 | yes |
 | GPT-6 Sol | OpenAI | Removed | 44 | 45.2 | 43.9 | $2.00 | n/a | $10.00 | $2.47 | yes |
-| Muse Wonder (Max) [h] | Meta | **Tier 2, 2b** | 44 | 39.0 | 52.0 | $4.00 | $0.20 | $20.00 | $6.95 | yes |
-| Qwen 4 Max [i] | Alibaba | **Tier 2, 2b, 3** | 43 | 44.9 | 48.5 | $1.50 | $0.075 | $4.50 | $3.27 | yes [i] |
-| GLM 5.4 [i] | Z AI | **Tier 2, 2b, 3** | 42 | 36.9 | n/a | $1.40 | $0.26 | $4.40 | $5.08 | yes [i] |
-| Muse Ember 1.1 (Max) [m] | Meta | **Tier 4** | 41 | 29.0 | n/a | $0.07 | $0.002 | $0.35 | $0.0773 | yes |
-| Claude Haiku 5.5 | Anthropic | **Tier 4** (owner placement) | 37 | 29.6 | 32.8 | $0.10 | $0.01 | $0.50 | $0.41 | yes |
-| Muse Spark 1.3 | Meta | **Tier 2** | 37 | 33.7 | 33.3 | $1.25 | $0.15 | $4.25 | $2.39 | yes |
-| Muse Ember 1.0 (Max) [j] | Meta | Candidate (not placed; Muse Ember 1.1 holds the Tier 4 place) | 36 | 25.1 | 40.9 | $0.10 | $0.004 | $0.50 | $0.14 | yes |
-| Grok 4.7 [c] | xAI | **Tier 2, 4** | 35 | 23.2 | 25.8 | $2.00 | $0.50 | $6.00 | $7.77 | yes |
+| Muse Wonder (Max) [h] | Meta | **Tier 2, 2b** | 40 (v5.1.1) | 39.0 (v5.1.1) | 52.0 (v5.1.1) | $4.00 | $0.20 | $20.00 | $6.95 | yes |
+| Qwen 4 Max [i] | Alibaba | **Tier 2, 2b, 3** | 39 (v5.1.1) | 44.9 (v5.1.1) | 48.5 (v5.1.1) | $1.50 | $0.075 | $4.50 | $3.27 | yes [i] |
+| GLM 5.4 [i] | Z AI | **Tier 2, 2b, 3** | 37 (v5.1.1) | 36.9 (v5.1.1) | n/a (v5.1.1) | $1.40 | $0.26 | $4.40 | $5.08 | yes [i] |
+| Muse Ember 1.1 (Max) [m] | Meta | **Tier 4** | 37 (v5.1.1) | 29.0 (v5.1.1) | n/a (v5.1.1) | $0.07 | $0.002 | $0.35 | $0.0773 | yes |
+| Claude Haiku 5.5 | Anthropic | **Tier 4** (owner placement) | 34 (v5.1.1) | 29.6 (v5.1.1) | 32.8 (v5.1.1) | $0.10 | $0.01 | $0.50 | $0.41 | yes |
+| Muse Spark 1.3 | Meta | **Tier 2** | n/a (v5.1.1) | 33.7 (v5.1.1) | 33.3 (v5.1.1) | $1.25 | $0.15 | $4.25 | $2.39 | yes |
+| Muse Ember 1.0 (Max) [j] | Meta | Candidate (not placed; Muse Ember 1.1 holds the Tier 4 place) | n/a (v5.1.1) | 25.1 (v5.1.1) | 40.9 (v5.1.1) | $0.10 | $0.004 | $0.50 | $0.14 | yes |
+| Grok 4.7 [c] | xAI | **Tier 2, 4** | 34 (v5.1.1) | 23.2 (v5.1.1) | 25.8 (v5.1.1) | $2.00 | $0.50 | $6.00 | $7.77 | yes |
 | Qwen3.8 Max (0902) [d] | Alibaba | Removed from package 2026-11-30 | 34 | 24.0 | 38.9 | $2.00 | $0.25 | $6.00 | $10.03 | yes |
 | GPT-5.6 Terra | OpenAI | Removed | 32 | 28.8 | 35.4 | $2.00 | $0.20 | $12.00 | $3.73 | yes |
 | GLM-5.3 | Z AI | Removed from package 2026-11-30 | 32 | 17.9 | 41.9 | $1.40 | $0.26 | $4.40 | $5.01 | yes |
-| MiMo-V2.6-Pro | Xiaomi | Candidate (Tier 2 on v4.3.2; v5.0.2 score 30, below the Tier 2 range of 35-55) | 30 | 15.2 | 34.8 | $0.43 | n/a | $0.87 | $0.26 | no |
-| Step 5 Preview | StepFun | Excluded | 29 | 24.3 | 33.3 | $1.00 | $0.10 | $2.70 | $3.94 | no |
-| GPT-6 Luna [f] | OpenAI | **Tier 4** | 28 | 22.2 | 12.6 | $0.10 | $0.01 | $0.50 | $0.15 | yes |
-| GLM-5.3-Flash | Z AI | Candidate (between Tier 2 and 3 on v4.3.2; v5.0.2 score 28, below the Tier 2 range of 35-55 and the Tier 3 range of 42-43) | 28 | 18.2 | 32.8 | $0.15 | $0.03 | $0.50 | $0.58 | no |
-| MiMo-V2.6-Flash | Xiaomi | Candidate (Tier 3 on v4.3.2; v5.0.2 score 27, below the Tier 3 range of 42-43) | 27 | 13.7 | 22.7 | $0.14 | n/a | $0.28 | $0.13 | no |
+| MiMo-V2.6-Pro | Xiaomi | Candidate (Tier 2 on v4.3.2; v5.1.1 score 27, below the Tier 2 range of 34-40) | 27 (v5.1.1) | 15.2 (v5.1.1) | 34.8 (v5.1.1) | $0.43 | n/a | $0.87 | $0.26 | no |
+| Step 5 Preview | StepFun | Excluded | n/a (v5.1.1) | 24.3 (v5.1.1) | 33.3 (v5.1.1) | $1.00 | $0.10 | $2.70 | $3.94 | no |
+| GPT-6 Luna [f] | OpenAI | **Tier 4** | 24 (v5.1.1) | 22.2 (v5.1.1) | 12.6 (v5.1.1) | $0.10 | $0.01 | $0.50 | $0.15 | yes |
+| GLM-5.3-Flash | Z AI | Candidate (between Tier 2 and 3 on v4.3.2; v5.1.1 score 26, below the Tier 2 range of 34-40 and the Tier 3 range of 37-39) | 26 (v5.1.1) | 18.2 (v5.1.1) | 32.8 (v5.1.1) | $0.15 | $0.03 | $0.50 | $0.58 | no |
+| MiMo-V2.6-Flash | Xiaomi | Candidate (Tier 3 on v4.3.2; no v5.1.1 Intelligence score) | n/a (v5.1.1) | 13.7 (v5.1.1) | 22.7 (v5.1.1) | $0.14 | n/a | $0.28 | $0.13 | no |
 | GPT-5.6 Luna | OpenAI | Removed | 24 | 20.9 | 11.6 | $0.20 | $0.02 | $1.20 | $0.33 | yes |
-| MiniMax M3 [g] | MiniMax | Excluded | 19 | 16.0 | 2.0 | $0.30 | n/a | $1.20 | $1.29 | no |
-| Kimi K3 (Low) | Moonshot | Excluded | 17 | 26.9 | 12.6 | $3.00 | n/a | $15.00 | n/a | no |
+| MiniMax M3 [g] | MiniMax | Excluded | n/a (v5.1.1) | 16.0 (v5.1.1) | 2.0 (v5.1.1) | $0.30 | n/a | $1.20 | $1.29 | no |
+| Kimi K3 (Low) | Moonshot | Excluded | n/a (v5.1.1) | 14.0 (v5.1.1) | 12.6 (v5.1.1) | $3.00 | n/a | $15.00 | n/a | no |
 
 ### 2b. Older scores, Intelligence Index v4.3.2 (not found on v5)
 
@@ -245,19 +242,19 @@ Only providers with a model in a tier are shown; candidates and excluded provide
 
 **OpenAI**
 
-Intelligence Index v5.0.2 (same numbers as table 2a):
+Current rows on Intelligence Index v5.1.1, removed rows on v5.0.2 (same numbers as table 2a):
 
 | Model | Status | Intelligence (v5.0.2) | HLE-Diamond % | Terminal 4.0 % | Input | Cached | Output | AA $/task |
 |---|---|---|---|---|---|---|---|---|
-| GPT-6.3 Astra (Max) [n] | **Tier 0** (first) | 64 | 74.6 | n/a | $8.00 | $0.40 | $40.00 | $6.13 |
-| GPT-6.2 Astra (Max) [l] | Candidate (not placed) | 62 | 72.2 | 64.1 | $8.00 | $0.40 | $40.00 | $4.00 |
-| GPT-6.2 Sol (Max) [k] | Candidate (not placed) | 57 | 64.0 | 60.1 | $2.00 | $0.10 | $10.00 | $1.01 |
+| GPT-6.3 Astra (Max) [n] | **Tier 0** (first) | 61 (v5.1.1) | 73.9 (v5.1.1) | n/a (v5.1.1) | $8.00 | $0.40 | $40.00 | $6.13 |
+| GPT-6.2 Astra (Max) [l] | Candidate (not placed) | n/a (v5.1.1) | 72.2 (v5.1.1) | 64.1 (v5.1.1) | $8.00 | $0.40 | $40.00 | $4.00 |
+| GPT-6.2 Sol (Max) [k] | Candidate (not placed) | 54 (v5.1.1) | 64.0 (v5.1.1) | 60.1 (v5.1.1) | $2.00 | $0.10 | $10.00 | $1.01 |
 | GPT-6 Astra | Removed 2026-12-18 (replaced by GPT-6.3 Astra, **Tier 0**) | 57 | 63.8 | 59.1 | $10.00 | $1.00 | $50.00 | $6.24 |
-| GPT-6.1 Sol | **Tier 1b, 2** | 55 | 58.8 | 56.1 | $2.00 | $0.10 | $10.00 | $1.27 |
-| GPT-6.1 Terra | **Tier 2b** | 51 | 47.3 | 55.6 | $1.00 | $0.05 | $5.00 | $0.96 |
+| GPT-6.1 Sol | **Tier 1b, 2** | n/a (v5.1.1) | 58.8 (v5.1.1) | 56.1 (v5.1.1) | $2.00 | $0.10 | $10.00 | $1.27 |
+| GPT-6.1 Terra | **Tier 2b** | 47 (v5.1.1) | 47.3 (v5.1.1) | 55.6 (v5.1.1) | $1.00 | $0.05 | $5.00 | $0.96 |
 | GPT-6 Sol | Removed | 44 | 45.2 | 43.9 | $2.00 | n/a | $10.00 | $2.47 |
 | GPT-5.6 Terra | Removed | 32 | 28.8 | 35.4 | $2.00 | $0.20 | $12.00 | $3.73 |
-| GPT-6 Luna [f] | **Tier 4** | 28 | 22.2 | 12.6 | $0.10 | $0.01 | $0.50 | $0.15 |
+| GPT-6 Luna [f] | **Tier 4** | 24 (v5.1.1) | 22.2 (v5.1.1) | 12.6 (v5.1.1) | $0.10 | $0.01 | $0.50 | $0.15 |
 | GPT-5.6 Luna | Removed | 24 | 20.9 | 11.6 | $0.20 | $0.02 | $1.20 | $0.33 |
 
 Intelligence Index v4.3.2 (not found on v5; same rows as table 2b):
@@ -268,16 +265,16 @@ Intelligence Index v4.3.2 (not found on v5; same rows as table 2b):
 
 **Anthropic**
 
-Intelligence Index v5.0.2 (same numbers as table 2a):
+Current rows on Intelligence Index v5.1.1, removed rows on v5.0.2 (same numbers as table 2a):
 
 | Model | Status | Intelligence (v5.0.2) | HLE-Diamond % | Terminal 4.0 % | Input | Cached | Output | AA $/task |
 |---|---|---|---|---|---|---|---|---|
-| Claude Opus 5.6 (Max) [o] | **Tier 1a** | 65 (v5.1) | 75.9 | n/a | $4.00 | $0.20 | $20.00 | $11.56 |
+| Claude Opus 5.6 (Max) [o] | **Tier 1a** | 65 (v5.1.1) | 75.9 (v5.1.1) | n/a (v5.1.1) | $4.00 | $0.20 | $20.00 | $11.56 |
 | Claude Opus 5.5 [a] | Removed 2026-12-22 (replaced by Claude Opus 5.6) | 59 | 67.9 | 59.6 | $4.00 | $0.20 | $20.00 | $10.04 |
-| Claude Sonnet 5.6 (Max) [o] | **Tier 1a, 1b** | 59 (v5.1) | 65.7 | n/a | $2.00 | $0.10 | $10.00 | $7.89 (effort not named, [o]) |
+| Claude Sonnet 5.6 (Max) [o] | **Tier 1a, 1b** | 59 (v5.1.1) | 65.7 (v5.1.1) | n/a (v5.1.1) | $2.00 | $0.10 | $10.00 | $7.89 (effort not named, [o]) |
 | Claude Sonnet 5.5 [a] | Removed 2026-12-22 (replaced by Claude Sonnet 5.6) | 55 | 53.3 | 63.6 | $2.00 | $0.10 | $10.00 | $10.02 |
-| Claude Fable 5.1 [a] | **Tier 0** | 49 | 60.1 | 52.0 | $10.00 | $0.25 | $50.00 | $12.99 |
-| Claude Haiku 5.5 | **Tier 4** (owner placement) | 37 | 29.6 | 32.8 | $0.10 | $0.01 | $0.50 | $0.41 |
+| Claude Fable 5.1 [a] | **Tier 0** | n/a (v5.1.1) | 60.1 (v5.1.1) | 52.0 (v5.1.1) | $10.00 | $0.25 | $50.00 | $12.99 |
+| Claude Haiku 5.5 | **Tier 4** (owner placement) | 34 (v5.1.1) | 29.6 (v5.1.1) | 32.8 (v5.1.1) | $0.10 | $0.01 | $0.50 | $0.41 |
 
 Intelligence Index v4.3.2 (not found on v5; same rows as table 2b):
 
@@ -289,28 +286,28 @@ Intelligence Index v4.3.2 (not found on v5; same rows as table 2b):
 
 **Meta**
 
-Intelligence Index v5.0.2 (same numbers as table 2a):
+Current rows on Intelligence Index v5.1.1, removed rows on v5.0.2 (same numbers as table 2a):
 
 | Model | Status | Intelligence (v5.0.2) | HLE-Diamond % | Terminal 4.0 % | Input | Cached | Output | AA $/task |
 |---|---|---|---|---|---|---|---|---|
-| Muse Wonder Full (Max) [h] | **Tier 1b** | 50 | 48.5 | 57.1 | subscription | subscription | subscription | n/a |
-| Muse Wonder (Max) [h] | **Tier 2, 2b** | 44 | 39.0 | 52.0 | $4.00 | $0.20 | $20.00 | $6.95 |
-| Muse Ember 1.1 (Max) [m] | **Tier 4** | 41 | 29.0 | n/a | $0.07 | $0.002 | $0.35 | $0.0773 |
-| Muse Spark 1.3 | **Tier 2** | 37 | 33.7 | 33.3 | $1.25 | $0.15 | $4.25 | $2.39 |
-| Muse Ember 1.0 (Max) [j] | Candidate (not placed; Muse Ember 1.1 holds the Tier 4 place) | 36 | 25.1 | 40.9 | $0.10 | $0.004 | $0.50 | $0.14 |
+| Muse Wonder Full (Max) [h] | **Tier 1b** | 46 (v5.1.1) | 48.5 (v5.1.1) | 57.1 (v5.1.1) | subscription | subscription | subscription | n/a |
+| Muse Wonder (Max) [h] | **Tier 2, 2b** | 40 (v5.1.1) | 39.0 (v5.1.1) | 52.0 (v5.1.1) | $4.00 | $0.20 | $20.00 | $6.95 |
+| Muse Ember 1.1 (Max) [m] | **Tier 4** | 37 (v5.1.1) | 29.0 (v5.1.1) | n/a (v5.1.1) | $0.07 | $0.002 | $0.35 | $0.0773 |
+| Muse Spark 1.3 | **Tier 2** | n/a (v5.1.1) | 33.7 (v5.1.1) | 33.3 (v5.1.1) | $1.25 | $0.15 | $4.25 | $2.39 |
+| Muse Ember 1.0 (Max) [j] | Candidate (not placed; Muse Ember 1.1 holds the Tier 4 place) | n/a (v5.1.1) | 25.1 (v5.1.1) | 40.9 (v5.1.1) | $0.10 | $0.004 | $0.50 | $0.14 |
 
 **xAI, Alibaba, Z AI**
 
-Intelligence Index v5.0.2 (same numbers as table 2a):
+Current rows on Intelligence Index v5.1.1, removed rows on v5.0.2 (same numbers as table 2a):
 
 | Model | Status | Intelligence (v5.0.2) | HLE-Diamond % | Terminal 4.0 % | Input | Cached | Output | AA $/task |
 |---|---|---|---|---|---|---|---|---|
-| Qwen 4 Max [i] | **Tier 2, 2b, 3** | 43 | 44.9 | 48.5 | $1.50 | $0.075 | $4.50 | $3.27 |
-| GLM 5.4 [i] | **Tier 2, 2b, 3** | 42 | 36.9 | n/a | $1.40 | $0.26 | $4.40 | $5.08 |
-| Grok 4.7 [c] | **Tier 2, 4** | 35 | 23.2 | 25.8 | $2.00 | $0.50 | $6.00 | $7.77 |
+| Qwen 4 Max [i] | **Tier 2, 2b, 3** | 39 (v5.1.1) | 44.9 (v5.1.1) | 48.5 (v5.1.1) | $1.50 | $0.075 | $4.50 | $3.27 |
+| GLM 5.4 [i] | **Tier 2, 2b, 3** | 37 (v5.1.1) | 36.9 (v5.1.1) | n/a (v5.1.1) | $1.40 | $0.26 | $4.40 | $5.08 |
+| Grok 4.7 [c] | **Tier 2, 4** | 34 (v5.1.1) | 23.2 (v5.1.1) | 25.8 (v5.1.1) | $2.00 | $0.50 | $6.00 | $7.77 |
 | Qwen3.8 Max (0902) [d] | Removed from package 2026-11-30 | 34 | 24.0 | 38.9 | $2.00 | $0.25 | $6.00 | $10.03 |
 | GLM-5.3 | Removed from package 2026-11-30 | 32 | 17.9 | 41.9 | $1.40 | $0.26 | $4.40 | $5.01 |
-| GLM-5.3-Flash | Candidate (between Tier 2 and 3 on v4.3.2; v5.0.2 score 28, below the Tier 2 range of 35-55 and the Tier 3 range of 42-43) | 28 | 18.2 | 32.8 | $0.15 | $0.03 | $0.50 | $0.58 |
+| GLM-5.3-Flash | Candidate (between Tier 2 and 3 on v4.3.2; v5.1.1 score 26, below the Tier 2 range of 34-40 and the Tier 3 range of 37-39) | 26 (v5.1.1) | 18.2 (v5.1.1) | 32.8 (v5.1.1) | $0.15 | $0.03 | $0.50 | $0.58 |
 
 ## 4. Removed and excluded models
 
@@ -330,12 +327,12 @@ The reasons below were decided on v4.3.2 numbers.
 | Claude Opus 4.8, 4.7 | Removed | Opus 5.5 scored far higher and was cheaper on every token type (59 on v5.0.2 against 41.8 and 40.7 for 4.8 and 4.7 on the older v4.3.2; $4.00 / $0.20 / $20.00 against $5.00 / $0.50 / $25.00); Opus 5.6, which replaced 5.5 on 2026-12-22, is listed at the same prices. |
 | Claude Haiku 4.5 | Excluded | Against GPT-6 Luna it costs 10x more on every token type and loses all three evals; GLM-5.3-Flash also beats it on all three and is cheaper. |
 | MiniMax M3 | Excluded | GPT-6 Luna scores 38.1 vs 29.2 and is cheaper on every token type. |
-| Step 5 Preview, Kimi K3 | Excluded | MiMo-V2.6-Pro beats both on all three evals and is cheaper on every token type. |
+| Step 5 Preview, Kimi K3 | Excluded | Original decision, on v4.3.2 numbers: MiMo-V2.6-Pro beat both on all three evals and was cheaper on every token type. Not re-compared on v5.1.1. |
 
 A model removed from the package can still be reachable on the gateway or remain in deployed
 Coder slots until those defaults change. Most earlier removals followed score/price comparisons;
-the issue 926 pair (unscored when it was decided, scored on v5.0.2 since 2026-12-09) is the explicit
-owner-directed exception below.
+the issue 926 pair (unscored when it was decided, first scored on 2026-12-09; table 2a now shows v5.1.1
+scores) is the explicit owner-directed exception below.
 
 ## 5. How models are placed
 
@@ -349,7 +346,7 @@ owner-directed exception below.
 4. **Check real spend, not only rates.** AA $/task includes reasoning tokens, so a model with lower
    rates can cost more per task (Sonnet 5.5 at $7.62 vs Opus 5.5 at $5.98).
 5. **Tier 0 is a price category.** It holds the premium models ($8.00-10.00 input and $40.00-50.00 output),
-   even where a Tier 1 model scores higher overall. GPT-6.3 Astra ($8.00 / $40.00, intelligence 64) is placed first
+   even where a Tier 1 model scores higher overall. GPT-6.3 Astra ($8.00 / $40.00, intelligence 61 on v5.1.1) is placed first
    there by owner direction (2026-12-18).
 6. **Subscription models.** A model already paid for by a subscription is placed by score alone;
    its token price is ignored.
@@ -358,14 +355,14 @@ owner-directed exception below.
 
 **Owner exception: Claude Haiku 5.5.** Claude Haiku 5.5 (`claude-haiku-5-5`) is in Tier 4 by the
 owner's instruction (2026-11-10, confirmed 2026-11-12), which overrides rules 1 and 2 above: they would hold
-an unscored model back. When the exception was made its status was "unscored"; it has a v5.0.2 score of 37
-since 2026-12-09 (table 2a), and its placement is unchanged.
+an unscored model back. When the exception was made its status was "unscored"; it has had a score since
+2026-12-09 (34 on v5.1.1, table 2a), and its placement is unchanged.
 
 **Owner exception: GLM 5.4 and Qwen 4 Max.** The issue 926 decision applied on 2026-11-30 keeps
 `glm-5.4` and `qwen4-max` in their predecessors' positions in Tiers 2/2b/3. Placement was decided unscored,
 not inferred from the old models' scores or prices. Tiny direct responses establish only the
-reported IDs, not a quality comparison or maximum context. Their v5.0.2 scores and prices were read on
-2026-12-09 (table 2a); the placement is unchanged.
+reported IDs, not a quality comparison or maximum context. Their scores and prices were first read on
+2026-12-09 (table 2a now shows v5.1.1 scores); the placement is unchanged.
 
 ## 6. How to update this page
 
@@ -374,29 +371,52 @@ reported IDs, not a quality comparison or maximum context. Their v5.0.2 scores a
 2. Change the "checked" date at the top, or note a per-row date when only a few rows change.
 3. If a tier changes, update section 1 and also:
    - the `T<N>Model0<M>` and `_WINDOW` lines in the Coder repo's `aienv.d/defaults.sh`;
-   - `ccsession-models.json` here: `profiles`, the tier's `models_env` slot list under `tiers`,
-     and `picker.show`, `picker.one_million_context` and `picker.display_overrides`. Add the env
-     slots in Coder first: ccsession stops when a listed slot is not set in the workspace env.
+   - `ccsession-models.json` here: `profiles`, the tier's slot lists under `tiers`,
+     and `picker.show`, `picker.one_million_context` and `picker.display_overrides`.
+     ccsession stops when a `models_env` slot is not set in the workspace env, so a new slot goes
+     only into `order_env`: the full failover order (every `models_env` name in the same order,
+     plus the new slot). Such a slot is optional: ccsession reads it once both its model and its
+     window are set, and older releases ignore the key. Release IronClaude first; then Coder sets
+     the slot together with the matching IronClaude release.
 4. Record every removal or exclusion in section 4 with its reason.
 
 ## 7. Column meanings and footnotes
 
-- **Intelligence (v5.0.2):** Artificial Analysis Intelligence Index v5.0.2, out of 100, at maximum reasoning
-  effort where the page shows one; the effort is named in the Model cell when it is not Max. Used in table 2a
-  and the v5.0.2 tables of section 3.
+- **Intelligence (v5.0.2):** (column header of table 2a and the v5.0.2 tables of section 3) Artificial Analysis Intelligence Index, out of
+  100. The header names the edition of the removed rows; a current row's cell names its own, `(v5.1.1)`. The effort
+  is named in the Model cell for some rows; the v5.1.1 note below lists it for the other current rows.
 - **Intelligence:** (table 2b and the v4.3.2 tables only) Artificial Analysis Intelligence Index v4.3.2, out of 100, at maximum
   reasoning effort where available.
-- **HLE-Diamond %:** (v5.0.2 tables) the HLE-Diamond evaluation line that Artificial Analysis prints for the model.
+- **HLE-Diamond %:** (table 2a and the v5.0.2 tables of section 3) the HLE-Diamond evaluation line that Artificial Analysis prints for the model.
 - **HLE %:** (table 2b and the v4.3.2 tables only) Humanity's Last Exam, text only, no tools.
-- **Terminal-Bench 4.0 %:** agentic terminal and coding tasks. In the v5.0.2 tables this is the Terminal-Bench 4.0
-  line of the model page; the v5.0.2 Index itself uses Terminal-Bench 4.1, which is not shown here.
+- **Terminal-Bench 4.0 %:** agentic terminal and coding tasks. In table 2a and the v5.0.2 tables of section 3 this is the Terminal-Bench 4.0
+  line of the model page; Terminal-Bench 4.1 values are listed in the v5.1.1 note below, not in these columns.
 - **Input / Cached input / Output:** standard short-context USD per million tokens. Cached input
   means cache reads; cache writes, fast mode and long-context premiums are extra.
 - **AA $/task:** what Artificial Analysis spent per attempted benchmark task at the listed
   settings, including cache writes and reasoning tokens. Best single measure of real cost.
 - **n/a:** no published result.
-- **AA $/task (v5.0.2 tables):** the cost per Intelligence Index task that the model page prints, at the
-  same effort as the score.
+- **AA $/task (table 2a and the v5.0.2 tables of section 3):** the cost per Intelligence Index task that the model page printed at the
+  earlier read (v5.0.2, or v5.1 for the two Claude 5.6 rows); not re-read on 2026-12-26.
+- **v5.1.1 score read (2026-12-26):** Intelligence Index, HLE-Diamond and Terminal-Bench 4.0 of every current row of
+  table 2a and of the v5.0.2 tables of section 3, from each model's Artificial Analysis page; `n/a` means the page publishes no value. This
+  note replaces the edition statements in the footnotes below, which describe the earlier reads. Prices, AA $/task,
+  Gateway, tiers and order did not change.
+  Published effort of rows whose name shows none: GPT-6.1 Sol max, GPT-6.1 Terra max, Claude Fable 5.1 max, Qwen 4 Max
+  xhigh, GLM 5.4 max, Claude Haiku 5.5 max, Muse Spark 1.3 max, Grok 4.7 xhigh, MiMo-V2.6-Pro default, Step 5 Preview
+  default, GPT-6 Luna max, GLM-5.3-Flash max, MiMo-V2.6-Flash default, MiniMax M3 default.
+  Terminal-Bench 4.1: GPT-6.3 Astra 66.2, GPT-6.2 Astra 64.6, Claude Opus 5.6 73.7, Claude Sonnet 5.6 62.6, GPT-6.2 Sol
+  60.1, GPT-6.1 Sol 56.6, GPT-6.1 Terra 56.6, Gemini 4 Argon 58.1, Muse Wonder Full 55.6, Claude Fable 5.1 53.5, Muse
+  Wonder 53.5, Qwen 4 Max 49.5, GLM 5.4 46.5, Muse Ember 1.1 54.0, Claude Haiku 5.5 34.3, Muse Spark 1.3 33.3, Muse
+  Ember 1.0 41.9, Grok 4.7 25.3, MiMo-V2.6-Pro 35.9, Step 5 Preview 33.8, GPT-6 Luna 12.6, GLM-5.3-Flash 32.8,
+  MiMo-V2.6-Flash 23.7, MiniMax M3 2.0, Kimi K3 12.6.
+  Price differences seen on those pages and not written (page value, then this table): Gemini 4 Argon cached input
+  $0.20, n/a; MiMo-V2.6-Pro input $0.435, $0.43 and cached input $0.0036, n/a; MiMo-V2.6-Flash cached input $0.0028,
+  n/a; MiniMax M3 cached input $0.06, n/a; Kimi K3 cached input $0.30, n/a.
+  Pages (under https://artificialanalysis.ai/models/): gpt-6-3-astra, gpt-6-2-astra, claude-opus-5-6,
+  claude-sonnet-5-6, gpt-6-2-sol, gpt-6-1-sol, gpt-6-1-terra, gemini-4-argon, muse-wonder-full, claude-fable-5-1,
+  muse-wonder, qwen4-max, glm-5-4, muse-ember-1-1, claude-haiku-5-5, muse-spark-1-3, muse-ember, grok-4-7,
+  mimo-v2-6-pro, step-5-preview, gpt-6-luna, glm-5-3-flash, mimo-v2-6-flash, minimax-m3, kimi-k3.
 
 Footnotes:
 
@@ -481,6 +501,6 @@ Footnotes:
   (and the bare 5.5 ids; it has no `[1m]` entries). The cell keeps "by request": a one-word request to each 5.6 id
   (gateway and local ccsession shim) was answered and named the same model. The client sends the bare id for the `[1m]`
   spelling; see the Tier 1a note above. The Coder workspace env still names the 5.5 ids until Coder issue 752 merges.
-- **Scored since 2026-12-09:** `glm-5.4`, `qwen4-max`, `claude-haiku-5-5` and `gpt-6.1-terra` have v5.0.2 scores and prices in table 2a. Claude Haiku 5.5 sits in
+- **Scored since 2026-12-09:** `glm-5.4`, `qwen4-max`, `claude-haiku-5-5` and `gpt-6.1-terra` have scores and prices in table 2a (scores shown are v5.1.1). Claude Haiku 5.5 sits in
   Tier 4 by the owner's decision of 2026-11-10, confirmed 2026-11-12 (an owner exception to placement rules 1
   and 2, made when it was unscored; see section 5); its placement is unchanged. Claude Haiku 4.5 stays Excluded in section 4.
