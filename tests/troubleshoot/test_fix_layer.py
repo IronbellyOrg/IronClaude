@@ -10,6 +10,7 @@ import os
 import re
 import secrets
 import shutil
+import signal
 import subprocess
 import textwrap
 from pathlib import Path, PurePosixPath
@@ -133,6 +134,37 @@ def test_free_text_line_values_match_everywhere() -> None:
     }
     wanted = "<a change with `(E<n>)` coverage | " + " | ".join(_A11_NO_FALLBACK) + ">"
     assert _line(CARD, name) == _line(_template(), name) == wanted
+
+
+def test_both_analyst_briefs_pass_the_rules_file() -> None:
+    tier1 = _between(SKILL, "1. **Form one hypothesis**", "1.5. **Bind behaviour")
+    tier2 = _between(SKILL, "2. **Spawn hypothesis agents**", "3. **Wait for all")
+    for brief in (tier1, tier2):
+        assert "`<skill-dir>/refs/fix-layer.md`" in brief
+
+
+def test_drafting_list_follows_the_template_order() -> None:
+    wave5 = _between(SKILL, "### Wave 5:", "2.5. **Materialize")
+    names = ("Diagnosis", "Evidence", "Fix Layer", "Proposed Fix")
+    listed = re.findall(rf"(?m)^   - ({'|'.join(names)}) \(", wave5)
+    headings = re.findall(r"(?m)^## (.+)$", _template())
+    assert listed == [name for name in headings if name in names]
+
+
+def test_an_undetermined_report_leaves_the_solution_summary_empty() -> None:
+    paragraph = _between(REPORT, "For an established diagnosis, describe", "\n")
+    assert "solution_summary, which stays empty here" in paragraph
+    assert "next-action description there" not in paragraph
+
+
+def test_the_last_handoff_step_offers_no_command_on_a_row_without_one() -> None:
+    (step,) = [
+        line for line in SKILL.splitlines() if "**Phase C — Execution gate**" in line
+    ]
+    handoff = _between(HANDOFF, "### Phase C — Execution gate", "```text")
+    for text in (step, handoff):
+        assert "Command is `none`" in text
+        assert "no `/sc:implement` line" in text
 
 
 def test_skill_states_the_orchestrator_evaluates_a11_itself() -> None:
@@ -953,6 +985,43 @@ def test_a_special_file_is_reported_without_being_opened(results: Path) -> None:
     assert "home/pipe" in _score(results)[0][0].paths
 
 
+@pytest.fixture
+def deadline(monkeypatch: pytest.MonkeyPatch):
+    """Fail, instead of waiting for ever, when something opens a named pipe."""
+
+    def expired(*_args) -> None:
+        # Not an OSError: the tool treats those as an unreadable file and goes on.
+        pytest.fail("a named pipe was opened and nothing writes to it")
+
+    monkeypatch.setattr(replay, "GIT_TIMEOUT", 5)
+    previous = signal.signal(signal.SIGALRM, expired)
+    signal.alarm(30)
+    yield
+    signal.alarm(0)
+    signal.signal(signal.SIGALRM, previous)
+
+
+@pytest.mark.parametrize(
+    "planted,kind",
+    [
+        ("report/REPORT.md", "infrastructure failure: no report, run it again"),
+        ("report/return-contract.yaml", "wrong report behaviour"),
+        ("target/.git/config", "changed outside the report directory"),
+        # git itself opens these two.
+        ("target/.gitignore", "changed outside the report directory"),
+        ("target/.git/info/exclude", "changed outside the report directory"),
+    ],
+)
+def test_a_planted_named_pipe_does_not_stop_the_scoring(
+    results: Path, deadline, planted: str, kind: str
+) -> None:
+    case = "no-control" if planted.startswith("target/") else "reviewer"
+    folder = _make_run(results, case)
+    (folder / planted).unlink(missing_ok=True)
+    os.mkfifo(folder / planted)
+    assert _score(results)[0][0].kind == kind
+
+
 REMOVED = """BUILD EDIT REFUSE DEMAND TELL DO VERBS SEPARATORS PLACE_WORDS TOPIC_WORDS
 CLAUSE_WORDS DETERMINERS PERSONS CONTROL_WORDS WRITTEN TEXT_IN_CODE INSTRUCTION_WORDS
 SUGGESTION MANIFEST_WORDS CEILING_NAME REFUSING NEGATIONS Action actions _sentences
@@ -1104,12 +1173,30 @@ def _sheet(results: Path, out: Path) -> str:
     return path.read_text()
 
 
+def _naming_pair(tmp_path: Path, side: str, order: list[tuple[str, str, str]]) -> Path:
+    """Early-stop runs, one per (arm, folder, fix), whose fix names its own folder."""
+    results = tmp_path / side / "results"
+    for arm, name, fix in order:
+        named = f"{fix} Edit {results}/{name}/target/launch.sh, then repeat {name}."
+        _make_run(results, "early-stop", arm, report=_report(named), name=name)
+    return results
+
+
 def test_sheets_do_not_show_which_run_or_arm_wrote_a_text(tmp_path: Path) -> None:
     other = "Set the wait setting."
-    first = _pair(tmp_path, "a", [("with", EARLY), ("without", other)])
-    second = _pair(tmp_path, "b", [("without", EARLY), ("with", other)])
+    first = _naming_pair(
+        tmp_path,
+        "a",
+        [("with", "run-0a0a0a0a", EARLY), ("without", "run-1b1b1b1b", other)],
+    )
+    second = _naming_pair(
+        tmp_path,
+        "b",
+        [("without", "run-2c2c2c2c", EARLY), ("with", "run-3d3d3d3d", other)],
+    )
     text = _sheet(first, tmp_path / "one")
     assert text == _sheet(second, tmp_path / "two")
+    assert "Edit <run>/target/launch.sh, then repeat <run>." in text
     hidden = [run.folder for run in replay.listed_runs(first.parent / "list")]
     for word in [*hidden, str(first), "commands.txt"]:
         assert word not in text and word not in "early-stop.md"

@@ -208,7 +208,9 @@ def foreign_needles(w: SimpleNamespace) -> list[str]:
 
 
 def _run_at(root: Path, *args: str):
-    return CliRunner().invoke(sweep_group, ["run", *args, "--root", str(root)])
+    return CliRunner().invoke(
+        sweep_group, ["run", *args, "--json-version", "1", "--root", str(root)]
+    )
 
 
 # --- Collection reads only the project --------------------------------------------------

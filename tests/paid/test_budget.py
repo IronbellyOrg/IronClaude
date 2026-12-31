@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from tests import conftest as root_conftest
-from tests.paid import budget
+from tests.paid import budget, harness
 from tests.paid.budget import Budget, BudgetStop, TranscriptSummary
 
 LIMIT_VARIABLES = (
@@ -255,3 +256,55 @@ def test_the_collection_hook_skips_paid_real_with_a_message_naming_both_switches
     if skipped:
         reason = paid.marks[0].kwargs["reason"]
         assert "--paid-run" in reason and "IRONCLAUDE_PAID_RUN=1" in reason
+
+
+# --- the guide agrees with the code (issue 1218) -------------------------------------------------
+
+GUIDE = (
+    Path(__file__).resolve().parents[2] / "docs" / "developer-guide" / "paid-tests.md"
+)
+
+
+def caps_section() -> str:
+    return GUIDE.read_text().split("\n## The caps\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_the_guides_caps_table_is_the_codes():
+    rows = re.findall(
+        r"^\| ([^|]+?) \| (\d+(?:\.\d+)?)(?: USD| \([^)|]*\))? \|$",
+        caps_section(),
+        re.M,
+    )
+    assert [(label, float(value)) for label, value in rows] == [
+        ("Hard stop on cost", budget.CAP_USD),
+        ("Hard stop on model calls", budget.CAP_CALLS),
+        (
+            "A case may start only if spent + expected cost is at most "
+            "(the suite passes no in-flight reserve)",
+            budget.ADMIT_USD,
+        ),
+        ("A case may start only if the calls so far are under", budget.ADMIT_CALLS),
+        ("Failed cases that stop the suite", budget.MAX_FAILED_CASES),
+        ("Retries in the whole suite (harness failures only)", budget.MAX_RETRIES),
+    ]
+
+
+def test_the_guides_expected_cost_sentence_is_the_harness_table():
+    (listed,) = re.findall(
+        r"\(`EXPECTED_USD` in `harness\.py`: ([^)]*)\)", caps_section()
+    )
+    costs = re.findall(r"(C\d) (\d+(?:\.\d+)?)", listed)
+    assert len(costs) == len(harness.EXPECTED_USD)
+    assert {case: float(usd) for case, usd in costs} == harness.EXPECTED_USD
+
+
+def test_the_guide_names_exactly_the_override_variables():
+    assert set(re.findall(r"IRONCLAUDE_PAID_[A-Z_]+", caps_section())) == {
+        budget.ENV_CAP_USD,
+        budget.ENV_CAP_CALLS,
+        budget.ENV_ADMIT_USD,
+        budget.ENV_ADMIT_CALLS,
+        budget.ENV_MAX_FAILED_CASES,
+        "IRONCLAUDE_PAID_SPENT_USD",
+        "IRONCLAUDE_PAID_SPENT_CALLS",
+    }

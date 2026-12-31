@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import random
 import re
 import tempfile
 from typing import Any, Callable, Collection, Mapping, Sequence
@@ -560,13 +561,93 @@ def _stoprule_dump(rec: dict) -> str:
     return json.dumps(rec, ensure_ascii=False, sort_keys=True)
 
 
+def _stoprule_claim_ids(records: list[dict]) -> None:
+    """Refuse a claim id that is missing, not text, empty or repeated: rows would collide."""
+    seen: set[str] = set()
+    for claim in (r for r in records if r["k"] == "claim"):
+        cid = claim.get("id")
+        if not isinstance(cid, str) or not cid.strip() or cid in seen:
+            raise StopruleMapError(
+                f"duplicate-id: a claim id is missing or repeated ({cid!r})"
+            )
+        seen.add(cid)
+
+
+def _range_id(begin: dict, hunk: Sequence[int]) -> str:
+    return f"R{begin.get('review')}H{hunk[0]}-{hunk[1]}"
+
+
+def _stoprule_due_ranges(begin: dict, seal: dict, records: list[dict]) -> list:
+    """The two unclaimed ranges the audit of a version 1 report was due to check. Same picks as
+    the H items of `audit_items` in stoprule.py: the report's own seed chooses them."""
+    claimed: set[int] = set()
+    for mark in (r for r in records if r["k"] == "mark"):
+        claimed.update(mark.get("quote_lines", []))
+    seed = sha256_text(f"{begin.get('nonce')}|{begin.get('review')}|{seal['sha256']}")
+    rng = random.Random(int(sha256_text(f"{seed}|audit"), 16))
+    total = begin.get("spec_lines", 0)
+    hunks = [h["new"] for h in begin.get("hunks", [])]
+    windows = [[a, min(a + 4, total)] for a in range(1, total + 1, 5)]
+    hunks, windows = (
+        [r for r in ranges if claimed.isdisjoint(range(r[0], r[1] + 1))]
+        for ranges in (hunks, windows)
+    )
+    rng.shuffle(hunks)
+    rng.shuffle(windows)
+    picked = hunks[:2]
+    for window in windows:
+        if len(picked) < 2 and window not in picked:
+            picked.append(window)
+    return picked
+
+
+def _stoprule_open_ids(begin: dict, seal: dict, records: list[dict]) -> list[str]:
+    """The ids a version 1 report leaves open: claims and earlier items that are confirmed or
+    unchecked, and line ranges confirmed by the auditor, never reviewed or never answered."""
+    finals = [r for r in records if r["k"] == "final"]
+    audits = [r for r in records if r["k"] == "audit"]
+    statuses = {"confirmed", "confirmed-audit", "unresolved-prior", "unconfirmed"}
+    statuses.add("pending")
+    ranges = [r["hunk"] for r in records if r["k"] == "uncovered"]
+    ranges += [a["hunk"] for a in audits if "hunk" in a and a.get("real") is True]
+    # A valid audit reply records every item and an invalid one records nothing.
+    if not audits:
+        statuses.add("minor-form")
+        blocked = {"confirmed", "confirmed-audit", "unresolved-prior"}
+        if not any(f.get("status") in blocked for f in finals):  # an audit was due
+            statuses |= {"minor", "late-found"}
+            ranges += _stoprule_due_ranges(begin, seal, records)
+    opened = [str(f.get("id")) for f in finals if f.get("status") in statuses]
+    return opened + [_range_id(begin, h) for h in sorted(set(map(tuple, ranges)))]
+
+
+def _stoprule_legacy_closure(begin: dict, seal: dict, records: list[dict]) -> None:
+    """Refuse a version 1 report with a FAIL in its history, whatever its own verdict: a
+    blocker closed there by a label alone must not import as resolved."""
+    if begin.get("v", 1) >= 2 or not any(
+        h.get("verdict") == "verdict: FAIL" for h in begin.get("history", [])
+    ):
+        return
+    closed = [
+        str(r.get("id"))
+        for r in records
+        if r["k"] == "final" and r.get("status") == "resolved"
+    ]
+    opened = _stoprule_open_ids(begin, seal, records)
+    raise StopruleMapError(
+        "legacy-closure: this old report has a FAIL in its history, so a blocker may have been "
+        f"closed by a label alone; open ids: {', '.join(opened) or 'none'}; "
+        f"ids closed by label: {', '.join(closed) or 'none'}"
+    )
+
+
 def from_stoprule(report_text: str) -> dict:
     """Map a finalized spec-panel-stoprule report into a review-ledger/1 dict (one round, digest set).
 
     Raises StopruleMapError, with the case name first in the message, when the report cannot map:
     no-fence, unclosed-fence, non-json-line, no-begin, bad-begin, no-sentinel, digest-mismatch, unsealed,
-    seal-mismatch, not-finalized, unmappable-status, audit-hunk, uncovered-hunk, incomplete-verdict,
-    verdict-mismatch. The full tamper check (chain links, grade replay, recomputed final and verdict
+    seal-mismatch, duplicate-id, not-finalized, legacy-closure, unmappable-status, audit-hunk,
+    uncovered-hunk, incomplete-verdict, verdict-mismatch. The full tamper check (chain links, grade replay, recomputed final and verdict
     records) stays with `stoprule.py check`; this function mirrors only the exact, short checks.
     shortcut: the result holds one round numbered by the stoprule review, so merge_round refuses
     every round on a ledger with a stoprule digest (its round number would not follow len(rounds)+1);
@@ -602,16 +683,26 @@ def from_stoprule(report_text: str) -> dict:
         raise StopruleMapError(
             "seal-mismatch: the reviewer lines differ from the sealed hash"
         )
+    _stoprule_claim_ids(records)
     vrec = next((r for r in records if r["k"] == "verdict"), None)
     if vrec is None:
         raise StopruleMapError("not-finalized: the ledger has no verdict record")
+    _stoprule_legacy_closure(begin, seal, records)
+    range_rows = {r.get("id") for r in records if r["k"] == "final" and "hunk" in r}
     if any(
-        r.get("k") == "audit" and "hunk" in r and r.get("real") is True for r in records
+        r.get("k") == "audit"
+        and "hunk" in r
+        and r.get("real") is True
+        and _range_id(begin, r["hunk"]) not in range_rows
+        for r in records
     ):
         raise StopruleMapError(
             "audit-hunk: a real unclaimed audit hunk has no final record, so mapping would drop it"
         )
-    if any(r["k"] == "uncovered" for r in records):
+    if any(
+        r["k"] == "uncovered" and _range_id(begin, r["hunk"]) not in range_rows
+        for r in records
+    ):
         raise StopruleMapError(
             "uncovered-hunk: an uncovered-hunk record has no final record, so mapping would drop it"
         )
@@ -677,7 +768,7 @@ def from_stoprule(report_text: str) -> dict:
             ],
             "source_id": f.get("id"),
         }
-        if quote is None:
+        if quote is None or "hunk" in f:  # a line range is located by its row id
             row["location"] = f"stoprule:{f.get('id')}"
         rows.append(row)
     ledger = {

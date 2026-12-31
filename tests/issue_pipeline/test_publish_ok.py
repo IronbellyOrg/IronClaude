@@ -237,7 +237,7 @@ def test_the_verb_prints_one_closed_word_and_no_issue_text(store: Path) -> None:
 def test_existing_verbs_are_untouched(tmp_path: Path) -> None:
     d = tmp_path / "approvals"
     ar.init_dir(d)
-    ar.adopt_create(d, 9, "plan", T)
+    ar.adopt_create(d, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(d, 9, "plan", "started", "ctx_abc123", T)
     out = ar.record_create(
         d, 9, "plan", "0123456789abcdef" * 4, "label", "e1", "u_1", T

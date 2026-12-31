@@ -13,6 +13,19 @@ All notable changes to IronClaude are documented in this file.
 - Behaviour changes: `/sc:task` no longer re-runs an inconclusive diagnosis; `pr-submit` can stop on a review comment that has no failing run behind it; a hard-stopped report shows no `/sc:implement` line.
 - A replay tool (`tests/troubleshoot/fix_layer_replay.py`) prepares cases, writes unmarked sheets for an independent reviewer and scores the saved verdicts, and cannot start a model. No live replay has run.
 
+### Breaking: `superclaude sweep run` prints a short object by default (issue 939)
+
+- Standard output is now a compact JSON object with `schema_version` (2), `report_path` and `summary`. The new option `--json-version 1` prints the full object. A script that reads any other key from standard output must pass it. Saved files, `latest.json` included, keep the full version 1 object.
+- `superclaude asks relay` asks for version 1 itself and treats any other version as a failed scan.
+- The next release's test guide must pass `--json-version 1` where it reads the full object.
+
+### Changed: the template for new QA review agents lets an agent write its own report file and say when it cannot (issue 465)
+
+- An agent built from the template writes the report file its prompt names. With fixes off it still changes nothing else.
+- An agent that cannot deliver that report starts its reply with `[REPORT-NOT-DELIVERED]`. No caller checks or retries a delivery.
+- The two shipped review agents, `rf-qa` and `rf-qa-qualitative`, are **not** changed and still say "do not modify any files".
+- To get the new template, run `superclaude update`: a plain `superclaude install` keeps existing template files.
+
 ### Removed: the reflection and self-correction modules (issue 1776)
 
 - This removes public code and belongs in version 7.0.0.

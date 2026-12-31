@@ -35,7 +35,7 @@ The trigger is intentionally pushy because the most common reason users skip a d
 ## Usage
 
 ```bash
-/sc:troubleshoot "NameError: name 'Path' is not defined in eval_run.py"     # auto-detect type=bug
+/sc:troubleshoot "NameError: name 'Path' is not defined in eval_run.py"     # type from the preflight (unset if it abstains); keyword list if it gives no result
 /sc:troubleshoot "API p99 jumped 10x after the widget refactor" --type performance
 /sc:troubleshoot "flaky CI test, passes locally" --type test --depth deep
 /sc:troubleshoot --type security --scope src/auth/ "SAST flagged IDOR"
@@ -47,7 +47,7 @@ The trigger is intentionally pushy because the most common reason users skip a d
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--type` | auto-detect | One of `bug`, `build`, `performance`, `deployment`, `security`, `test`. Auto-detected from keywords + structural cues in the issue description. |
+| `--type` | from the preflight | One of `bug`, `build`, `performance`, `deployment`, `security`, `test`. A user `--type` wins; a typed run takes the preflight's type, or leaves it unset when the preflight abstains; the keyword list is used when there is no usable preflight result. |
 | `--depth` | `standard` | `quick` (Tier 1 only, ~1-3 min, ~3-6k Claude tokens), `standard` (auto-escalate by rubric), `deep` (force Tier 2 with adversarial debate). `quick` with `--fix` is a STOP. |
 | `--scope` | (none) | File, directory, or symbol to narrow auggie/codegraph queries and Grep/Read lookups against. |
 | `--no-escalate` | `false` | Cap at Tier 1 regardless of confidence. Useful for quick second-opinion passes. |
@@ -62,11 +62,17 @@ The trigger is intentionally pushy because the most common reason users skip a d
 | `--unattended` | `false` | Worker mode for a coordinator; applies only as a standalone argument token. Behaviour is in `## Unattended mode`; without it nothing changes. |
 | `--report-dir` | (none) | With `--unattended`: the directory that holds the worker contract and REPORT.md, instead of `--output-dir`, never both. |
 
+## Type preflight
+
+A typed `/sc:troubleshoot` sends the description to TypeSafe, the company behind Jev (a small decision model), through the company gateway, to pick the type. A hook does this before the command starts, using `JEV_API_URL` and `JEV_API_KEY`. `--type`, `--no-mcp` and `--unattended` prevent it. An agent's Skill-tool run of this command sends nothing and uses the keyword list.
+
+The same check can be run by hand: `superclaude preflight troubleshoot "<description>"`. It prints one line of JSON and, like the hook, sends the description.
+
 ## Behavioral Summary
 
 The full multi-wave protocol lives in the skill. The command file performs only:
 
-1. **Parse arguments** → resolve `--type` (auto-detect if absent), `--scope`, `--depth`, `--context`, `--caller`, etc.
+1. **Parse arguments** → resolve `--type` (a user `--type` wins; a typed run takes the preflight's type, or leaves it unset when the preflight abstains; the keyword list is used when there is no usable preflight result), `--scope`, `--depth`, `--context`, `--caller`, etc.
 2. **Validate environment** → at least one of MCPs is available (or `--no-mcp` is set); output dir is writable.
 3. **Hand off to the skill** via the Activation section below.
 4. **On skill return**, surface: REPORT path, final status, tier reached, confidence, the supported fix or explicit inconclusive result (never promote an unobserved cause or conditional proposal), the Tier 3 remediation offer only when the skill permits it with `--fix` and success, the Pipeline Hardening Closure verdict + actual evidence-card paths when applicable, and any authorization blocker even before applicability was assessed (without invented cards), (if `caller=task-unified`) the emitted `return-contract.yaml` path, and any grounding artifacts the skill lists in its Output Contract — at minimum the execution-locus card (where the code ran vs where the symptom appeared), the discriminator rows in the diagnosability tasklist when produced (with whether they were executed or handed off), and the verdict source used. Preserve blocked/failed state and the skill's conditional next steps; do not substitute automatic rerun, fix or bypass advice.
@@ -77,7 +83,7 @@ The full multi-wave protocol lives in the skill. The command file performs only:
 |------|------|--------------|------|
 | Tier 1 | Always (unless STOP) | Single grounded hypothesis from `root-cause-analyst` + `confidence-calibrator`, with auggie + codegraph grounding (Grep/Read floor) | ~3-6k Claude tokens, 1-3 min |
 | Tier 2 | Auto-escalate on `confidence < 0.85`, multi-domain, intermittent, security < 0.95, or `--depth deep` | 2-4 specialist agents fan out in parallel; each produces a hypothesis card; competing fixes debated via `sc:adversarial-protocol`; `self-review` sanity-checks the merge | +15-60k tokens, +4-15 min |
-| Tier 3 | Opt-in via `--fix` AND user accepts | `--fix`: `sc:workflow` produces a tasklist package `.dev/tasks/to-do/<id>/<id>.md`; user runs `/sc:implement`; `/sc:reflect --mode post` gates the commit. | not yet measured |
+| Tier 3 | Opt-in via `--fix` AND user accepts | `--fix`: `sc:workflow` produces a tasklist package `.dev/tasks/to-do/<id>/<id>.md`; user runs `/sc:implement`; `/sc:reflect --mode post` gates the commit, which also needs every open proof item verified. | not yet measured |
 
 ## Activation
 
@@ -112,7 +118,7 @@ Do NOT proceed with protocol execution using only this command file. The full be
 
 ```text
 /sc:troubleshoot "NameError: name 'Path' is not defined at eval_run.py:142"
-# - Auto-detects --type bug
+# - Takes --type from the preflight, or leaves it unset when the preflight abstains; uses the keyword list only with no usable result (here: bug)
 # - Spawns root-cause-analyst with auggie + codegraph grounding (Grep/Read floor)
 # - confidence-calibrator re-grades the hypothesis card
 # - If confidence ≥ 0.85 and single-domain → STOP at Tier 1
@@ -136,7 +142,7 @@ Do NOT proceed with protocol execution using only this command file. The full be
 /sc:troubleshoot "NameError: name 'Path' is not defined at eval_run.py:142" --fix
 # - Diagnosis as usual; after a success REPORT.md the Tier 3 offer names the plan route
 # - User accepts → sc:workflow builds the tasklist package and runs its own /sc:reflect --mode pre on it
-# - User runs /sc:implement <tasklist> themselves (never auto-executed); /sc:reflect --mode post gates commit
+# - User runs /sc:implement <tasklist> themselves (never auto-executed); /sc:reflect --mode post gates commit, with every open proof item verified
 ```
 
 ### Force deep pass + remediation offer
@@ -146,7 +152,7 @@ Do NOT proceed with protocol execution using only this command file. The full be
 # - --depth deep forces Tier 2 regardless of Tier 1 confidence
 # - --type security raises the escalation threshold (security_caution rule)
 # - --fix offers the plan route: sc:workflow builds the tasklist package; /sc:reflect --mode pre runs inside it
-# - User accepts → package built; the user runs /sc:implement <tasklist> themselves (never auto-executed); /sc:reflect --mode post gates commit
+# - User accepts → package built; the user runs /sc:implement <tasklist> themselves (never auto-executed); /sc:reflect --mode post gates commit, with every open proof item verified
 ```
 
 ### Suppress escalation (quick second opinion)
@@ -203,7 +209,7 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
 - Trust agent-reported confidence without independent re-grading via `confidence-calibrator`
 - Ship a REPORT.md whose `file:line` citations have not passed through `evidence-validator` (or its inline fallback)
 - Auto-execute the Tier 3 plan — that is always a separate user-initiated `/sc:implement` invocation
-- Auto-commit after Tier 3 — `/sc:reflect --mode post` is the final gate the user runs before committing
+- Auto-commit after Tier 3 — `/sc:reflect --mode post` is the final gate the user runs before committing, and every open proof item verified is also required
 
 ## CRITICAL BOUNDARIES
 
@@ -213,7 +219,7 @@ This command is diagnosis-first by default.
 
 - **Default behavior (no `--fix` flag)**: Run Tiers 1-2, publish REPORT.md, STOP. The user reviews and either re-runs with `--fix` or applies the fix manually.
 - **With `--fix` flag**: After REPORT.md, offer the Tier 3 remediation chain. Build the tasklist package via `sc:workflow`. **Stop and surface the literal `/sc:implement <tasklist>` command — the user runs it, never the skill.**
-- **After `/sc:implement` completes**: The user runs `/sc:reflect --mode post` as the pre-commit gate.
+- **After `/sc:implement` completes**: The user runs `/sc:reflect --mode post` as the pre-commit gate; the change is safe to commit only when every open proof item is also verified.
 
 No silent code changes. No auto-execution. No auto-commit.
 

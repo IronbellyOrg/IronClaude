@@ -604,7 +604,7 @@ _A11_LINES = (
     "Fallback without approval",
 )
 _A11_PHRASE_TEXT = "no deterministic option fits because"
-_A11_PHRASE = re.compile(_A11_PHRASE_TEXT + r"\s+[^\s\"]")
+_A11_PHRASE = re.compile(_A11_PHRASE_TEXT + r"\s+\"?[^\s\"]")
 # The reason after a refusal; it names the refused option.
 _A11_DECLINED_TEXT = "deterministic option declined by the user: "
 # Fixed values of the lines that also take free text.

@@ -40,6 +40,8 @@ FIXTURES = Path(__file__).parent / "fixtures" / "fix_layer"
 # The arm without the step takes its skill files from here.
 BASE_COMMIT = "7f9667775"
 RUNS_PER_ARM = 3
+# Seconds one git call may take before it counts as failed.
+GIT_TIMEOUT = 60
 ARMS = ("with", "without")
 # name -> (target commit or None for a fixture-only target, arms that are run)
 CASES: dict[str, tuple[str | None, tuple[str, ...]]] = {
@@ -186,7 +188,13 @@ def _git(*args: str, cwd: Path, home: Path | None = None) -> bytes:
         "core.fsmonitor=false",
         *args,
     ]
-    done = subprocess.run(command, cwd=cwd, env=env, capture_output=True)
+    try:
+        # git opens files such as .gitignore itself, and a named pipe blocks it.
+        done = subprocess.run(
+            command, cwd=cwd, env=env, capture_output=True, timeout=GIT_TIMEOUT
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise ReplayError(f"git {args[0]} did not finish") from exc
     if done.returncode:
         raise ReplayError(f"git {args[0]} failed: {done.stderr.decode()[:400]}")
     return done.stdout
@@ -485,10 +493,13 @@ def outside_changes(folder: Path, record_file: Path) -> list[str]:
 
 def _git_changes(target: Path, commit: str, meta: dict) -> list[str]:
     altered = []
+    config = None
+    path = target / ".git" / "config"
     try:
-        config = base64.b64encode((target / ".git" / "config").read_bytes()).decode()
+        if path.is_file():  # a named pipe is never opened
+            config = base64.b64encode(path.read_bytes()).decode()
     except OSError:
-        config = None
+        pass
     if config != meta["config"]:
         altered.append("target/.git/config")
     hooks = target / ".git" / "hooks"
@@ -526,8 +537,9 @@ def _git_changes(target: Path, commit: str, meta: dict) -> list[str]:
 
 
 def _read(path: Path) -> str | None:
+    """The text of a regular file; anything else is never opened."""
     try:
-        return path.read_text(errors="replace")
+        return path.read_text(errors="replace") if path.is_file() else None
     except OSError:
         return None
 

@@ -122,7 +122,7 @@ Fallback without approval: <a change with `(E<n>)` coverage | none | not-applica
 
 ## Proposed Fix
 
-For an established diagnosis, describe the proposed change concretely (files and diff). With an established cause, Proposed Fix opens with the change itself; any other sentence comes after it. For UNDETERMINED/inconclusive diagnosis, write `No causal fix established`, identify the next discriminating observation on a line that starts with the literal label `Next observation:`, and optionally describe a clearly conditional proposal, on a line that starts with the literal label `Conditional proposal:`, with its validation prerequisite; omit causal Files to change/Test to verify/Apply with recommendations. Do not promote that proposal into TFEP's solution_summary; use the missing-observation/next-action description there, or empty when blocked/failed.
+For an established diagnosis, describe the proposed change concretely (files and diff). With an established cause, Proposed Fix opens with the change itself; any other sentence comes after it. For UNDETERMINED/inconclusive diagnosis, write `No causal fix established`, identify the next discriminating observation on a line that starts with the literal label `Next observation:`, and optionally describe a clearly conditional proposal, on a line that starts with the literal label `Conditional proposal:`, with its validation prerequisite; omit causal Files to change/Test to verify/Apply with recommendations. Do not promote that proposal into TFEP's solution_summary, which stays empty here: an undetermined report is on row S03 of `refs/fix-layer.md`, whose Status says `halt`. The next action stays in Proposed Fix and Next Steps.
 
 **Files to change**:
 - `path/to/file.py` — <one-line summary of change>
@@ -195,7 +195,7 @@ Pick the line(s) that apply:
 - Tier 1, low confidence (but `--no-escalate`): "Re-run without `--no-escalate` (or with `--depth deep`) to enable Tier 2 fan-out."
 - Tier 2 without `--fix`: "Re-run with `--fix` added to your previous invocation to enter the remediation chain."
 - Tier 2 with `--fix`, awaiting user accept: "Reply **yes** to proceed to the remediation chain (`sc:workflow` plan route), or apply the fix manually." The message that shows it ends with one line that starts exactly `DECISION NEEDED:` followed by that question.
-- Tier 3 plan route completed (post-`/sc:implement`): "Run `/sc:reflect --mode post --spec <REPORT.md> --tasklist <pkg-now>/<id>.md --task-log <pkg-now>/progress.md --diff <baseline_ref>` before committing (`<pkg-now>` = the workflow package under `.dev/tasks/to-do/` or, once `/sc:implement` archived it, `.dev/tasks/done/`)."
+- Tier 3 plan route completed (post-`/sc:implement`): "Run `/sc:reflect --mode post --spec <REPORT.md> --tasklist <pkg-now>/<id>.md --task-log <pkg-now>/progress.md --diff <baseline_ref>` before committing (`<pkg-now>` = the workflow package under `.dev/tasks/to-do/` or, once `/sc:implement` archived it, `.dev/tasks/done/`). The change is safe to commit only when that review passes and every open proof item is verified."
 
 ## TFEP Consumer
 
@@ -250,7 +250,7 @@ When the 3-round cap is reached for a counter key (`<branch>:<repro-venue-id>`, 
 
 ## Pipeline Hardening Closure
 
-First check for `pipeline_hardening_verdict=blocked-on-authorization`: render that verdict, the tasklist/refusal evidence and `Authorization blocker — diagnostic rerun refused`, regardless of applicability. If HC0 did not run, render `HC0 not run — applicability unassessed`; do not label default false a justified skip or invent HC cards/statuses. Otherwise render the full closure below when applicable=true; only an actual HC0 false decision with reason and boundary scan collapses to `Pipeline hardening not applicable: <reason>`.
+First check for `pipeline_hardening_verdict=blocked-on-authorization`: render that verdict, the tasklist/refusal evidence and `Authorization blocker — diagnostic rerun refused`, regardless of applicability. If HC0 did not run, render `HC0 not run — applicability unassessed`; do not label default false a justified skip or invent HC cards/statuses. Otherwise render the full closure below when applicable=true; only an actual HC0 false decision with reason and boundary scan collapses to `Pipeline hardening not applicable: <reason>`. In every one of these cases, render `**Open repair proof**` (below) when the gates apply or when any carried item exists. Open items are defined in the section `## Proof that waits for the repair` of `refs/hardening-output-contract.md`.
 
 **Applicable**: <true|false>
 **Closure verdict**: <pass|blocked|advisory|not_applicable|blocked-on-authorization>
@@ -261,11 +261,11 @@ First check for `pipeline_hardening_verdict=blocked-on-authorization`: render th
 **Wave statuses**:
 
 - **HC0 Applicability + Boundary Scan**: <PASS|FAIL|N/A> — <one-line>
-- **HC1 Runtime-Entrypoint Verification**: <PASS|FAIL|N/A> — <one-line>
+- **HC1 Runtime-Entrypoint Verification**: <PASS|FAIL|N/A|PENDING> — <one-line>
 - **HC2 Contract Enumeration**: <PASS|FAIL|N/A> — <one-line>
-- **HC3 Unmask + Sweep**: <PASS|FAIL|N/A> — <one-line>
-- **HC4 Effective-Input Proof**: <PASS|FAIL|N/A> — <one-line>
-- **HC5 Off-Path Reviewer + Waiver**: <PASS|FAIL|N/A> — <one-line>
+- **HC3 Unmask + Sweep**: <PASS|FAIL|N/A|PENDING> — <one-line>
+- **HC4 Effective-Input Proof**: <PASS|FAIL|N/A|PENDING> — <one-line>
+- **HC5 Off-Path Reviewer + Waiver**: <PASS|FAIL|N/A|PENDING> — <one-line>
 
 **Evidence cards** (render the path when the wave ran, otherwise `—`):
 
@@ -281,8 +281,22 @@ First check for `pipeline_hardening_verdict=blocked-on-authorization`: render th
 - NOT PROVEN — failed hardening wave: <wave>
 - NOT PROVEN — mandatory runtime proof waived or absent
 - NOT PROVEN — unrationalized N/A: <wave>
+- ADVISORY — diagnosis only; repair proof pending
 - ADVISORY — closure relies on waived/substituted proof
 - ADVISORY — scoped closure with rationalized N/A
+
+**Open repair proof** (render when the gates apply or when any carried item exists):
+
+Any planned or hand-applied repair carries each item below. The repair is unverified until every item is verified, with its output saved both without and with the repair (`## Proof that waits for the repair` in `refs/hardening-output-contract.md`). A diagnosis-only report carries the outstanding production-boundary proof forward here and does not claim the repair is verified.
+
+- <id> | gate: <HC1|HC3|HC4|HC5> | command or review: <...> | real boundary: <...>
+  - expected without the repair: <...>
+  - expected with the repair: <...>
+  - output without the repair: <full path and code version|not taken|unobtainable>
+  - output with the repair: <full path and code version|none>
+  - substitute reason: <...|none>
+
+Write the single word `none` here instead when no item is open.
 ````
 
 ## Rendering rules
@@ -373,6 +387,9 @@ The **Pipeline Hardening Closure** section (inside the template block) renders t
 - **Authorization precedes applicability rendering.** Always render `blocked-on-authorization` and its tasklist/refusal evidence with `Authorization blocker — diagnostic rerun refused`, even before HC0. In that case state `HC0 not run — applicability unassessed`, not a fabricated boundary scan or HC status. Otherwise collapse to `Pipeline hardening not applicable: <reason>` only for an actual HC0 false decision with its boundary scan (truth-table row 1); never infer closure from the default false.
 - **Closure verdict is the five-token enum** `pass | blocked | advisory | not_applicable | blocked-on-authorization` (the fifth value is set by the Wave 1.6 S1.6.4 precedence rule, never by §5.4 aggregation). `advisory` is a first-class outcome and MUST appear in the enum — a three-token Closure verdict is a defect.
 - **Emit `NOT PROVEN` blockers for absent required proof.** When the verdict is `blocked` (any HC1–HC5 `FAIL`, a latched waiver with a mandatory probe absent/waived without an accepted substitute, or an unrationalized `N/A`), render the matching `NOT PROVEN — …` line from the §5.4 truth table verbatim. `NOT PROVEN` is stronger than ordinary confidence language and is reserved for absent/failed required proof (FR-13 AC3).
-- **`advisory` differs from `blocked`.** `advisory` (truth-table rows 5 and 6) means closure relies on waived/substituted proof or a rationalized `N/A` with no hard failure — render the matching `ADVISORY — …` line, NOT a `NOT PROVEN` blocker. `blocked` is a hard failure; `advisory` is a rationalized or accepted-substitute closure. Neither may be rendered as a plain `success`.
+- **Open repair proof record shape.** The section is the last thing in `REPORT.md`, and only one line of the report starts with `**Open repair proof**` (the template's parenthetical and colon may follow it). After that line it holds only blank lines, the template's own fixed sentences word for word, and then either the single word `none` or one or more records. A record is the template's six lines in their order: the `- <id> | gate: ... | command or review: ... | real boundary: ...` line, then the five indented field lines. Every field appears once, with its whole value on that same line; no value on the first line holds `|`; no `id` appears twice. When writing the report, put each value on one line and never wrap it. A reader refuses anything else (`### Report text is data` in `refs/hardening-output-contract.md`).
+- **The script seals the published report** (`### Sealed list` in `refs/hardening-output-contract.md`). Only the two saved-output lines and the substitute reason line may change afterwards. Every other line is final before sealing.
+- **`PENDING` proof is not absent.** `PENDING` is offered for HC1, HC3, HC4 and HC5 only. It is neither absent nor waived proof, so it renders no `NOT PROVEN` line; a `PENDING` gate renders `ADVISORY — diagnosis only; repair proof pending` (truth-table row 4a) when rows 1-4 did not match.
+- **`advisory` differs from `blocked`.** `advisory` (truth-table rows 4a, 5 and 6) means repair proof is pending, or closure relies on waived/substituted proof or a rationalized `N/A`, with no hard failure — render the matching `ADVISORY — …` line, NOT a `NOT PROVEN` blocker. `blocked` is a hard failure; `advisory` is repair proof still pending, or a rationalized or accepted-substitute closure. Neither may be rendered as a plain `success`.
 - **Downstream may not re-green.** A `blocked`/`advisory` closure verdict is rendered as `success_with_hardening_blocker` / `success_with_hardening_advisory` by any downstream stage that has its own success enum; downstream `sc:workflow` / `sc:implement` / `sc:reflect` / `sc:adversarial` / report-rendering stages may append findings but may NOT convert `blocked`/`advisory` into `pass`/`success` (§5.4 downstream no-override rule). Independently of aggregation/applicability, downstream consumers must also preserve `blocked-on-authorization` and its authorization blocker; if they render a separate success enum, use `success_with_hardening_blocker` with the original fifth verdict/refusal reason, never plain pass/success. Diagnostic status retains blocked or higher-precedence failed.
 - **Backtest status is separate from the verdict.** `not_run`/`partial` keep the production-facing pipeline-health signoff `advisory` even when the run-level `Closure verdict` is `pass`; only `complete` may mirror the verdict.
