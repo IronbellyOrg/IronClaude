@@ -44,7 +44,7 @@ Tell the agent to wait for its helpers.
 
 ## Next Steps
 
-Approval recorded for the pre-run gate. Review the plan, then run `/sc:implement` on it.
+Approval recorded for the pre-run gate. The plan is built again from this report; review it, then run `/sc:implement` on it.
 --- file: fix-layer.md ---
 # Fix layer
 ## Search status

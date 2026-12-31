@@ -10,6 +10,7 @@ All notable changes to IronClaude are documented in this file.
 - The report has a new `## Fix Layer` section that names one enforced and one instruction option and says which was picked and why. A new report check, A11, flags a missing or inconsistent section.
 - A new hook, gate, command or setting is never built without your approval: the run asks first, and an unattended run ends as `blocked`. A pending approval also stops the `--fix` chain, and `pr-submit` halts on it.
 - If you turn down a new code control and no other code fix fits, the diagnosis may propose the written instruction it had named as the fallback, and says which option you declined. A11 accepts that reason only when the approval record shows the refusal.
+- When the built plan itself adds a new hook, gate, command or setting, you are asked about it. After your yes or no, the report is sealed again once, the plan is built again from it and the earlier plan is archived, so the final proof check reads a current plan.
 - Behaviour changes: `/sc:task` no longer re-runs an inconclusive diagnosis; `pr-submit` can stop on a review comment that has no failing run behind it; a hard-stopped report shows no `/sc:implement` line.
 - A replay tool (`tests/troubleshoot/fix_layer_replay.py`) prepares cases, writes unmarked sheets for an independent reviewer and scores the saved verdicts, and cannot start a model. No live replay has run.
 

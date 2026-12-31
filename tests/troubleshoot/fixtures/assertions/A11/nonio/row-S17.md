@@ -44,7 +44,7 @@ Tell the agent to wait for its helpers.
 
 ## Next Steps
 
-Approval recorded for the pre-run gate. The plan still holds the refused stop hook.
+Approval recorded for the pre-run gate. The stop hook stays refused; the plan is built again from this report.
 --- file: fix-layer.md ---
 # Fix layer
 ## Search status
