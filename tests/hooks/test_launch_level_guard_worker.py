@@ -359,7 +359,9 @@ def _approvals_without_row(tmp_path):
     """An approvals directory with the adoption row, and no approval row yet."""
     d = tmp_path / "approvals"
     approval_record.init_dir(d)
-    approval_record.adopt_create(d, APPROVED_ISSUE, "plan", APPROVED_AT)
+    approval_record.adopt_create(
+        d, APPROVED_ISSUE, "plan", APPROVED_AT, repo="IronbellyOrg/IronClaude"
+    )
     return d
 
 
@@ -659,6 +661,50 @@ def test_a_bound_worker_may_still_run_handoff_show(tmp_path):
 
 def test_an_unbound_session_may_run_handoff_create(tmp_path):
     command = "superclaude issue-pipeline handoff-create .dev/issues/12/handoff"
+    assert _allowed(_run(_bash(command), tmp_path))
+
+
+# --- issue 985: the start mark write verbs are not a worker's ----------------------
+
+START_MARK_WRITES = (
+    "superclaude issue-pipeline start-mark reserve .dev/issues/12 --issue=12",
+    "superclaude issue-pipeline start-mark confirm .dev/issues/12 --issue=12",
+    "superclaude issue-pipeline start-mark register /tmp/approvals --repo o/r",
+)
+START_MARK_SHOW = "superclaude issue-pipeline start-mark show --repo o/r --issue 12"
+
+
+@pytest.mark.parametrize("prefix", ["", "uv run ", "cd /tmp && "])
+@pytest.mark.parametrize("command", START_MARK_WRITES)
+def test_a_bound_worker_cannot_run_the_start_mark_write_verbs(
+    tmp_path, command, prefix
+):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(prefix + command), tmp_path),
+        tmp_path,
+        "LL-TAMPER",
+        "W",
+        text=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        START_MARK_SHOW,
+        "uv run " + START_MARK_SHOW,
+        "uv run pytest tests/issue_pipeline/test_start_mark.py",
+        "uv run pytest tests/issue_pipeline/test_hand_start.py -k confirm",
+    ],
+)
+def test_a_bound_worker_may_read_a_start_mark_and_run_its_tests(tmp_path, command):
+    _bind_worker(tmp_path)
+    assert _allowed(_run(_bash(command), tmp_path))
+
+
+@pytest.mark.parametrize("command", [*START_MARK_WRITES, START_MARK_SHOW])
+def test_an_unbound_session_may_run_every_start_mark_verb(tmp_path, command):
     assert _allowed(_run(_bash(command), tmp_path))
 
 

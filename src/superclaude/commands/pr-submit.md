@@ -48,7 +48,7 @@ Every shell call that names the repository starts with the Repository lines of t
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--monitor {0,1,2,3}` | 3 | Capability ceiling (G-arm/G-edit/G-push gates). |
-| `--max-rounds N` | 4 | Remediation cycles; hard cap 6 (reject >6). |
+| `--max-rounds N` | 4 | Remediation cycles; hard cap 6 (reject >6). At `--monitor 3`, when only verified Medium findings are left after the last round, one more validated fix is pushed with no approval question and no re-review, and the report says whether a reviewer read it. High or Critical left still stops the run. |
 | `--poll-interval S` | 30 | Poll interval; minimum 30 seconds (reject <30). |
 | `--timeout S` | 600 | Per-wait wall-clock timeout (~10 min); min 30s. CI runs can exceed this; size it to the full check run. |
 | `--silence-timeout S` | 300 | No-activity window per reviewer; min 30s; clamped to `--timeout`. Augment silence: L3 at most one poke via INV-S1 write-ahead. Codex with no activity by then (or once Augment has settled) is recorded absent and ignored; Codex is never poked. |
@@ -124,7 +124,7 @@ Do NOT attempt to execute the monitor using only this command file. The determin
 
 ## Boundaries
 
-**Will:** open the PR on the resolved origin repo with `--repo "${REPO:?}"` pinned on every `gh` call (the pin is computed from origin, never bare); arm an in-session monitor at L1+ that handles the Augment and Codex reviews the same way (one poll snapshot, merged results, one fix commit per cycle, reply to and resolve every remediated, verified thread of either reviewer, one re-trigger comment per present reviewer); verify before remediating; respect the ordinal ceiling; after a clean review or `terminal_augment_no_response`, wait on PR checks (silence is wait-only, never claimed as `terminal_clean` for the review).
+**Will:** open the PR on the resolved origin repo with `--repo "${REPO:?}"` pinned on every `gh` call (the pin is computed from origin, never bare); arm an in-session monitor at L1+ that handles the Augment and Codex reviews the same way (one poll snapshot, merged results, one fix commit per cycle, reply to and resolve every remediated, verified thread of either reviewer, one re-trigger comment per present reviewer, except after the one final Medium fix that may follow the last round, which also asks no approval question); verify before remediating; respect the ordinal ceiling; after a clean review or `terminal_augment_no_response`, wait on PR checks (silence is wait-only, never claimed as `terminal_clean` for the review).
 
 **Will Not:** run headless / imply a daemon; push to an upstream parent remote or to the repo's default/protected branch; force-push; push any commit besides the cycle's one fix commit (it halts with `push_range_mismatch` instead, so unreviewed local commits are never published), except a conflict cycle's one merge commit, whose parents must be exactly the PR head and the recorded base tip (`merge_parent_ok`); rebase a published PR head (at L1+ the create path no longer rebases); emit `--depth quick --fix`; apply edits at L1 or push/reply at L2. With `--frozen-head`, never edit, commit, push, reply, resolve, re-trigger a reviewer, toggle draft state or merge the base into the PR head, at any `--monitor` value (the local checkout may be rebased at level 0; the pull request head is not). A run with `--worktree` never runs a git, make or uv command in any other folder.
 

@@ -59,7 +59,8 @@ set. Leave them in place when you remove freshness entries:
   session that `/sc:issue --claim` launched; every other session is ordinary and
   is never blocked. `launch-level-pre-push.sh` is copied too but is not
   registered here: the claim installs it as a git `pre-push` hook. Since 6.4.0
-  the guard (script version 6 then; now version 11, which applies its command tables
+  the guard (script version 6 then; now version 12, which refuses more reads of the
+  stored login file, merge calls and ways into `.git`; version 11 applies its command tables
   behind a listed wrapper option; version 10 refuses a command it cannot check
   in time; version 9 limits the login commands to the status check;
   version 8 narrowed two text gaps of the guard,

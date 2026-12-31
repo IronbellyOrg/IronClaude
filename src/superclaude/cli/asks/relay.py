@@ -30,7 +30,7 @@ from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.issue_watch.launch import parse_origin
 from superclaude.cli.sweep import ask_format
 from superclaude.cli.sweep import ledger as run_ledger
-from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
+from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES, RELAY_JSON_VERSION
 from superclaude.cli.sweep.scope import project_scope
 
 from . import decision_ingest, store
@@ -64,11 +64,17 @@ def run_sweep(
 ) -> tuple[dict | None, str]:
     """Run ``superclaude sweep run`` (for ``run_id`` when given, else the Run bound to this
     terminal) and return its parsed JSON, or ``(None, reason)``. A sweep that outlives
-    ``timeout_s`` is a failed scan, which ``check`` treats as fail-open."""
+    ``timeout_s`` is a failed scan, which ``check`` treats as fail-open.
+
+    The full object is asked for by version, and any other version is a failed scan: the
+    compact object has no ``asks`` list and must never read as an empty one (issue 939)."""
     exe = shutil.which("superclaude") or "superclaude"
+    argv = [exe, "sweep", "run", "--json-version", str(RELAY_JSON_VERSION)]
+    if run_id:
+        argv += ["--run", run_id]
     try:
         proc = subprocess.run(
-            [exe, "sweep", "run", *(["--run", run_id] if run_id else [])],
+            argv,
             capture_output=True,
             text=True,
             timeout=timeout_s,
@@ -82,7 +88,14 @@ def run_sweep(
         payload = json.loads(proc.stdout)
     except (ValueError, RecursionError):
         return None, "sweep printed no JSON"
-    if not isinstance(payload, dict) or not isinstance(payload.get("asks"), list):
+    if not isinstance(payload, dict):
+        return None, "sweep JSON has no asks list"
+    version = payload.get("schema_version")
+    # type(), not isinstance: True == 1 and isinstance(True, int)
+    if type(version) is not int or version != RELAY_JSON_VERSION:
+        reason = f"sweep JSON schema_version is {version!r}, not {RELAY_JSON_VERSION}"
+        return None, reason
+    if not isinstance(payload.get("asks"), list):
         return None, "sweep JSON has no asks list"
     return payload, ""
 

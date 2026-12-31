@@ -14,6 +14,9 @@ queries the remote for ``target_sha`` and branches three ways:
   re-drive the push for the SAME cycle **without recomputing the fix**;
 - **C (ambiguous tip)** → ``HALT_HUMAN`` with the original fields + observed remote SHA.
 
+A record with ``final_fix`` (the one final Medium fix) differs: landed resumes at
+``S6_REPLYING``, and an ambiguous tip is treated as not landed, with no halt.
+
 Core purity: the LIVE remote query is performed by the SKILL/script; this module
 DECIDES the branch from data, consuming the remote-reachability result as an input.
 It contains no shell or version-control command tokens.
@@ -135,9 +138,15 @@ def resolve_crash_window(
             "target_remote",
             "kind",
             "base_sha",
+            "final_fix",
         )
         if k in dangling
     }
+    final_fix = bool(dangling.get("final_fix"))
+    if final_fix and remote_reachable is None:
+        # The final fix never halts on a moved tip: it re-enters as not landed, and the
+        # pre-push head guard refuses the push, so replies and the CI wait still finish.
+        remote_reachable = False
 
     if remote_reachable is True:
         # Branch A: the push landed — synthesize the missing completion.
@@ -163,6 +172,9 @@ def resolve_crash_window(
         # ``cycle_id is None or ...`` short-circuit) could strand the monitor at S5
         # waiting for a re-review that was never requested. A possibly-duplicate
         # re-trigger comment is benign; a forever-wait is not.
+        if final_fix:
+            # No re-review is ever requested for the final fix: reply and resolve.
+            return BRANCH_A_LANDED, MonitorState.S6_REPLYING
         cycle_id = dangling.get("cycle_id")
         retrigger_emitted = cycle_id is not None and any(
             ev.get("event_type") == EventType.REREVIEW_REQUESTED.value

@@ -657,5 +657,9 @@ from superclaude.cli.dev_archive.cli import dev_archive_group  # noqa: E402,I001
 
 main.add_command(dev_archive_group, name="dev-archive")
 
+from superclaude.cli.preflight.commands import preflight_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(preflight_group, name="preflight")
+
 if __name__ == "__main__":
     main()

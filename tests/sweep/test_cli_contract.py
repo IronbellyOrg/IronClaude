@@ -181,8 +181,13 @@ def _world(env, *runs: str) -> None:
     _ps(env)
 
 
-def _run(env, *args: str, root: bool = True):
+def _run(env, *args: str, root: bool = True, json_version: str | None = "1"):
+    """``sweep run`` asking for the full version 1 object. A test that passes
+    ``--json-version`` itself keeps its value; ``json_version=None`` passes no option."""
     argv = ["run", *args]
+    asked = any(a.split("=", 1)[0] == "--json-version" for a in args)
+    if json_version is not None and not asked:
+        argv += ["--json-version", json_version]
     if root:
         argv += ["--root", str(env.sweep_root.root)]
     return CliRunner().invoke(sweep_group, argv)
@@ -775,7 +780,8 @@ def test_explicit_root_with_a_dot_git_file_is_accepted(env):
     )  # its .git is a file, as in a worktree
 
     result = CliRunner().invoke(
-        sweep_group, ["run", "--run", RUN, "--root", str(linked)]
+        sweep_group,
+        ["run", "--json-version", "1", "--run", RUN, "--root", str(linked)],
     )
     payload = _payload(result)
 
@@ -901,7 +907,14 @@ def test_fr005_three_workers_two_worktrees_one_person_session(env):
         [str(env.root), str(other.resolve())]
     )
     text = Path(payload["report_path"]).read_text("utf-8")
-    assert "## Sessions (4/4)" in text
+    undetermined = payload["summary"]["counts"]["could not determine"]
+    shown = 4 - undetermined  # no row of this world is historical
+    assert (
+        f"## Sessions ({shown}/4)\n\n{shown} here + {undetermined} under Could not "
+        "determine = 4 visible; + 0 under Historical sessions = 4 total\n"
+    ) in text
+    table = _section(text, f"## Sessions ({shown}/4)").split("\n### ")[0]
+    assert len(_table_rows(table)) == shown
     assert "sessions 4/4 " in text  # the header scope line
     assert len(_table_rows(_section(text, "## Worktrees"))) == 2
 
@@ -2318,3 +2331,100 @@ def test_ledger_run_with_no_readable_path_is_counted_and_never_named(
     )
     text = json.dumps(payload) + Path(payload["report_path"]).read_text("utf-8")
     assert not re.search(rf"{RUN}|ctx_f2|task_f2", text)
+
+
+# =========================================================================================
+# What standard output carries: --json-version (issue 939, REQ-939001)
+# =========================================================================================
+
+
+def _paired(report_path: str) -> dict:
+    """The version 1 object saved beside a report."""
+    return json.loads(Path(report_path).with_suffix(".json").read_text("utf-8"))
+
+
+def test_json_version_2_prints_only_the_version_the_report_path_and_the_summary(env):
+    _captured_world(env)
+
+    compact = _payload(_run(env, "--run", CAPTURED_RUN, "--json-version", "2"))
+
+    full = _paired(compact["report_path"])
+    assert list(compact) == ["schema_version", "report_path", "summary"]
+    assert compact["schema_version"] == 2
+    assert compact["report_path"] == full["report_path"]
+    assert compact["summary"] == full["summary"]
+    assert not any(isinstance(v, list) for v in compact["summary"].values())
+    assert full["schema_version"] == 1
+    assert len(full["rows"]) == 4  # the lists stay in the saved file
+
+
+@pytest.mark.parametrize("count", [1, 500])
+def test_the_compact_line_does_not_grow_with_sessions_and_worktrees(env, count):
+    _world(env)
+    trees = [env.sweep_root.worktree(f"wt-{n:03d}") for n in range(count)]
+    for n, tree in enumerate(trees):
+        env.sweep_root.transcript(
+            f"session-{n:04d}", (env.now - timedelta(minutes=5),), worktree=tree
+        )
+    _ps(env, *trees)
+
+    result = _run(env, "--run", RUN, "--json-version", "2")
+
+    compact = _payload(result)
+    full = _paired(compact["report_path"])
+    assert len(full["rows"]) == count
+    assert len(full["worktrees"]) == count + 1  # the root too
+    line = result.stdout.rstrip("\n").encode("utf-8")
+    assert len(line) <= 1024 + len(json.dumps(compact["report_path"]).encode("utf-8"))
+
+
+def test_with_no_option_only_the_compact_object_is_printed(env):
+    _world(env)
+
+    compact = _payload(_run(env, "--run", RUN, json_version=None))
+
+    full = _paired(compact["report_path"])
+    assert list(compact) == ["schema_version", "report_path", "summary"]
+    assert compact["schema_version"] == 2
+    assert compact["summary"] == full["summary"]
+    latest = env.sweeps / commands.LATEST_NAME
+    assert json.loads(latest.read_text("utf-8")) == full  # the file stays version 1
+
+
+def test_the_version_1_object_is_printed_whole_and_equals_latest_json(env):
+    _world(env)
+
+    result = _run(env, "--run", RUN, "--json-version", "1")
+
+    payload = _payload(result)
+    assert payload["schema_version"] == 1
+    assert payload == _paired(payload["report_path"])
+    latest = env.sweeps / commands.LATEST_NAME
+    assert latest.read_text("utf-8") == result.stdout
+
+
+def test_an_unknown_json_version_exits_2_and_writes_nothing(env):
+    _world(env)
+
+    result = _run(env, "--run", RUN, "--json-version", "3")
+
+    assert (result.exit_code, result.stdout) == (2, "")
+    assert "--json-version" in result.stderr
+    assert _orca_calls(env) == []
+    _nothing_written(env)
+
+
+@pytest.mark.parametrize("version", ["1", "2"])
+def test_both_json_versions_write_the_same_files(env, version):
+    _world(env)
+
+    result = _run(env, "--run", RUN, "--json-version", version)
+
+    assert result.exit_code == 0, result.stderr
+    assert sorted(p.name for p in env.sweeps.iterdir()) == [
+        f"{STEM}.json",
+        f"{STEM}.md",
+        commands.LATEST_NAME,
+    ]
+    saved = json.loads((env.sweeps / commands.LATEST_NAME).read_text("utf-8"))
+    assert saved["schema_version"] == 1

@@ -1,0 +1,126 @@
+{
+ "schema": "review-ledger/1",
+ "doc": "doc1.md",
+ "cap_reviews": 4,
+ "rounds": [
+  {
+   "n": 1,
+   "doc_sha256": "c355a3b1437f1175c5ea29603e7f012e8474a490972db72a0ce41a7c38fce017",
+   "reviewers": [
+    {
+     "reviewer_id": "a",
+     "model": null,
+     "report": "r1.md",
+     "report_sha256": "38260489f09b08026bbe0ddd7ed5e0c4824d1111aada4544b987ed2cb7079f82",
+     "block_ok": true
+    }
+   ],
+   "verdict": "FAIL",
+   "decision": "REVISE",
+   "brief_ids": [
+    "L1",
+    "L2",
+    "L3"
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "lid": "L1",
+   "fp": "d1f4f50dea565191",
+   "blocking": true,
+   "severity_max": "CRITICAL",
+   "category": "contradiction",
+   "confidence": "single",
+   "status": "resolved_check",
+   "anchor": "The worker retries eight times at most",
+   "anchor2": null,
+   "span": [
+    1,
+    2
+   ],
+   "span2": null,
+   "refs": [],
+   "claim": "claim A1",
+   "members": [
+    {
+     "round": 1,
+     "reviewer_id": "a",
+     "fid": "A1",
+     "blocking": true
+    }
+   ],
+   "history": [
+    {
+     "round": 1,
+     "event": "opened"
+    },
+    {
+     "round": 1,
+     "event": "resolved_check"
+    }
+   ]
+  },
+  {
+   "lid": "L2",
+   "fp": "14d0f0c98ffe90ea",
+   "blocking": true,
+   "severity_max": "CRITICAL",
+   "category": "contradiction",
+   "confidence": "single",
+   "status": "open",
+   "anchor": "The service logs the signing secret",
+   "anchor2": null,
+   "span": [
+    9,
+    10
+   ],
+   "span2": null,
+   "refs": [],
+   "claim": "claim A2",
+   "members": [
+    {
+     "round": 1,
+     "reviewer_id": "a",
+     "fid": "A2",
+     "blocking": true
+    }
+   ],
+   "history": [
+    {
+     "round": 1,
+     "event": "opened"
+    }
+   ]
+  },
+  {
+   "lid": "L3",
+   "fp": "8d6abecb3f7485c4",
+   "blocking": true,
+   "severity_max": "CRITICAL",
+   "category": "contradiction",
+   "confidence": "single",
+   "status": "open",
+   "anchor": "this quote is not in the document at all",
+   "anchor2": null,
+   "span": null,
+   "span2": null,
+   "refs": [],
+   "claim": "claim A3",
+   "members": [
+    {
+     "round": 1,
+     "reviewer_id": "a",
+     "fid": "A3",
+     "blocking": true
+    }
+   ],
+   "history": [
+    {
+     "round": 1,
+     "event": "opened"
+    }
+   ]
+  }
+ ]
+}

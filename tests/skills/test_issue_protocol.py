@@ -2643,6 +2643,22 @@ def criteria_handoff_problems(skill: str, claim: str, chains: str) -> list[str]:
         if needle not in rule:
             problems.append(f"the carry rule does not say {needle!r}")
 
+    # Bug plans carry the block inside troubleshoot, which reads the `--context` file.
+    bug_rule = _between(rule, "The bug rows plan through", "\nOfficial-spec carry.")
+    for needle in ("stage chains included", "passes `--context <S>`"):
+        if needle not in bug_rule:
+            problems.append(f"the bug part of the carry rule does not say {needle!r}")
+    for label in ("Bug, simple", "Bug, medium", "Bug, complex"):
+        row = next((r for r in rows if r.startswith(f"| {label} ")), "")
+        if "--context <S>" not in row:
+            problems.append(f"the {label} row does not pass --context <S>")
+    for text, stale in (
+        (skill, "bug plans do not yet"),
+        (chains, "does not carry the block into its plan yet"),
+    ):
+        if stale in text:
+            problems.append(f"the text still says {stale!r}")
+
     new_texts = [after_worker, step2, rule, *rows[1:3]]
     new_texts += [line for line in skill.splitlines() if CRITERIA_SCRIPT in line]
     if any("src/superclaude/" in text for text in new_texts):
@@ -2676,6 +2692,9 @@ def test_criteria_handoff_text_is_complete():
         (2, f"{INSTALLED_CRITERIA} append", f"{PROJECT_CRITERIA} append"),
         (2, "Criteria carry rule.", "Carry rule."),
         (2, f"then the project copy `{PROJECT_CRITERIA}`", "then a copy"),
+        (2, "chain, stage chains included, passes", "chain passes"),
+        (2, "passes `--context <S>`", "passes nothing"),
+        (2, "--depth deep --fix --context <S>", "--depth deep --fix"),
     ],
 )
 def test_criteria_handoff_check_fails_when_a_sentence_is_removed(index, old, new):
@@ -2792,11 +2811,15 @@ STAGE_TEXT_PINS = {
         ),
     ],
     "refs/chains.md": [
+        # Re-taken for issue 973: the last sentence now says that troubleshoot carries the
+        # block into a medium or complex bug plan and that every bug step passes
+        # `--context <S>`. The card-moving text is unchanged. Previous digest:
+        # 8ed0475f0b103bf2da31c6d574c22bd7720919b9e68c6d52c68ed0812f7620ef.
         (
             "criteria-carry-rule",
             "paragraph",
             "Criteria carry rule.",
-            "8ed0475f0b103bf2da31c6d574c22bd7720919b9e68c6d52c68ed0812f7620ef",
+            "767fffec0c3f4f3baf28b78fbec376e06f6f123dd60b8da15ff0194b0fdac00d",
         ),
         (
             "stage-chains-by-level",

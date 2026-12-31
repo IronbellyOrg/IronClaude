@@ -21,6 +21,8 @@ Also load `refs/commit-step.md` when `--commit-tasks` is present or a `commits.m
 
 **Managed packages.** If Wave 0 step 3 finds a `workflow-plan/1.2` plan (a workflow-owned `TASK-WF-*` package), also load `refs/managed-workspace.md`: it replaces the ledger location, resume dispatch, whole-list review and completion rules for that run only. Every other source runs the legacy rules below, unchanged.
 
+**Staging `.dev/tasks/` (every run).** Before a run stages `.dev/tasks/` (after its own writes or in a plan's staging step), starts a review, hands off, commits or reports done, follow "Stage evidence last, then check it" in `refs/managed-workspace.md`; a legacy run applies only that bullet.
+
 ## Required input (STOP if missing)
 
 A source: one file path (aliases `--spec`, `--prd`, `--tasklist`) **or** leftover `$ARGUMENTS` as an inline prompt. At most one file. Empty invocation (no path, no prompt) → `E-NO-SOURCE`.

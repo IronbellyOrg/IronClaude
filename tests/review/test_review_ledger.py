@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 
+from superclaude.cli.main import main
 from superclaude.cli.review import ledger as ldg
+from superclaude.cli.review import ledger_files as files
 
 FIX = Path(__file__).parent / "fixtures"
 SEEDED = (FIX / "seeded.md").read_text()
@@ -781,3 +785,109 @@ def test_no_unlocated_quote_warning_for_other_rows():
         ],
     )
     assert not [w for w in res["warnings"] if "quote was not found" in w]
+
+
+@pytest.mark.parametrize(
+    ("body", "cause"),
+    [
+        ("a.py c.txt\n", "exactly one tab"),
+        ("a.py\tc.txt\tc.txt\n", "exactly one tab"),
+        ("/a.py\tc.txt\n", "repo-relative"),
+        ("x/../a.py\tc.txt\n", "repo-relative"),
+        ("a.py\tc.txt\n./a.py\tc.txt\n", "listed twice"),
+        ("a.py\tmissing.txt\n", "cannot read"),
+        ("a.py\tbinary.bin\n", "cannot read"),
+        ("a.py\t-\n", "only allowed in a new list"),
+    ],
+)
+def test_file_list_refusals(tmp_path, body, cause):
+    (tmp_path / "c.txt").write_text("text\n")
+    (tmp_path / "binary.bin").write_bytes(b"\xff\xfe")
+    (tmp_path / "list").write_text(body)
+    with pytest.raises(ldg.LedgerError, match=cause):
+        files.read_file_list(str(tmp_path / "list"), deletions=False)
+
+
+def test_file_list_reads_content_and_deletions(tmp_path):
+    (tmp_path / "c.txt").write_bytes(b"one\r\n")
+    (tmp_path / "list").write_text(
+        f"./d//a.py\tc.txt\nb.py\t-\ne.py\t{tmp_path}/c.txt\n"
+    )
+    got = files.read_file_list(str(tmp_path / "list"), deletions=True)
+    assert got == {"d/a.py": "one\r\n", "b.py": None, "e.py": "one\r\n"}
+
+
+def test_known_files_take_the_newest_value():
+    book = {
+        "rounds": [
+            {"files": {"a": "1", "b": "2"}, "revised": {"b": None}},
+            {"files": {"a": "3"}},
+        ]
+    }
+    assert files.known_files(book) == {"a": "3"}
+
+
+RECORDED = Path(__file__).parent / "fixtures" / "ledger_v1"
+
+
+@pytest.mark.parametrize("name", ["ledger.json", "ledger-revised.json"])
+def test_recorded_v1_ledger_loads_unchanged(name):
+    assert ldg.load(str(RECORDED / name)) == json.loads((RECORDED / name).read_text())
+
+
+def test_recorded_v1_ledger_is_unchanged(tmp_path, monkeypatch):
+    """The single-file commands write the bytes and print the text recorded before the change."""
+    shutil.copytree(RECORDED, tmp_path, dirs_exist_ok=True)
+    monkeypatch.chdir(tmp_path)
+    Path("ledger.json").unlink()
+
+    def run(expected, *args):
+        res = CliRunner().invoke(main, ["review", *args])
+        assert res.exit_code == 0, res.output
+        assert res.output == (RECORDED / expected).read_text()
+
+    def same(name, expected=None):
+        assert Path(name).read_bytes() == (RECORDED / (expected or name)).read_bytes()
+
+    round_ = ("merge", "--ledger", "ledger.json")
+    run(
+        "out1.txt",
+        *round_,
+        "--doc",
+        "doc1.md",
+        "--round",
+        "1",
+        "--report",
+        "a=r1.md",
+        "--out",
+        "merged1.md",
+    )
+    same("merged1.md")
+    run(
+        "revise.txt",
+        "ledger",
+        "revise",
+        "--ledger",
+        "ledger.json",
+        "--old",
+        "doc1.md",
+        "--new",
+        "doc2.md",
+        "--fixmap",
+        "fixmap.md",
+    )
+    same("ledger.json", "ledger-revised.json")
+    run(
+        "out2.txt",
+        *round_,
+        "--doc",
+        "doc2.md",
+        "--round",
+        "2",
+        "--report",
+        "a=r2.md",
+        "--out",
+        "merged2.md",
+    )
+    same("merged2.md")
+    same("ledger.json")

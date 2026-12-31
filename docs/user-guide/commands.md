@@ -772,6 +772,8 @@ PM Agent:
 /sc:pr-submit [--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--frozen-head] [--worktree <path>] [--output-dir <dir>] [--resume <run-log.jsonl>]
 ```
 
+**Round cap:** at `--monitor 3`, when the review rounds are used up and only verified Medium findings are left, the run fixes them in one more validated commit and push without asking and without requesting a re-review, then waits for CI and reports that push. It happens at most once per run, never after the oversized-PR fallback, and not with `--max-rounds 0`; a High or Critical finding left stops the run as before.
+
 **Merge conflicts:** `--monitor` defaults to `3`, but `--conflict-max-tier` defaults to `0` (detect and report only). These are independent ceilings: raising the conflict cap does not grant more monitor authority. Monitor 0 skips conflict handling; monitor 1 and above detect conflicts before the first review and report a per-file plan before editing. A branch that is merely behind the base is reported, not automatically rebased.
 
 | Conflict cap | What it permits |
@@ -945,7 +947,7 @@ An unknown flag, a flag with no value (`--fast` is the one flag that takes none)
 **What you get:**
 
 - One report, `<root>/.dev/sweeps/<YYYYMMDD-HHMMSS>-sweep.md`, ending with `Report complete`. It has thirteen sections: header, source coverage, waiting on a person (a), asks waiting for the owner (always printed), waiting on a person (b), could not determine, retained problems, sessions, worktrees, historical, shift brief, what could not be determined, and a footer. Every session lands in one of nine classes (waiting on a person, stalled (proved), fenced, working, finished, idle, person session (active), could not determine, live but silent). Workers that settled in Orca, have no readable contract and match no other rule are listed under "Settled workers with no contract read" inside could not determine, and having no readable contract never makes a worker finished or safe to close; the one exception is a worker whose Orca body starts with `guard refused:`, which its own rule can class as finished without a contract, and which is not in that group. The sessions table also states `Safe to close`, `Removable` and `Next inspection`; these are observations, not advice, and the coordinator or person decides.
-- One JSON object on standard output (schema version, scope, window, `orca_available`, sources, rows, worktrees, `summary` and `report_path`).
+- One JSON object on standard output. By default it is the compact one (`schema_version` 2, `report_path` and `summary`). `superclaude sweep run --json-version 1` prints the full one (schema version, scope, window, `orca_available`, sources, rows, worktrees, `summary`, `report_path` and more).
 - Exit codes: `0` the report was published; `1` an internal error or a publish failure (the message starts with `[sweep <stage>]`); `2` a usage error, with nothing written.
 - A chat reply that prints the session counts and the report path. It follows the normal reply format, except for the one narrowly defined reply that an assigned coordinator session sends after a successful run (see the sweep chat-summary exception in the `pragmatic` output style).
 
@@ -1278,7 +1280,7 @@ Removed flags stop with `E-LEGACY`, even when a path is also present; pass a spe
 
 ### `/sc:design` - System and Component Design
 
-**When to use:** Need to draft one design (an API, a component, a schema) in a single pass, without implementing it. When other people will build against the design, save it as a document and have it critiqued with `/sc:spec-panel` (see [How We Work](how-we-work.md), section 3.1).
+**When to use:** Need to draft one design (an API, a component, a schema) and have it reviewed, without implementing it. When other people will build against the design, save it as a document. If the saved document differs from the reviewed design (you edited it, or wrote it from your own template), have it critiqued with `/sc:spec-panel` (see [How We Work](how-we-work.md), section 3.1).
 
 **What it does:**
 
@@ -1286,6 +1288,10 @@ Removed flags stop with `E-LEGACY`, even when a path is also present; pass a spe
 - API specifications
 - Database schemas
 - Component interfaces
+
+**Review:** After the draft, separate reviewers check it. The command fixes the findings that would block and has the design reviewed again. The review ends as **passed**, **escalated** (blocking findings are still open at the review limit: they are listed and you decide) or **not run** (the review could not be completed: the design has not passed review, and the run says why). If a reviewer itself stops with a question, the run shows you that question. After any ending other than passed, do not start the next step. Because of the review, each run costs more time and model use than a draft alone.
+
+**Where the design is kept:** with `--output <file>`, in that file. Without it, an attended run keeps the design in a new temporary folder and prints its path, and an `--unattended` run writes `design-report.md` in its report directory.
 
 **Syntax:**
 

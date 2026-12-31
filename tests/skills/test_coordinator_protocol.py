@@ -695,8 +695,8 @@ def test_a_changed_loader_command_fails_the_command_check(
     _edit_file(
         copy,
         "scripts/load-guide.sh",
-        'timeout "$limit" orca skills get orchestration',
-        f'timeout "$limit" orca {changed}',
+        'timeout -s KILL "$limit" orca skills get orchestration',
+        f'timeout -s KILL "$limit" orca {changed}',
     )
     with pytest.raises(AssertionError, match="load-guide.sh"):
         check_orca_commands(copy)

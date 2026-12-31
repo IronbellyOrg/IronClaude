@@ -356,6 +356,8 @@ _NEW_KEY_DEFAULTS = {
     "push_rejected": False,
     "draft_guard": None,
     "frozen_head": False,
+    "final_fix_findings": [],
+    "final_fix_landed": False,
 }
 
 
@@ -930,3 +932,70 @@ def test_unfetched_check_runs_again_before_the_folder_is_created(tmp_path, monke
     with pytest.raises(RuntimeError, match="not fetched"):
         log.materialize_snapshot()
     assert list(tmp_path.iterdir()) == []
+
+
+_FIX = [{"location": "src/a.py:2", "comment_id": 7}]
+
+
+def _final_triad(**kw):
+    decision = evaluate_push_decision(
+        monitor_ordinal=3,
+        validation_status="validated",
+        needs_human_decision=False,
+        round_counter=4,
+        max_rounds=4,
+        applied_edits=1,
+        final_fix=True,
+    )
+    assert decision.authorized
+    return build_push_triad(
+        run_id="r",
+        cycle_id="fix-5",
+        round_counter=4,
+        pre_push_sha="a" * 40,
+        target_sha="b" * 40,
+        target_branch="feat",
+        target_remote="origin",
+        decision=decision,
+        **kw,
+    )
+
+
+def test_final_fix_is_used_at_push_initiated_and_landed_only_at_push_completed(
+    tmp_path,
+):
+    """Issue 2103: the allowance is used before the push; landed needs a completion."""
+    rl = RunLog(1, tmp_path)
+    assert rl.rebuild_state()["final_fix_findings"] == []
+    decision, initiated, completed = _final_triad(final_fix=_FIX)
+    rl.append(decision)
+    rl.append(initiated)
+    state = rl.rebuild_state()
+    assert state["final_fix_findings"] == _FIX
+    assert state["final_fix_landed"] is False
+    rl.append(completed)
+    assert rl.rebuild_state()["final_fix_landed"] is True
+
+
+def test_push_triad_without_a_final_fix_carries_no_field():
+    assert all("final_fix" not in record for record in _final_triad())
+
+
+def test_a_recorded_final_fix_blocks_a_second_one():
+    """Issue 2103: a resumed run fills `final_fix_used` from the log: no second push."""
+    pushes = []
+    result = run_skill(
+        RunConfig(
+            monitor_ordinal=3,
+            max_rounds=1,
+            findings=[
+                Finding(path="a.py", line=1, body="x", verification_status="verified")
+            ],
+            rereview_findings=[
+                [Finding(path="a.py", line=2, body="y", verification_status="verified")]
+            ],
+            final_fix_used=True,
+            do_push=lambda **_: pushes.append(1),
+        )
+    )
+    assert len(pushes) == 1 and result.final_fix_findings == []

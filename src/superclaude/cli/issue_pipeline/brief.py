@@ -6,7 +6,8 @@ holds the Command: rows below. At a governed level (worktree, full, full-submit)
 head, the launch marker, at ``full-submit`` only the two handoff lines (``Issue line:`` and
 ``Regression gate:``) and, in a hand-back round (round 2 or more), the round lines, and the
 ``launch`` row, which points the worker at the rendered
-``launch-prompt.md`` and has no Command: line. The inputs are the issue number (a validated integer), the stage word of the
+``launch-prompt.md`` and has no Command: line. A ``full`` or ``full-submit`` head carries no
+``Plan approval:`` line. The inputs are the issue number (a validated integer), the stage word of the
 issue's Status (research, spec, plan or debug) and, for the spec stage, the route read from the
 ``spec-route:`` line of the claim's ``issue-summary.md`` (design or brainstorm), each checked
 against a closed set. No issue text can reach the brief: the template holds every other
@@ -125,6 +126,8 @@ def _governed(
             ][0],
         }
         head = [swap.get(line, line) for line in head]
+    if level in ("full", "full-submit"):  # the claim approval covers the plan stage
+        head = [line for line in head if not line.startswith("Plan approval:")]
     lines = [
         *head,
         *sections["marker"],
