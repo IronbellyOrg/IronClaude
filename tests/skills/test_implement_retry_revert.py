@@ -2582,6 +2582,22 @@ def test_linked_ignore_and_attribute_files_do_not_stop_the_steps(tmp_path):
     assert r.returncode != 0 and "Permission denied" in r.stderr, r
 
 
+def test_a_commit_during_the_first_snapshot_is_still_seen(tmp_path):
+    repo = make_repo(tmp_path)
+    ledger = header(repo)
+    start_task(repo, ledger)
+    put(repo, "a.txt", "attempt\n")
+    commit = (
+        f'env -i HOME="$HOME" {shutil.which("git")} -C "{repo}" -c user.name=t'
+        " -c user.email=t@example.invalid commit -q --allow-empty -m moved"
+    )
+    path = failing(tmp_path, "git", "add -A", code=0, after=commit)
+    r = shipped_undo(repo, ledger, ("bash",), "a.txt", PATH=path)
+    assert "REFUSED head-moved" in r.stdout.splitlines(), r
+    assert git(repo, "log", "-1", "--format=%s").stdout.strip() == "moved"
+    assert (repo / "a.txt").read_text() == "attempt\n"
+
+
 def test_an_ignore_file_that_fails_for_another_reason_stops_the_step(
     tmp_path, monkeypatch
 ):

@@ -570,6 +570,13 @@ sc_retry_revert() {
     1) _sc_retry_refuse no-snapshot; return ;;
     *) echo "FAILED check of the start snapshot"; return 3 ;;
   esac
+  # a work tree that cannot be read in full stops here, before anything is moved or
+  # restored: a snapshot of each one must succeed. It can take long, so it runs before the
+  # HEAD check: a commit made meanwhile is still seen.
+  _sc_retry_snapshot "$top" . >/dev/null || { echo "FAILED snapshot"; return 3; }
+  if [ -n "$devnest" ]; then
+    _sc_retry_snapshot "$top" .dev >/dev/null || { echo "FAILED snapshot in .dev"; return 3; }
+  fi
   if [ ! -f "$top/$TASK_DIR/q0-head" ]; then
     _sc_retry_refuse head-moved; return
   fi
@@ -585,12 +592,6 @@ sc_retry_revert() {
   esac
   if [ ! -s "$top/$TASK_DIR/review-$K.md" ]; then
     _sc_retry_refuse no-evidence; return
-  fi
-  # a work tree that cannot be read in full stops here, before anything is moved or
-  # restored: a snapshot of each one must succeed
-  _sc_retry_snapshot "$top" . >/dev/null || { echo "FAILED snapshot"; return 3; }
-  if [ -n "$devnest" ]; then
-    _sc_retry_snapshot "$top" .dev >/dev/null || { echo "FAILED snapshot in .dev"; return 3; }
   fi
   # 2. move failed-attempt artifacts out of the way, only after all guards passed
   _sc_retry_done; rc=$?
