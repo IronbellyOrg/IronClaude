@@ -163,13 +163,14 @@ _sc_private() {
 
 # run the git command "$@" in a fixed locale. git only warns, or just names the path, and
 # can still exit 0 when it cannot read a folder, a tracked file, an ignore or attribute
-# file or a ref: that is a failure here. Its other warnings are not.
+# file or a ref: that is a failure here. Its other warnings are not: one about an ignore
+# file it does not follow (a link) ends in another reason and changes nothing.
 _sc_read() {
   local rc=0 seen=0
   : >"$priv/sc-err" || return 128
   LC_ALL=C "$@" 2>"$priv/sc-err" || rc=$?
   cat -- "$priv/sc-err" >&2 || return 128
-  LC_ALL=C grep -qE '^warning: (could not open directory|unable to access|ignoring broken ref) |: (Permission denied|Operation not permitted|Input/output error)$' "$priv/sc-err" || seen=$?
+  LC_ALL=C grep -qE '^warning: (could not open directory|ignoring broken ref) |: (Permission denied|Operation not permitted|Input/output error)$' "$priv/sc-err" || seen=$?
   # 1: no such message; 0: one is there; anything else: the check itself failed
   [ "$seen" = 1 ] || { echo "sc_git: failed: something could not be read" >&2; return 128; }
   return "$rc"
@@ -245,6 +246,9 @@ sc_git() {
         sub=${rec#*$'\t'}
         # a submodule whose folder is gone, or is no folder now, is for the add to record
         [ -d "$root/$sub" ] && [ ! -L "$root/$sub" ] || continue
+        # a folder that cannot be listed and entered is not one that was never downloaded
+        [ -r "$root/$sub" ] && [ -x "$root/$sub" ] ||
+          { echo "sc_git: failed: the submodule folder $sub cannot be read" >&2; exit 2; }
         # a checked-out submodule must give its commit: the old one never stands in for it
         if [ -e "$root/$sub/.git" ] || [ -L "$root/$sub/.git" ]; then
           sha=$(sc_git "$root/$sub" . rev-parse -q --verify HEAD) ||

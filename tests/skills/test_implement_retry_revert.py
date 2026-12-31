@@ -2556,6 +2556,54 @@ def test_helper_stops_when_its_message_check_fails(tmp_path):
     assert r.returncode != 0, r
 
 
+def test_linked_ignore_and_attribute_files_do_not_stop_the_steps(tmp_path):
+    repo = make_repo(tmp_path)
+    put(repo, "rules/ignore", "*.log\n")
+    put(repo, "rules/attributes", "*.txt text\n")
+    (repo / ".gitignore").symlink_to("rules/ignore")
+    (repo / ".gitattributes").symlink_to("rules/attributes")
+    put(repo, "sub/kept", "tracked\n")
+    git(repo, "add", "rules", ".gitignore", ".gitattributes", "sub")
+    git(repo, "commit", "-q", "-m", "linked rules")
+    ledger = header(repo)
+    start = start_task(repo, ledger)
+    put(repo, "a.txt", "attempt\n")
+    r = review_diff(repo, start, "a.txt")
+    assert r.returncode == 0 and "+attempt" in r.stdout, r
+    r = shipped_undo(repo, ledger, ("bash",), "a.txt")
+    assert r.returncode == 0 and r.stdout.splitlines()[-1] == "DONE", r
+    assert (repo / "a.txt").read_text() == "base\n"
+    # an ignore file that cannot be read is still a failure
+    put(repo, "sub/.gitignore", "*.tmp\n")
+    with unreadable(repo / "sub/.gitignore"):
+        r = shipped_command("add -A && start=$(", repo)
+    assert r.returncode != 0 and "Permission denied" in r.stderr, r
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [
+        pytest.param(0o000, id="closed"),
+        pytest.param(0o600, id="no-entry"),
+        pytest.param(0o100, id="no-listing"),
+    ],
+)
+def test_a_submodule_folder_that_cannot_be_opened_is_not_taken_as_absent(
+    tmp_path, mode
+):
+    repo = make_repo(tmp_path)
+    add_submodule(repo, records_repo(tmp_path), "vendor")
+    task_dir(repo)
+    start = shipped_command("add -A && start=$(", repo).stdout
+    assert len(start) == 40
+    git(repo / "vendor", "commit", "-q", "--allow-empty", "-m", "moved")
+    with unreadable(repo / "vendor", mode):
+        r = review_diff(repo, start, "vendor")
+        added = snapshot_add(repo, tmp_path)
+    assert r.returncode != 0 and r.stdout == "", r
+    assert added.returncode != 0 and "vendor" in added.stderr, added
+
+
 # --- failed-attempt artifacts ----------------------------------------------------
 ART = RUN + "/artifacts"
 SAVED = RUN + "/retries/T1/artifacts-2"
