@@ -4,6 +4,14 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the review panel asks the gateway by default and records which model answered (issue 1086)
+
+- Without `--env` and without `SUPERCLAUDE_REVIEW_ENV`, `superclaude review panel resolve` now picks `gateway`; `T3Model01` no longer picks the environment. Claude only is an explicit choice: `--env anthropic-only` or `SUPERCLAUDE_REVIEW_ENV=anthropic-only`.
+- Reflect's pre-work check and the document review loop start each gateway reviewer from its own read-only agent file and record which model answered it.
+- After updating, run `superclaude update`, stop the running proxy with `pkill -f local-gateway-alias-proxy.py` (this affects every session using it) and start a new session. Without the new proxy every served model reads `unknown`. The check and the open limit are in [After updating](docs/reference/review-panel-callers.md#after-updating-to-the-gateway-default-issue-1086).
+- More runs now end `partial`, so a tool that expects `success` must allow it.
+- An older usage-log loader skips the new rows. Rolling back is a revert of the one pull request.
+
 ### Removed: the reflection and self-correction modules (issue 1776)
 
 - This removes public code and belongs in version 7.0.0.

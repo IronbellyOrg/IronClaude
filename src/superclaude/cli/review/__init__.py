@@ -23,6 +23,7 @@ for _name in (
     "cluster_cmd",
     "verify_cmd",
     "manifest_cmd",
+    "identity_cmd",
     "safety_cmd",
     "fixcheck_cmd",
     "decide_cmd",

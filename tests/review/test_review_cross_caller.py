@@ -137,7 +137,9 @@ def test_the_reflect_resolve_command_can_be_read_and_run():
     as a result (owner decision d5: that difference is an RP-10 matter).
     """
     block = REFLECT_SKILL.read_text().split("**Shadow-mode steps", 1)[1]
-    out = _resolve(_resolve_args(block, "the reflect skill, 'Shadow-mode steps' block"))
+    args = _resolve_args(block, "the reflect skill, 'Shadow-mode steps' block")
+    # The shadow template is refused on the gateway, the default, so this test names Claude-only.
+    out = _resolve([*args, "--env", "anthropic-only"])
     assert out["schema"] == "review-panel-resolution/1"
     assert out["template_id"] and out["template_sha256"]
 
@@ -430,10 +432,12 @@ _SONNET, _HAIKU, _OPUS = "claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5
 _WONDER, _SOL, _EMBER = "muse-wonder-1.0", "gpt-6.1-sol", "muse-ember-1.1"
 
 # The command each instruction file holds today, placeholders included.
-_LOOP_COMMAND = "--run-id <loop id> --kind <first or re-review>"
+_LOOP_COMMAND = (
+    "--run-id <loop id> --kind <first or re-review> --launch-role reflect-reviewer"
+)
 _REFLECT_COMMAND = (
-    "--template @wonsol --run-id <reflect run id> --kind first --env anthropic-only "
-    "--hard-exclude-class <executor class> --strict-distinct"
+    "--template @wonsol --run-id <reflect run id> --kind first "
+    "--hard-exclude-class <executor class> --strict-distinct --launch-role reflect-reviewer"
 )
 
 _WORKFLOW_CALL = (
@@ -442,7 +446,12 @@ _WORKFLOW_CALL = (
 
 _RUN_IDS = (RUN_ID, "r1", "r2", "r3")
 # What the machine can set: the loop's command has no --env, so this picks its environment.
-_SHELLS = ({}, {"T3Model01": "x"}, {"SUPERCLAUDE_REVIEW_ENV": "gateway"})
+_SHELLS = (
+    {},
+    {"T3Model01": "x"},
+    {"SUPERCLAUDE_REVIEW_ENV": "gateway"},
+    {"SUPERCLAUDE_REVIEW_ENV": "anthropic-only"},
+)
 
 # Reviewer rows: (model, stand_in, launch).
 _AO_SONNET = (_SONNET, False, "sonnet")
@@ -579,7 +588,7 @@ def _check_loop_forms(command: str, monkeypatch) -> set[str]:
     seen = set()
     for shell in _SHELLS:
         _set_shell(monkeypatch, shell)
-        env = "gateway" if shell else "anthropic-only"
+        env = shell.get("SUPERCLAUDE_REVIEW_ENV", "gateway")
         for kind in ("first", "re-review"):
             for run_id in _RUN_IDS:
                 values = {"<loop id>": run_id, "<first or re-review>": kind}
@@ -596,7 +605,8 @@ def _check_loop_forms(command: str, monkeypatch) -> set[str]:
 
 
 def _check_reflect_forms(command: str, monkeypatch) -> set[str]:
-    """Every executor class and run id: as written in every shell, then with --env gateway."""
+    """Every executor class and run id: as written (the shell picks the environment), then with
+    each environment named, which no shell moves."""
     from superclaude.cli.review import panel as pnl
 
     # A new class in the tier file fails here until its rows are pinned.
@@ -606,28 +616,25 @@ def _check_reflect_forms(command: str, monkeypatch) -> set[str]:
         for run_id in _RUN_IDS:
             values = {"<reflect run id>": run_id, "<executor class>": executor}
             args = _fill(command, values)
-            for (
-                shell
-            ) in _SHELLS:  # the command names its environment, so no shell moves it
-                _set_shell(monkeypatch, shell)
-                res = run("review", "panel", "resolve", *args)
-                if own is None:
-                    assert res.exit_code == 1 and _REFUSAL in res.output, res.output
-                    continue
-                assert res.exit_code == 0, res.output
-                out = json.loads(res.output)
-                assert (out["template_id"], out["environment"]) == (
-                    EXPECTED_TEMPLATE,
-                    "anthropic-only",
-                )
-                assert _rows(out) == own, (executor, run_id)
-                _same_as_saved(f"reflect|{executor}|{run_id}|as-written", out)
-            args[args.index("--env") + 1] = "gateway"
-            out = _resolve(args)
-            assert out["template_id"] == EXPECTED_TEMPLATE
-            assert _rows(out) == gateway, (executor, run_id)
-            _same_as_saved(f"reflect|{executor}|{run_id}|gateway", out)
-            seen.update(row[0] for row in [*(own or []), *gateway])
+            for explicit in (None, "anthropic-only", "gateway"):
+                extra = ["--env", explicit] if explicit else []
+                for shell in _SHELLS:
+                    _set_shell(monkeypatch, shell)
+                    env = explicit or shell.get("SUPERCLAUDE_REVIEW_ENV", "gateway")
+                    rows = own if env == "anthropic-only" else gateway
+                    res = run("review", "panel", "resolve", *args, *extra)
+                    if rows is None:
+                        assert res.exit_code == 1 and _REFUSAL in res.output, res.output
+                        continue
+                    assert res.exit_code == 0, res.output
+                    out = json.loads(res.output)
+                    assert (out["template_id"], out["environment"]) == (
+                        EXPECTED_TEMPLATE,
+                        env,
+                    )
+                    assert _rows(out) == rows, (executor, run_id, env)
+                    _same_as_saved(f"reflect|{executor}|{run_id}|{env}", out)
+                    seen.update(row[0] for row in rows)
     return seen
 
 

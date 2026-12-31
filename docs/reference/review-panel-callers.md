@@ -39,6 +39,34 @@ Every row is an instruction that an agent follows, not a Python import: the kern
 | workflow | `src/superclaude/skills/sc-workflow-protocol/SKILL.md`, section "Wave 4 — Reflect" (line 87), invocation at line 91: `/sc:reflect --mode pre --spec <pkg>/source.md --tasklist <pkg>/<id>.md` with defaults for every other flag and no `--remediate`. Workflow passes no explicit panel flag (owner answer D2-b); it relies on reflect's default engine. Issue 520 item 4 was recorded as not covered until reflect's default changed; the default is now `panel` (pull request 1110), so the call reaches the panel through reflect's defaults. | Workflow has no direct arrow to the kernel. The call reaches reflect's default engine, which is `panel`, so when the final tier is 2 the panel runs. When the workflow depth is `quick` the call adds `--depth quick`, so the review stays in Tier 1 and never reaches the panel (line 91; rule D1, reflect line 317). The call is advisory (line 95). | Reflect's panel engine for reviewers and findings, with its legacy debate and stable contract. Workflow's own `status` is never changed by findings (line 95). |
 | cli-eval | `src/superclaude/skills/sc-cli-eval-protocol/SKILL.md`, section "W2 — Critique with the multi-expert panel (REUSE)" (line 81). The call is at lines 83-84: the `/sc:spec-panel` command with `@<stem>-spec.md --mode critique --focus requirements,architecture`. Line 85 only tells the agent to fold findings back, and line 86 adds the `--unattended` flags. | CREATE path only. spec-panel is command-only: there is no `sc:spec-panel` skill (lines 83-84), and under `--unattended` it runs as a command, never through the `Skill` tool (line 86). The route reaches the kernel indirectly, through the spec-panel row above. | Whatever the spec-panel route decides; cli-eval only folds the findings back into the design spec (line 85). |
 
+## Which environment a caller gets
+
+The default environment is `gateway`; Claude only is an explicit choice (`--env anthropic-only` or `SUPERCLAUDE_REVIEW_ENV=anthropic-only`). The default reaches reflect's pre-work check and the document review loop, not reflect's post-work check or `superclaude reflect run`. A caller's command names no environment, so `SUPERCLAUDE_REVIEW_ENV` in its shell is the only thing that changes it.
+
+## After updating to the gateway default (issue 1086)
+
+Installed copies do not change by themselves. On each machine:
+
+1. Run `superclaude update`.
+2. Stop the running proxy with `pkill -f local-gateway-alias-proxy.py`. This affects every session using it.
+3. Start a new session, so the new proxy and the new agent files are loaded.
+
+Then check the install:
+
+- the installed reflect skill (`~/.claude/skills/sc-reflect-protocol/SKILL.md`) has no `--env anthropic-only`;
+- the four `reflect-reviewer-*` files exist in `~/.claude/agents/`;
+- `superclaude review panel resolve --help` lists `--launch-role`.
+
+What to expect:
+
+- Without the new proxy every served model reads `unknown`.
+- More runs now end `partial`, so a tool that expects `success` must allow it.
+- An older usage-log loader skips the new rows.
+- A new skill with an old command, or with the agent files missing, runs the older reviewer list and opens its report with a banner.
+- Rolling back is a revert of the one pull request.
+
+Open limit: an old installed skill with a new command looks like an explicit Claude-only choice, and no code can tell the two apart.
+
 ## Cross-caller test
 
 `tests/review/test_review_cross_caller.py` checks that the spec-panel and reflect routes reach the same shared review code. Run it with `uv run pytest tests/review/test_review_cross_caller.py -q -rs`. At the `v6.4.0` tag it gives 13 passed and none skipped (run on 2026-12-15).

@@ -67,7 +67,9 @@ deep-research-agent.md deep-research.md devops-architect.md eval-docs-loader.md
 eval-run-reporter.md eval-suite-author.md evidence-validator.md
 implement-retry-adviser.md merge-executor.md
 performance-engineer.md pm-agent.md python-expert.md quality-engineer.md refactoring-expert.md
-reflect-reviewer.md repo-index.md requirements-analyst.md reuse-auditor.md
+reflect-reviewer.md reflect-reviewer-claude-sonnet.md reflect-reviewer-gpt-6-1-sol.md
+reflect-reviewer-muse-ember-1-1.md reflect-reviewer-muse-wonder-1-0.md
+repo-index.md requirements-analyst.md reuse-auditor.md
 rf-qa-qualitative.md rf-qa.md
 root-cause-analyst.md
 security-engineer.md self-review.md socratic-mentor.md system-architect.md

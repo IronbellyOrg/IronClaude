@@ -447,6 +447,13 @@ ALL_GROUPS = {
     "token_lane": lane(),
     "reconciliation": {"status": "match", "delta_tokens": 0},
     "formats": FORMATS,
+    "model_identity": {
+        "attempt": 1,
+        "agent_id": "a1b2",
+        "fallback_used": "yes",
+        "fallback_from": "claude-sonnet-5-6",
+        "served_count": 2,
+    },
 }
 
 
@@ -507,6 +514,12 @@ def test_malformed_optional_groups_are_rejected_naming_the_group():
         ("token_lane", lane(tokens_in=2**53 + 1)),
         ("formats", {**FORMATS, "parser": "has spaces in it"}),
         ("formats", {"finding_format": "findings-v2", "parser": None}),
+        ("model_identity", {**ALL_GROUPS["model_identity"], "attempt": -1}),
+        ("model_identity", {**ALL_GROUPS["model_identity"], "served_count": "2"}),
+        ("model_identity", {**ALL_GROUPS["model_identity"], "agent_id": "a b"}),
+        ("model_identity", {**ALL_GROUPS["model_identity"], "fallback_from": "a/b"}),
+        ("model_identity", {**ALL_GROUPS["model_identity"], "fallback_used": "maybe"}),
+        ("model_identity", {"attempt": 1}),
     ]
     for group, value in cases:
         errors = tel.validate_record(reviewer_record(**{group: value}))
@@ -686,6 +699,11 @@ OPTIONAL_VALUES = {
     "formats_finding_format": "findings-v2",
     "formats_parser": "findings.parse_block",
     "formats_ledger_schema": "review-ledger/1",
+    "model_identity_attempt": 1,
+    "model_identity_agent_id": "a1b2",
+    "model_identity_fallback_used": "yes",
+    "model_identity_fallback_from": "claude-sonnet-5-6",
+    "model_identity_served_count": 2,
 }
 
 

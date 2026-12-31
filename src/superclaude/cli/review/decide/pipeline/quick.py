@@ -42,6 +42,7 @@ from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import models
 from superclaude.cli.review.decide.pipeline import preflight as pf
 from superclaude.cli.review.decide.pipeline import resolve as rs
+from superclaude.cli.review.proxy_log import proxy_slice as _proxy_slice
 
 CALLS_SCHEMA = "decide-quick-calls/1"
 CALLS = "quick-calls.json"
@@ -344,20 +345,6 @@ def _named_transcript(agent_id: str) -> list[dict[str, Any]]:
         return _jsonl(found[0]) if len(found) == 1 else []
     except (OSError, ValueError):
         return []
-
-
-def _proxy_slice(agent_id: str) -> str | None:
-    """The proxy log's lines that name this agent, from the log and its rotated copy."""
-    named = os.environ.get("GW_PROXY_LOGFILE")
-    cache = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
-    log = Path(named) if named else Path(cache) / "ccsession" / "proxy.log"
-    mark = f" agent={agent_id} "
-    lines = []
-    for path in (log.with_name(log.name + ".1"), log):
-        if path.is_file():
-            text = path.read_text(encoding="utf-8", errors="replace")
-            lines += [ln for ln in text.splitlines() if mark in ln]
-    return "".join(ln + "\n" for ln in lines) or None
 
 
 def measure_agent(

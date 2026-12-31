@@ -1173,7 +1173,7 @@ def test_shim_uses_a_local_placeholder_default() -> None:
     assert 'GW_PROXY_PORT="$CC_SHIM_PORT"' in (SKILL_DIR / "ccsession").read_text()
 
 
-def test_shim_uses_custom_port_and_requests_uncompressed_models() -> None:
+def test_shim_uses_custom_port_and_requests_uncompressed_models(tmp_path) -> None:
     class Upstream(http.server.BaseHTTPRequestHandler):
         seen_encoding = None
 
@@ -1206,10 +1206,12 @@ def test_shim_uses_custom_port_and_requests_uncompressed_models() -> None:
         {
             "GW_PROXY_UPSTREAM": f"http://127.0.0.1:{upstream.server_port}",
             "GW_PROXY_PORT": str(proxy_port),
+            "GW_PROXY_LOGFILE": "proxy.log",  # relative: the answer names it in full
         }
     )
     proxy = subprocess.Popen(
         [sys.executable, str(SKILL_DIR / "local-gateway-alias-proxy.py")],
+        cwd=tmp_path,
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
@@ -1239,6 +1241,7 @@ def test_shim_uses_custom_port_and_requests_uncompressed_models() -> None:
             "service": "ccsession-gateway-alias-proxy",
             "upstream": f"http://127.0.0.1:{upstream.server_port}",
             "port": proxy_port,
+            "log": str(tmp_path / "proxy.log"),
             "model_data": json.loads((SKILL_DIR / "ccsession-models.json").read_text())[
                 "version"
             ],

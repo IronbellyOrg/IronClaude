@@ -54,16 +54,25 @@ def test_stable_contract_block_and_version_match_the_pinned_1_9_0_block():
 # issue 1361: 4.5 holds the draft-and-publish step (5.1) and the 9. intro holds the report_path wording
 # issue 1591: 6.1.1 holds where the verification stdout and stderr files go
 # issue 1764: 4.6 holds the headless-route bullet, which says the wrapper applies nothing today
+# issue 1086: 7 holds the agent-table row of the named reviewer types, 7.1 the sentence that names
+# those types, and 14 the error row that now also covers a panel reviewer
+# issue 1086: 4.0 step 0.5 no longer forces one reviewer for a panel pre-work check
+# issue 1086: 3.4 says which reviewers the short-name aliases still count
 ALLOWED_SECTIONS = (
     "### 3.1 ",
+    "### 3.4 ",
+    "### 4.0 ",
     "### 4.3a ",
     "### 4.5 ",
     "### 4.6 ",
     "### 5.4 ",
     "### 6.1.1 ",
+    "## 7. ",
+    "### 7.1 ",
     "## 9. ",
     "### 9.1 ",
     "### 9.2 ",
+    "## 14. ",
     "## 17.6 ",
 )
 # ``src/superclaude`` lines in the skill folder today; raise only with a reason.
@@ -291,6 +300,39 @@ def test_shadow_steps_pin_the_header_model_the_verdict_file_and_the_first_pass_m
     # contract: the legacy rotation keys and no new top-level key
     assert "`reviewer_personas` and `reviewer_models`" in shadow
     assert "every shadow field goes under `telemetry:`" in shadow
+
+
+def test_no_installed_primitive_forces_claude_only():
+    """Gateway is the default: no skill, command, agent or rule names Claude-only itself."""
+    hits = [
+        str(p.relative_to(ROOT))
+        for folder in ("skills", "commands", "agents", "rules")
+        for p in (ROOT / "src/superclaude" / folder).rglob("*")
+        if p.is_file()
+        and "--env anthropic-only" in p.read_text(encoding="utf-8", errors="replace")
+    ]
+    assert hits == []
+
+
+def test_shadow_unavailable_on_gateway_is_recorded_and_the_real_review_continues():
+    skill = SKILL.read_text(encoding="utf-8")
+    shadow = skill[
+        skill.index("**Shadow-mode steps") : skill.index("**Panel-mode steps")
+    ]
+    assert "`panel_fallback_reason: shadow_unavailable_on_gateway`" in shadow
+    assert "write no panel cards and finish the real review with no banner" in shadow
+    assert "`SUPERCLAUDE_REVIEW_ENV=anthropic-only` still runs shadow mode" in shadow
+
+
+def test_the_shadow_template_is_refused_on_the_gateway(monkeypatch):
+    monkeypatch.delenv("SUPERCLAUDE_REVIEW_ENV", raising=False)
+    res = CliRunner().invoke(
+        main,
+        ["review", "panel", "resolve", "--template", "@reflect-pre", "--run-id", "r1"],
+    )
+    assert res.exit_code == 1, res.output
+    assert "invalid reflect resolution" in res.output
+    assert "launch None is not one of sonnet, opus, haiku" in res.output
 
 
 # ------------------------------------------------------------ a fixture run directory (AC3)

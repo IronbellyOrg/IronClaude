@@ -31,6 +31,8 @@ GLM is never chosen as a review seat; a seat launched as haiku can still be answ
 
 With no template argument, no `SUPERCLAUDE_REVIEW_PANEL` and no `review-panel.json`, `superclaude review panel resolve` resolves the 3-reviewer `wonsol` panel. The default is chosen by reference: `src/superclaude/cli/review/data/review-default.json` (`{"schema": "review-default/1", "template": "wonsol"}`) names a packaged template, and `default_template_name()` in `src/superclaude/cli/review/panel.py` reads it. Changing `template` to `classic` switches the default back with no code change; a pointer with a wrong schema, a malformed name or a name with no packaged template fails with an error that names `review-default.json`. The lookup order is unchanged: explicit path, `SUPERCLAUDE_REVIEW_PANEL`, `.superclaude/review-panel.json` of the project, `~/.superclaude/review-panel.json`, then the pointer.
 
+The default environment is `gateway`; Claude only is an explicit choice (`--env anthropic-only` or `SUPERCLAUDE_REVIEW_ENV=anthropic-only`). The default reaches reflect's pre-work check and the document review loop, not reflect's post-work check or `superclaude reflect run`.
+
 | template | reviewers | what it is |
 |---|---|---|
 | `@wonsol` (the default) | 3: `t5a` anchor, `t5b`, `t5c` | `muse-wonder-1.0` (fixed anchor, falls back to `claude-sonnet-5-6`), `gpt-6.1-sol`, `muse-ember-1.1` |
@@ -42,7 +44,7 @@ The three `wonsol` slots use the new tiers `tier5a` (`muse-wonder-1.0`, then `cl
 These three tiers are review-panel seats, not ccsession tiers. Their `alias` values (`review-seat-5a`, `review-seat-5b`, `review-seat-5c`) are deliberately not in the `claude-gw-tier<N>[1m]` form of the real gateway picker names used by `tier1a` to `tier4`: `review panel resolve` only copies them into its output and telemetry, and nothing in this repository launches a reviewer through them. `ccsession-models.json` and the Coder central defaults define Tiers 0 to 4 only, so no Tier 5 picker entry or `T5*Model` slot exists, and none is needed. The model each reviewer must run is the resolution's `model` field.
 
 - In the `gateway` environment the default resolves to `muse-wonder-1.0`, `gpt-6.1-sol` and `muse-ember-1.1`.
-- In the `anthropic-only` environment it resolves to `claude-sonnet-5-6` for the anchor and `claude-haiku-5-5` stand-ins for the other two, so that environment runs no wonder, sol or ember model.
+- In the `anthropic-only` environment, chosen explicitly, it resolves to `claude-sonnet-5-6` for the anchor and `claude-haiku-5-5` stand-ins for the other two, so that environment runs no wonder, sol or ember model.
 - A re-review (`--kind re-review`) resolves only the anchor. That reviewer changes from the Tier 1b model (Claude Sonnet 5.6) to `muse-wonder-1.0` in the `gateway` environment and stays `claude-sonnet-5-6` in `anthropic-only`.
 
 **Status: provisional.** The owner ordered this default change although the confirming test did not meet its pre-registered bar: the found-fraction lead over the control was +0.099 and +0.109 with lower bounds -0.004 and -0.006, and the panel took 1.56 times the control's time. Only the model mix ships. The seat lenses, table caps and briefs of the evaluation harness are not part of this change, so the product panel chooses models only.

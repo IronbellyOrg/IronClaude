@@ -283,8 +283,12 @@ def advance_stage(
     stage: str,
     payload: dict | None = None,
     expected_ids: frozenset[str] | None = None,
+    require_identity: bool = False,
 ) -> bool:
     """Commit `stage` with `payload`; True when the manifest changed, False for an identical replay.
+
+    `require_identity` (set only by `review manifest advance`) also refuses a panel `collected` while a reviewer's
+    latest attempt has no identity record; library callers hold none and are not gated.
 
     `expected_ids` (the reviewer_id values of panel/resolution.json, passed by the CLI when it can read them) makes the
     panel `collected` gate name the reviewers that are missing; without it the gate compares counts."""
@@ -339,13 +343,32 @@ def advance_stage(
         else:
             detail = f"{len(recorded)} recorded, {resolved} resolved"
         if missing or len(recorded) < resolved:
+            # without the id the command stores "unknown", and the first record is final
+            id_arg = " --agent-id <agent id>" if require_identity else ""
             raise Invalid(
                 f"collected needs a recorded attempt for every resolved reviewer: {detail}; "
                 f"record each missing one with: superclaude review manifest advance "
-                f"--out <dir> --stage collected --reviewer-id <id> --attempt-id 1 --completion complete "
+                f"--out <dir> --stage collected --reviewer-id <id> --attempt-id 1 --completion complete{id_arg} "
                 f"(--completion failed for a reviewer that failed; "
                 f"use the reviewer_id values of panel/resolution.json)"
             )
+        if require_identity:
+            latest = {
+                a["reviewer_id"]: a for a in m["attempts"] if a["stage"] == "collected"
+            }
+            bare = [a for _, a in sorted(latest.items()) if not a.get("identity")]
+            if bare:
+                repairs = "; ".join(
+                    f"superclaude review manifest advance --out <dir> --stage collected "
+                    f"--reviewer-id {a['reviewer_id']} --attempt-id {a['attempt_id']} "
+                    f"--completion {a['completion']} --agent-id <agent id>"
+                    for a in bare
+                )
+                raise Invalid(
+                    "collected needs an identity record for every reviewer; missing for "
+                    f"{', '.join(a['reviewer_id'] for a in bare)}; run: {repairs} "
+                    "(without --agent-id the record says unknown)"
+                )
     m["stages"][stage] = {
         "payload_sha256": digest,
         "outputs": dict(outputs),

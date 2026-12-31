@@ -1,8 +1,8 @@
 """L1 + L5-static reviewer read-only ``tools:`` allowlist guard.
 
-Static guard for the reflect-reviewer agent (L1). Reads the SOURCE agent file
-``src/superclaude/agents/reflect-reviewer.md`` (never the ``.claude/`` mirror, per
-SoT discipline) and asserts its ``tools:`` allowlist is present, non-empty,
+Static guard for the reflect-reviewer agents (L1). Reads every SOURCE agent file
+``src/superclaude/agents/reflect-reviewer*.md`` (never the ``.claude/`` mirror, per
+SoT discipline) and asserts each ``tools:`` allowlist is present, non-empty,
 contains the read-only core (Read/Grep/Glob), and intersects the mutator set
 {Bash, Edit, Write, NotebookEdit, Task} EMPTY.
 
@@ -20,9 +20,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 # Repo root = four parents up from this file (tests/cli/reflect/<file>).
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_AGENT_SRC = _REPO_ROOT / "src/superclaude/agents/reflect-reviewer.md"
+_AGENT_DIR = _REPO_ROOT / "src/superclaude/agents"
+_AGENT_SOURCES = sorted(_AGENT_DIR.glob("reflect-reviewer*.md"))
+_each_reviewer = pytest.mark.parametrize(
+    "source", _AGENT_SOURCES, ids=[path.stem for path in _AGENT_SOURCES]
+)
 _FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "reviewer-personas"
 _NO_TOOLS_FIXTURE = _FIXTURE_DIR / "reviewer-persona-no-tools.md"
 
@@ -66,41 +72,44 @@ def _is_readonly_safe(tools: list[str] | None) -> bool:
     return not (_MUTATORS & set(tools))
 
 
-def test_reflect_reviewer_tools_line_present_and_nonempty() -> None:
+def test_the_plain_reviewer_and_its_named_copies_are_covered() -> None:
+    assert _AGENT_DIR / "reflect-reviewer.md" in _AGENT_SOURCES
+    assert len(_AGENT_SOURCES) > 1
+
+
+@_each_reviewer
+def test_reflect_reviewer_tools_line_present_and_nonempty(source) -> None:
     """(a) the ``tools:`` line is PRESENT and NON-EMPTY."""
-    text = _AGENT_SRC.read_text(encoding="utf-8")
-    tools = _parse_tools(text)
+    tools = _parse_tools(source.read_text(encoding="utf-8"))
     assert tools is not None and len(tools) > 0, (
-        "reflect-reviewer.md must carry a non-empty `tools:` allowlist"
+        f"{source.name} must carry a non-empty `tools:` allowlist"
     )
 
 
-def test_reflect_reviewer_tools_excludes_all_mutators() -> None:
+@_each_reviewer
+def test_reflect_reviewer_tools_excludes_all_mutators(source) -> None:
     """(b) parsed tool set ∩ mutators == ∅."""
-    text = _AGENT_SRC.read_text(encoding="utf-8")
-    tools = _parse_tools(text)
+    tools = _parse_tools(source.read_text(encoding="utf-8"))
     assert tools is not None
     intersection = _MUTATORS & set(tools)
     assert intersection == set(), (
-        f"reflect-reviewer.md `tools:` must exclude every mutator; found {intersection}"
+        f"{source.name} `tools:` must exclude every mutator; found {intersection}"
     )
 
 
-def test_reflect_reviewer_tools_includes_readonly_core() -> None:
+@_each_reviewer
+def test_reflect_reviewer_tools_includes_readonly_core(source) -> None:
     """(c) the read-only tools Read, Grep, Glob are PRESENT."""
-    text = _AGENT_SRC.read_text(encoding="utf-8")
-    tools = _parse_tools(text)
+    tools = _parse_tools(source.read_text(encoding="utf-8"))
     assert tools is not None
     missing = _REQUIRED_READONLY - set(tools)
-    assert missing == set(), (
-        f"reflect-reviewer.md `tools:` missing read-only core: {missing}"
-    )
+    assert missing == set(), f"{source.name} `tools:` missing read-only core: {missing}"
 
 
-def test_reflect_reviewer_is_readonly_safe() -> None:
-    """Composite: reflect-reviewer.md is read-only-safe by the guard helper."""
-    text = _AGENT_SRC.read_text(encoding="utf-8")
-    assert _is_readonly_safe(_parse_tools(text)) is True
+@_each_reviewer
+def test_reflect_reviewer_is_readonly_safe(source) -> None:
+    """Composite: each reviewer file is read-only-safe by the guard helper."""
+    assert _is_readonly_safe(_parse_tools(source.read_text(encoding="utf-8"))) is True
 
 
 def test_guard_flags_stripped_tools_line_fixture() -> None:

@@ -39,6 +39,9 @@ from typing import Any
 
 from superclaude.cli.engine.clock import TIME_FORMAT, utc_stamp
 from superclaude.cli.engine.digest import sha256_hex as _sha256
+from superclaude.cli.review.proxy_log import AGENT_LINE as _AGENT
+from superclaude.cli.review.proxy_log import STAMP as _STAMP
+from superclaude.cli.review.proxy_log import same_model as _same_model
 from superclaude.cli.review.telemetry import (
     EVIDENCE_PROOFS,
     EVIDENCE_STATUSES,
@@ -57,11 +60,8 @@ OUTCOMES = ("ok", "failed", "unknown")
 INVALID_STATUSES = ("substituted", "unserved", "unknown")
 _TIME_FORMAT = TIME_FORMAT
 _now = utc_stamp
-_STAMP = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\S*"
 _REQUEST = re.compile(rf"^{_STAMP} REQUEST alias=(\S+) -> real=(\S+)\s*$", re.M)
 _RESPONSE = re.compile(rf"^{_STAMP} RESPONSE backend served model=(.*?)[ \t\r]*$", re.M)
-_ONE_M = re.compile(r"\[1m\]$")
-_AGENT = re.compile(rf"^{_STAMP} AGENT asked=\S+ agent=(\S+) served=(\S+)\s*$", re.M)
 _AGENT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _SLOT = re.compile(r"^T\d+[a-z]?Model\d+$")
 
@@ -332,12 +332,6 @@ def _check_tokens(tokens: dict[str, Any]) -> dict[str, int | None]:
             )
         out[name] = value
     return out
-
-
-def _same_model(requested: str | None, served: str | None) -> bool:
-    if not requested or not served:
-        return False
-    return _ONE_M.sub("", requested.strip()) == _ONE_M.sub("", served.strip())
 
 
 def read_served(log_text: str, picker_id: str, requested_model: str) -> dict[str, Any]:

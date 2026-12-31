@@ -332,6 +332,12 @@ _BODY_SHA256 = {
     # "A4 - d1-b and yes.  Confirm that these are the only locations where the fixed
     # cycle was still listed as two."
     "reflect-reviewer": "3a462869f51c2eb1d46596277e384f2ecb4a5fb8c58d367d416e1226b1d5bb08",
+    # issue 1086: the reflect-reviewer body on four named gateway models. The yes of the
+    # issue 769 owner (ironbelly) on these four new rows is still required before merge.
+    "reflect-reviewer-claude-sonnet": "3a462869f51c2eb1d46596277e384f2ecb4a5fb8c58d367d416e1226b1d5bb08",
+    "reflect-reviewer-gpt-6-1-sol": "3a462869f51c2eb1d46596277e384f2ecb4a5fb8c58d367d416e1226b1d5bb08",
+    "reflect-reviewer-muse-ember-1-1": "3a462869f51c2eb1d46596277e384f2ecb4a5fb8c58d367d416e1226b1d5bb08",
+    "reflect-reviewer-muse-wonder-1-0": "3a462869f51c2eb1d46596277e384f2ecb4a5fb8c58d367d416e1226b1d5bb08",
     # repo-index was refreshed for issue 1788 (the index files were removed): owner chat,
     # 2026-12-27, "for my approvals coming up, run /sc:decide and decide for yourself",
     # relayed by the coordinator with decision D3-a (run 20261227T082756Z-1788-1969-1674).

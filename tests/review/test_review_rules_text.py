@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+from click.testing import CliRunner
+
+from superclaude.cli.main import main
+
 RULES = (
     Path(__file__).resolve().parents[2]
     / "src/superclaude/rules/prompts/document_review_loop_prompts.md"
@@ -18,7 +23,7 @@ INS_C = (
 HEAD_D = "### Findings block"
 HEAD_FIX = "### Fix map"
 HEAD_E = "### Review panel"
-E_FIRST = "Run each review with the reviewers that `superclaude review panel resolve --run-id <loop id> --kind <first or re-review>` prints"
+E_FIRST = "Run each review with the reviewers that `superclaude review panel resolve --run-id <loop id> --kind <first or re-review> --launch-role reflect-reviewer` prints"
 
 
 def lines():
@@ -90,3 +95,65 @@ def test_older_pins_still_hold_and_no_source_path():
     for label in ("First-review brief", "Re-review brief", "Revise brief"):
         assert f'- {label}: "' in TEXT
     assert "src/superclaude" not in TEXT
+
+
+# starting by route, recording and stopping (issue 1086)
+
+
+def panel_section() -> str:
+    ls = lines()
+    return "\n".join(ls[ls.index(HEAD_E) : ls.index("## Never")])
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "Save the output of that command to `<ledger folder>/panel/resolution.json`",
+        "start each reviewer by its `launch_route`",
+        "kind `agent` starts the agent type the route names, with no `model` argument",
+        "kind `alias` starts `reflect-reviewer` with the route's name as `model`",
+        "its output format replaces the output table of that agent file, and that the report ends with the `findings-v1` block",
+        "for a re-review, run `diff -w BASELINE CANDIDATE` yourself and put its output in the brief",
+        "If no printed reviewer starts, stop, report the review as not done",
+        "`SUPERCLAUDE_REVIEW_ENV=anthropic-only` runs it on Claude models",
+        "If only some start, continue and name the ones that failed",
+        "Never switch by yourself",
+        "run one reviewer and say so in the loop summary",
+        "installed but does not know `--launch-role`, stop and say to run `superclaude update`",
+        "`superclaude review identity record --out <ledger folder> --run-id <loop id> --step document-loop --round <review number>",
+        "Before `review merge`, run `superclaude review identity check --out <ledger folder>",
+        "`--agent-id` for every started reviewer and `--failed` for every failed one",
+        "The class result it prints is ignored here",
+        "run again for the same review number because the merge refused it, record each new call with `--reask`",
+        "if that run is refused too, stop and report the review as not done",
+    ],
+)
+def test_the_panel_section_states_each_route_and_record_rule(rule):
+    assert rule in panel_section()
+
+
+def test_the_loop_command_names_no_environment():
+    command = E_FIRST.split("`")[1]
+    assert command.startswith("superclaude review panel resolve ")
+    assert "--env" not in command
+    assert "--contract" not in panel_section()
+
+
+def test_the_commands_of_the_panel_section_exist():
+    runner = CliRunner()
+    for words, flags in (
+        (["panel", "resolve"], ["--run-id", "--kind", "--launch-role"]),
+        (
+            ["identity", "record"],
+            ["--step", "--round", "--resolution", "--failure-reason"],
+        ),
+        (["identity", "check"], ["--agent-id", "--failed"]),
+    ):
+        res = runner.invoke(main, ["review", *words, "--help"])
+        assert res.exit_code == 0, res.output
+        for flag in flags:
+            assert flag in res.output, (words, flag)
+    assert (
+        "document-loop"
+        in runner.invoke(main, ["review", "identity", "record", "--help"]).output
+    )

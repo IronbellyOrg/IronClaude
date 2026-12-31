@@ -7,6 +7,7 @@ import sys
 
 import click
 
+from superclaude.cli.review import launch
 from superclaude.cli.review import panel as pnl
 
 
@@ -34,7 +35,7 @@ def command() -> None:
     "--env",
     "env",
     default=None,
-    help="Environment name (default: $SUPERCLAUDE_REVIEW_ENV, gateway when T3Model01 is set, else anthropic-only).",
+    help="Environment name (default: $SUPERCLAUDE_REVIEW_ENV, else gateway).",
 )
 @click.option("--run-id", required=True, help="Review loop id; seeds the random slots.")
 @click.option(
@@ -61,6 +62,12 @@ def command() -> None:
     is_flag=True,
     help="Never pick a model already chosen for an earlier reviewer (no repeat, no re-admission).",
 )
+@click.option(
+    "--launch-role",
+    "launch_role",
+    default=None,
+    help="Agent role, such as reflect-reviewer; adds launch_route and seat_first_model to each reviewer.",
+)
 def resolve_cmd(
     template,
     tiers_path,
@@ -71,6 +78,7 @@ def resolve_cmd(
     sequence,
     hard_classes,
     strict_distinct,
+    launch_role,
 ) -> None:
     """Print the reviewers of a panel as JSON (schema review-panel-resolution/1)."""
     try:
@@ -120,6 +128,14 @@ def resolve_cmd(
             hard_exclude=hard,
             strict_distinct=strict_distinct,
         )
+        if launch_role:
+            environment = tiers["environments"][out["environment"]]
+            for reviewer in out["reviewers"]:
+                reviewer["launch_route"] = launch.launch_route(
+                    reviewer["model"], environment, launch_role
+                )
+                first = tiers["aliases"][reviewer["tier"]]["models"][0]
+                reviewer["seat_first_model"] = first
     except pnl.ExclusionExhausted as exc:
         raise click.ClickException(f"{type(exc).__name__}: {exc}") from exc
     except (ValueError, pnl.NoModelAvailable, OSError, json.JSONDecodeError) as exc:
