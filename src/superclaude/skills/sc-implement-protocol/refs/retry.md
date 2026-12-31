@@ -572,7 +572,7 @@ sc_retry_revert() {
   esac
   # a work tree that cannot be read in full stops here, before anything is moved or
   # restored: a snapshot of each one must succeed. It can take long, so it runs before the
-  # HEAD check: a commit made meanwhile is still seen.
+  # HEAD check, which therefore still sees HEAD move meanwhile.
   _sc_retry_snapshot "$top" . >/dev/null || { echo "FAILED snapshot"; return 3; }
   if [ -n "$devnest" ]; then
     _sc_retry_snapshot "$top" .dev >/dev/null || { echo "FAILED snapshot in .dev"; return 3; }
