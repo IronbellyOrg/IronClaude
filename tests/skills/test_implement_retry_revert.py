@@ -1316,16 +1316,70 @@ def test_shipped_start_diff_and_undo_run_under_any_shell(tmp_path, shell):
     assert not written.exists()
 
 
-def test_undo_refuses_an_old_bash_before_it_changes_anything(tmp_path):
+def assumed_bash(version) -> dict:
+    major, minor = version.split(".")
+    return {"SC_BASH_MAJOR": major, "SC_BASH_MINOR": minor}
+
+
+@pytest.mark.parametrize("version", ["3.2", "4.0", "4.3"])
+def test_undo_refuses_an_old_bash_before_it_changes_anything(tmp_path, version):
     repo, ledger, _ = setup(tmp_path)
     put(repo, "a.txt", "attempt\n")
     before, refs_before = snapshot(repo), refs(repo)
-    r = shipped_undo(repo, ledger, ("bash",), "a.txt", SC_BASH_MAJOR="3")
+    r = shipped_undo(repo, ledger, ("bash",), "a.txt", **assumed_bash(version))
     lines = r.stdout.splitlines()
     assert r.returncode == 3 and lines[-1] == "UNBOUND", r
-    assert lines[0].startswith("OLD-BASH ") and "bash 4" in lines[0], r
+    assert lines[0].startswith("OLD-BASH ") and "bash 4.4" in lines[0], r
     assert snapshot(repo) == before and refs(repo) == refs_before
     assert not (task_dir(repo) / "revert-2.done").exists()
+
+
+def test_undo_runs_on_the_oldest_bash_it_accepts(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    r = shipped_undo(repo, ledger, ("bash",), "a.txt", **assumed_bash("4.4"))
+    assert r.returncode == 0 and r.stdout.splitlines()[-1] == "DONE", r
+
+
+@pytest.mark.parametrize("linked", ["log", "folder"])
+def test_old_bash_still_reports_a_link_so_no_log_goes_through_it(tmp_path, linked):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    if linked == "log":
+        name = f"{RUN}/retries/T1/revert-2.log"
+        victim = tmp_path / "victim"
+        victim.write_text("operator file\n")
+        (repo / name).symlink_to(victim)
+    else:
+        name = f"{RUN}/retries/T1"
+        ship_link(repo, name, tmp_path / "outside")
+    before = snapshot(repo)
+    r = run_block(repo, ledger, **assumed_bash("3.2"))
+    lines = r.stdout.splitlines()
+    assert r.returncode == 3 and lines[-1] == "UNBOUND", r
+    assert lines[0].startswith(f"LINKED {RUN}/retries") and "OLD-BASH" not in r.stdout
+    assert snapshot(repo) == before
+
+
+def test_nothing_before_the_old_bash_stop_needs_a_newer_bash(tmp_path):
+    """The trace of a refused run names no builtin form that bash 3.2 lacks."""
+    repo, ledger, _ = setup(tmp_path)
+    env = _env(
+        identity=False,
+        LEDGER=str(ledger),
+        RUN_DIR=RUN + "/",
+        RETRIES=RUN + "/retries",
+        SOURCE="",
+        OWN_FILES="",
+        ARTIFACTS="",
+        SLUG=SLUG,
+        **assumed_bash("3.2"),
+    )
+    command = ["bash", "-x", str(_HELPER), "sc_retry_revert"]
+    r = subprocess.run(command, env=env, cwd=repo, capture_output=True, text=True)
+    assert "OLD-BASH" in r.stdout and "rev-parse" in r.stderr, r
+    newer = r"^\++ ((local|declare) -\w*[An]|mapfile|readarray)\b"
+    assert re.findall(newer, r.stderr, re.M) == [], r.stderr
 
 
 @pytest.mark.parametrize("change", ["moved", "added", "removed"])

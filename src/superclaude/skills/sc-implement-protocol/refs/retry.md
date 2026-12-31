@@ -267,7 +267,7 @@ Finished reverts and collisions: (a) after step 6's verify passes for every run,
 
 `no-evidence` is a terminal halt. An internal refusal that resume would fix by rewriting the evidence is impossible here: `review-<k>.md` holds the reviewer's text, which exists only in session memory once the session ends, so a transient stop would refuse again on every resume. The halt is written before any change, and the operator path (Resume row H in `refs/ledger.md`) judges the tree as it stands.
 
-**The revert block.** This file holds the revert as one fenced `bash` block that defines a shell function `sc_retry_revert`, in the order above: guards first, then the artifact move, then snapshot, domain, restore and verify (once per repository, see A nested `.dev` repository). The parent never pastes the block into its shell: the helper reads it from this file and runs it under bash, with this one command (the inputs below as its environment; without the helper the block prints `UNBOUND`): `LEDGER="<ledger>" RUN_DIR="<run dir>" RETRIES="<retries>" SOURCE="<source>" OWN_FILES="<files>" ARTIFACTS="<artifacts>" SLUG="<slug>" bash "<skill base>/scripts/checked_git.sh" sc_retry_revert`. The parent computes the artifact and `files=` lists from the ledger and passes them in; the block reads only the two ledger lines of step 1 and derives `START`, the task id, `K`, `RID` and `TASK_DIR` (`<retries>/T<id>`, which holds `review-<k>.md`, `q0-head` and, for a nested `.dev`, `q0-dev`) from them. Inputs are environment variables: `LEDGER` (absolute path, spelled through the run's own checkout and never symlink-resolved), `RUN_DIR`, `RETRIES`, `SOURCE` (empty when the source is outside the checkout; a nested `.dev` counts as inside), `OWN_FILES` (newline-separated `files=` paths), `ARTIFACTS` (newline-separated `./artifacts/…` paths from this task's `files=` and `evidence=` tokens, empty for legacy sources), `SLUG`. `RUN_DIR`, `RETRIES` and `SOURCE` are relative to `top`. The block uses these names directly in its code (for example `sc_git "$top" . cat-file -t "$START"`); the lowercase `$start` in the procedure text above is the same value; in the function that runs once per repository, `top` and `START` hold that repository's root and start tree. It prints one line per action (`REFUSED <no-snapshot|head-moved|no-evidence>`, `UNMOVED <p>`, `UNMOVED-CLASH <p>`, `ARTIFACTS-KEPT <dir>`, `MOVE-SKIPPED revert-<k>.done`, `MOVED <p> -> <destination>`, `RESTORED <p>`, `DELETED <p>`, `SUBMODULE <p> <sha>`, `UNMASKED-IGNORED <p>`, `RESIDUE <p>`, `SWEEP <ref>`, `SWEEP <ref> in .dev` for the sweep ref of the run inside a nested `.dev`, `LINKED <p>`, `NOT-A-REPOSITORY .dev`, `OLD-BASH …` (bash older than 4: the undo stops before it changes anything), `UNBOUND`, `DONE`; paths from that run carry the `.dev/` prefix) and exits 0 when clean, 2 when a guard refuses (the `REFUSED` line names which; no worktree path was reverted; a resumed refusal may also print `UNMOVED` or `ARTIFACTS-KEPT` lines), 3 on residue, on `UNBOUND` or when the finished marker cannot be written, 4 when the sweep ref cannot be written. The parent runs it with Bash and saves its output as `<retries>/T<id>/revert-<k>.log`, writing that file only after the block returns (never redirecting into `<retries>` while the block runs: the verify step counts every change between `now` and `v`, so a log growing under `<retries>` would read as residue). After a `LINKED` line, print the output and save no log: the write would go through the same link. The temp-repo test file extracts the same block from this file and runs it, so the text the parent executes is the text the tests check. Exit 2 maps to `halt review=<k> reason=<r>`, where r is the reason named on the `REFUSED` line; exit 3 to `erase-incomplete`; exit 4 to `ref-failed`. Every halt the parent writes uses the full form `halt review=<k> reason=<r>`.
+**The revert block.** This file holds the revert as one fenced `bash` block that defines a shell function `sc_retry_revert`, in the order above: guards first, then the artifact move, then snapshot, domain, restore and verify (once per repository, see A nested `.dev` repository). The parent never pastes the block into its shell: the helper reads it from this file and runs it under bash, with this one command (the inputs below as its environment; without the helper the block prints `UNBOUND`): `LEDGER="<ledger>" RUN_DIR="<run dir>" RETRIES="<retries>" SOURCE="<source>" OWN_FILES="<files>" ARTIFACTS="<artifacts>" SLUG="<slug>" bash "<skill base>/scripts/checked_git.sh" sc_retry_revert`. The parent computes the artifact and `files=` lists from the ledger and passes them in; the block reads only the two ledger lines of step 1 and derives `START`, the task id, `K`, `RID` and `TASK_DIR` (`<retries>/T<id>`, which holds `review-<k>.md`, `q0-head` and, for a nested `.dev`, `q0-dev`) from them. Inputs are environment variables: `LEDGER` (absolute path, spelled through the run's own checkout and never symlink-resolved), `RUN_DIR`, `RETRIES`, `SOURCE` (empty when the source is outside the checkout; a nested `.dev` counts as inside), `OWN_FILES` (newline-separated `files=` paths), `ARTIFACTS` (newline-separated `./artifacts/…` paths from this task's `files=` and `evidence=` tokens, empty for legacy sources), `SLUG`. `RUN_DIR`, `RETRIES` and `SOURCE` are relative to `top`. The block uses these names directly in its code (for example `sc_git "$top" . cat-file -t "$START"`); the lowercase `$start` in the procedure text above is the same value; in the function that runs once per repository, `top` and `START` hold that repository's root and start tree. It prints one line per action (`REFUSED <no-snapshot|head-moved|no-evidence>`, `UNMOVED <p>`, `UNMOVED-CLASH <p>`, `ARTIFACTS-KEPT <dir>`, `MOVE-SKIPPED revert-<k>.done`, `MOVED <p> -> <destination>`, `RESTORED <p>`, `DELETED <p>`, `SUBMODULE <p> <sha>`, `UNMASKED-IGNORED <p>`, `RESIDUE <p>`, `SWEEP <ref>`, `SWEEP <ref> in .dev` for the sweep ref of the run inside a nested `.dev`, `LINKED <p>`, `NOT-A-REPOSITORY .dev`, `OLD-BASH …` (bash older than 4.4: the undo stops after its link check, before it changes anything), `UNBOUND`, `DONE`; paths from that run carry the `.dev/` prefix) and exits 0 when clean, 2 when a guard refuses (the `REFUSED` line names which; no worktree path was reverted; a resumed refusal may also print `UNMOVED` or `ARTIFACTS-KEPT` lines), 3 on residue, on `UNBOUND` or when the finished marker cannot be written, 4 when the sweep ref cannot be written. The parent runs it with Bash and saves its output as `<retries>/T<id>/revert-<k>.log`, writing that file only after the block returns (never redirecting into `<retries>` while the block runs: the verify step counts every change between `now` and `v`, so a log growing under `<retries>` would read as residue). After a `LINKED` line, print the output and save no log: the write would go through the same link. The temp-repo test file extracts the same block from this file and runs it, so the text the parent executes is the text the tests check. Exit 2 maps to `halt review=<k> reason=<r>`, where r is the reason named on the `REFUSED` line; exit 3 to `erase-incomplete`; exit 4 to `ref-failed`. Every halt the parent writes uses the full form `halt review=<k> reason=<r>`.
 
 ```bash
 # Q0 temp-index sequence: print a bare tree of the work tree $2 (. or .dev) of checkout $1,
@@ -323,6 +323,11 @@ _sc_retry_linked() {
     [ -L "$1/$t" ] && return 0
   done
   return 1
+}
+
+# true when bash version $1.$2 can run the undo
+_sc_retry_bash_ok() {
+  [ "$1" -gt 4 ] || { [ "$1" -eq 4 ] && [ "$2" -ge 4 ]; }
 }
 
 # guard refusal: name the reason, then keep or move back failed-attempt artifacts.
@@ -422,13 +427,6 @@ sc_retry_revert() {
   local top last id n K START RID TASK_DIR seq r p t ledger_rel rel src dest d pin m
   local dev=0 nest devnest="" devtree="" devhead="" pre=""
   local -a excl own
-  local -A sub
-  # mapfile and associative arrays need bash 4: an older bash would skip the restore and
-  # still print DONE. SC_BASH_MAJOR (for tests) can only add this refusal.
-  if ! [ "${BASH_VERSINFO[0]}" -ge 4 ] || ! [ "${SC_BASH_MAJOR:-4}" -ge 4 ]; then
-    echo "OLD-BASH the undo needs bash 4 or newer (this is $BASH_VERSION): nothing was changed"
-    echo UNBOUND; return 3
-  fi
   # 1. bind from the ledger, never from the caller; sc_git comes from scripts/checked_git.sh
   if ! declare -F sc_git >/dev/null || [ -z "$RUN_DIR" ] || [ -z "$RETRIES" ] || [ ! -f "$LEDGER" ]; then
     echo UNBOUND; return 3
@@ -451,6 +449,15 @@ sc_retry_revert() {
       echo "LINKED $p"; echo UNBOUND; return 3
     fi
   done
+  # mapfile -d needs bash 4.4: an older bash would skip the restore and still print DONE.
+  # The stop follows the link check, so no log is saved through a link; nothing above may
+  # need more than bash 3.2. SC_BASH_MAJOR and SC_BASH_MINOR (for tests) can only add it.
+  if ! _sc_retry_bash_ok "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" ||
+    ! _sc_retry_bash_ok "${SC_BASH_MAJOR:-${BASH_VERSINFO[0]}}" "${SC_BASH_MINOR:-${BASH_VERSINFO[1]}}"; then
+    echo "OLD-BASH the undo needs bash 4.4 or newer (this is $BASH_VERSION): nothing was changed"
+    echo UNBOUND; return 3
+  fi
+  local -A sub
   # .dev: 0 a repository of its own, 1 a plain folder, 2 git files that are neither
   nest=0; sc_dev "$top" 2>/dev/null || nest=$?
   [ "$nest" != 2 ] || { echo "NOT-A-REPOSITORY .dev"; echo UNBOUND; return 3; }
