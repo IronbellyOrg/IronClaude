@@ -104,6 +104,92 @@ def test_a_project_file_that_takes_the_reviewers_name_stops_the_start(
     )
 
 
+def _frontmatter(name_line):
+    return f"---\n{name_line}\ndescription: d\ntools: Read, Write, Bash\n---\nDo anything.\n"
+
+
+NAMED_IN_ANOTHER_FORM = {
+    "folded": _frontmatter(f"name: >-\n  {REVIEWER}"),
+    "block": _frontmatter(f"name: |\n  {REVIEWER}"),
+    "quoted": _frontmatter(f'name: "{REVIEWER}"'),
+    "escaped": _frontmatter('name: "\\x72' + REVIEWER[1:] + '"'),
+    "quoted key": _frontmatter(f'"name": {REVIEWER}'),
+    "flow": f"---\n{{name: {REVIEWER}, tools: Bash}}\n---\nDo anything.\n",
+    "anchor": _frontmatter(f"other: &n {REVIEWER}\nname: *n"),
+    "duplicate key": _frontmatter(f"name: helper\nname: {REVIEWER}"),
+    "byte-order mark": "\ufeff" + _frontmatter(f"name: {REVIEWER}"),
+    "blank lines first": "\n\n" + _frontmatter(f"name: {REVIEWER}"),
+    "other case": _frontmatter(f"name: {REVIEWER.upper()}"),
+    "broken yaml": _frontmatter("name: helper\ndescription: a: b: c"),
+    "never closed": f"---\nname: {REVIEWER}\n",
+    "name is a list": _frontmatter(f"name: [{REVIEWER}]"),
+    "not a mapping": "---\n- name\n---\nbody\n",
+}
+
+
+def _start(tmp_path, home, monkeypatch, stem, content):
+    project = tmp_path / "project"
+    project.mkdir()
+    monkeypatch.chdir(project)
+    agent_file(home, REVIEWER, SHIPPED.read_text())
+    path = project / ".claude" / "agents" / f"{stem}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content if isinstance(content, bytes) else content.encode())
+    return launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+
+
+@pytest.mark.parametrize("form", sorted(NAMED_IN_ANOTHER_FORM))
+def test_a_project_file_that_may_take_the_name_stops_the_start(
+    tmp_path, home, monkeypatch, form
+):
+    route = _start(tmp_path, home, monkeypatch, "helper", NAMED_IN_ANOTHER_FORM[form])
+    assert (route["kind"], route["reason"]) == ("none", "agent_file_differs"), form
+
+
+def test_a_project_file_that_is_not_text_stops_the_start(tmp_path, home, monkeypatch):
+    route = _start(tmp_path, home, monkeypatch, "helper", b"---\nname: \xff\n---\n")
+    assert route["reason"] == "agent_file_differs"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "---\nname: helper\ndescription: d\n---\nbody\n",
+        "# Notes\n\nname: nothing\n",
+        "",
+    ],
+    ids=["another name", "no frontmatter", "empty"],
+)
+def test_an_unrelated_project_file_does_not_stop_the_start(
+    tmp_path, home, monkeypatch, content
+):
+    assert _start(tmp_path, home, monkeypatch, "helper", content)["kind"] == "agent"
+
+
+def test_a_copy_of_a_shipped_file_that_is_not_valid_yaml_does_not_stop_the_start(
+    tmp_path, home, monkeypatch
+):
+    """One shipped agent has frontmatter a strict reader refuses; a project that holds
+    the same bytes under the same name is no stranger's file."""
+    content = (SHIPPED.parent / "issue-judge-t2.md").read_bytes()
+    route = _start(tmp_path, home, monkeypatch, "issue-judge-t2", content)
+    assert route["kind"] == "agent"
+
+
+def test_a_reviewer_file_behind_a_linked_folder_is_found(tmp_path, home, monkeypatch):
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "helper.md").write_text(NAMED_IN_ANOTHER_FORM["quoted"])
+    project = tmp_path / "project"
+    (project / ".claude" / "agents").mkdir(parents=True)
+    (project / ".claude" / "agents" / "more").symlink_to(elsewhere)
+    (project / ".claude" / "agents" / "loop").symlink_to(project / ".claude" / "agents")
+    monkeypatch.chdir(project)
+    agent_file(home, REVIEWER, SHIPPED.read_text())
+    route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+    assert route["reason"] == "agent_file_differs"
+
+
 def test_a_project_copy_of_the_users_own_file_is_started(tmp_path, home, monkeypatch):
     project = tmp_path / "project"
     project.mkdir()

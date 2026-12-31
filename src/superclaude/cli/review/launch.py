@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
+
+import yaml
 
 
 def is_claude(model_id: str) -> bool:
@@ -25,16 +28,60 @@ def agent_for(role: str, model: str) -> str:
     return f"{role}-{name.replace('.', '-')}"
 
 
-# The agent files this package ships: what a project's copy of a reviewer must equal.
+# The agent files this package ships: what a project's copy of an agent may equal.
 _SHIPPED_AGENTS = Path(__file__).resolve().parents[2] / "agents"
-_AGENT_NAME = re.compile(r"(?m)^name:[ \t]*[\"']?([A-Za-z0-9_-]+)")
 
 
-def _declared_name(path: Path) -> str | None:
-    """The ``name:`` of an agent file's frontmatter, which is what Claude Code goes by."""
-    parts = path.read_text(encoding="utf-8", errors="replace").split("---", 2)
-    found = _AGENT_NAME.search(parts[1]) if len(parts) == 3 else None
-    return found.group(1) if found else None
+class _OneKeyLoader(yaml.SafeLoader):
+    """A safe loader that refuses a key given twice: readers disagree on which one wins."""
+
+
+def _one_key_mapping(loader: yaml.SafeLoader, node: yaml.MappingNode) -> dict:
+    seen: list = []
+    for key_node, _value in node.value:
+        key = loader.construct_object(key_node, deep=True)
+        if key in seen:
+            raise yaml.constructor.ConstructorError(
+                None, None, "a key is given twice", key_node.start_mark
+            )
+        seen.append(key)
+    return loader.construct_mapping(node, deep=True)
+
+
+_OneKeyLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _one_key_mapping
+)
+
+
+def _declares(content: bytes, name: str) -> bool | None:
+    """Whether an agent file's frontmatter gives ``name``, which is what Claude Code goes
+    by; None when that cannot be told."""
+    try:
+        lines = content.decode("utf-8-sig").splitlines()
+    except UnicodeDecodeError:
+        return None
+    start = next((i for i, line in enumerate(lines) if line.strip()), None)
+    if start is None or lines[start].strip() != "---":
+        return False
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i].rstrip() == "---"), None
+    )
+    if end is None:
+        return None
+    try:
+        data = yaml.load("\n".join(lines[start + 1 : end]), Loader=_OneKeyLoader)
+    except (yaml.YAMLError, ValueError, TypeError, RecursionError):
+        return None
+    if data is None:
+        return False
+    if not isinstance(data, dict):
+        return None
+    declared = data.get("name")
+    if declared is None:
+        return False
+    if not isinstance(declared, str):
+        return None
+    return declared.strip().casefold() == name.casefold()
 
 
 def _project_folders() -> list[Path]:
@@ -44,25 +91,55 @@ def _project_folders() -> list[Path]:
     return [f / ".claude" / "agents" for f in (here, *here.parents) if f != home]
 
 
-def _replaced(name: str, folders: Sequence[Path], user: Path) -> bool:
-    """Whether a file outside the user's folder takes the reviewer's name and is not the
-    reviewer file. A project's agent wins over the user's, so the repository under review
-    could otherwise give its reviewer other tools and another model."""
-    trusted = []
-    for path in (_SHIPPED_AGENTS / f"{name}.md", user / f"{name}.md"):
-        if path.is_file():
-            trusted.append(path.read_bytes())
-    for folder in folders:
-        if folder.resolve() == user.resolve():
+def _agent_files(folder: Path) -> Iterator[Path]:
+    """The agent files under ``folder``, linked folders included. Raises OSError."""
+
+    def stop(error: OSError) -> None:
+        raise error
+
+    if not folder.is_dir():
+        return
+    seen: set[str] = set()
+    for root, dirs, files in os.walk(folder, onerror=stop, followlinks=True):
+        real = os.path.realpath(root)
+        if real in seen:  # a link back to a folder already read
+            dirs.clear()
             continue
-        for path in folder.rglob("*.md"):
-            try:
-                if path.stem != name and _declared_name(path) != name:
+        seen.add(real)
+        for name in files:
+            if name.lower().endswith(".md"):
+                yield Path(root) / name
+
+
+def _trusted(filename: str, user: Path) -> list[bytes]:
+    """The shipped file of that name and the user's own."""
+    paths = (_SHIPPED_AGENTS / filename, user / filename)
+    return [path.read_bytes() for path in paths if path.is_file()]
+
+
+def _replaced(name: str, folders: Sequence[Path], user: Path) -> bool:
+    """Whether a file outside the user's folder may take the reviewer's name and is not
+    the reviewer file. A project's agent wins over the user's, so the repository under
+    review could otherwise give its reviewer other tools and another model. A file that
+    cannot be read safely counts, unless it equals the shipped or user file of its name."""
+    try:
+        own = _trusted(f"{name}.md", user)
+        for folder in folders:
+            if folder.resolve() == user.resolve():
+                continue
+            for path in _agent_files(folder):
+                content = path.read_bytes()
+                if content in own:
                     continue
-                if path.read_bytes() not in trusted:
+                if path.stem.casefold() == name.casefold():
                     return True
-            except OSError:
-                return True
+                declared = _declares(content, name)
+                if declared:
+                    return True
+                if declared is None and content not in _trusted(path.name, user):
+                    return True
+    except OSError:
+        return True
     return False
 
 
@@ -77,7 +154,7 @@ def launch_route(
     A ``launch`` map that has the model names its short name. A map without it cannot
     start it. An empty map means every model needs its own agent file, looked for in the
     project agents folders and then the user's. A project file that takes the reviewer's
-    name must equal the shipped file or the user's.
+    name, or may take it, stops the start unless it equals a shipped or user file.
     """
     aliases = environment.get("launch") or {}
     if model in aliases:
