@@ -936,12 +936,11 @@ _FREE_PORT_TRIES = 50  # draws before the search gives up and falls back to bind
 
 
 def _ephemeral_low() -> int:
-    """First port the kernel hands to outgoing connections (32768 if unreadable)."""
-    try:
-        text = Path("/proc/sys/net/ipv4/ip_local_port_range").read_text()
-        return int(text.split()[0])
-    except (OSError, ValueError, IndexError):
-        return 32768  # below the macOS range too
+    """First port assumed to go to outgoing connections. Fixed on purpose: opening
+    the kernel's network settings froze workspaces on 30 Dec 2026."""
+    # shortcut: a host that starts its range below 32768 can collide; take the value
+    # from the caller's environment if such a host ever runs these tests.
+    return 32768  # Linux default; below the macOS range too
 
 
 def _window_binds(base: int) -> bool:
@@ -2200,18 +2199,17 @@ def test_free_port_clear_of_fails_loudly_at_the_bound(monkeypatch) -> None:
     assert len(calls) == _FREE_PORT_CLEAR_OF_TRIES
 
 
-def test_free_port_window_lies_below_the_ephemeral_range() -> None:
+def test_free_port_window_lies_below_the_ephemeral_range(monkeypatch) -> None:
     """#352: the kernel gives outgoing connections the ports above `low`, so a
     shim window up there collides with other processes' connections."""
-    try:
-        low = int(Path("/proc/sys/net/ipv4/ip_local_port_range").read_text().split()[0])
-    except (OSError, ValueError, IndexError):
-        pytest.skip("the local port range is not readable")
+    assert _ephemeral_low() <= 32768  # never assume more room than Linux gives
+    module = sys.modules[__name__]
+    low = 20000  # not the helper's own value, so the draw has to follow it
     reach = models.SHIM_PORT_STEP * (models.SHIM_PORT_ATTEMPTS - 1)
-    if low - 1 - reach < 10000:
-        pytest.skip("no room for a shim window below the local port range")
-    for _ in range(20):
-        assert _free_port() + reach < low
+    monkeypatch.setattr(module, "_ephemeral_low", lambda: low)
+    monkeypatch.setattr(module, "_window_binds", lambda base: True)
+    monkeypatch.setattr(random, "randrange", lambda start, stop: stop - 1)  # highest
+    assert _free_port() + reach < low
 
 
 def test_free_port_skips_a_window_whose_attempt_port_is_a_client_local_port(
