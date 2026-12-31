@@ -58,6 +58,11 @@ _OneKeyLoader.add_constructor(
 # and U+FEFF counts as a space.
 _LOOSE_BLOCK = re.compile(r"\A---[\s\ufeff]*\n([\s\S]*?)---")
 
+# Characters that readers of a file disagree on. PyYAML and `str.splitlines` break a line
+# at some of them where a YAML 1.2 reader does not, and some readers drop a U+FEFF that
+# starts a later line.
+_UNSURE_CHARS = re.compile("[\x0b\x0c\x1c-\x1e\x85\u2028\u2029\ufeff]")
+
 _MAX_AGENT_BYTES = 1024 * 1024
 # files and folders walked under one agents folder
 _MAX_AGENT_ENTRIES = 2000
@@ -66,7 +71,8 @@ _MAX_AGENT_ENTRIES = 2000
 def _declares(content: bytes, name: str) -> bool | None:
     """Whether an agent file's frontmatter gives ``name``, which is what Claude Code goes
     by; None when that cannot be told. The block is read by whole lines and as Claude
-    Code may read it, and either reading counts."""
+    Code may read it, and either reading counts. With a character of ``_UNSURE_CHARS``
+    in a file that opens a block, not reading the name proves nothing."""
     try:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -77,7 +83,8 @@ def _declares(content: bytes, name: str) -> bool | None:
     by_pattern = _block_gives(loose.group(1), name) if loose else False
     if by_lines or by_pattern:
         return True
-    return None if None in (by_lines, by_pattern) else False
+    unsure = text.lstrip().startswith("---") and _UNSURE_CHARS.search(text)
+    return None if unsure or None in (by_lines, by_pattern) else False
 
 
 def _lines_give(lines: list[str], name: str) -> bool | None:
@@ -95,13 +102,32 @@ def _lines_give(lines: list[str], name: str) -> bool | None:
 
 def _block_gives(block: str, name: str) -> bool | None:
     """Whether a frontmatter block gives ``name``; None when that cannot be told."""
+    whole = _mapping_gives(block, name)
+    # PyYAML takes a quoted or bracketed value that goes on at the start of a line, a
+    # YAML 1.2 reader does not. Claude Code may then retry the block with other quoting
+    # and read a `name:` line out of that value, so each unindented entry is read alone.
+    # one break at a time: a `+` here takes quadratic time on a long run of breaks
+    entries = re.split(r"[\r\n](?=[^ \t\r\n:])", block)
+    if any(
+        _mapping_gives(entry, name)
+        for entry in entries
+        if "name" in entry or "\\" in entry  # an escaped key has a backslash
+    ):
+        return True
+    return whole
+
+
+def _mapping_gives(block: str, name: str) -> bool | None:
+    """``_block_gives`` for one reading of ``block`` as YAML."""
     try:
         data = yaml.load(block, Loader=_OneKeyLoader)
-    except (yaml.YAMLError, ValueError, TypeError, RecursionError):
+    # PyYAML also lets KeyError, IndexError and AttributeError out on a tagged value
+    except Exception:
         return None
     if data is None:
         return False
-    if not isinstance(data, dict):
+    # a key that is not text here may be text to another reader: `!!binary` gives bytes
+    if not isinstance(data, dict) or not all(isinstance(key, str) for key in data):
         return None
     declared = data.get("name")
     if declared is None:

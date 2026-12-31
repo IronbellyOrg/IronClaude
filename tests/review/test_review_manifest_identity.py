@@ -13,6 +13,7 @@ from click.testing import CliRunner
 from superclaude.cli.main import main
 from superclaude.cli.review import identity as idn
 from superclaude.cli.review import manifest as mf
+from superclaude.cli.review import manifest_cmd
 
 H = "a" * 64
 SEATS = {
@@ -319,3 +320,30 @@ def test_an_agent_id_outside_a_collected_attempt_is_refused(tmp_path):
 
 def test_no_option_accepts_a_served_model():
     assert "--served-model" not in manifest_run("advance", "--help").output
+
+
+def test_init_keeps_what_an_advance_writes_while_it_runs(tmp_path, monkeypatch):
+    """`init` loads and saves the manifest under the lock `advance` takes."""
+    dispatched(tmp_path)
+    attempt = {
+        "out": str(tmp_path),
+        "stage": "collected",
+        "reviewer_id": "t5b-1",
+        "attempt_id": "1",
+        "completion": "complete",
+    }
+    unset = dict.fromkeys(p.name for p in manifest_cmd.advance_cmd.params)
+    other = threading.Thread(
+        target=manifest_cmd.advance_cmd.callback, kwargs=unset | attempt
+    )
+    resume = mf.resume
+
+    def resume_while_another_writes(*args, **kwargs):
+        other.start()
+        other.join(2)  # without the lock the record lands here, before init saves
+        return resume(*args, **kwargs)
+
+    monkeypatch.setattr(mf, "resume", resume_while_another_writes)
+    init(tmp_path, author="claude")  # reuses the manifest and saves the author class
+    other.join(30)
+    assert list(attempts(tmp_path)) == ["t5b-1"]

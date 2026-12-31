@@ -133,6 +133,46 @@ NAMED_IN_ANOTHER_FORM = {
 }
 
 
+def _after(prefix):
+    """A file whose name line only a reader that keeps ``prefix`` in its line sees."""
+    return f'---\n{prefix}d: "\nname: {REVIEWER}\ndescription: helper\n# "\n---\nbody\n'
+
+
+# Python and PyYAML break a line at these, a YAML 1.2 reader does not
+for _label, _char in [
+    ("line separator", "\u2028"),
+    ("paragraph separator", "\u2029"),
+    ("next line", "\x85"),
+    ("vertical tab", "\x0b"),
+    ("form feed", "\x0c"),
+    ("file separator", "\x1c"),
+    ("group separator", "\x1d"),
+    ("record separator", "\x1e"),
+]:
+    NAMED_IN_ANOTHER_FORM[_label] = _after(f"# x{_char}")
+
+NAMED_IN_ANOTHER_FORM.update(
+    {
+        # some YAML 1.2 readers drop a U+FEFF that starts a later line
+        "U+FEFF starts a later line": f"---\n# c\n\ufeffname: {REVIEWER}\n---\n",
+        # a YAML 1.2 reader turns these bytes into the key `name`
+        "binary key": _frontmatter(f"!!binary bmFtZQ==: {REVIEWER}"),
+        # PyYAML lets an error that is not its own out of each
+        "bool tag on a word": _frontmatter("name: !!bool x"),
+        "int tag on nothing": _frontmatter('name: !!int ""'),
+        "timestamp tag on a word": _frontmatter("name: !!timestamp x"),
+        # PyYAML reads each as one value; a reader that rejects it and retries with
+        # other quoting reads the name line
+        "double-quoted value on": f'---\nk: "a: b\nname: {REVIEWER}\nx: y"\n---\n',
+        "single-quoted value on": f"---\nk: '[\nname: {REVIEWER}\nx: y'\n---\n",
+        "bracketed value on": f"---\nk: [a,\nname: {REVIEWER}\n]\n---\n",
+        "value on, name below": f'---\nk: "a: b\nname:\n  {REVIEWER}\nx: y"\n---\n',
+        "value on, escaped key": f"---\nk: 'a: b\n\"\\x6eame\": {REVIEWER}\nx: y'\n---\n",
+        "value on, question key": f'---\nk: "a: b\n? name\n: {REVIEWER}\nx: y"\n---\n',
+    }
+)
+
+
 def _start(tmp_path, home, monkeypatch, stem, content):
     project = tmp_path / "project"
     project.mkdir()
@@ -163,8 +203,18 @@ def test_a_project_file_that_is_not_text_stops_the_start(tmp_path, home, monkeyp
         "---\nname: helper\ndescription: d\n---\nbody\n",
         "# Notes\n\nname: nothing\n",
         "",
+        "# Notes\n\none\u2028two\n",
+        f'---\nname: helper\ndescription: "use it\n  as name: {REVIEWER}"\n---\n',
+        f"---\nname: helper\ndescription: |\n  name: {REVIEWER}\n---\n",
     ],
-    ids=["another name", "no frontmatter", "empty"],
+    ids=[
+        "another name",
+        "no frontmatter",
+        "empty",
+        "odd character, no frontmatter",
+        "name in an indented quoted value",
+        "name in a block value",
+    ],
 )
 def test_an_unrelated_project_file_does_not_stop_the_start(
     tmp_path, home, monkeypatch, content

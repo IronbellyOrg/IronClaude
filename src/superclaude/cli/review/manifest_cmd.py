@@ -237,31 +237,33 @@ def init_cmd(
         "schema_ids": list(schema_ids),
     }
     path = _path(out)
-    try:
-        if path.exists():
-            current = _load_valid(path)
-            manifest, new = mf.resume(
-                current,
-                frozen=frozen,
-                run_id=run_id,
-                engine_requested=t2_engine_requested,
-                engine_effective=t2_engine_effective,
-            )
-            result = "new-invocation" if new else "reused"
-        else:
-            manifest = mf.new_manifest(
-                run_id=run_id,
-                frozen=frozen,
-                engine_requested=t2_engine_requested,
-                engine_effective=t2_engine_effective,
-            )
-            result = "created"
-        if author_class:  # beside the frozen fields: it changes no reuse decision
-            manifest["author_class"] = author_class.lower()
-        if result != "reused" or author_class:
-            mf.save(path, manifest)
-    except mf.ManifestError as exc:
-        raise _fail(exc) from exc
+    # the lock `advance` takes, held from load to save so that no record written between is lost
+    with idn.locked(out):
+        try:
+            if path.exists():
+                current = _load_valid(path)
+                manifest, new = mf.resume(
+                    current,
+                    frozen=frozen,
+                    run_id=run_id,
+                    engine_requested=t2_engine_requested,
+                    engine_effective=t2_engine_effective,
+                )
+                result = "new-invocation" if new else "reused"
+            else:
+                manifest = mf.new_manifest(
+                    run_id=run_id,
+                    frozen=frozen,
+                    engine_requested=t2_engine_requested,
+                    engine_effective=t2_engine_effective,
+                )
+                result = "created"
+            if author_class:  # beside the frozen fields: it changes no reuse decision
+                manifest["author_class"] = author_class.lower()
+            if result != "reused" or author_class:
+                mf.save(path, manifest)
+        except mf.ManifestError as exc:
+            raise _fail(exc) from exc
     click.echo(
         json.dumps(
             {
