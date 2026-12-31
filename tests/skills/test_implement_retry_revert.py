@@ -1316,6 +1316,61 @@ def test_shipped_start_diff_and_undo_run_under_any_shell(tmp_path, shell):
     assert not written.exists()
 
 
+def test_undo_refuses_an_old_bash_before_it_changes_anything(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    before, refs_before = snapshot(repo), refs(repo)
+    r = shipped_undo(repo, ledger, ("bash",), "a.txt", SC_BASH_MAJOR="3")
+    lines = r.stdout.splitlines()
+    assert r.returncode == 3 and lines[-1] == "UNBOUND", r
+    assert lines[0].startswith("OLD-BASH ") and "bash 4" in lines[0], r
+    assert snapshot(repo) == before and refs(repo) == refs_before
+    assert not (task_dir(repo) / "revert-2.done").exists()
+
+
+@pytest.mark.parametrize("change", ["moved", "added", "removed"])
+def test_review_diff_shows_a_submodule_that_changed_commit(tmp_path, change):
+    repo = make_repo(tmp_path)
+    ran = tmp_path / "ran"
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".gitconfig").write_text("[diff]\n\tsubmodule = diff\n")
+    module = repo / "vendor"
+    if change != "added":
+        add_submodule(repo, records_repo(tmp_path), "vendor")
+        git(repo, "config", "-f", ".gitmodules", "submodule.vendor.ignore", "all")
+        git(repo, "commit", "-q", "-am", "ignore vendor")
+        old = git(module, "rev-parse", "HEAD").stdout.strip()
+
+    def trap():  # programs that the submodule's own settings name
+        for key in ("core.fsmonitor", "diff.external", "filter.x.clean"):
+            git(module, "config", key, f"touch {ran}; false")
+
+    ledger = header(repo)
+    start = start_task(repo, ledger, HOME=str(home))
+    if change == "added":
+        new = repository_at(module)
+        expected = [f"+Subproject commit {new}"]
+    elif change == "moved":
+        git(module, "commit", "-q", "--allow-empty", "-m", "moved")
+        new = git(module, "rev-parse", "HEAD").stdout.strip()
+        expected = [f"-Subproject commit {old}", f"+Subproject commit {new}"]
+    else:
+        shutil.rmtree(module)
+        expected = [f"-Subproject commit {old}"]
+    if change != "removed":
+        trap()
+    assert not ran.exists()
+    r = review_diff(repo, start, "vendor", HOME=str(home))
+    assert r.returncode == 0, r
+    found = [x for x in r.stdout.splitlines() if x[1:].startswith("Subproject ")]
+    assert found == expected, r
+    r = shipped_undo(repo, ledger, ("bash",), "vendor", HOME=str(home))
+    assert r.returncode == 0 and r.stdout.splitlines()[-1] == "DONE", r
+    assert module.exists() is (change != "removed")
+    assert not ran.exists()
+
+
 def test_no_shipped_text_loads_the_helper_into_the_callers_shell():
     for path in _RETRY_REF.parents[1].rglob("*.md"):
         text = path.read_text(encoding="utf-8")

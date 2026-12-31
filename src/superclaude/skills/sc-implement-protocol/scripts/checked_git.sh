@@ -157,7 +157,11 @@ sc_git() {
     update-ref) set -- update-ref --no-deref "${@:2}" ;; # the named ref itself
     diff)
       [ "${!#}" != -- ] || return 0 # no paths: an empty diff, never a diff of everything
-      set -- diff --no-ext-diff --no-textconv --ignore-submodules=all "${@:2}"
+      # only the review diff names a submodule's changed commit, read from the two trees;
+      # the short form and this option (over .gitmodules) keep git out of the submodule
+      local ignore=all
+      [ "$3" != --patch-with-stat ] || ignore=none
+      set -- diff --no-ext-diff --no-textconv --submodule=short "--ignore-submodules=$ignore" "${@:2}"
       ;;
   esac
   _sc_repo "$root" || { echo "sc_git: refused: no checked repository at $root" >&2; return 2; }
@@ -202,6 +206,8 @@ sc_git() {
         sha=${rec#* }
         sha=${sha%% *}
         sub=${rec#*$'\t'}
+        # a submodule whose folder is gone, or is no folder now, is for the add to record
+        [ -d "$root/$sub" ] && [ ! -L "$root/$sub" ] || continue
         now=$(sc_git "$root/$sub" . rev-parse -q --verify HEAD 2>/dev/null) && sha=$now
         "${run[@]}" update-index --cacheinfo "160000,$sha,$sub" &&
           "${run[@]}" update-index --skip-worktree -- "$sub" || exit 2
