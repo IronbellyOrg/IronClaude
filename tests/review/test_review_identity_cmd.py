@@ -440,3 +440,50 @@ def test_a_resolution_is_only_judged_by_the_model_list_it_was_made_with(
         assert "SUPERCLAUDE_REVIEW_TIERS" in advanced.output
         assert checked.exit_code != 0
         assert "SUPERCLAUDE_REVIEW_TIERS" in checked.output
+
+
+@pytest.fixture
+def broken_model_list(tmp_path, monkeypatch):
+    """A model list that cannot be loaded, as a repository under review may hold."""
+    path = tmp_path / "review-tiers.json"
+    path.write_text("{")
+    monkeypatch.setenv("SUPERCLAUDE_REVIEW_TIERS", str(path))
+
+
+def test_a_broken_model_list_gives_way_to_the_packaged_one(
+    tmp_path,
+    proxy_log,  # noqa: F811
+    broken_model_list,
+):
+    for rid, agent, short in (("r1", "ag1", "sonnet"), ("r2", "ag2", "haiku")):
+        answered(proxy_log, agent, f"claude-{short}-5-6")
+        res = older(tmp_path, rid, agent, short)
+        assert res.exit_code == 0, res.output
+        assert "using the packaged one" in res.stderr
+    res = identity("check", "--out", str(tmp_path), "--run-id", "run:1")
+    assert res.exit_code == 0, res.output
+    assert "using the packaged one" in res.stderr
+    assert json.loads(res.stdout)["classes"] == ["haiku", "sonnet"]
+
+
+def test_a_broken_model_list_still_fails_a_choice_that_names_its_list(
+    tmp_path, broken_model_list
+):
+    (tmp_path / "panel").mkdir()
+    resolution = tmp_path / "panel" / "resolution.json"
+    resolution.write_text(
+        json.dumps(
+            {
+                "tiers_sha256": "0" * 64,
+                "reviewers": [{"reviewer_id": "t5b-1", "model": "gpt-6.1-sol"}],
+            }
+        )
+    )
+    recorded = older(
+        tmp_path, "t5b-1", None, None, "document-loop", 1,
+        "--resolution", str(resolution),
+    )  # fmt: skip
+    checked = identity("check", "--out", str(tmp_path), "--run-id", "run:1")
+    for res in (recorded, checked):
+        assert res.exit_code == 1 and "JSONDecodeError" in res.output, res.output
+    assert rows(tmp_path) == []

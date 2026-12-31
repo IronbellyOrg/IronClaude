@@ -502,7 +502,12 @@ def difference(letter: str) -> str:
         ("c", "Never retry it and never replace it with the session's own review"),
         ("c", "set `SUPERCLAUDE_REVIEW_ENV=anthropic-only` and run it again"),
         # before manifest init
-        ("e", "Before `manifest init`, a cause of D4 runs the older list"),
+        ("a", "`reason: agent_file_differs` is the exception: difference (e) refuses the reviewer set"),
+        ("e", "When the `launch_route` of any reviewer in the resolution has `reason: agent_file_differs`"),
+        ("e", "no multi-reviewer set starts, whatever else the resolution breaks: not the older list"),
+        ("e", "Give the single-agent result (the Tier 1 card) with `status: partial`"),
+        ("e", "open `REPORT.md` with a banner: no reviewer set ran, the reason `agent_file_differs`"),
+        ("e", "Before `manifest init`, any other cause of D4 runs the older list"),
         ("e", "The older list runs for no other cause"),
         ("e", "`REPORT.md` opens with a banner: the panel did not run"),
         ("e", "the models asked for"),
@@ -519,6 +524,10 @@ def difference(letter: str) -> str:
 )  # fmt: skip
 def test_the_panel_block_states_each_start_and_fallback_rule(letter, rule):
     assert rule in difference(letter)
+
+
+def test_the_fallback_rule_leaves_a_refused_route_out():
+    assert "except a route refused with `reason: agent_file_differs`" in rule_d4()
 
 
 def test_no_gateway_or_null_launch_is_left_as_an_unsupported_case():

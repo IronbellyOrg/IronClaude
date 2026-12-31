@@ -486,13 +486,14 @@ def load_panel(path: str | None = None) -> dict:
     return obj
 
 
+def packaged_tiers() -> dict:
+    """The model list shipped in the package."""
+    return _default("review-tiers.default.json")
+
+
 def load_tiers(path: str | None = None) -> dict:
     found = find_path("tiers", path)
-    obj = (
-        json.loads(found.read_text(encoding="utf-8"))
-        if found
-        else _default("review-tiers.default.json")
-    )
+    obj = json.loads(found.read_text(encoding="utf-8")) if found else packaged_tiers()
     errors = validate_tiers(obj)
     if errors:
         raise ValueError(

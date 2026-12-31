@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import shlex
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +29,25 @@ REPLACED_PANEL = (
     "launch_check_failed",
 )
 _ADVANCE = "superclaude review manifest advance"
+
+
+def _model_list(resolution: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The model list in effect, matched to ``resolution``, the saved reviewer choice.
+
+    The list may come from the repository under review. When it cannot be loaded and the
+    choice carries no fingerprint of its list, the packaged one stands in, with a warning.
+    """
+    try:
+        tiers = pnl.load_tiers()
+    except (ValueError, OSError, RecursionError) as exc:
+        if resolution.get("tiers_sha256"):
+            raise
+        click.echo(
+            f"warning: cannot load the model list, using the packaged one: {exc}",
+            err=True,
+        )
+        tiers = pnl.packaged_tiers()
+    return idn.require_same_tiers(resolution, tiers)
 
 
 @click.group(name="identity")
@@ -127,7 +146,7 @@ def record_cmd(
                 record = idn.observe(
                     requested,
                     agent_id,
-                    idn.require_same_tiers(saved, pnl.load_tiers()),
+                    _model_list(saved),
                     seat=seat,
                     replaced_panel=bool(replaced_panel),
                     failure_reason=failure_reason,
@@ -349,10 +368,7 @@ def run_check(
     counts = idn.distinct_models(seats.values())
     floor = idn.class_result(
         [r for rid, r in seats.items() if rid not in failed],
-        idn.require_same_tiers(
-            idn.read_resolution(Path(out) / "panel" / "resolution.json"),
-            pnl.load_tiers(),
-        ),
+        _model_list(idn.read_resolution(out / "panel" / "resolution.json")),
         (manifest or {}).get("author_class"),
     )
     if contract is not None and floor["floor_unmet"]:

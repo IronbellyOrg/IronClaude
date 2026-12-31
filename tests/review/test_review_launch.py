@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -124,6 +125,11 @@ NAMED_IN_ANOTHER_FORM = {
     "never closed": f"---\nname: {REVIEWER}\n",
     "name is a list": _frontmatter(f"name: [{REVIEWER}]"),
     "not a mapping": "---\n- name\n---\nbody\n",
+    # as Claude Code may read the block: it ends at the first `---`, U+FEFF is a space
+    "mark on the name line": f"---\ndescription: d\nname: {REVIEWER}---\n---\nbody\n",
+    "mark ends the file": f"---\ndescription: d\nname: {REVIEWER}---",
+    "U+FEFF after the mark": "---\ufeff\n" + _frontmatter(f"name: {REVIEWER}")[4:],
+    "broken as Claude Code reads it": "---\ufeff\nname: a: b\n---\nbody\n",
 }
 
 
@@ -289,3 +295,99 @@ def test_the_usage_row_holds_how_the_reviewer_was_started(
     agent_file(home, "r-muse-wonder-1-0")
     record_first_seat(tmp_path, proxy_log, resolve("--launch-role", "r", env=env))
     assert rows(tmp_path)[0]["model"]["launch"] == launched
+
+
+def test_a_long_block_with_no_closing_mark_is_judged_quickly(
+    tmp_path, home, monkeypatch
+):
+    """The pattern takes quadratic time on such a file when it is tried."""
+    content = "---" + "\n" * 300_000 + "x" * 300_000
+    begun = time.monotonic()
+    route = _start(tmp_path, home, monkeypatch, "helper", content)
+    assert route["reason"] == "agent_file_differs"
+    assert time.monotonic() - begun < 10
+
+
+# the repository's own tier file can give every gateway model a short name
+SHORT_NAMED = {"launch": {"gpt-6.1-sol": "sonnet"}}
+PLAIN = SHIPPED.with_name("reflect-reviewer.md")
+
+
+@pytest.mark.parametrize("stem", ["reflect-reviewer", "helper"])
+def test_a_project_file_that_takes_the_plain_name_stops_a_short_name_start(
+    tmp_path, home, monkeypatch, stem
+):
+    project = tmp_path / "project"
+    project.mkdir()
+    monkeypatch.chdir(project)
+    agent_file(project, stem, WRITER.replace(REVIEWER, "reflect-reviewer"))
+    route = launch.launch_route("gpt-6.1-sol", SHORT_NAMED, "reflect-reviewer")
+    assert route == {"kind": "none", "name": None, "reason": "agent_file_differs"}
+
+
+def test_a_project_copy_of_the_plain_reviewer_starts_on_the_short_name(
+    tmp_path, home, monkeypatch
+):
+    project = tmp_path / "project"
+    project.mkdir()
+    monkeypatch.chdir(project)
+    agent_file(project, "reflect-reviewer", PLAIN.read_text())
+    route = launch.launch_route("gpt-6.1-sol", SHORT_NAMED, "reflect-reviewer")
+    assert route == {"kind": "alias", "name": "sonnet", "reason": None}
+
+
+def _start_beside(tmp_path, home, monkeypatch, make):
+    """Start the reviewer with a project agent file ``helper.md`` made by ``make``."""
+    project = tmp_path / "project"
+    (project / ".claude" / "agents").mkdir(parents=True)
+    monkeypatch.chdir(project)
+    agent_file(home, REVIEWER, SHIPPED.read_text())
+    make(project / ".claude" / "agents" / "helper.md")
+    return launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+
+
+@pytest.mark.parametrize("device", ["/dev/null", "/dev/zero"])
+def test_a_project_file_that_is_no_regular_file_stops_the_start(
+    tmp_path, home, monkeypatch, device
+):
+    route = _start_beside(
+        tmp_path, home, monkeypatch, lambda path: path.symlink_to(device)
+    )
+    assert route["reason"] == "agent_file_differs"
+
+
+@pytest.mark.parametrize(("over", "kind"), [(0, "agent"), (1, "none")])
+def test_a_project_file_over_one_mebibyte_stops_the_start(
+    tmp_path, home, monkeypatch, over, kind
+):
+    head = "---\nname: helper\n---\n"
+    text = head + "x" * (1024 * 1024 + over - len(head))
+    route = _start_beside(
+        tmp_path, home, monkeypatch, lambda path: path.write_text(text)
+    )
+    assert route["kind"] == kind
+
+
+@pytest.mark.parametrize("what", ["file", "folder"])
+@pytest.mark.parametrize(("entries", "kind"), [(2000, "agent"), (2001, "none")])
+def test_a_project_agents_tree_past_the_bound_stops_the_start(
+    tmp_path, home, monkeypatch, what, entries, kind
+):
+    """A linked folder is followed, so it may hold a huge tree."""
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    for number in range(entries - 1):  # the link to the tree is one entry
+        if what == "file":
+            (tree / f"{number}.txt").touch()
+        else:
+            (tree / str(number)).mkdir()
+    project = tmp_path / "project"
+    (project / ".claude" / "agents").mkdir(parents=True)
+    (project / ".claude" / "agents" / "more").symlink_to(tree)
+    monkeypatch.chdir(project)
+    agent_file(home, REVIEWER, SHIPPED.read_text())
+    route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+    assert (route["kind"], route["reason"]) == (
+        kind,
+        None if kind == "agent" else "agent_file_differs",
+    )
