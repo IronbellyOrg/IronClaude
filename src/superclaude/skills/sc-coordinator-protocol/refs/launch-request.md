@@ -7,7 +7,7 @@ Owner: issue 1082. The rule is WC-25 of `~/.claude/WORKER-CONTRACT.md`. The ask 
 1. The Task ID and Dispatch ID of the sender are current, else quarantine.
 2. Check the plan path, copy the plan into the coordinator's own checkout, hash the copy and read values only from the copy. No line for the task: `not-in-plan`.
 3. Approval: your own passing plan check for that hash (order O1), a WC-17 approval or a person's confirmation as WC-3 defines it. With none, ask the person once per plan, showing the hash and every `Launch request:` line. A no is `not-approved`. Who may approve a launch is said in this check and nowhere else.
-4. Run notes: a start for the same plan id and task, in any worktree. Same hash and running or finished well: reply with its paths and its `started`, start nothing. Anything else: the person decides.
+4. Run notes: a start for the same plan id and task, in any worktree and in any state: start nothing, and the person decides.
 5. The kind is `review-eval` or `headless-prompt`, else the person route.
 6. Values are valid. `max` is a whole number from 1 to 240 and at least 5 minutes above the program's own limit where it has one, else `bad-value`. Above 240: split the run or ask the person.
 7. The run is work the Task covers and nothing a worker is barred from, else `out-of-scope`.
@@ -42,10 +42,10 @@ Accept any https address, and plain http only to `localhost` or an IPv4 address 
 
 ## Start
 ```bash
-cd <worktree> && mkdir -p <parent> && mkdir <run> && echo <start id> > <run>/start-id && { { <assignments> timeout -k 30 <max>m <command> < <input> > <run>/out.log 2> <run>/err.log; }; echo $? > <run>/exit.tmp; mv <run>/exit.tmp <run>/exit; }; exit
+cd <worktree> && c() { [ "$(realpath -m -- <run>)" = "$(pwd -P)/$(realpath -ms --relative-to=<worktree> -- <run>)" ]; } && c && mkdir -p <parent> && mkdir <run> && echo <start id> > <run>/start-id && { { <assignments> timeout -k 30 <max>m <command> < <input> > <run>/out.log 2> <run>/err.log; }; e=$?; c && t=$(mktemp <run>/exit.XXXXXX) && echo $e > "$t" && mv -fT "$t" <run>/exit; }; exit
 ```
 
-The run folder `<run>` is `<worktree>/.dev/eval-runs/launch/<plan id>/T<n>-r1/` (person-approved unplanned runs: `.dev/eval-runs/launch/unplanned/<dispatch id>-<n>-r1/`); `mkdir` without `-p` is the lock. The line holds no single quote, and a path with a space or quote is refused.
+The run folder `<run>` is `<worktree>/.dev/eval-runs/launch/<plan id>/T<n>-r1/` (person-approved unplanned runs: `.dev/eval-runs/launch/unplanned/<dispatch id>-<n>-r1/`); `mkdir` without `-p` is the lock. The line holds no single quote, and a path with a space or quote is refused. The line starts nothing when a part of `<run>` below the worktree is a link, and writes `exit` only as a new file.
 If `<run>` already exists, start nothing: the person decides. First write `reserved` (plan id, task, hash, run folder, `started`) in the run notes; if that fails, start nothing. `started` is the UTC time read just before the start, and every reply for that run repeats it, written `YYYY-MM-DDTHH:MM:SSZ`; a reply's `result` is a path from the worktree root (`out.log` is the run folder's path from the worktree root plus `/out.log`). Then `orca terminal create --worktree path:<worktree> --command '<line>' --json`. Confirm the run folder within 30 seconds; if absent, reply `uncertain`, tell the person and never resend. It counts as absent unless `<run>/start-id` holds this start's `<start id>` (a new `date -u +%s%N` for every start). Otherwise note the handle and reply `started`.
 
 ## Reply (`orca orchestration reply --id <message id>`, exactly one)
@@ -57,4 +57,4 @@ If `<run>` already exists, start nothing: the person decides. First write `reser
 ## Person route and restarts
 
 Reflect runs, handoff evaluations, a plan's own script and `kind=none`: show the exact command; after the person's yes use the same lock, `start-id` file (written before the command starts), limit, exit file and reply. A reflect run gets `--output` inside the run folder, is judged by verdict and reason (exit 2 is also a configuration error), and is never given the plan of an unfinished or archived implement run.
-One automatic run per plan task. After a restart, a `reserved` line with no handle is answered with the folder's paths if it exists; if not, tell the person and start nothing. A person-ordered run after an uncertain start reuses `r1`; `r2` is only for a run known to have ended. `orca terminal list` is a side view only.
+One automatic run per plan task. After a restart, a `reserved` line with no handle is a start: tell the person and start nothing. A person-ordered run after an uncertain start reuses `r1`; `r2` is only for a run known to have ended. `orca terminal list` is a side view only.

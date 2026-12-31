@@ -36,7 +36,8 @@ PINS = {
     "check-1-sender": "1. The Task ID and Dispatch ID of the sender are current, else quarantine.",
     "check-2-own-copy": "2. Check the plan path, copy the plan into the coordinator's own checkout, hash the copy and read values only from the copy.",
     "check-3-approval": "3. Approval: your own passing plan check for that hash (order O1), a WC-17 approval or a person's confirmation as WC-3 defines it.",
-    "check-4-notes": "4. Run notes: a start for the same plan id and task, in any worktree.",
+    "check-4-notes": "4. Run notes: a start for the same plan id and task, in any worktree and in any state: start nothing, and the person decides.",
+    "restart": "After a restart, a `reserved` line with no handle is a start: tell the person and start nothing.",
     "check-5-kind": "5. The kind is `review-eval` or `headless-prompt`, else the person route.",
     "check-6-max": "6. Values are valid. `max` is a whole number from 1 to 240 and at least 5 minutes above the program's own limit where it has one",
     "check-7-scope": "7. The run is work the Task covers and nothing a worker is barred from, else `out-of-scope`.",
@@ -60,6 +61,7 @@ PINS = {
     "address-refused": "A refused address, a user name or password in it, or no confirmed address: the person route.",
     "lock": "`mkdir` without `-p` is the lock",
     "reserve-first": "First write `reserved` (plan id, task, hash, run folder, `started`) in the run notes; if that fails, start nothing.",
+    "linked-run-folder": "The line starts nothing when a part of `<run>` below the worktree is a link, and writes `exit` only as a new file.",
     "folder-check": "Confirm the run folder within 30 seconds; if absent, reply `uncertain`, tell the person and never resend.",
     "no-old-folder": "If `<run>` already exists, start nothing: the person decides.",
     "own-folder": "It counts as absent unless `<run>/start-id` holds this start's `<start id>`",
@@ -212,12 +214,14 @@ def _fill(
     maximum: str,
     start: str = "1",
     assignments: str = "",
+    base: str = "launch",
 ) -> str:
+    folder = root / base / run
     for placeholder, value in (
         ("<start id>", start),
         ("<worktree>", str(root)),
-        ("<parent>", str(root / "launch")),
-        ("<run>", str(root / "launch" / run)),
+        ("<parent>", str(folder.parent)),
+        ("<run>", str(folder)),
         ("<assignments> ", assignments),
         ("<max>m", maximum),
         ("<command>", command),
@@ -267,6 +271,93 @@ def test_a_run_over_its_limit_leaves_exit_code_124(tmp_path: Path) -> None:
     line = _fill(_start_line(), tmp_path, "T2-r1", "sleep 30", "0.02m")
     _run_line(line)
     assert (tmp_path / "launch" / "T2-r1" / "exit").read_text() == "124\n"
+
+
+# --- Links under the run folder --------------------------------------------------------------
+
+_LAUNCH = ".dev/eval-runs/launch"
+
+
+def _start(root: Path, command: str) -> None:
+    line = _start_line()
+    _run_line(_fill(line, root, "p/T1-r1", command, "1m", base=_LAUNCH))
+
+
+@pytest.mark.parametrize(
+    "linked",
+    (
+        ".dev",
+        ".dev/eval-runs",
+        _LAUNCH,
+        f"{_LAUNCH}/p",
+        f"{_LAUNCH}/p/T1-r1",
+    ),
+)
+def test_a_linked_part_of_the_run_folder_starts_nothing(
+    tmp_path: Path, linked: str
+) -> None:
+    tree, outside = tmp_path / "tree", tmp_path / "outside"
+    outside.mkdir()
+    (tree / linked).parent.mkdir(parents=True)
+    (tree / linked).symlink_to(outside)
+    _start(tree, f"touch {tmp_path}/ran")
+    assert not (tmp_path / "ran").exists()
+    assert list(outside.iterdir()) == []
+
+
+def test_a_worktree_reached_through_a_link_still_starts(tmp_path: Path) -> None:
+    (tmp_path / "tree").mkdir()
+    (tmp_path / "alias").symlink_to(tmp_path / "tree")
+    _start(tmp_path / "alias", "echo ran")
+    run = tmp_path / "tree" / _LAUNCH / "p" / "T1-r1"
+    assert (run / "out.log").read_text() == "ran\n"
+    assert (run / "exit").read_text() == "0\n"
+    assert sorted(f.name for f in run.iterdir()) == [
+        "err.log",
+        "exit",
+        "out.log",
+        "start-id",
+    ]
+
+
+def test_a_link_planted_during_the_run_is_not_written_through(tmp_path: Path) -> None:
+    tree, victim, folder = tmp_path / "tree", tmp_path / "victim", tmp_path / "folder"
+    tree.mkdir()
+    folder.mkdir()
+    victim.write_text("keep\n")
+    run = tree / _LAUNCH / "p" / "T1-r1"
+    _start(tree, f"sh -c 'ln -s {victim} {run}/exit.tmp && ln -s {folder} {run}/exit'")
+    assert victim.read_text() == "keep\n"
+    assert list(folder.iterdir()) == []
+    assert not (run / "exit").is_symlink()
+    assert (run / "exit").read_text() == "0\n"
+
+
+def test_a_run_folder_swapped_for_a_link_gets_no_exit_file(tmp_path: Path) -> None:
+    tree, outside = tmp_path / "tree", tmp_path / "outside"
+    tree.mkdir()
+    outside.mkdir()
+    run = tree / _LAUNCH / "p" / "T1-r1"
+    _start(tree, f"sh -c 'mv {run} {run}.old && ln -s {outside} {run}'")
+    assert run.is_symlink()
+    assert list(outside.iterdir()) == []
+
+
+# --- An earlier start is never reused (check 4) ----------------------------------------------
+
+
+def test_an_earlier_start_goes_to_the_person_without_git_or_a_reuse_reply() -> None:
+    text = _text()
+    # The whole check: no command and no reply.
+    assert PINS["check-4-notes"] in text.splitlines()
+    assert not re.search(r"\bgit\b", text)
+    for reuse in (
+        "reply with its paths",
+        "folder's paths",
+        "finished well",
+        "worktree state",
+    ):
+        assert reuse not in text, reuse
 
 
 def _run_line_without_the_key(line: str) -> None:
