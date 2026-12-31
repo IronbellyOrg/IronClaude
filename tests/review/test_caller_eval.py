@@ -1918,3 +1918,17 @@ def test_a_linked_input_stops_the_score(scored, unchanged, tmp_path):
     (root / "cases/C1/input").symlink_to(tmp_path / "moved")
     with pytest.raises(click.ClickException, match="a case input may not hold"):
         run_score(scored, tmp_path / "out")
+
+
+@pytest.mark.parametrize("linked", ["report/REPORT.md", "report"])
+def test_a_link_in_a_run_folder_stops_the_score(scored, unchanged, tmp_path, linked):
+    _, _, records, _ = scored
+    path = records / "spec-panel/C1/rep1" / linked
+    target = tmp_path / "private"
+    if path.exists():
+        path.rename(target)
+    else:
+        write(target, "a private file")
+    path.symlink_to(target)
+    with pytest.raises(click.ClickException, match=f"{linked} is a symlink"):
+        run_score(scored, tmp_path / "out")

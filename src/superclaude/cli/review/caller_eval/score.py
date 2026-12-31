@@ -549,6 +549,16 @@ def markdown(result: dict) -> str:
 # ---------------------------------------------------------------- the whole
 
 
+def _refuse_links(*folders: Path | None) -> None:
+    """Stop on a link in a folder that is read: the judge is sent what the files hold."""
+    for folder in filter(None, folders):
+        for path in (folder, *sorted(folder.rglob("*"))):
+            if path.is_symlink():
+                raise click.ClickException(
+                    f"{path} is a symlink; a runs or replies folder holds plain files only"
+                )
+
+
 def score(
     root: Path,
     runs_dir: Path,
@@ -569,6 +579,7 @@ def score(
     problems = cases.check_frozen(root)
     if problems:
         raise click.ClickException("the frozen folder differs:\n" + "\n".join(problems))
+    _refuse_links(runs_dir, replies, out / "judge-replies")
     frozen = (root / "freeze.json").read_bytes()
     planned = json.loads(frozen)["order"]
     stale = [
