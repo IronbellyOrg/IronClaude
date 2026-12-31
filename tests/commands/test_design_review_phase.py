@@ -144,6 +144,8 @@ Without the `superclaude` command: one reviewer, the same usable-report check, a
 | Merge prints `PASS` but a report ends `verdict: FAIL` | ending not run |
 | A helper command fails for any other reason | ending not run |
 
+In the two `PASS` rows, the last report each reviewer returned also ends `verdict: FAIL` if the Review Loop section treats it so.
+
 ### Revise
 
 The design session applies the REVISE prompt itself to the design file (the prompt's `{{CANDIDATE}}` is the design file, not the frozen copy), to the blocking findings the merged report names and to nothing else, and saves the fix map as `fixmap-<round>.md`. Before `ledger revise` and before the next frozen copy, it re-checks every code name, signature and `file:line` in the changed lines, corrects mismatches inside those lines, and corrects the `Grounding:` line if it changed. What it cannot confirm goes into the next brief; references still unconfirmed at the end are listed in the end message. Every revision is re-reviewed.
