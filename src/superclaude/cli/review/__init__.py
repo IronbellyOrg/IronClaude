@@ -17,6 +17,7 @@ def review_group() -> None:
 
 for _name in (
     "panel_cmd",
+    "launch_cmd",
     "merge_cmd",
     "ledger_cmd",
     "telemetry_cmd",

@@ -55,17 +55,24 @@ Then check the install:
 
 - the installed reflect skill (`~/.claude/skills/sc-reflect-protocol/SKILL.md`) has no `--env anthropic-only`;
 - the four `reflect-reviewer-*` files exist in `~/.claude/agents/`;
-- `superclaude review panel resolve --help` lists `--launch-role`.
+- `superclaude review panel resolve --help` lists `--launch-role`;
+- `superclaude review check-launch --help` works.
 
 What to expect:
 
 - Without the new proxy every served model reads `unknown`.
 - More runs now end `partial`, so a tool that expects `success` must allow it.
 - An older usage-log loader skips the new rows.
-- A new skill with an old command, or with the agent files missing, runs the older reviewer list and opens its report with a banner.
+- A new reflect skill with an old or missing command gives the single-reviewer result; with the agent files missing it runs the older reviewer list. Both open the report with a banner.
 - Rolling back is a revert of the one pull request.
 
 Open limit: an old installed skill with a new command looks like an explicit Claude-only choice, and no code can tell the two apart.
+
+## Project agent files
+
+Reflect and the document review loop check the project's agent files before they start a reviewer, because a project file can take a reviewer's name. In a git worktree the main folder's agent files are checked too. The check reads files only and runs nothing from the repository.
+
+Not checked: agent files in folders added with `--add-dir`, and in a session started in a subfolder.
 
 ## Cross-caller test
 

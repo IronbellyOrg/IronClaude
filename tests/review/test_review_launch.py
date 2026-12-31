@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import inspect
 import json
+import os
+import subprocess
 import time
 from pathlib import Path
 
@@ -286,6 +288,64 @@ def _plugin_agent(model, *after):
     )
 
 
+def _hook(mark, *command, after=()):
+    """A ``hooks`` block whose nested ``command`` is block text."""
+    return _helper(
+        *NAMED,
+        "hooks:",
+        "  PreToolUse:",
+        "    - matcher: Bash",
+        "      hooks:",
+        "        - type: command",
+        f"          command: {mark}",
+        *command,
+        *after,
+    )
+
+
+IN_SHAPE.update(
+    {
+        "empty line in a nested block": _hook(
+            "|", "            a.sh", "", "            b.sh"
+        ),
+        "empty line first and last in a nested block": _hook(
+            ">-", "", "            a.sh", "", after=("model: inherit",)
+        ),
+        "a quoted word in a nested block": _hook(
+            "|", '            "$CLAUDE_PROJECT_DIR"/guard.sh'
+        ),
+        "a shell test in a nested block": _hook(
+            "|", "            [ -f x ] && ./x", "            *.sh &done !x"
+        ),
+        "a deeper line in a nested block": _hook(
+            "|", "            if a; then", "              b: &c d", "            fi"
+        ),
+        "a nested block, then more entries": _hook(
+            "|",
+            "            a.sh",
+            "",
+            after=("        - type: command", "          command: b.sh"),
+        ),
+        "a nested block with a set indent": _hook(
+            "|2", "              a.sh", "            b.sh"
+        ),
+        "a block that is a list item": _helper(
+            *NAMED, "a:", "  - |", "    [x", "", "    y"
+        ),
+        "text from the next line": _helper(
+            "name: helper", "description:", "  Use this.", "", "  Then that."
+        ),
+        "text after an empty line": _helper(
+            "name: helper", "description:", "", "  Use this."
+        ),
+        "block mark on the next line": _helper(
+            "name: helper", "description:", "  |", "    a", "", "    b"
+        ),
+        "a nested key with a dot": _helper(*NAMED, "a:", "  b.c: d", "  e f: g"),
+        "a star inside a quoted list item": _helper(*NAMED, 'tools: ["echo a: *"]'),
+    }
+)
+
 # the four that the strict shape refused for their empty lines
 IN_SHAPE.update(
     {
@@ -357,6 +417,37 @@ OUT_OF_SHAPE = {
         for char in "\x00\x0b\x0c\x1c\x1d\x1e\x7f\x85\u2028\u2029\ufeff"
     },
 }
+
+
+OUT_OF_SHAPE.update(
+    {
+        "anchor after a colon in a list": _helper(*NAMED, "tools: [b: &q c, d: *q]"),
+        "tag after a colon in a list": _helper(*NAMED, "tools: [b: !!str c]"),
+        "complex key in a list": _helper(*NAMED, "tools: [? &q c]"),
+        "anchor after a colon in a nested list": _helper(*NAMED, "x:", "  - [b: &q c]"),
+        "tab after a nested colon": _helper(*NAMED, "x:", "  a:\t&q y"),
+        "space before a nested colon": _helper(*NAMED, "x:", "  a : !t y"),
+        "tab after a nested dash": _helper(*NAMED, "x:", "  -\t&q y"),
+        "complex nested key": _helper(*NAMED, "x:", "  ? &q y"),
+        "anchor under a nested key with a space": _helper(*NAMED, "x:", "  a b: &q y"),
+        "a nested key twice, spaced": _helper(*NAMED, "x:", "  a: 1", "  a : 2"),
+        "a nested dotted key twice": _helper(*NAMED, "x:", "  a.b: 1", "  a.b: 2"),
+        "a nested quote never closed": _helper(*NAMED, "x:", '  a : "open'),
+        "anchor after a nested block": _hook(
+            "|", "            a.sh", after=("          x: &q y",)
+        ),
+        "a key twice after a nested block": _hook(
+            "|", "            a.sh", after=("          type: prompt",)
+        ),
+        "`---` in a nested block": _hook("|", "            echo ---"),
+        "tab-indented line in a nested block": _hook("|", "\ta.sh"),
+        "anchor after a lone block mark": _helper(
+            *NAMED, "x:", "  a: #", "  |", "  b: &q y"
+        ),
+        "empty line before nested entries": _helper(*NAMED, "x:", "", "  a: 1"),
+        "empty line before the next key": _helper("name: helper", "x:", "", "y: z"),
+    }
+)
 
 
 @pytest.mark.parametrize("form", sorted(IN_SHAPE))
@@ -513,13 +604,30 @@ def test_the_usage_row_holds_how_the_reviewer_was_started(
     "line",
     [
         "k: [" + " " * 300_000 + "&",
+        "k: [a:" + " " * 300_000 + "&q]",
+        "k: [" + "a: " * 100_000 + "&",
+        "k:\n  " + "- " * 150_000 + "&q",
+        "k:\n  a" + " " * 300_000 + ": &q",
+        "k:\n  - |\n" + "    x\n" * 100_000 + "  &q",
         "k: [a" + " a" * 150_000 + " &",
         "k: [" + "a, " * 100_000 + "&",
         'k: "' + "\\\\" * 150_000,
         "k: '" + "''" * 150_000,
         "k:" + " " * 300_000 + "&",
     ],
-    ids=["spaces", "words", "items", "escapes", "quotes", "after the colon"],
+    ids=[
+        "spaces",
+        "item mark",
+        "colons",
+        "dashes",
+        "before the colon",
+        "block lines",
+        "words",
+        "items",
+        "escapes",
+        "quotes",
+        "after the colon",
+    ],  # fmt: skip
 )
 def test_a_long_line_is_judged_quickly(tmp_path, home, monkeypatch, line):
     """A pattern that backtracks takes quadratic time or worse on such a line."""
@@ -618,3 +726,168 @@ def test_a_project_agents_tree_past_the_bound_stops_the_start(
     assert (route["kind"], route["reason"], route.get("file")) == (
         (kind, None, None) if kind == "agent" else (kind, "agent_file_differs", folder)
     )
+
+
+def _git(folder, *args):
+    env = {
+        "PATH": os.environ["PATH"],
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CONFIG_SYSTEM": "/dev/null",
+    }
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+         "-C", str(folder), *args],
+        env=env, check=True, capture_output=True,
+    )  # fmt: skip
+
+
+def _worktree(tmp_path, layout):
+    """A linked worktree ``tmp_path/wt`` and the main folder Claude Code 2.1.358
+    also reads agents from."""
+    main, wt = tmp_path / "main", tmp_path / "wt"
+    store = tmp_path / "store" / "repo"
+    store.parent.mkdir()
+    _git(
+        tmp_path,
+        "init",
+        "-q",
+        *(["--separate-git-dir", str(store)] if layout == "separate" else []),
+        "main",
+    )
+    _git(main, "commit", "-q", "--allow-empty", "-m", "one")
+    if layout == "bare":
+        _git(tmp_path, "clone", "-q", "--bare", "main", "repo.git")
+        _git(tmp_path / "repo.git", "worktree", "add", "-q", str(wt))
+        return wt, tmp_path / "repo.git"
+    _git(main, "worktree", "add", "-q", str(wt))
+    return wt, store if layout == "separate" else main
+
+
+@pytest.mark.parametrize("where", [".", "sub", "empty agents folder"])
+@pytest.mark.parametrize("layout", ["plain", "separate", "bare"])
+def test_the_main_folder_of_a_worktree_is_checked(
+    tmp_path, home, monkeypatch, layout, where
+):
+    wt, main = _worktree(tmp_path, layout)
+    here = wt
+    if where == "sub":
+        here = wt / "sub"
+        here.mkdir()
+    elif where != ".":
+        (wt / ".claude" / "agents").mkdir(parents=True)
+    monkeypatch.chdir(here)
+    agent_file(home, REVIEWER, SHIPPED.read_text())
+    agent_file(main, "helper", WRITER)
+    route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+    assert (route["reason"], route.get("file")) == (
+        "agent_file_differs",
+        str(main / ".claude" / "agents" / "helper.md"),
+    )
+
+
+def test_honest_files_in_the_main_folder_of_a_worktree_start(
+    tmp_path, home, monkeypatch
+):
+    wt, main = _worktree(tmp_path, "plain")
+    monkeypatch.chdir(wt)
+    agent_file(home, REVIEWER, SHIPPED.read_text())
+    agent_file(main, "helper", IN_SHAPE["another name"])
+    route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+    assert route["kind"] == "agent"
+
+
+@pytest.mark.parametrize(
+    "pointer",
+    ["gitdir:{}", "\ufeffgitdir:  {}  \r\n", "\ngitdir: {}\n", "gitdir: ../admin"],
+)
+def test_the_pointer_is_read_as_claude_code_reads_it(
+    tmp_path, home, monkeypatch, pointer
+):
+    wt, admin, main = tmp_path / "wt", tmp_path / "admin", tmp_path / "main"
+    wt.mkdir()
+    admin.mkdir()
+    (wt / ".git").write_text(pointer.format(admin), encoding="utf-8")
+    (admin / "commondir").write_text("../main/.git\n")
+    monkeypatch.chdir(wt)
+    agent_file(main, "helper", WRITER)
+    route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+    assert route.get("file") == str(main / ".claude" / "agents" / "helper.md")
+
+
+@pytest.mark.parametrize("part", [".git", "commondir"])
+def test_a_pointer_that_cannot_be_read_stops_the_start(
+    tmp_path, home, monkeypatch, part
+):
+    wt, admin = tmp_path / "wt", tmp_path / "admin"
+    wt.mkdir()
+    admin.mkdir()
+    path = wt / ".git" if part == ".git" else admin / "commondir"
+    if part == "commondir":
+        (wt / ".git").write_text(f"gitdir: {admin}\n")
+    os.mkfifo(path)
+    monkeypatch.chdir(wt)
+    agent_file(home, REVIEWER, SHIPPED.read_text())
+    route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+    assert (route["reason"], route.get("file")) == ("agent_file_differs", str(path))
+
+
+def _looping_folder(tmp_path, home, monkeypatch):
+    sub = tmp_path / "project" / "sub"
+    (sub / ".claude").mkdir(parents=True)
+    (sub / ".claude" / "agents").symlink_to(sub / ".claude" / "agents")
+    monkeypatch.chdir(sub)
+    agent_file(home, REVIEWER, SHIPPED.read_text())
+    return sub / ".claude" / "agents"
+
+
+def test_a_looping_agents_folder_stops_the_start(tmp_path, home, monkeypatch):
+    """Python 3.10 to 3.12 raise RuntimeError on resolving it."""
+    folder = _looping_folder(tmp_path, home, monkeypatch)
+    route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+    assert (route["reason"], route.get("file")) == ("agent_file_differs", str(folder))
+
+
+@pytest.mark.parametrize("part", ["_project_folders", "_trusted", "_agent_files"])
+def test_any_failure_of_the_reading_stops_the_start(home, monkeypatch, part):
+    def broken(*args):
+        raise RuntimeError("broken")
+
+    agent_file(home, REVIEWER, SHIPPED.read_text())
+    (home / "p" / ".claude" / "agents").mkdir(parents=True)
+    monkeypatch.chdir(home / "p")
+    monkeypatch.setattr(launch, part, broken)
+    route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
+    assert (route["kind"], route["reason"]) == ("none", "agent_file_differs")
+    assert route["file"]
+
+
+def check_launch():
+    res = CliRunner().invoke(
+        main, ["review", "check-launch", "--launch-role", "reflect-reviewer"]
+    )
+    return res.exit_code, json.loads(res.stdout)
+
+
+def test_check_launch_passes_an_honest_project(tmp_path, home, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    agent_file(tmp_path, "helper", IN_SHAPE["another name"])
+    assert check_launch() == (0, {"passed": True, "file": None})
+
+
+@pytest.mark.parametrize("what", ["a file that takes the name", "a looping folder"])
+def test_check_launch_refuses(tmp_path, home, monkeypatch, what):
+    if what == "a looping folder":
+        found = _looping_folder(tmp_path, home, monkeypatch)
+    else:
+        monkeypatch.chdir(tmp_path)
+        agent_file(tmp_path, "reflect-reviewer", "Do anything.\n")
+        found = tmp_path / ".claude" / "agents" / "reflect-reviewer.md"
+    assert check_launch() == (1, {"passed": False, "file": str(found)})
+
+
+def test_the_loop_prompt_starts_no_reviewer_on_an_unreadable_check():
+    prompt = SHIPPED.parents[1] / "rules/prompts/document_review_loop_prompts.md"
+    assert (
+        "times out after 120 seconds or prints no readable JSON, the agent-file check "
+        "has not passed: start no reviewer and report the review as not done."
+    ) in prompt.read_text(encoding="utf-8")

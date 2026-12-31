@@ -101,6 +101,8 @@ def _panel_commands_outside_their_steps(t: str) -> list[str]:
         for m in re.finditer(r"superclaude review ", t)
         if not (
             start <= m.start() < end
+            # the agent-file check is no panel command: every start by name takes it
+            or t.startswith("superclaude review check-launch ", m.start())
             or (
                 first <= m.start() < last and t.startswith(STEP_5_1_COMMANDS, m.start())
             )
@@ -509,6 +511,10 @@ def difference(letter: str) -> str:
         ("e", "open `REPORT.md` with a banner: no reviewer set ran, the reason `agent_file_differs`"),
         ("e", "Before `manifest init`, any other cause of D4 runs the older list"),
         ("e", "The older list runs for no other cause"),
+        ("e", "after the agent-file check of §7.1 passes: record `t2_engine_effective: legacy`"),
+        ("e", "When the resolve command fails, does not know `--launch-role`, times out or prints no readable resolution"),
+        ("e", "`panel_fallback_reason: resolve_failed`"),
+        ("e", "The older list never runs for this"),
         ("e", "`REPORT.md` opens with a banner: the panel did not run"),
         ("e", "the models asked for"),
         ("e", "the names used, and the fix `superclaude update`. `status` is `partial`"),
@@ -562,14 +568,56 @@ def test_the_options_the_start_and_fallback_rules_name_exist():
     record_help = runner.invoke(main, ["review", "identity", "record", "--help"]).output
     for flag in ("--requested", "--replaced-panel", "--failure-reason"):
         assert flag in record_help
-    for code in (
-        "resolve_failed",
-        "no_launch_option",
-        "agent_file_missing",
-        "launch_check_failed",
-    ):
+    for code in ("agent_file_missing", "launch_check_failed"):
         assert f"`{code}`" in difference("e")
         assert code in record_help.replace("\n", "").replace(" ", "")
+    check_help = runner.invoke(main, ["review", "check-launch", "--help"])
+    assert check_help.exit_code == 0
+    assert "--launch-role" in check_help.output
+
+
+def check_rule() -> str:
+    body = text()
+    start = body.index("**Agent-file check before any reviewer start")
+    return body[start : body.index("| Reviewer count |", start)]
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "no reviewer is started by agent name until the check has passed",
+        "the older list after a panel fallback",
+        "`--t2-engine legacy`",
+        "a shadow run",
+        "a check of finished work (post mode)",
+        "a repeat start of any of them",
+        "superclaude review check-launch --launch-role reflect-reviewer",
+        'exits 0 and prints JSON with `"passed": true`',
+        "another exit status, a timeout, a missing or older `superclaude` command, or output that is not that JSON",
+        "give the single-agent result (the Tier 1 card) with `status: partial` and `tier_reached: 1`",
+        "starts no agent by name at all",
+        "run no Wave 4 debate and no Wave 6 hand-off",
+    ],
+)
+def test_every_start_by_name_takes_the_check_first(rule):
+    assert rule in check_rule()
+
+
+@pytest.mark.parametrize(
+    "start",
+    ["- **D4.** ", "3. **Briefs and dispatch.**"],
+)
+def test_the_other_start_places_name_the_check(start):
+    assert "agent-file check of §7.1 passes" in line_starting(start)
+
+
+def test_an_unreadable_resolve_never_runs_the_older_list():
+    assert "times out after 120 seconds or prints no readable resolution" in rule_d4()
+    assert "no reviewer set runs at all" in rule_d4()
+    assert (
+        "the resolve command fails or does not know `--launch-role`, a reviewer"
+        not in rule_d4()
+    )
 
 
 def test_one_finished_reviewer_of_three_keeps_the_panel_engine(tmp_path):

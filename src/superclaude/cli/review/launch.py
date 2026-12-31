@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import re
 import stat
@@ -35,8 +36,10 @@ _SHIPPED_AGENTS = Path(__file__).resolve().parents[2] / "agents"
 # file, so only a shape that leaves one way to read the name is judged.
 # a line that is not indented: `key:` or `key: value`, the key unquoted
 _ENTRY = re.compile(r"([A-Za-z0-9_-]+):(?: +(.*))?")
-# an indented line: its spaces, its list dashes, its key if it has one, and the rest
-_NESTED = re.compile(r"( +)((?:- +)*)(?:([A-Za-z0-9_-]+):(?: +|$))?(.*)")
+# an indented line: its spaces, its list dashes and the rest
+_NESTED = re.compile(r"( +)((?:-(?: +|$))*)(.*)")
+# where a mapping key ends: a colon before a space, a tab or the end of the line
+_COLON = re.compile(r":(?=[ \t]|$)")
 _QUOTED = r""""(?:[^"\\]|\\.)*"|'(?:[^']|'')*'"""
 # an item of a one-line `[...]` list: quoted, or plain words that open nothing
 _ITEM = rf"""(?:{_QUOTED}|[^ \t,\[\]{{}}&*!|>'"#](?: *[^ \t,\[\]{{}}#])*)"""
@@ -45,6 +48,8 @@ _VALUE = re.compile(
     rf"""(?:{_QUOTED}|\[ *(?:{_ITEM}(?: *, *{_ITEM})*(?: *,)? *)?\]|\{{ *\}}"""
     r"""|[^ \t&*!|>'"\[\]{},#].*)?"""
 )
+# in a plain item of a `[...]` list: what makes it a key or a value that YAML reads on
+_ITEM_MARK = re.compile(r"^[?:](?: |$)|: +[&*!]")
 # `|` or `>`, which makes the indented lines that follow plain text
 _TEXT_MARK = re.compile(r"[|>][1-9+-]{0,2}")
 _PLAIN_NAME = re.compile(r"[A-Za-z0-9_-]+")
@@ -67,8 +72,10 @@ def _declared_name(content: bytes) -> str | None:
     The shape: the first line is `---` and a later line `---` closes the block, with no
     `---` anywhere between. A line that is not indented is `key:` or `key: value`, no
     key twice, and exactly one is `name:` with a plain name. Indented lines stand under
-    a key with no value or a plain or `|` or `>` one; an empty line only under a plain
-    or `|` or `>` one, never under `name`."""
+    a key with no value or a plain or `|` or `>` one. They are text under a plain or
+    `|` or `>` value, also one that starts on the next line, and in a nested `|` or `>`
+    block; elsewhere each is read like a line that is not indented. An empty line only
+    stands in text, never under `name`."""
     try:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -81,28 +88,76 @@ def _declared_name(content: bytes) -> str | None:
     name = None
     keys: set[str] = set()
     maps: list[tuple[int, set[str]]] = []  # the open indented mappings, by column
-    under = None  # what indented lines may hold: "text", "entries", or nothing
+    # what indented lines may hold: "text", "entries", nothing, or "open": a key with no
+    # value and nothing below it yet
+    under = None
+    gap = False  # an empty line since that key
+    block = None  # in a nested `|` or `>` block: its parent's column, its text's indent
     for line in lines:
         if line.rstrip(" \t") == "---":
-            return name
+            return None if gap else name
         # Claude Code ends the block at the first `---`, wherever it stands
         if "---" in line or _ODD.search(line):
             return None
+        if block:
+            depth = len(line) - len(line.lstrip(" "))
+            if depth == len(line):
+                continue
+            column, indent = block
+            if depth > column:
+                if indent is None:
+                    block[1] = indent = depth
+                if depth >= indent:
+                    continue
+            block = None
+        if under == "open":
+            content = line.strip(" \t")
+            if not line:
+                gap = True
+                continue
+            if line.startswith(" "):
+                if not content or content.startswith("#"):
+                    continue
+                if _opens_text(content):
+                    under, gap = "text", False
+                    continue
+            if gap:
+                return None
+            under = "entries"
         # an empty line or an indented one is text here
         if under == "text" and (not line or line.startswith(" ")):
             continue
         if line.startswith(" "):
             if under != "entries":
                 return None
-            spaces, dashes, key, rest = _NESTED.fullmatch(line).groups()
+            spaces, dashes, rest = _NESTED.fullmatch(line).groups()
             rest = rest.rstrip(" \t")
-            if key and _repeats(maps, len(spaces + dashes), bool(dashes), key):
-                return None
-            if rest.startswith("#") or _TEXT_MARK.fullmatch(rest):
+            if rest.startswith("#"):
                 continue
-            if not _VALUE.fullmatch(rest):
+            # a tab after a dash, or a key or value marked with `?` or `:`
+            if re.match(r"[-?:](?:[ \t]|$)", rest):
                 return None
-            continue
+            key = None
+            # not for what opens a quote, a list or the like: that is judged whole
+            if rest[:1] not in "\"'[]{},&*!|>#%@`" and (colon := _COLON.search(rest)):
+                key = rest[: colon.start()].rstrip(" \t")
+                rest = rest[colon.end() :].lstrip(" ")
+                if _repeats(maps, len(spaces + dashes), bool(dashes), key):
+                    return None
+            # a mark alone on its line opens no block here: what its parent is, is not
+            # followed, so the lines below are read one by one
+            if _TEXT_MARK.fullmatch(rest) and (key is not None or dashes):
+                column = (
+                    len(spaces) + dashes.rindex("-")
+                    if key is None
+                    else len(spaces + dashes)
+                )
+                digit = rest.strip("|>+-")
+                block = [column, column + int(digit) if digit else None]
+                continue
+            if rest.startswith("#") or _TEXT_MARK.fullmatch(rest) or _closed(rest):
+                continue
+            return None
         entry = _ENTRY.fullmatch(line)
         if entry is None or entry[1] in keys:
             return None
@@ -114,14 +169,38 @@ def _declared_name(content: bytes) -> str | None:
                 return None
             name, under = value, None
         elif not value:
-            under = "entries"
+            under = "open"
         elif _TEXT_MARK.fullmatch(value):
             under = "text"
-        elif _VALUE.fullmatch(value):
+        elif _closed(value):
             under = None if value[0] in "\"'[{" else "text"
         else:
             return None
     return None  # never closed
+
+
+def _closed(value: str) -> bool:
+    """Whether ``value`` ends on its line and holds no anchor, alias or tag."""
+    if not _VALUE.fullmatch(value):
+        return False
+    if not value.startswith("["):
+        return True
+    return not any(
+        item[0] not in "\"'" and _ITEM_MARK.search(item)
+        for item in re.findall(_ITEM, value[1:-1])
+    )
+
+
+def _opens_text(content: str) -> bool:
+    """Whether YAML reads an indented ``content`` below a key with no value as the start
+    of text, not of a list or a mapping."""
+    if _TEXT_MARK.fullmatch(content):
+        return True
+    return not (
+        content[0] in "[]{},#&*!|>'\"%@`"
+        or re.match(r"[-?:](?:[ \t]|$)", content)
+        or _COLON.search(content)
+    )
 
 
 def _repeats(
@@ -140,16 +219,67 @@ def _repeats(
 
 
 def _project_folders() -> list[Path]:
-    """The agents folders of the current folder and its parents, the user's own left out."""
+    """The agents folders of the current folder and its parents, the user's own left
+    out, and of the main folder of a git worktree among them."""
     home = Path.home().resolve()
     here = Path.cwd()
-    return [f / ".claude" / "agents" for f in (here, *here.parents) if f != home]
+    chain = (here, *here.parents)
+    folders = [f / ".claude" / "agents" for f in chain if f != home]
+    for top in chain:
+        folders += [main / ".claude" / "agents" for main in _main_folders(top)]
+    return folders
+
+
+def _searched(user: Path) -> list[Path]:
+    """Where an agent file is looked for: the project's folders, then the user's."""
+    return [*_project_folders(), user]
+
+
+def _mode(path: Path) -> int:
+    """The type and mode of what ``path`` leads to, 0 when nothing is there. Raises
+    OSError, for a looping link too."""
+    try:
+        return path.stat().st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return 0
+
+
+def _pointer(path: Path) -> str:
+    """The text of a `.git` file or a `commondir` file, trimmed as Claude Code trims it."""
+    content = _read_project_file(path)
+    if content is None:
+        raise OSError(errno.EINVAL, "no regular file of at most 1 MiB", str(path))
+    return os.fsdecode(content).strip().strip("\ufeff").strip()
+
+
+def _main_folders(top: Path) -> list[Path]:
+    """Where Claude Code also reads agents when ``top`` is a linked git worktree: the
+    folder of the shared git folder `.git`, or else that git folder itself. Read from
+    the `.git` file and `commondir` alone, so nothing of the repository runs."""
+    pointer = top / ".git"
+    mode = _mode(pointer)
+    if not mode or stat.S_ISDIR(mode):
+        return []
+    found = re.search(r"^\s*gitdir:(.*)$", _pointer(pointer), re.MULTILINE)
+    if not found:
+        return []
+    shared: set[Path] = set()
+    for gitdir in _both(top / found[1].strip()):
+        if _mode(gitdir / "commondir"):
+            shared |= _both(gitdir / _pointer(gitdir / "commondir"))
+    return [path.parent if path.name == ".git" else path for path in sorted(shared)]
+
+
+def _both(path: Path) -> set[Path]:
+    """``path`` with `..` taken as text and as the file system takes it: after a linked
+    folder the two lead elsewhere, so both are read."""
+    return {Path(os.path.normpath(path)), Path(os.path.realpath(path))}
 
 
 def _agent_files(folder: Path) -> Iterator[Path]:
     """The agent files under ``folder``, linked folders included. Raises OSError, also
     past the bound on files and folders: a linked folder may hold a huge tree."""
-    if not folder.is_dir():
+    if not stat.S_ISDIR(_mode(folder)):
         return
     seen: set[str] = set()
     walked = 0
@@ -188,36 +318,38 @@ def _read_project_file(path: Path) -> bytes | None:
     return None if len(content) > _MAX_AGENT_BYTES else content
 
 
-def _replacing(name: str, folders: Sequence[Path], user: Path) -> Path | None:
-    """The file or folder outside the user's folder that may take the reviewer's name
-    and is not the reviewer file, or None. A project's agent wins over the user's, so the
-    repository under review could otherwise give its reviewer other tools and another
-    model. A file outside the strict shape counts, unless it equals the shipped or user
-    file of its name; one that is no regular file, or is over 1 MiB, always counts, and
-    so does a file or folder that cannot be read."""
-    at = user
+def refused_file(name: str, agent_dirs: Sequence[Path] | None = None) -> str | None:
+    """The file or folder outside the user's folder that may take the agent name
+    ``name`` and is not the agent file, or None when a start under that name may go on.
+    A project's agent wins over the user's, so the repository under review could
+    otherwise give its reviewer other tools and another model. A file outside the
+    strict shape counts, unless it equals the shipped or user file of its name; one that
+    is no regular file, or is over 1 MiB, always counts, and so does a file or folder
+    that cannot be read. Any failure of this reading refuses, never raises."""
+    at = "the agent folders"
     try:
+        user = Path.home() / ".claude" / "agents"
         own = _trusted(f"{name}.md", user)
-        for folder in folders:
+        for folder in agent_dirs if agent_dirs is not None else _searched(user):
             at = folder
             if folder.resolve() == user.resolve():
                 continue
             for path in _agent_files(folder):
                 content = _read_project_file(path)
                 if content is None:
-                    return path
+                    return str(path)
                 if content in own:
                     continue
                 if path.stem.casefold() == name.casefold():
-                    return path
+                    return str(path)
                 declared = _declared_name(content)
                 if declared is None:
                     if content not in _trusted(path.name, user):
-                        return path
+                        return str(path)
                 elif declared.casefold() == name.casefold():
-                    return path
-    except OSError as exc:
-        return Path(exc.filename or at)
+                    return str(path)
+    except Exception as exc:  # whatever fails, the start must not go on
+        return str(getattr(exc, "filename", None) or at)
     return None
 
 
@@ -239,19 +371,18 @@ def launch_route(
     if aliases and model not in aliases:
         return {"kind": "none", "name": None, "reason": "no_alias"}
     name = role if aliases else agent_for(role, model)
-    user = Path.home() / ".claude" / "agents"
-    folders = agent_dirs
-    if folders is None:
-        folders = [*_project_folders(), user]
-    if found := _replacing(name, folders, user):
+    if found := refused_file(name, agent_dirs):
         return {
             "kind": "none",
             "name": None,
             "reason": "agent_file_differs",
-            "file": str(found),
+            "file": found,
         }
     if aliases:
         return {"kind": "alias", "name": aliases[model], "reason": None}
+    folders = agent_dirs
+    if folders is None:
+        folders = _searched(Path.home() / ".claude" / "agents")
     if any((folder / f"{name}.md").is_file() for folder in folders):
         return {"kind": "agent", "name": name, "reason": None}
     return {"kind": "none", "name": None, "reason": "agent_file_missing"}
