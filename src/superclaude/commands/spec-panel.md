@@ -19,7 +19,7 @@ personas: [technical-writer, system-architect, quality-engineer]
 ## Usage
 
 ```text
-/sc:spec-panel [specification_content|@file] [--mode discussion|critique|socratic] [--experts "name1,name2"] [--focus area1,area2,...] [--iterations N] [--format standard|structured|detailed] [--re-review <prior-findings-file> --baseline <saved-copy>] [--downstream roadmap]
+/sc:spec-panel [specification_content|@file] [--mode discussion|critique|socratic] [--experts "name1,name2"] [--focus area1,area2,...] [--iterations N] [--format standard|structured|detailed] [--re-review <prior-findings-file> --baseline <saved-copy>] [--downstream roadmap] [--debate]
 /sc:spec-panel [specification_content|@file] [--target-release <release>] [--output <file>] [--unattended] [--report-dir <dir>] [--improve]
 ```
 
@@ -266,6 +266,10 @@ When `--focus correctness` is active, the panel MUST produce a State Variable Re
 ## Review-loop prompts (hard gate)
 
 Before any re-review, and before you write or accept a review or revise brief for this command, read `~/.claude/rules/prompts/document_review_loop_prompts.md` in full and follow its prompt for your task step by step; if it cannot be read, return `incomplete` and review nothing.
+
+## Disputed-finding debate (--debate)
+
+Off by default. With `--debate`, the first review of `--mode critique` runs one short debate over findings the reviewers disagree on, before the reports are merged. On a re-review or in another mode the switch is ignored and the loop summary says so in one line. An unattended run skips the debate. The steps are in the prompts file named above, under "Disputed-finding debate".
 
 ## Output Formats
 
