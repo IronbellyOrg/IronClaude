@@ -127,7 +127,7 @@ def record_cmd(
                 record = idn.observe(
                     requested,
                     agent_id,
-                    pnl.load_tiers(),
+                    idn.require_same_tiers(saved, pnl.load_tiers()),
                     seat=seat,
                     replaced_panel=bool(replaced_panel),
                     failure_reason=failure_reason,
@@ -349,7 +349,10 @@ def run_check(
     counts = idn.distinct_models(seats.values())
     floor = idn.class_result(
         [r for rid, r in seats.items() if rid not in failed],
-        pnl.load_tiers(),
+        idn.require_same_tiers(
+            idn.read_resolution(Path(out) / "panel" / "resolution.json"),
+            pnl.load_tiers(),
+        ),
         (manifest or {}).get("author_class"),
     )
     if contract is not None and floor["floor_unmet"]:

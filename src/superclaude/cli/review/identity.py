@@ -17,6 +17,7 @@ from typing import Any
 
 from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review import telemetry as tel
+from superclaude.cli.review.panel import sha256_json
 from superclaude.cli.review.proxy_log import AGENT_LINE, proxy_slice, same_model
 
 FIELDS = (
@@ -300,6 +301,20 @@ def seat_of(resolution: Mapping[str, Any], reviewer_id: str) -> dict[str, Any] |
         if isinstance(seat, dict) and seat.get("reviewer_id") == reviewer_id:
             return seat
     return None
+
+
+def require_same_tiers(
+    resolution: Mapping[str, Any], tiers: Mapping[str, Any]
+) -> Mapping[str, Any]:
+    """``tiers``, which must be the model list the reviewers were resolved with: their
+    classes come from it."""
+    saved = resolution.get("tiers_sha256")
+    if saved and saved != sha256_json(tiers):
+        raise IdentityError(
+            "the model list in effect is not the one the reviewers were resolved with: "
+            "set SUPERCLAUDE_REVIEW_TIERS to the file `review panel resolve` used"
+        )
+    return tiers
 
 
 def launch_name(seat: Mapping[str, Any] | None) -> str | None:

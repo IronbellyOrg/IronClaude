@@ -413,3 +413,30 @@ def test_a_loop_review_run_again_in_the_same_round_is_recorded_with_reask(tmp_pa
     assert older(tmp_path, *again, "--reask").exit_code == 0
     res, _ = check(tmp_path, "--agent-id", "ag2")
     assert res.exit_code == 0, res.output
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_a_resolution_is_only_judged_by_the_model_list_it_was_made_with(
+    tmp_path,
+    proxy_log,  # noqa: F811
+    same,
+):
+    """`resolve --tiers` may use another list than the one the later commands load."""
+    dispatched(tmp_path)
+    path = tmp_path / "panel" / "resolution.json"
+    saved = json.loads(path.read_text())
+    saved["tiers_sha256"] = pnl.sha256_json(pnl.load_tiers()) if same else "0" * 64
+    path.write_text(json.dumps(saved))
+    answered(proxy_log, "ag1", "gpt-6.1-sol")
+    advanced = record(tmp_path, next(iter(SEATS)), "ag1")
+    checked = identity(
+        "check", "--out", str(tmp_path), "--run-id", "run:1", "--agent-id", "ag1"
+    )
+    if same:
+        assert advanced.exit_code == 0, advanced.output
+        assert "SUPERCLAUDE_REVIEW_TIERS" not in checked.output
+    else:
+        assert advanced.exit_code != 0
+        assert "SUPERCLAUDE_REVIEW_TIERS" in advanced.output
+        assert checked.exit_code != 0
+        assert "SUPERCLAUDE_REVIEW_TIERS" in checked.output

@@ -132,7 +132,7 @@ def _record_identity(
     attempt["identity"] = idn.observe(
         (seat or {}).get("model") or "",
         agent_id,
-        pnl.load_tiers(),
+        idn.require_same_tiers(resolution, pnl.load_tiers()),
         seat=seat,
         failure_reason=failure_reason,
     )
