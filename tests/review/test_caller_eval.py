@@ -279,11 +279,21 @@ CARD = (
 )
 
 
-def files_of(caller, mode):
+def resolved(caller, env):
+    """The panel the packaged template gives, as the session's resolution file holds it."""
+    return panel.resolve(
+        panel.packaged_panel("wonsol"),
+        panel.load_tiers(),
+        env,
+        "t",
+        "first",
+        strict_distinct=caller == "reflect",
+    )
+
+
+def files_of(caller, mode, env="anthropic-only"):
     """The report files of one normal run, shaped like the recorded ones (artifacts/walk.md)."""
-    resolution = {
-        "reviewers": [{"reviewer_id": f"r{i}", "model": m} for i, m in enumerate(SEATS)]
-    }
+    resolution = resolved(caller, env)
     if caller == "spec-panel":
         return {
             "resolution.json": resolution,
@@ -291,7 +301,8 @@ def files_of(caller, mode):
                 "rounds": [
                     {
                         "reviewers": [
-                            {"reviewer_id": f"r{i}", "block_ok": True} for i in range(2)
+                            {"reviewer_id": r["reviewer_id"], "block_ok": True}
+                            for r in resolution["reviewers"]
                         ]
                     }
                 ],
@@ -320,9 +331,10 @@ def files_of(caller, mode):
 class Fake:
     """A proxy and a child process that leave the files a real run leaves."""
 
-    def __init__(self, caller="spec-panel", mode=None):
-        self.files = files_of(caller, mode)
-        served = SEATS if mode != "post" else ["claude-haiku-5-5", "claude-opus-5-6"]
+    def __init__(self, caller="spec-panel", mode=None, env="anthropic-only"):
+        self.files = files_of(caller, mode, env)
+        seats = [r["model"] for r in resolved(caller, env)["reviewers"]]
+        served = seats if mode != "post" else ["claude-haiku-5-5", "claude-opus-5-6"]
         self.agents = [(f"a{i}", m, m) for i, m in enumerate(served)]
         self.agents.append(("v1", "claude-gw-tier1b[1m]", "claude-sonnet-5-6"))
         self.served = ["claude-sonnet-5-6"]
@@ -1584,6 +1596,8 @@ def test_every_refused_call_of_the_trials(run_folder):
     "command",
     [
         "superclaude review panel resolve --run-id t",
+        "superclaude review panel resolve --template @wonsol --run-id t",
+        "superclaude review panel resolve --template=@wonsol --run-id t",
         "{root}/bin/superclaude review merge report/a.md",
         "test -f report/a.md",
         "sha256sum report/a.md",
@@ -1665,6 +1679,10 @@ def test_the_hook_runs_the_scoring_check_with_its_own_interpreter(run_folder):
         "superclaude review cluster report --out",
         "cd home && superclaude review manifest init --out .",
         "superclaude review panel grader --candidates report/a.md",
+        "superclaude review panel resolve --template report/p.json --run-id t",
+        "superclaude review panel resolve --template=report/p.json --run-id t",
+        "superclaude review panel resolve --run-id t --template",
+        "superclaude review panel resolve --template @wonsol --template report/p.json --run-id t",
         "superclaude review panel -- grader --run-id r",
         "superclaude review -- caller-eval",
     ],
@@ -2055,3 +2073,15 @@ def test_replay_writes_through_no_planted_link(tmp_path):
     )
     assert result.exit_code != 0 and "a symlink" in result.output
     assert not target.exists()
+
+
+def test_a_panel_the_session_made_up_is_invalid(study):
+    _, _, go = study
+    fake = Fake()
+    seats = [
+        {"reviewer_id": f"t5a-{n}", "model": "claude-haiku-5-5"} for n in range(1, 9)
+    ]
+    fake.files["resolution.json"] = {"run_id": "t", "reviewers": seats}
+    record, _ = go(fake)
+    assert not record["valid"]
+    assert any(r.startswith("panel differs: expected") for r in record["reasons"])

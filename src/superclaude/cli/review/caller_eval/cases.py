@@ -87,6 +87,8 @@ SCORER = (
     "../decide/eval/stats.py",
     "../decide/eval/evidence.py",
     "../data/review-tiers.default.json",
+    "../data/review-default.json",
+    "../data/review-panel.wonsol.json",
 )
 
 

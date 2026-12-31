@@ -110,6 +110,11 @@ def rewrite(command: str, cwd: str, root: Path) -> str | None:
                     arg.startswith("-") and not arg.startswith("--")
                 ):
                     return None
+                # a panel template of the session's own would name its seats: packaged names only
+                if option == "--template" and not (
+                    value if equals else "".join(args[i + 1 : i + 2])
+                ).startswith("@"):
+                    return None
                 if option in WRITES:
                     value = value if equals else "".join(args[i + 1 : i + 2])
                     if not inside(real(value, cwd), root / "report"):

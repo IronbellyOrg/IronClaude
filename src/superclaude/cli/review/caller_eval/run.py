@@ -663,6 +663,40 @@ def _contract(contract: dict, key: str) -> Any:
     return telemetry.get(key) if isinstance(telemetry, dict) else None
 
 
+def _panel_differs(resolution: dict, reflect: bool, tiers: dict, env: str) -> str:
+    """Why the run's resolution file is not the panel the packaged template gives, or "".
+
+    The session wrote the file, so it is resolved again here. Only the run id is taken from it (the
+    seed comes from it); reflect's panel is strict about repeated models, spec-panel's is not.
+    """
+    name = "wonsol" if reflect else panel.default_template_name()
+    try:
+        expected = panel.resolve(
+            panel.packaged_panel(name),
+            tiers,
+            env,
+            str(resolution.get("run_id")),
+            "first",
+            strict_distinct=reflect,
+        )
+        want, got = (
+            sorted(
+                (str(r.get("reviewer_id")), str(r.get("model"))) for r in x["reviewers"]
+            )
+            for x in (expected, resolution)
+        )
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        panel.NoModelAvailable,
+        panel.ExclusionExhausted,
+    ) as exc:
+        return f"the run's panel cannot be checked: {exc!r}"
+    return "" if want == got else f"panel differs: expected {want}, the run has {got}"
+
+
 def judge_run(
     caller: str,
     mode: str | None,
@@ -748,6 +782,9 @@ def judge_run(
     verdict, blocking = None, None
     if caller == "spec-panel":
         resolution = _json_file(report / "resolution.json") or {}
+        differs = _panel_differs(resolution, False, tiers, env)
+        if differs:
+            problems.append(differs)
         ledger = _json_file(report / "ledger.json") or {}
         seats = [r.get("model", "") for r in resolution.get("reviewers", [])]
         rounds = ledger.get("rounds") or [{}]
@@ -800,6 +837,9 @@ def judge_run(
                     "a reviewer card is missing or has an invalid findings block"
                 )
             resolution = _json_file(report / "panel/resolution.json") or {}
+            differs = _panel_differs(resolution, True, tiers, env)
+            if differs:
+                problems.append(differs)
             seats = [r.get("model", "") for r in resolution.get("reviewers", [])]
             if not seats:
                 problems.append("panel/resolution.json names no seats")
