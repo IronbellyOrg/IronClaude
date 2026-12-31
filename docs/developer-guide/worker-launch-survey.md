@@ -2,7 +2,8 @@
 
 A worker session must not start a separate Claude process. It asks its coordinator instead (rules
 WC-24 and WC-25 in `src/superclaude/core/WORKER-CONTRACT.md`). This page records where that change
-was made and what was surveyed. Line numbers are those of 2026-12-30.
+was made and what was surveyed. Line numbers are those of 2026-12-30; the `caller-eval` and `ic`
+rows cite lines of 2026-12-31.
 
 `tests/skills/test_launch_survey.py` fails when a file under `src/superclaude/` that matches a
 launcher pattern is not named here.
@@ -103,12 +104,14 @@ command's own row.
 | `superclaude review decide eval case-audit` | Yes, live | `src/superclaude/cli/review/decide/eval/case_audit.py:473` | Person route: not one of the `review-eval` subcommands. |
 | `superclaude review handoff eval` | Yes, live | `src/superclaude/cli/review/handoff/eval/runner.py:143` | Person route. |
 | `superclaude review grader-eval` (`preflight`, `run`) | Yes, live | `src/superclaude/cli/review/grader_eval/runner.py:370` | `review-eval` launch request. |
+| `superclaude review caller-eval` (`run`, and `score` without `--replies`) | Yes, live | `src/superclaude/cli/review/caller_eval/run.py:415`, `src/superclaude/cli/review/caller_eval/score.py:68` | Person route: not one of the `review-eval` commands. |
 | Pipeline execution (`src/superclaude/cli/pipeline/process.py`) | Shared process builder, not a command | `src/superclaude/cli/pipeline/process.py:218` | Follows the command that uses it. |
 | `src/superclaude/cli/eval/claude_process.py` | Builds the process; not reached today | `src/superclaude/cli/eval/claude_process.py:294` | None now; see `/sc:cli-eval`. |
 | `src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py` | Yes, live | `src/superclaude/skills/sc-issue-protocol/scripts/eval_allowed_files.py:713` | Person route. |
 | Issue watcher (`superclaude issue-watch`) | Yes, run by the host | `src/superclaude/cli/issue_watch/launch.py:245` | None: it is not a worker. |
 | MCP server installer | `claude mcp` settings commands, no session | `src/superclaude/cli/install_mcp.py:789` | None. |
 | `tests/paid` suite | Yes, live, behind two switches | `tests/paid/harness.py:1` | Person route. |
+| `ic` launcher (`src/superclaude/scripts/ic`, installed as the `ic` command) | Yes, the script starts Claude | `src/superclaude/scripts/ic:128`, `src/superclaude/scripts/ic:130`, `src/superclaude/cli/ic.py:15` | A person runs it. **Follow-up:** the script does not refuse a worker, and the launch guard has no rule for the name `ic`, so only WC-24 stops a worker. |
 
 The launch guard does not refuse the `superclaude` wrapper commands above, so for them only the
 written rule WC-24 stops a worker. **Follow-up:** decide whether the guard should refuse them.
