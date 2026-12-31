@@ -248,9 +248,9 @@ def check_verdict(line):
 def check_gates(items, lines):
     """Refuse a report whose gate or verdict lines do not agree with its owed items.
 
-    For a listed gate no gate line may state PASS or N/A, and the template's own
-    line must read PENDING or FAIL. With nothing listed, no gate line may read
-    PENDING.
+    A gate line that reads PENDING needs a listed item of that gate. For a listed
+    gate no gate line may state PASS or N/A, and the template's own line must read
+    PENDING or FAIL.
     """
     labels = gate_labels()
     plain = plain_re(labels)
@@ -259,15 +259,18 @@ def check_gates(items, lines):
         if items:
             check_verdict(line)
         gates, found, own = gate_line(line, labels, plain)
-        if not items:
-            unread = (
-                own
-                and not set(found[:1]) & (PASSING | OWING)
-                and re.search(r"\bpending\b", line, re.I)
+        unread = (
+            own
+            and not set(found[:1]) & (PASSING | OWING)
+            and re.search(r"\bpending\b", line, re.I)
+        )
+        bare = sorted(gates - listed.keys())
+        if bare and ("pending" in found or unread):
+            refuse(
+                "a gate line shows PENDING but the report lists no owed item for"
+                f" {bare[0]}"
             )
-            if gates and ("pending" in found or unread):
-                refuse("a gate line shows PENDING but the report lists no owed item")
-        elif owed := sorted(gates & listed.keys()):
+        if owed := sorted(gates & listed.keys()):
             if PASSING & set(found) or (own and not OWING & set(found[:1])):
                 refuse(
                     f"item {listed[owed[0]]} is owed but a {owed[0]} line does not"
@@ -356,6 +359,12 @@ def require_pins(links, pins):
     for pin in pins:
         if pin not in links:
             edited(f"pin {pin[:16]} is no link of the seal file")
+
+
+def require_latest(report, links, pins):
+    """A pinned report must still be at a pinned seal: a later one was never recorded."""
+    if pins and links[-1] not in pins:
+        edited(f"{report}: its latest seal is not the one a given pin records")
 
 
 def shape(item):
@@ -467,8 +476,7 @@ def cmd_check(args):
     owed, seen = {}, set()
     for report in args.report:
         links, items = sealed(report)
-        if not set(links) & set(pins):
-            edited(f"{report}: no given pin is a link of its seal file")
+        require_latest(report, links, pins)
         seen.update(links)
         union(items.values(), into=owed)
     require_pins(seen, pins)
@@ -520,6 +528,7 @@ def cmd_seal(args):
 def cmd_list(args):
     links, owed = sealed(args.report)
     require_pins(links, args.pin or [])
+    require_latest(args.report, links, args.pin or [])
     print(f"seal: {links[-1]}")
     for item in owed.values():
         print(shape(item))

@@ -1011,3 +1011,110 @@ def test_every_diagnosis_is_pinned_and_listed_before_the_status_branches() -> No
 )
 def test_the_loop_asks_the_script(sentence: str) -> None:
     assert sentence in STEPS_8_TO_15
+
+
+# ---------------------------------------------------------------------------
+# every PENDING gate needs a listed item of that gate
+# ---------------------------------------------------------------------------
+
+HC3_LINE = "- **HC3 Unmask + Sweep**: PENDING — checked"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        HC3_LINE,
+        "- HC3: PENDING",
+        "| HC3 | PENDING |",
+        "- **HC3 Unmask + Sweep**: not run; PENDING",
+        "- HC1, HC3: PENDING",
+        "- **HC5 Off-Path Reviewer + Waiver**: PENDING — owed",
+    ],
+)
+def test_seal_refuses_a_pending_gate_with_no_item_of_its_own(
+    tmp_path: Path, line: str
+) -> None:
+    path = write(tmp_path, with_line(f"{GATE_LINE}\n{line}"))
+    done = run("seal", "--report", path)
+    assert done.returncode == 5, done.stdout + done.stderr
+    assert "the report lists no owed item for HC" in done.stderr
+    assert not ledger(path).exists()
+
+
+def test_seal_accepts_two_pending_gates_that_each_list_an_item(
+    tmp_path: Path,
+) -> None:
+    body = item() + item(OTHER, gate="HC3")
+    seal(write(tmp_path, with_line(f"{GATE_LINE}\n{HC3_LINE}", body=body)))
+
+
+def test_seal_accepts_an_unlisted_gate_that_is_not_pending(tmp_path: Path) -> None:
+    line = "- **HC3 Unmask + Sweep**: FAIL — was PENDING"
+    seal(write(tmp_path, with_line(f"{GATE_LINE}\n{line}")))
+
+
+# ---------------------------------------------------------------------------
+# a pinned report must still be at a pinned seal
+# ---------------------------------------------------------------------------
+
+LATEST = "is not the one a given pin records"
+
+
+def resealed(path: Path) -> tuple[str, str]:
+    """Seal, edit the report and seal again; return the old and the new hash."""
+    old = records(path)[-1]["sha256"]
+    path.write_text(report("none\n", gate="PASS", verdict="pass"), encoding="utf-8")
+    return old, seal(path)
+
+
+def test_list_refuses_an_old_pin_after_a_second_seal(sealed: Path) -> None:
+    old, new = resealed(sealed)
+    done = run("list", "--report", sealed, "--pin", old)
+    assert done.returncode == 6, done.stdout + done.stderr
+    assert LATEST in done.stderr
+    assert done.stdout == ""
+    assert run("list", "--report", sealed, "--pin", new).returncode == 0
+    both = run("list", "--report", sealed, "--pin", old, "--pin", new)
+    assert both.returncode == 0, both.stderr
+
+
+def test_check_refuses_an_old_pin_after_a_second_seal(sealed: Path) -> None:
+    outputs(sealed.parent / "proof")
+    old, new = resealed(sealed)
+    args = ("check", "--report", sealed, "--proof-dir", sealed.parent / "proof")
+    done = run(*args, "--pin", old)
+    assert done.returncode == 6, done.stdout + done.stderr
+    assert LATEST in done.stderr
+    assert run(*args, "--pin", old, "--pin", new).returncode == 0
+    assert run(*args, "--pin", new, "--pin", "0" * 64).returncode == 6
+
+
+def test_check_of_a_package_refuses_a_report_sealed_again(
+    sealed: Path, tmp_path: Path
+) -> None:
+    pkg = package(tmp_path, f"open_proof_seal: {records(sealed)[-1]['sha256']}\n")
+    resealed(sealed)
+    done = check_package(sealed, pkg)
+    assert done.returncode == 6, done.stdout + done.stderr
+    assert LATEST in done.stderr
+
+
+def test_every_report_must_be_at_a_pinned_seal(sealed: Path, tmp_path: Path) -> None:
+    text = report(item(OTHER, gate="HC3"), gate="FAIL")
+    other = write(tmp_path / "second", text)
+    second = seal(other)
+    old, new = resealed(sealed)
+    outputs(tmp_path / "proof")
+    outputs(tmp_path / "proof", OTHER)
+    args = ("check", "--report", sealed, "--report", other)
+    proof = ("--proof-dir", tmp_path / "proof")
+    refused = run(*args, *proof, "--pin", old, "--pin", second)
+    assert refused.returncode == 6, refused.stdout + refused.stderr
+    assert LATEST in refused.stderr
+    done = run(*args, *proof, "--pin", old, "--pin", new, "--pin", second)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_the_pin_text_states_the_latest_seal_rule() -> None:
+    assert "the latest seal of each report must be one of them" in SEALED_LIST
+    assert "a `PENDING` gate with no listed item of that gate" in SEALED_LIST

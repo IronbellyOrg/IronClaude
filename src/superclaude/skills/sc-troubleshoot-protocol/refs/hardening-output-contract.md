@@ -172,12 +172,12 @@ uv run --no-project python "<skill-dir>/scripts/proof_seal.py" check --report "<
 ```
 
 - **Ledger.** `proof-seal.jsonl` in the report's folder, a chain of records that only the script writes. An output folder used again keeps every item an earlier seal recorded there, verified or not.
-- **`seal`** records the report and its items and prints `seal: <hash>`; a refused `seal` writes nothing. After sealing, only the values of the lines `output without the repair`, `output with the repair` and `substitute reason` may change. It refuses a report whose section is not in the record shape, or whose gate or verdict lines disagree with its items.
+- **`seal`** records the report and its items and prints `seal: <hash>`; a refused `seal` writes nothing. After sealing, only the values of the lines `output without the repair`, `output with the repair` and `substitute reason` may change. It refuses a report whose section is not in the record shape, or whose gate or verdict lines disagree with its items, a `PENDING` gate with no listed item of that gate included.
 - **`seal --refused`** marks the report's folder refused for good.
 - **`list`** prints the latest hash and then every item that any seal in the ledger recorded, in the record shape. It refuses a report that differs from the sealed one.
 - **`check`** applies the refusals of `list`, then exits 0 only when every listed item has both saved outputs, named from its `id`. With `--package` it takes the pins from the `open_proof_seal:` lines of `<pkg>/source.md`, requires that plan and source still match the package's progress ledger, and reads `<pkg>/artifacts/`.
 - **Exit codes.** 0 ok; 4 proof still owed (`check`); 5 refused input; 6 edited after sealing.
-- **Pin.** The pin is the `seal:` hash, kept outside the report's folder (the session that printed it, a plan's `source.md`, a tasklist). `--pin` fails when the ledger no longer holds it, so a rewritten ledger is caught.
+- **Pin.** The pin is the `seal:` hash, kept outside the report's folder (the session that printed it, a plan's `source.md`, a tasklist). When pins are given (`--pin`, or the lines `check --package` reads), the latest seal of each report must be one of them, and every pin must still be in a ledger. So a rewritten ledger, and a report edited and sealed again after its hash was recorded, are refused. A later diagnosis that seals the same report path records its new hash as well (the test-failure loop keeps every `open_proof_seal:` line and passes them all), and a plan built from the earlier report is built again from the later one, never repinned by hand.
 
 Rules:
 
@@ -199,7 +199,7 @@ uv run --no-project python "<skill-dir>/scripts/proof_seal.py" check --report "<
 What the script does not catch:
 
 1. `check` does not compare a saved output with the owed command or kind.
-2. A second `seal` of an edited report accepts an edited verdict or gate line that no listed item covers.
+2. A second `seal` of an edited report accepts an edited verdict or gate line that no listed item covers, unless that line reads `PENDING`. A hash recorded before the second `seal` refuses it.
 3. A report that was never sealed loses its list when its section is deleted.
 4. A carried item that was already verified needs a rerun, and with the repair in place a person must accept a without-repair output this run did not capture, so under `--unattended` it stays unverified.
 
