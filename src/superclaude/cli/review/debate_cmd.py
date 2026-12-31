@@ -312,7 +312,8 @@ def brief(seat, items, doc_path, doc_sha, arguments=None) -> str:
         *GRADING_SENTENCES,
         *SENTENCES,
     ]
-    parts += [f"Document to read: {doc_path} (sha256 {doc_sha})", "Items:", _data(rows)]
+    where = json.dumps(doc_path)  # one ASCII line: a file name may hold line breaks
+    parts += [f"Document to read: {where} (sha256 {doc_sha})", "Items:", _data(rows)]
     if arguments:
         parts += ["The two advocates' arguments:", _data(arguments)]
     return "\n\n".join([*parts, REPLY_FORMAT]) + "\n"
