@@ -1156,6 +1156,45 @@ def test_q0_command_never_writes_q0_head_through_a_link(tmp_path):
     assert not head_file.is_symlink() and head_file.read_text().strip() == head
 
 
+def assert_link_refused(repo, ledger, name, target, **inputs):
+    """Put a link to ``target`` at the retry file ``name``; the undo changes nothing."""
+    link = task_dir(repo) / name
+    link.unlink()
+    link.symlink_to(target)
+    before, refs_before = snapshot(repo), refs(repo)
+    r = run_block(repo, ledger, **inputs)
+    lines = r.stdout.splitlines()
+    assert r.returncode == 3 and f"LINKED {RUN}/retries/T1/{name}" in lines, r
+    assert lines[-1] == "UNBOUND", r
+    assert snapshot(repo) == before and refs(repo) == refs_before
+
+
+def test_revert_refuses_a_q0_head_linked_to_the_branch_ref(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "committed by the task\n")
+    git(repo, "add", "a.txt")
+    git(repo, "commit", "-q", "-m", "moved")
+    branch = git(repo, "symbolic-ref", "HEAD").stdout.strip()
+    # read through the link, the recorded HEAD always equals the current one
+    assert_link_refused(repo, ledger, "q0-head", repo / ".git" / branch)
+
+
+def test_revert_refuses_a_linked_q0_dev(tmp_path):
+    repo, ledger, _ = setup_dev(tmp_path)
+    put(repo, ".dev/owned.md", "attempt\n")
+    copy = tmp_path / "q0-dev-copy"
+    shutil.copy(task_dir(repo) / "q0-dev", copy)
+    assert_link_refused(repo, ledger, "q0-dev", copy, OWN_FILES=".dev/owned.md")
+
+
+def test_revert_refuses_a_linked_review_file(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    other = tmp_path / "other"
+    other.write_text("not the review of this attempt\n")
+    assert_link_refused(repo, ledger, "review-2.md", other)
+
+
 # --- failed-attempt artifacts ----------------------------------------------------
 ART = RUN + "/artifacts"
 SAVED = RUN + "/retries/T1/artifacts-2"
