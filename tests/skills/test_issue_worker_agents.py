@@ -883,7 +883,7 @@ REFUSED_NAME_ALLOWLIST: dict[tuple[str, str], str] = {
     ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "71d8f83c4013e908"): "reads or describes the published report; the helper writes the draft only [- `insufficient` AND `non-tr]",
     ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "37a70b29f1a35c9e"): "reads the report template file, not a file the helper creates [| 3-round diagnosability cap]",
     ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "6c67071afedb58c8"): "reads or describes the published report; the helper writes the draft only [4.5. **Emit TFEP return-cont]",
-    ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "a24d3011dc6329bf"): "reads or describes the published report; the helper writes the draft only [- **Phase A — Build the plan]",
+    ("src/superclaude/skills/sc-troubleshoot-protocol/SKILL.md", "b71625c013ee4472"): "reads or describes the published report; the helper writes the draft only [- **Phase A — Build the plan]",
     ("src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md", "e343475aabfc80fb"): "reads or describes the published report; the helper writes the draft only [The Diagnosability Context C]",
     ("src/superclaude/skills/sc-troubleshoot-protocol/refs/diagnosability-audit.md", "229d86b99499dfdc"): "reads the report template file, not a file the helper creates [The orchestrator maintains t]",
     ("src/superclaude/skills/sc-troubleshoot-protocol/refs/fix-layer.md", "e3e2816a370fd3aa"): "reads the report template file, not a file the helper creates [- No established cause: `not-]",

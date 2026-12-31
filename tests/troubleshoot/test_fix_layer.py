@@ -256,6 +256,12 @@ def test_handoff_does_not_append_the_fix_layer_block_to_the_reviewed_plan() -> N
     )
     assert "## Fix Layer" not in step
     assert "--review-fail --open-blockers FIXLAYER-UNAPPROVED" in step
+    # No other file of the skill may still tell a run to add the block to the plan.
+    for path in [SKILL_DIR / "SKILL.md", *sorted((SKILL_DIR / "refs").glob("*.md"))]:
+        text = path.read_text().lower()
+        assert "append the fix-layer block" not in text, path.name
+        assert "task list that lacks the pick" not in text, path.name
+    assert "the built task list is not edited" in SKILL
 
 
 # ------------------------------------------------- replay preparation and scorer
