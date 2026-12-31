@@ -1062,6 +1062,102 @@ def test_commit_during_q0_is_refused_not_overwritten(tmp_path):
     assert (repo / "a.txt").read_text() == "committed\n"
 
 
+# --- a checkout can ship links: nothing is written or moved through one -------------
+def ship_link(repo, rel, outside):
+    """Replace ``repo/rel`` by a link to ``outside``, which takes over its content."""
+    path = repo / rel
+    if path.is_dir():
+        shutil.move(str(path), str(outside))
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        outside.mkdir(exist_ok=True)
+    path.symlink_to(outside, target_is_directory=True)
+
+
+def tree_of(root) -> dict:
+    return {
+        str(p.relative_to(root)): p.read_bytes()
+        for p in root.rglob("*")
+        if p.is_file()
+    }
+
+
+def test_revert_refuses_a_symlinked_finished_marker(tmp_path):
+    repo, ledger, _ = setup(tmp_path)
+    victim = tmp_path / "victim"
+    victim.write_text("operator file\n")
+    (task_dir(repo) / "revert-2.done").symlink_to(victim)
+    put(repo, "a.txt", "attempt\n")
+    before = snapshot(repo)
+    r = run_block(repo, ledger)
+    assert r.returncode == 3 and "UNBOUND" in r.stdout.splitlines(), r
+    assert victim.read_text() == "operator file\n"
+    assert snapshot(repo) == before and refs(repo) == ""
+
+
+@pytest.mark.parametrize("moved_head", [False, True])
+@pytest.mark.parametrize(
+    "rel", [RUN, RUN + "/retries", RUN + "/retries/T1", RUN + "/artifacts"]
+)
+def test_revert_refuses_a_symlinked_run_folder(tmp_path, rel, moved_head):
+    repo, ledger, _ = setup(tmp_path)
+    # a cited artifact of this attempt, and a file an earlier run is said to have saved
+    put(repo, f"{RUN}/artifacts/t1-test.log", "cited\n")
+    put(repo, f"{RUN}/retries/T1/artifacts-2/saved.log", "saved\n")
+    outside = tmp_path / "outside"
+    ship_link(repo, rel, outside)
+    put(repo, "a.txt", "attempt\n")
+    if moved_head:  # a guard refusal moves saved files back: it must not run either
+        git(repo, "add", "a.txt")
+        git(repo, "commit", "-q", "-m", "moved")
+    before, outside_before = snapshot(repo), tree_of(outside)
+    r = run_block(repo, ledger, ARTIFACTS="./artifacts/t1-test.log")
+    assert r.returncode == 3 and "UNBOUND" in r.stdout.splitlines(), r
+    assert "MOVED" not in r.stdout and "REFUSED" not in r.stdout
+    assert tree_of(outside) == outside_before
+    assert snapshot(repo) == before and refs(repo) == ""
+
+
+def test_marker_write_never_follows_a_link_made_during_the_run(tmp_path):
+    repo, ledger, q0 = setup(tmp_path)
+    victim = tmp_path / "victim"
+    victim.write_text("operator file\n")
+    done = task_dir(repo) / "revert-2.done"
+    shim = tmp_path / "shim"
+    shim.mkdir()
+    real = shutil.which("git")
+    (shim / "git").write_text(
+        "#!/bin/bash\n"
+        f'[[ " $* " == *" restore "* ]] && ln -sfn "{victim}" "{done}"\n'
+        f'exec {real} "$@"\n'
+    )
+    (shim / "git").chmod(0o755)
+    put(repo, "a.txt", "attempt\n")
+    r = run_block(repo, ledger, PATH=f"{shim}:{os.environ['PATH']}")
+    assert r.returncode == 0, r
+    assert victim.read_text() == "operator file\n"
+    assert not done.is_symlink() and done.read_text().strip() == q0
+
+
+def test_q0_command_never_writes_q0_head_through_a_link(tmp_path):
+    repo = make_repo(tmp_path)
+    victim = tmp_path / "victim"
+    victim.write_text("operator file\n")
+    head_file = task_dir(repo) / "q0-head"
+    head_file.symlink_to(victim)
+    skill = (_RETRY_REF.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+    (line,) = [x for x in skill.splitlines() if "git add -A && start=$(" in x]
+    command = line.strip().strip("`")
+    for slot, value in (("<retries>", RUN + "/retries"), ("<id>", "1")):
+        command = command.replace(slot, value)
+    subprocess.run(
+        ["bash", "-c", command], env=_env(identity=False), cwd=repo, check=True
+    )
+    assert victim.read_text() == "operator file\n"
+    head = git(repo, "rev-parse", "HEAD").stdout.strip()
+    assert not head_file.is_symlink() and head_file.read_text().strip() == head
+
+
 # --- failed-attempt artifacts ----------------------------------------------------
 ART = RUN + "/artifacts"
 SAVED = RUN + "/retries/T1/artifacts-2"
