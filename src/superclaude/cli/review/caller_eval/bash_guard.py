@@ -206,7 +206,10 @@ def rewrite(command: str, cwd: str, root: Path) -> str | None:
 
     def publishes(check: list[str], publish: list[str]) -> bool:
         """The two publish calls: the identity check, then only when it passes the report."""
-        if check[1:4] != ["review", "identity", "check"] or "--contract" not in check:
+        superclaude = str(root / "bin/superclaude")
+        if check[:4] != [superclaude, "review", "identity", "check"]:
+            return False
+        if "--contract" not in check:
             return False
         if real(check[check.index("--out") + 1], cwd) != report:
             return False
@@ -214,7 +217,7 @@ def rewrite(command: str, cwd: str, root: Path) -> str | None:
             return True
         given = options(publish[4:], ("--out", "--stage", "--report-draft"))
         return (
-            publish[1:4] == ["review", "manifest", "advance"]
+            publish[:4] == [superclaude, "review", "manifest", "advance"]
             and given is not None
             and list(given) == ["--out", "--stage", "--report-draft"]
             and real(given["--out"][0], cwd) == report

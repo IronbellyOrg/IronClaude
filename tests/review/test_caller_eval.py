@@ -1790,6 +1790,10 @@ def test_the_hook_allows_the_identity_and_launch_commands(run_folder, command):
         RECORD + " --agent-id a1" + RESOLUTION + " && " + RENAME,
         "superclaude review check-launch --launch-role reflect-reviewer && " + RENAME,
         "superclaude review panel resolve --run-id t && " + CHECK,
+        # both joined calls must be superclaude's own, or the rename
+        "test " + JOINED_CHECK.removeprefix("superclaude ") + " && " + RENAME,
+        "test " + JOINED_CHECK.removeprefix("superclaude ") + " && " + ADVANCE,
+        JOINED_CHECK + " && test " + ADVANCE.removeprefix("superclaude "),
         "cd {report} && " + CHECK,
         "cd {report} && superclaude review check-launch --launch-role reflect-reviewer",
     ],
