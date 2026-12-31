@@ -7790,6 +7790,19 @@ def test_never_bullet_carries_the_settlement_limit():
         assert not _never_carries_settlement_limit(never.replace(pinned, ""))
 
 
+def test_the_plan_approval_duties_apply_only_to_briefs_that_carry_the_line():
+    plan = _bullet("- **Plan approval.**")
+    assert "`full` or `full-submit` carries no `Plan approval:` line" in plan
+    assert "the claim approval covers its plan stage" in plan
+    assert "no plan-hash row is created from the claim approval" in plan
+    assert "A worker whose brief carries the line asks once" in plan
+    assert "Where a brief carries the `Plan approval:` line" in _bullet("- **Route B")
+    never = _bullet("- **Never:**")
+    assert "a worker whose brief carries the `Plan approval:` line to pass" in never
+    assert "except the one instruction of the Post-merge finish duty" in never
+    assert "own plan ask where the brief carries that line" in _contract()
+
+
 def test_issue_pipeline_duties_keep_production_confirmation_additions():
     # the merge of production adds these to integration's duty bullets; both stay
     plan = _bullet("- **Plan approval.**")
