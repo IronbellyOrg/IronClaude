@@ -41,6 +41,18 @@
         ]
       }
     ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "^sc:troubleshoot$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/preflight-troubleshoot.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [

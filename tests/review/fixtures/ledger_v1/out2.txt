@@ -1,0 +1,50 @@
+{
+ "block_ok": {
+  "a": true
+ },
+ "brief_ids": [
+  "L2",
+  "L3",
+  "L4"
+ ],
+ "cleared": [
+  "L1"
+ ],
+ "clusters": [
+  {
+   "event": "refound",
+   "lid": "L2",
+   "members": [
+    {
+     "blocking": true,
+     "fid": "B1",
+     "reviewer_id": "a"
+    }
+   ]
+  },
+  {
+   "event": "opened",
+   "lid": "L4",
+   "members": [
+    {
+     "blocking": true,
+     "fid": "B2",
+     "reviewer_id": "a"
+    }
+   ]
+  }
+ ],
+ "decision": "REVISE",
+ "new": [
+  "L4"
+ ],
+ "refound": [
+  "L2"
+ ],
+ "regressed": [],
+ "verdict": "FAIL",
+ "warnings": [
+  "L3: its quote was not found in the document, so a revision cannot clear it; check the finding and run `ledger defer`",
+  "L4: its quote was not found in the document, so a revision cannot clear it; check the finding and run `ledger defer`"
+ ]
+}
