@@ -208,6 +208,19 @@ def test_every_table_row_has_an_a11_fixture() -> None:
     assert not [row for row in ids if f"row-{row}.md" not in fixtures]
 
 
+def test_pr_submit_applies_nothing_unless_the_report_says_success() -> None:
+    dispatch = (
+        SC / "skills/sc-pr-submit-protocol/refs/troubleshoot-dispatch.md"
+    ).read_text()
+    rule = next(x for x in RULES.splitlines() if x.startswith("- pr-submit applies"))
+    check = _between(dispatch, "**Fix-layer check before an edit.**", "## Impact")
+    assert "only when the report's `**Status**:` header is `success`" in rule
+    assert (
+        "Apply nothing unless the published report's `**Status**:` header is `success`"
+        in " ".join(check.split())
+    )
+
+
 def _handoff_template() -> str:
     blocks = [
         textwrap.dedent(block)

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1213,6 +1215,47 @@ def test_row_s13_builds_the_plan_again_and_passes_the_check(tmp_path: Path) -> N
     assert 'answer: granted\nwords: "yes"' in row_file("S13", "fix-layer.md")
     assert command_cell("S13") == command_cell("S17") == "build again"
     answer_then_check(tmp_path, path, first, old, "S13")
+
+
+def mark_as_step_6_says(root: Path, pkg: Path) -> str:
+    """Run the mark command of step 6, as written, on the built package."""
+    contract = pkg / "return-contract.yaml"
+    contract.write_text(
+        f'contract_version: "1.1"\nstatus: success\nslug: {pkg.name}\n',
+        encoding="utf-8",
+    )
+    step = between(HANDOFF, "6. **Check after planning", "\n### Build again")
+    command = re.search(r'remediate\.py" (mark [^`]+)`', step)
+    assert command, "step 6 holds no mark command"
+    args = command[1].replace("<repository root>", str(root)).replace("<id>", pkg.name)
+    done = subprocess.run(
+        [sys.executable, str(REMEDIATE), *shlex.split(args)],
+        capture_output=True, text=True,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout + done.stderr
+    return contract.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("row", ["S13", "S15"])
+def test_a_marked_plan_is_still_archived_by_the_rebuild(
+    tmp_path: Path, row: str
+) -> None:
+    path, first, old = planned(tmp_path)
+    marks = ("review_verdict: FAIL\n", 'open_blockers: ["FIXLAYER-UNAPPROVED"]')
+    assert all(mark in mark_as_step_6_says(tmp_path, old) for mark in marks)
+    answer_then_check(tmp_path, path, first, old, row)
+    archived = tmp_path / ".dev/tasks/archive" / old.name / "return-contract.yaml"
+    text = archived.read_text(encoding="utf-8")
+    assert all(mark in text for mark in marks)
+    assert f"superseded_by: {REBUILT}" in text
+
+
+def test_rows_s12_and_s16_mark_the_plan() -> None:
+    note = next(x for x in RULES.splitlines() if x.startswith("- **S12 and S16 mark"))
+    assert "`FIXLAYER-UNAPPROVED`" in note
+    assert "in S12 before the question is asked" in note
+    assert "in S16 before the person is told" in note
+    assert "**In S12 and S16 mark the package first**" in HANDOFF
 
 
 def test_an_edited_report_is_still_refused_after_the_rebuild(tmp_path: Path) -> None:

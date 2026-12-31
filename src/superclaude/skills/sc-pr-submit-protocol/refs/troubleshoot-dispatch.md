@@ -65,11 +65,13 @@ working-tree edit is applied by `sc:pr-submit`, not by troubleshoot. C3b also in
 **user-gated, never-auto-execute** discipline, which dovetails with the autonomy ceiling and the
 `needs_human_decision` override (FR-4.4).
 
-**Fix-layer check before an edit.** Before applying any edit, apply the pr-submit check of
+**Fix-layer check before an edit.** Apply nothing unless the published report's `**Status**:` header
+is `success`: a report published as `blocked` (for example one that could not be sealed) can still
+hold an `offer` row. Before applying any edit, also apply the pr-submit check of
 `~/.claude/skills/sc-troubleshoot-protocol/refs/fix-layer.md` (in a checkout without an install, the
 project `.claude/skills/sc-troubleshoot-protocol/refs/fix-layer.md`), in the words under its approval
-table, to the published report. Whenever those words say pr-submit halts, the finding becomes
-`needs_human_decision`, which halts without changes. This file states no condition of its own.
+table, to the published report. Whenever the header or those words halt pr-submit, the finding becomes
+`needs_human_decision`, which halts without changes. This file states no other condition of its own.
 
 ## Impact warning before a fix (Wave 4)
 
