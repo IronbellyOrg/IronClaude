@@ -32,10 +32,20 @@ def _load(name: str, path: Path):
 runner = _load("issue1104_run", RESEARCH / "run.py")
 
 
+def hide_runner_modules(patch: pytest.MonkeyPatch) -> None:
+    """run.py (frozen) caches each script it loads under its file name, and `models`
+    is the launcher's own module: undoing `patch` puts back what was there."""
+    for name in ("models", "fetch_candidates", "score", "comment_scan"):
+        patch.setitem(sys.modules, name, None)  # records the old entry, or its absence
+        patch.delitem(sys.modules, name)
+
+
 @pytest.fixture(autouse=True)
 def default_config_dir(monkeypatch):
-    """The runner reads the fake home unless a test moves the settings itself."""
+    """The runner reads the fake home unless a test moves the settings itself,
+    and no module it loads stays cached after the test."""
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    hide_runner_modules(monkeypatch)
 
 
 @pytest.fixture
@@ -45,6 +55,24 @@ def ctx(tmp_path):
     research.mkdir()
     shutil.copy(RESEARCH / "manifest.json", research / "manifest.json")
     return runner.Ctx(root=ROOT, research=research, home=tmp_path / "home")
+
+
+def test_a_runner_load_does_not_outlive_its_test(ctx, monkeypatch):
+    runner.seat_request(ctx, "gpt-6-sol")
+    loaded = sys.modules["models"]
+    monkeypatch.undo()  # what fixture teardown does
+    assert sys.modules.get("models") is not loaded
+
+
+@pytest.mark.parametrize("prior", [None, SimpleNamespace()], ids=["absent", "present"])
+def test_the_module_cache_is_put_back_after_an_error(ctx, monkeypatch, prior):
+    if prior is not None:  # the automatic fixture has already hidden the real one
+        monkeypatch.setitem(sys.modules, "models", prior)
+    with pytest.raises(RuntimeError), pytest.MonkeyPatch.context() as patch:
+        hide_runner_modules(patch)
+        runner.seat_request(ctx, "gpt-6-sol")
+        raise RuntimeError
+    assert sys.modules.get("models") is prior
 
 
 def record(number: int, body: str = "", title: str = "") -> dict:
@@ -1155,7 +1183,9 @@ def test_the_panel_asks_nothing_when_a_seat_cannot_be_checked(panel, model, gap)
 
 # ----------------------------------------------------------------------------- score
 
-scorer = runner.load_module(RESEARCH / "score.py")
+with pytest.MonkeyPatch.context() as patch:  # runs at collection, before any fixture
+    hide_runner_modules(patch)
+    scorer = runner.load_module(RESEARCH / "score.py")
 FOUR = ("baseline", "wordrank", "panel", "jev")
 DECIDING = ("s0", "holdout", "s1k")
 
