@@ -161,6 +161,20 @@ _sc_private() {
   done
 }
 
+# run the git command "$@" in a fixed locale. git only warns, or just names the path, and
+# can still exit 0 when it cannot read a folder, a tracked file, an ignore or attribute
+# file or a ref: that is a failure here. Its other warnings are not.
+_sc_read() {
+  local rc=0 seen=0
+  : >"$priv/sc-err" || return 128
+  LC_ALL=C "$@" 2>"$priv/sc-err" || rc=$?
+  cat -- "$priv/sc-err" >&2 || return 128
+  LC_ALL=C grep -qE '^warning: (could not open directory|unable to access|ignoring broken ref) |: (Permission denied|Operation not permitted|Input/output error)$' "$priv/sc-err" || seen=$?
+  # 1: no such message; 0: one is there; anything else: the check itself failed
+  [ "$seen" = 1 ] || { echo "sc_git: failed: something could not be read" >&2; return 128; }
+  return "$rc"
+}
+
 sc_git() {
   local top=$1 which=$2 root own common priv name rc index
   shift 2
@@ -210,14 +224,14 @@ sc_git() {
     for name in ignorecase precomposeunicode filemode symlinks; do
       for file in "$common/config" "$own/config.worktree"; do
         rc=0
-        value=$(git config --file "$file" --type=bool --get "core.$name") || rc=$?
+        value=$(_sc_read git config --file "$file" --type=bool --get "core.$name") || rc=$?
         [ "$rc" != 1 ] || continue # not set there
         { [ "$rc" = 0 ] && printf '\t%s = %s\n' "$name" "$value" >>"$priv/config"; } ||
           { echo "sc_git: failed: core.$name" >&2; exit 2; }
       done
     done
     cd -- "$root" || exit 2
-    run=(git --no-pager -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.editor=true
+    run=(_sc_read git --no-pager -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.editor=true
       -c core.sshCommand=false -c core.askPass= -c credential.helper= -c submodule.recurse=false
       -c gc.auto=0)
     if [ "$1" = add ]; then

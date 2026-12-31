@@ -6,6 +6,7 @@ with its cwd inside the temp repo, in an environment that holds no inherited
 ``GIT_*`` key.
 """
 
+import contextlib
 import os
 import re
 import shutil
@@ -2416,6 +2417,143 @@ def test_restore_stops_when_the_pin_listing_fails(tmp_path):
     r = run_helper(repo, "restore", *args, PATH=path)
     assert r.returncode != 0, r
     assert (repo / "a.txt").read_text() == "uncommitted\n"
+
+
+# --- git only warns about what it cannot read: that is a failure too ---------------
+@contextlib.contextmanager
+def unreadable(path, mode=0):
+    """``path`` with ``mode`` for the block; the case is skipped when that bars nothing."""
+    old = path.stat().st_mode
+    path.chmod(mode)
+    try:
+        if os.access(path, os.R_OK) and (path.is_file() or os.access(path, os.X_OK)):
+            pytest.skip("this user can read it anyway")
+        yield
+    finally:
+        path.chmod(old)
+
+
+def snapshot_add(repo, tmp_path, **env):
+    """The two helper calls that fill a temporary index; returns the ``add``."""
+    idx = tmp_path / "temp.idx"
+    assert run_helper(repo, "read-tree", "HEAD", index=idx).returncode == 0
+    return run_helper(repo, "add", "-A", index=idx, **env)
+
+
+def with_folder(repo):
+    """A tracked and an untracked file in ``repo/d``."""
+    put(repo, "d/kept", "tracked\n")
+    git(repo, "add", "d")
+    git(repo, "commit", "-q", "-m", "folder")
+    put(repo, "d/new", "untracked\n")
+
+
+@pytest.mark.parametrize(
+    "rel, mode",
+    [
+        pytest.param("d", 0o000, id="folder"),
+        pytest.param("d", 0o400, id="folder-without-search"),
+        pytest.param("d", 0o100, id="folder-without-list"),
+        pytest.param("d/.gitignore", 0o000, id="ignore-file"),
+    ],
+)
+def test_a_snapshot_stops_when_part_of_the_work_tree_cannot_be_read(
+    tmp_path, rel, mode
+):
+    repo = helper_repo(tmp_path)
+    with_folder(repo)
+    put(repo, "d/.gitignore", "*.log\n")
+    with unreadable(repo / rel, mode):
+        r = snapshot_add(repo, tmp_path)
+    assert r.returncode != 0, r
+
+
+def test_a_snapshot_stops_when_a_tracked_file_cannot_be_reached(tmp_path):
+    repo = helper_repo(tmp_path)
+    with_folder(repo)
+    # an ignored folder is not listed, so only the tracked file in it is reported
+    put(repo, ".gitignore", "local.txt\nd\n")
+    with unreadable(repo / "d"):
+        r = snapshot_add(repo, tmp_path)
+    assert r.returncode != 0 and "could not open directory" not in r.stderr, r
+
+
+def test_an_unrelated_warning_does_not_stop_a_snapshot(tmp_path):
+    repo = helper_repo(tmp_path)
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".gitconfig").write_text("[core]\n\tautocrlf = true\n")
+    put(repo, "lf.txt", "one\ntwo\n")
+    r = snapshot_add(repo, tmp_path, HOME=str(home))
+    assert r.returncode == 0 and "warning:" in r.stderr, r
+
+
+def test_start_step_and_review_diff_stop_on_a_folder_they_cannot_read(tmp_path):
+    repo = make_repo(tmp_path)
+    task_dir(repo)
+    with_folder(repo)
+    start = shipped_command("add -A && start=$(", repo).stdout
+    (task_dir(repo) / "q0-head").unlink()
+    put(repo, "a.txt", "changed\n")
+    with unreadable(repo / "d"):
+        first = shipped_command("add -A && start=$(", repo)
+        diff = review_diff(repo, start, "a.txt")
+    assert first.returncode != 0 and not (task_dir(repo) / "q0-head").exists(), first
+    assert diff.returncode != 0 and diff.stdout == "", diff
+
+
+def test_undo_stops_on_a_folder_it_cannot_read_before_it_changes_anything(tmp_path):
+    repo, ledger, _ = setup(tmp_path, prep=with_folder)
+    put(repo, "a.txt", "attempt\n")
+    put(repo, "d/added-by-the-attempt", "attempt\n")
+    cited = art(repo, "t1-test.log")
+    with unreadable(repo / "d"):
+        r = run_block(repo, ledger, ARTIFACTS="./artifacts/t1-test.log")
+    assert_stopped(repo, r)
+    assert cited.read_text() == "cited\n" and refs(repo) == ""
+
+
+def test_undo_stops_on_an_unreadable_folder_of_dev_before_the_checkout(tmp_path):
+    repo, ledger, _ = setup_dev(tmp_path)
+    put(repo, "a.txt", "attempt\n")
+    put(repo, ".dev/d/added-by-the-attempt", "attempt\n")
+    with unreadable(repo / ".dev/d"):
+        r = run_block(repo, ledger, OWN_FILES=".dev/owned.md")
+    assert_stopped(repo, r)
+
+
+def test_restore_stops_when_an_ignore_file_in_its_way_cannot_be_read(tmp_path):
+    repo = helper_repo(tmp_path)
+    put(repo, "dir/thing", "tracked\n")
+    git(repo, "add", "dir")
+    git(repo, "commit", "-q", "-m", "thing")
+    tree = pinned_tree(repo)
+    (repo / "dir/thing").unlink()
+    put(repo, "dir/thing/.gitignore", "*.kept\n")
+    kept = put(repo, "dir/thing/data.kept", "keep me\n")
+    args = (f"--source={tree}", "--worktree", "--", ":(literal)dir/thing")
+    with unreadable(repo / "dir/thing/.gitignore"):
+        r = run_helper(repo, "restore", *args)
+    assert r.returncode != 0 and kept.read_text() == "keep me\n", r
+
+
+@pytest.mark.parametrize("what", ["ref", "settings"])
+def test_helper_stops_when_git_cannot_read_its_own_data(tmp_path, what):
+    repo = helper_repo(tmp_path)
+    pinned_tree(repo)
+    prefix = f"refs/superclaude/implement/{SLUG}/"
+    target = repo / ".git" / (prefix + "T1" if what == "ref" else "config")
+    listing = ("for-each-ref", "--format=%(refname)", prefix)
+    with unreadable(target):
+        r = run_helper(repo, *listing)
+    assert r.returncode != 0, r
+
+
+def test_helper_stops_when_its_message_check_fails(tmp_path):
+    repo = helper_repo(tmp_path)
+    path = failing(tmp_path, "grep", "sc-err", code=2)
+    r = run_helper(repo, "rev-parse", "HEAD", PATH=path)
+    assert r.returncode != 0, r
 
 
 # --- failed-attempt artifacts ----------------------------------------------------

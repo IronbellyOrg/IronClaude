@@ -40,6 +40,7 @@ Every git call of the start step (`SKILL.md`, Q0 and its cleanup), of the review
 - **A repository.** A work tree is used only when its `.git` entry is a folder, or a file whose `gitdir:` line names a git folder. `sc_dev "$top"` answers for `.dev`: 0, a repository of its own (a `.git` folder, or a `.git` file naming a folder inside the checkout's git data, as git writes it for a submodule or worktree); 1, not one (no git files, or `.dev` is a link); 2, git files that are neither: every `.dev` call is refused, and the revert stops.
 - **Settings.** No setting and no hook of the repository is read: each call runs on a private git folder that has its own settings file and links to the repository's stored data. Nothing is fetched or prompted for, the pager, editor, ssh and credential programs are off, `diff` runs no external or text-conversion program, and neither a snapshot nor a `diff` starts git inside a submodule. The review diff (`--patch-with-stat`) names a submodule that was added, removed or moved to another commit, from the two trees alone. The caller's `GIT_*` variables are not passed on; `core.ignorecase`, `core.precomposeunicode`, `core.filemode` and `core.symlinks` are carried over from the repository as true or false. The user's own global and system settings still apply, filters included.
 - **Commands.** Only `rev-parse`, `read-tree`, `add -A`, `write-tree`, `update-ref` (under `refs/superclaude/`), `show-ref`, `for-each-ref`, `cat-file`, `ls-tree`, `diff`, `restore` of the work tree, `hash-object` (never writing), `check-ignore` and `symbolic-ref HEAD` run, each only in the argument forms the skill and its refs use. `read-tree`, `add` and `write-tree` use only a temporary index outside the checkout and the git folders: one not there yet, or one the helper made (marked by `<index>.sc`). `restore` takes paths of single files, only from a tree that a ref under `refs/superclaude/` names, and leaves a path that has ignored files or a git repository of its own in its way; a `diff` with `--` and no path prints nothing. The launch guard does not see inside the helper; the helper cannot commit or push.
+- **What cannot be read.** git only warns, or just names the path, and can still exit 0 when it cannot read a folder, a tracked file, an ignore or attribute file or a ref. Such a call fails here, with git's message. A folder of that kind in the checkout therefore stops the start step, the review diff and the undo until it can be read (or, when nothing in it is tracked, is ignored).
 
 Limit: a setting of the repository that changes how file bytes are stored (line-ending conversion, a filter installed for that repository only, a sparse checkout, a local excludes file) is not applied either. A snapshot holds the bytes as they are on disk and the restore writes them back. `HOME`, `PATH` and `XDG_CONFIG_HOME` stay the user's: their own settings and ignore list apply and their git program runs.
 
@@ -276,7 +277,7 @@ _sc_retry_snapshot() {
   local idx tree
   idx=$(mktemp -u /tmp/sc-index.XXXXXXXX)
   tree=$(GIT_INDEX_FILE="$idx" sc_git "$1" "$2" read-tree HEAD 2>/dev/null \
-    && GIT_INDEX_FILE="$idx" sc_git "$1" "$2" add -A 2>/dev/null \
+    && GIT_INDEX_FILE="$idx" sc_git "$1" "$2" add -A \
     && GIT_INDEX_FILE="$idx" sc_git "$1" "$2" write-tree 2>/dev/null) || tree=""
   rm -f "$idx" "$idx.sc"
   [[ $tree =~ ^[0-9a-f]{40}$ ]] && printf '%s\n' "$tree"
@@ -584,6 +585,12 @@ sc_retry_revert() {
   esac
   if [ ! -s "$top/$TASK_DIR/review-$K.md" ]; then
     _sc_retry_refuse no-evidence; return
+  fi
+  # a work tree that cannot be read in full stops here, before anything is moved or
+  # restored: a snapshot of each one must succeed
+  _sc_retry_snapshot "$top" . >/dev/null || { echo "FAILED snapshot"; return 3; }
+  if [ -n "$devnest" ]; then
+    _sc_retry_snapshot "$top" .dev >/dev/null || { echo "FAILED snapshot in .dev"; return 3; }
   fi
   # 2. move failed-attempt artifacts out of the way, only after all guards passed
   _sc_retry_done; rc=$?

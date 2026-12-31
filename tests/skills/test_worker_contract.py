@@ -4125,7 +4125,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/refs/retry.md",
         "git add",
-        '&& GIT_INDEX_FILE="$idx" sc_git "$1" "$2" add -A 2>/dev/null \\',
+        '&& GIT_INDEX_FILE="$idx" sc_git "$1" "$2" add -A \\',
     ): (
         "wc9-allowed",
         "/sc:implement retry ladder: private-index snapshot, checkpoint and sweep refs, and revert, allowed by WC-9",
