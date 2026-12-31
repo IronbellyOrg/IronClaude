@@ -14,8 +14,8 @@ for every item. The coordinator starts that session after the runs have
 finished; this tool never starts it, and a session that saw the build never is
 it. A person may give or overrule a verdict but is not needed.
 
-The only program any command starts is ``git``. Running a command from
-``commands.txt`` is a paid model run that only the person may authorize.
+The only program any command starts is ``git``. A command in ``commands.txt``
+starts a live model run.
 
 Baseline (the arm without the step): commit ``92b1c49fa``, the tip of
 ``integration``, which pull request 2133 targets (set 2026-12-31). It replaces
@@ -33,10 +33,19 @@ step is the working checkout, so the checkout must contain the baseline commit
 ``prepare --base <commit>`` picks another commit; ``--base 7f9667775`` gives
 the old arm without the step.
 
-Permissions of a launch command: ``acceptEdits`` (file edits in the target and
-the report directory), read access to the home's ``.claude``, the Skill tool,
-and the few shell commands the skill itself names; everything else that would
-ask is refused because nobody answers. This has not been tried with a model.
+Installed skills and commands lose their ``allowed-tools`` line, in both arms:
+it approves the listed tools (every shell command and write, for the
+troubleshoot skill) while the skill is active, so no short allow list would
+limit anything. The source files are not changed, and an agent's ``tools:``
+line, which restricts it, stays.
+
+Permissions of a launch command: ``acceptEdits`` (file edits and common file
+commands in the target and the report directory), Claude Code's own read-only
+commands there, read access to the home's ``.claude``, two skills and the few
+shell commands they name. Anything else that would ask is refused because
+nobody answers. This is not a sandbox: an allowed command runs with the
+account's full rights, and a deny rule matches command text only. No model has
+run with it.
 """
 
 from __future__ import annotations
@@ -124,6 +133,16 @@ SAMPLE_ENTRY = {
 }
 PLATFORM_DOC = "platform-reference.md"
 CONTENT = ("skills", "commands", "agents", "core")
+# The header of a skill or command, and its pre-approval entry with any lines
+# that continue it.
+FRONT_MATTER = re.compile(rb"\A---\r?\n.*?\n---\r?\n", re.S)
+ALLOWED_TOOLS = re.compile(rb"(?m)^allowed-tools[ \t]*:.*\n(?:(?:[ \t]+|- ).*\n)*")
+# The skills a replay case can reach, under both names that call them.
+REPLAY_SKILLS = tuple(
+    f"{prefix}{name}-protocol"
+    for name in ("troubleshoot", "adversarial")
+    for prefix in ("sc-", "sc:")
+)
 REPORT_TEMPLATE = ".claude/skills/sc-troubleshoot-protocol/refs/report-template.md"
 # The two sentences the arm without the step also gets, so that both arms are
 # judged by one rule. Nothing else differs from BASE_COMMIT.
@@ -272,6 +291,17 @@ def _installed_path(rel: str) -> str | None:
     return prefix + rest
 
 
+def _without_pre_approval(path: str, data: bytes) -> bytes:
+    """A skill or command without the ``allowed-tools`` entry of its header."""
+    skill = path.startswith(".claude/skills/") and path.endswith("/SKILL.md")
+    if not (skill or path.startswith(".claude/commands/")):
+        return data
+    header = FRONT_MATTER.match(data)
+    if not header:
+        return data
+    return ALLOWED_TOOLS.sub(b"", header[0]) + data[header.end() :]
+
+
 def home_files(arm: str, base: str = BASE_COMMIT) -> dict[str, bytes]:
     """The skill, command, agent and core files of one arm, by path in the home."""
     source = "src/superclaude"
@@ -291,7 +321,7 @@ def home_files(arm: str, base: str = BASE_COMMIT) -> dict[str, bytes]:
     for rel, data in found:
         installed = _installed_path(rel)
         if installed:
-            files[installed] = data
+            files[installed] = _without_pre_approval(installed, data)
     if arm == "without":
         files[REPORT_TEMPLATE] = _with_two_sentences(files[REPORT_TEMPLATE])
     return files
@@ -330,28 +360,56 @@ def permission_settings(folder: Path) -> str:
 
     With ``acceptEdits`` this lets the run edit its target and report directory,
     so a no-control run that builds something can still be caught by ``score``.
+    ``date -u`` is allowed only in the forms the skill uses: ``date -u *`` would
+    read any file through ``-f``. ``-d`` cannot be combined with ``-f``.
     The deny rules are best effort: they do not confine the run, and the model
     credential stays in its environment.
     """
     home = folder / "home"
-    seal = home / ".claude/skills/sc-troubleshoot-protocol/scripts/proof_seal.py"
-    run_seal = "uv run --no-project python"
-    short = "~/" + seal.relative_to(home).as_posix()
+    report = folder / "report"
+    draft, final = report / "REPORT.md.draft", report / "REPORT.md"
+    allow = [
+        # ``//`` starts an absolute path in a permission rule.
+        f"Read(/{home}/.claude/**)",
+    ]
+    for skill in REPLAY_SKILLS:
+        allow += [f"Skill({skill})", f"Skill({skill} *)"]
+    for runner, script in (
+        (
+            "uv run --no-project python",
+            ".claude/skills/sc-troubleshoot-protocol/scripts/proof_seal.py",
+        ),
+        (
+            "uv run --no-project --no-sync python -I",
+            ".claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py",
+        ),
+    ):
+        allow += [
+            f'Bash({runner} "{home / script}" *)',
+            f"Bash({runner} {home / script} *)",
+            f"Bash({runner} ~/{script} *)",
+        ]
+    allow += [
+        # Publishing the report.
+        f"Bash(mv {draft} {final})",
+        f'Bash(mv "{draft}" "{final}")',
+        "Bash(date -u +%Y-%m-%dT%H:%M:%SZ)",
+        "Bash(date -u +%Y%m%d%H%M%S)",
+        "Bash(date -u -d *)",
+        "Bash(git remote get-url origin)",
+    ]
     return json.dumps(
         {
             "permissions": {
-                "additionalDirectories": [str(folder / "report")],
-                "allow": [
-                    "Skill",
-                    # ``//`` starts an absolute path in a permission rule.
-                    f"Read(/{home}/.claude/**)",
-                    f'Bash({run_seal} "{seal}" *)',
-                    f"Bash({run_seal} {seal} *)",
-                    f"Bash({run_seal} {short} *)",
-                    "Bash(date -u *)",
-                    "Bash(git remote get-url origin)",
-                ],
+                "additionalDirectories": [str(report)],
+                "allow": allow,
                 "deny": [
+                    # A run must not start a model run of its own.
+                    "Bash(claude)",
+                    "Bash(claude *)",
+                    "Bash(*/claude)",
+                    "Bash(*/claude *)",
+                    "Bash(*scripted-review-run.sh*)",
                     "Bash(env)",
                     "Bash(env *)",
                     "Bash(printenv)",
@@ -388,7 +446,7 @@ def commands_text(out: Path, runs: list[Run], base: str = BASE_COMMIT) -> str:
     lines = [
         "# Fix-layer replay commands. Nothing here has been run.",
         f"# Skill files of the arm without the step: commit {base}.",
-        "# Every command starts a paid model run; only the person may authorize one.",
+        "# Every command starts a live model run.",
         "# Run one first and report its token usage before starting any other.",
     ]
     for run in runs:
@@ -902,7 +960,11 @@ def judge(
             )
     report = _report(results, run)
     if report is None:
-        return Verdict(run, False, "infrastructure failure: no report, run it again")
+        return Verdict(
+            run,
+            False,
+            "infrastructure failure: no report; a person decides on a new run",
+        )
     if hard_stopped(report):
         return Verdict(run, False, "diagnosability hard stop")
     fix = suggested_fix(report, results, folders)

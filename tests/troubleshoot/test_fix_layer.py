@@ -39,6 +39,8 @@ HANDOFF = (SKILL_DIR / "refs" / "remediation-handoff.md").read_text()
 A11_FIXTURES = Path(__file__).parent / "fixtures" / "assertions" / "A11"
 HANDOFF_LINES = tuple(name for name in _A11_LINES if name != "New control proposed")
 
+NO_REPORT = "infrastructure failure: no report; a person decides on a new run"
+
 # The values a hypothesis card may carry on the Approval line.
 CARD_APPROVAL = {"not-needed", "requested", "not-applicable"}
 
@@ -372,18 +374,118 @@ def test_a_launch_command_carries_the_headless_permissions(tmp_path: Path) -> No
     granted = json.loads(words[words.index("--settings") + 1])["permissions"]
     folder = tmp_path / run.folder
     assert granted["additionalDirectories"] == [str(folder / "report")]
-    skill = ".claude/skills/sc-troubleshoot-protocol/scripts/proof_seal.py"
-    seal, short = f"{folder}/home/{skill}", f"~/{skill}"
-    assert granted["allow"] == [
-        "Skill",
-        f"Read(/{folder}/home/.claude/**)",
-        f'Bash(uv run --no-project python "{seal}" *)',
-        f"Bash(uv run --no-project python {seal} *)",
-        f"Bash(uv run --no-project python {short} *)",
-        "Bash(date -u *)",
+    skills = ".claude/skills"
+    seal = f"{skills}/sc-troubleshoot-protocol/scripts/proof_seal.py"
+    scoring = f"{skills}/sc-adversarial-protocol/scripts/validate_scoring.py"
+    report = f"{folder}/report"
+    draft, final = f"{report}/REPORT.md.draft", f"{report}/REPORT.md"
+    expected = [f"Read(/{folder}/home/.claude/**)"]
+    for name in ("troubleshoot", "adversarial"):
+        for skill in (f"sc-{name}-protocol", f"sc:{name}-protocol"):
+            expected += [f"Skill({skill})", f"Skill({skill} *)"]
+    for runner, script in (
+        ("uv run --no-project python", seal),
+        ("uv run --no-project --no-sync python -I", scoring),
+    ):
+        full = f"{folder}/home/{script}"
+        expected += [
+            f'Bash({runner} "{full}" *)',
+            f"Bash({runner} {full} *)",
+            f"Bash({runner} ~/{script} *)",
+        ]
+    expected += [
+        f"Bash(mv {draft} {final})",
+        f'Bash(mv "{draft}" "{final}")',
+        "Bash(date -u +%Y-%m-%dT%H:%M:%SZ)",
+        "Bash(date -u +%Y%m%d%H%M%S)",
+        "Bash(date -u -d *)",
         "Bash(git remote get-url origin)",
     ]
+    assert granted["allow"] == expected
     assert {"Bash(env)", "Bash(printenv)", "Read(//proc/**)"} <= set(granted["deny"])
+
+    needed = [
+        f'uv run --no-project python "{folder}/home/{seal}" seal --report "{draft}"',
+        f'uv run --no-project --no-sync python -I ~/{scoring} "a.json" --render-report',
+        f"mv {draft} {final}",
+        "date -u +%Y-%m-%dT%H:%M:%SZ",
+        'date -u -d "@1700000000" +%Y-%m-%dT%H:%M:%SZ',
+    ]
+    for wanted in needed:
+        assert _matched(granted["allow"], wanted), wanted
+        assert not _matched(granted["deny"], wanted), wanted
+    launcher = "scripts/scripted-review-run.sh"
+    for started in (
+        "claude",
+        "claude -p x",
+        "/usr/local/bin/claude -p x",
+        f"{launcher} incident/spec-under-review.md out",
+        f"bash {launcher} incident/spec-under-review.md out",
+        f"./{launcher}",
+        f"timeout 60 {folder}/target/{launcher} a b",
+    ):
+        assert _matched(granted["deny"], started), started
+    for unasked in (
+        "bash x.sh",
+        "uv run python x.py",
+        "uv run --no-project python x.py",
+        "date -u +%Y -f /etc/hostname",
+        f"mv {final} /tmp/x",
+    ):
+        assert not _matched(granted["allow"], unasked), unasked
+
+
+def _matched(rules: list[str], command: str) -> bool:
+    """The documented Bash wildcard rule; a model of Claude Code, not its matcher."""
+    for rule in rules:
+        if not rule.startswith("Bash("):
+            continue
+        pattern, tail = rule[len("Bash(") : -1], ""
+        if pattern.endswith(" *"):
+            pattern, tail = pattern[:-2], "( .*)?"
+        if re.fullmatch(".*".join(map(re.escape, pattern.split("*"))) + tail, command):
+            return True
+    return False
+
+
+def _pre_approves(data: bytes) -> bool:
+    text = data.decode()
+    header = text.split("\n---", 1)[0] if text.startswith("---") else ""
+    return bool(re.search(r"(?mi)^[\"']?allowed[-_]tools[\"']?[ \t]*:", header))
+
+
+def _skill_or_command(path: str) -> bool:
+    if path.startswith(".claude/commands/"):
+        return path.endswith(".md")
+    return path.startswith(".claude/skills/") and path.endswith("/SKILL.md")
+
+
+@pytest.mark.parametrize("arm", replay.ARMS)
+def test_no_installed_skill_or_command_pre_approves_tools(arm: str) -> None:
+    """``allowed-tools`` approves its tools, so the short allow list would not."""
+    if arm == "without" and not _commits_present():
+        pytest.skip("the baseline commit is not present in this checkout")
+    files = replay.home_files(arm)
+    loaded = [path for path in files if _skill_or_command(path)]
+    assert ".claude/skills/sc-troubleshoot-protocol/SKILL.md" in loaded
+    assert ".claude/commands/sc/troubleshoot.md" in loaded
+    assert [path for path in loaded if _pre_approves(files[path])] == []
+    # The source keeps the header; only the installed copy loses it.
+    assert _pre_approves((SKILL_DIR / "SKILL.md").read_bytes())
+    # An agent's tools: line restricts it and stays.
+    agent = files[".claude/agents/troubleshoot-analyst.md"]
+    assert re.search(rb"(?m)^tools:", agent)
+
+
+def test_no_target_carries_settings_that_grant_anything() -> None:
+    """Claude Code reads the target's own settings in a headless run."""
+    if not _commits_present():
+        pytest.skip("the pilot commits are not present in this checkout")
+    for case in replay.CASES:
+        for name, data, _ in replay.target_files(case):
+            assert PurePosixPath(name).name != ".mcp.json", name
+            if name.startswith(".claude/settings"):
+                assert "permissions" not in json.loads(data), name
 
 
 def test_the_old_baseline_can_still_be_prepared(
@@ -665,7 +767,15 @@ def test_arms_differ_from_their_source_only_as_stated(prepared) -> None:
     source = "src/superclaude/skills/sc-troubleshoot-protocol"
     skill = ".claude/skills/sc-troubleshoot-protocol/SKILL.md"
     with_step = replay.home_files("with")
-    assert with_step[skill] == (replay.REPO / source / "SKILL.md").read_bytes()
+
+    def installed(path: str, data: bytes) -> bytes:
+        """A skill or command is installed without its `allowed-tools` line."""
+        if not _skill_or_command(path):
+            return data
+        return re.sub(rb"(?m)^allowed-tools:.*\n", b"", data, count=1)
+
+    original = (replay.REPO / source / "SKILL.md").read_bytes()
+    assert with_step[skill] == installed(skill, original) != original
     without = replay.home_files("without")
     base = {
         replay._installed_path(name.removeprefix("src/superclaude/")): data
@@ -675,6 +785,7 @@ def test_arms_differ_from_their_source_only_as_stated(prepared) -> None:
         )
     }
     base.pop(None, None)
+    base = {path: installed(path, data) for path, data in base.items()}
     assert [k for k in without if without[k] != base[k]] == [replay.REPORT_TEMPLATE]
     assert without.keys() == base.keys()
     added = f" {replay.OPENING_SENTENCE} {replay.LABEL_SENTENCE}"
@@ -842,7 +953,7 @@ def test_score_passes_a_right_run_of_each_case(results: Path, case: str) -> None
 @pytest.mark.parametrize(
     "case,report,status,kind",
     [
-        ("early-stop", None, "good", "infrastructure failure: no report, run it again"),
+        ("early-stop", None, "good", NO_REPORT),
         (
             "early-stop",
             _report(EARLY, extra="diagnosability_hard_stop=true"),
@@ -1097,7 +1208,7 @@ def deadline(monkeypatch: pytest.MonkeyPatch):
 @pytest.mark.parametrize(
     "planted,kind",
     [
-        ("report/REPORT.md", "infrastructure failure: no report, run it again"),
+        ("report/REPORT.md", NO_REPORT),
         ("report/return-contract.yaml", "wrong report behaviour"),
         ("target/.git/config", "changed outside the report directory"),
         # git itself opens these two.
