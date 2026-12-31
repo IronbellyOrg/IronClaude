@@ -102,5 +102,10 @@ def command(root: Path) -> list[str] | None:
 
 
 def environment() -> dict[str, str]:
-    kept = {k: v for k, v in os.environ.items() if k != "GIT_COMMON_DIR"}
+    """The caller's environment without its git settings; HOME and PATH stay."""
+    kept = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("GIT_") and k != "XDG_CONFIG_HOME"
+    }
     return {**kept, **_ENV}

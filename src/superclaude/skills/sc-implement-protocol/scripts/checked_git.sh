@@ -2,7 +2,7 @@
 # Checked git calls for the retry and undo steps of /sc:implement (refs/retry.md,
 # "Checked git calls"). A call uses only a repository this file has checked itself,
 # never one that git finds on its own, and reads none of that repository's settings.
-# Only the argument forms SKILL.md and refs/retry.md use are run.
+# Only the argument forms the skill and its refs use are run.
 #
 #   sc_top <path>                  print the top folder of the checkout holding <path>
 #   sc_dev <top>                   0: <top>/.dev is a repository of its own; 1: it is
@@ -45,7 +45,9 @@ sc_dev() {
   [ -d "$dev" ] && [ ! -L "$dev" ] || return 1
   if [ ! -e "$dev/.git" ] && [ ! -L "$dev/.git" ]; then
     # no .git entry: a plain folder, unless it holds a git folder's own files
-    [ -e "$dev/HEAD" ] && { [ -e "$dev/objects" ] || [ -e "$dev/commondir" ]; } || return 1
+    { [ -e "$dev/HEAD" ] || [ -L "$dev/HEAD" ]; } &&
+      { [ -e "$dev/objects" ] || [ -L "$dev/objects" ] || [ -e "$dev/commondir" ] || [ -L "$dev/commondir" ]; } ||
+      return 1
   elif _sc_repo "$dev"; then
     [ -d "$dev/.git" ] && return 0
     mine=$own
@@ -61,7 +63,7 @@ _sc_literal() {
   for p in "$@"; do [[ $p == ':(literal)'* ]] || return 1; done
 }
 
-# true when the arguments are a form SKILL.md or refs/retry.md uses
+# true when the arguments are a form the skill or its refs use
 _sc_allowed() {
   local hex='^[0-9a-f]{40}$' refs=refs/superclaude/ IFS=' '
   local -a options=()
@@ -86,7 +88,10 @@ _sc_allowed() {
     show-ref) [ "$#" = 4 ] && [ "$2" = --verify ] && [[ $3 == --hash || $3 == -q ]] && [[ $4 == "$refs"* ]] ;;
     for-each-ref) [ "$#" = 3 ] && [ "$2" = "--format=%(refname)" ] && [[ $3 == "$refs"* ]] ;;
     cat-file) [ "$#" = 3 ] && { [[ $2 == -t && $3 =~ $hex ]] || [[ $2 == -e && $3 =~ ^[0-9a-f]{40}: ]]; } ;;
+    hash-object) [ "$#" = 3 ] && [ "$2" = -- ] ;; # never a write (-w)
+    check-ignore) [ "$#" = 5 ] && [ "$2 $3 $4" = "-q --no-index --" ] ;;
     ls-tree)
+      if [ "$#" = 3 ]; then [ "$2" = -r ] && [[ $3 =~ $hex ]]; return; fi
       [ "$#" = 4 ] || return 1
       if [ "$2" = -r ]; then
         [ "$3" = -z ] && [[ $4 == HEAD || $4 =~ $hex ]]
@@ -100,7 +105,7 @@ _sc_allowed() {
       [[ ${1-} =~ $hex && ${2-} =~ $hex ]] || return 1
       case "${options[*]-}" in
         --name-only | "-z --no-renames --name-only") [ "$#" = 2 ] ;;
-        --quiet | "--no-renames --patch-with-stat") [ "$#" -ge 4 ] && [ "$3" = -- ] && _sc_literal "${@:4}" ;;
+        --quiet | "--no-renames --patch-with-stat") [ "$#" -ge 3 ] && [ "$3" = -- ] && _sc_literal "${@:4}" ;;
         *) return 1 ;;
       esac
       ;;
@@ -112,22 +117,29 @@ _sc_allowed() {
   esac
 }
 
-# true when GIT_INDEX_FILE is a temporary index for checkout $1, work tree $2: a path that
-# is no link and is outside the git folders of the checkout and of its .dev
+# true when GIT_INDEX_FILE is a temporary index for checkout $1, work tree $2: outside the
+# checkout and the git folders, and not there yet or made here (marked by an empty <index>.sc)
 _sc_temp_index() {
-  local path=${GIT_INDEX_FILE-} folder work own common
+  local path=${GIT_INDEX_FILE-} folder top work own common
   [ -n "$path" ] || return 1
   [[ $path == /* ]] || path=$2/$path
-  [ ! -L "$path" ] || return 1
+  [ ! -L "$path" ] && [ ! -L "$path.sc" ] || return 1
   folder=$(unset CDPATH; cd -P -- "${path%/*}/" 2>/dev/null && pwd) || return 1
+  top=$(unset CDPATH; cd -P -- "$1" 2>/dev/null && pwd) || return 1
+  case $folder/ in "$top"/*) return 1 ;; esac
   for work in "$1" "$1/.dev"; do
     _sc_repo "$work" || continue
     case $folder/ in "$own"/* | "$common"/*) return 1 ;; esac
   done
+  if [ -f "$path.sc" ] && [ ! -s "$path.sc" ]; then
+    [ ! -e "$path" ] || { [ -f "$path" ] && [ "$(head -c 4 -- "$path")" = DIRC ]; }
+  else
+    [ ! -e "$path" ] && (set -C; : >"$path.sc") 2>/dev/null
+  fi
 }
 
 sc_git() {
-  local top=$1 which=$2 root own common priv name rc
+  local top=$1 which=$2 root own common priv name rc index
   shift 2
   case $which in
     .) root=$top ;;
@@ -136,13 +148,18 @@ sc_git() {
   esac
   _sc_allowed "$@" || { echo "sc_git: refused: $*" >&2; return 2; }
   case $1 in
-    read-tree | add)
+    read-tree | add | write-tree)
       _sc_temp_index "$top" "$root" || { echo "sc_git: refused: $1 needs a temporary index" >&2; return 2; }
       ;;
     update-ref) set -- update-ref --no-deref "${@:2}" ;; # the named ref itself
-    diff) set -- diff --no-ext-diff --no-textconv --ignore-submodules=all "${@:2}" ;;
+    diff)
+      [ "${!#}" != -- ] || return 0 # no paths: an empty diff, never a diff of everything
+      set -- diff --no-ext-diff --no-textconv --ignore-submodules=all "${@:2}"
+      ;;
   esac
   _sc_repo "$root" || { echo "sc_git: refused: no checked repository at $root" >&2; return 2; }
+  # only snapshots use the caller's (checked) index
+  case $1 in read-tree | add | write-tree) index=$GIT_INDEX_FILE ;; *) index=$own/index ;; esac
   # A private git folder with its own settings file, linked to the repository's stored
   # data: no setting and no hook of the repository is read. lfs is linked so that a
   # filter the user installed keeps its files in the repository.
@@ -156,10 +173,22 @@ sc_git() {
   # a split index keeps a second file beside the index (find: the caller may set failglob)
   find "$own" -maxdepth 1 -name 'sharedindex.*' -exec ln -s -- {} "$priv/" \;
   (
-    unset GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE
-    export GIT_DIR=$priv GIT_WORK_TREE=$root GIT_INDEX_FILE=${GIT_INDEX_FILE:-$own/index}
+    # none of the caller's git settings; HOME and PATH stay the user's
+    IFS=$' \t\n'
+    for name in $(compgen -e); do
+      [[ $name != GIT_* ]] || unset "$name"
+    done
+    unset XDG_CONFIG_HOME
+    export GIT_DIR=$priv GIT_WORK_TREE=$root GIT_INDEX_FILE=$index
     # nothing is fetched and nothing asks for input
     export GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=none GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0
+    # how this disk treats names, as the repository records it: plain true or false only
+    for name in ignorecase precomposeunicode filemode symlinks; do
+      for file in "$common/config" "$own/config.worktree"; do
+        value=$(git config --file "$file" --type=bool --get "core.$name" 2>/dev/null) || continue
+        printf '\t%s = %s\n' "$name" "$value" >>"$priv/config"
+      done
+    done
     cd -- "$root" || exit 2
     run=(git --no-pager -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.editor=true
       -c core.sshCommand=false -c core.askPass= -c credential.helper= -c submodule.recurse=false
@@ -175,6 +204,24 @@ sc_git() {
         "${run[@]}" update-index --cacheinfo "160000,$sha,$sub" &&
           "${run[@]}" update-index --skip-worktree -- "$sub" || exit 2
       done < <("${run[@]}" ls-files -s -z)
+    fi
+    if [ "$1" = restore ]; then
+      # one file of the source tree per path, with no ignored file in its way
+      for spec in "${@:5}"; do
+        file=${spec#':(literal)'}
+        [ "$("${run[@]}" cat-file -t "${2#--source=}:$file" 2>/dev/null)" = blob ] ||
+          { echo "sc_git: refused: $spec is not one file of the source tree" >&2; exit 2; }
+        way=$file
+        while :; do
+          if { [ "$way" = "$file" ] && [ -d "$way" ] && [ ! -L "$way" ]; } ||
+            { [ "$way" != "$file" ] && { [ -f "$way" ] || [ -L "$way" ]; }; }; then
+            [ -z "$("${run[@]}" ls-files --others --ignored --exclude-standard -- ":(literal)$way")" ] ||
+              { echo "sc_git: refused: ignored files are in the way of $spec" >&2; exit 2; }
+          fi
+          [[ $way == */* ]] || break
+          way=${way%/*}
+        done
+      done
     fi
     "${run[@]}" "$@"
   )

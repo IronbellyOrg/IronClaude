@@ -91,12 +91,21 @@ def _checked_git(root: Path, *args: str) -> None:
         raise _Failure(f"git {args[0]} failed")
 
 
-def _load_policy(top: Path):
-    """The installed copy, else the project's synced copy, else the checkout source."""
+def _load_policy(top: Path, checked: bool = False):
+    """The installed copy, else the project's synced copy, else the checkout source.
+
+    ``checked`` (``capture`` and ``check --files``): the installed copy, else the one
+    packaged with this program, never a file of the checkout.
+    """
+    installed = Path.home() / ".claude" / _POLICY
     places = (
-        Path.home() / ".claude" / _POLICY,
-        top / ".claude" / _POLICY,
-        top / "src/superclaude" / _POLICY,  # in-checkout fallback, listed last
+        (installed, Path(__file__).resolve().parents[2] / _POLICY)
+        if checked
+        else (
+            installed,
+            top / ".claude" / _POLICY,
+            top / "src/superclaude" / _POLICY,  # in-checkout fallback, listed last
+        )
     )
     for path in places:
         if path.is_file():
@@ -261,7 +270,7 @@ def _swap(out: Path, data: bytes) -> None:
 
 def _capture(kind, out, owner, keep_first, source, task_start, attempt, argv) -> int:
     root = _checked_top()
-    _load_policy(root)  # no copy of the rules, no capture
+    _load_policy(root, checked=True)  # no copy of the rules, no capture
     out = Path(os.path.abspath(out))
     if out.is_dir():
         raise _Failure(f"--out is a folder: {out}")
@@ -603,7 +612,7 @@ def check_command(staged, span, files, exclude, dev_root, paths) -> None:
         sys.exit(2)
     try:
         root = _checked_top() if files else _top()
-        policy = _load_policy(root)
+        policy = _load_policy(root, checked=files)
         problems = []
         prefix = ".dev/" if dev_root else ""
         if files:

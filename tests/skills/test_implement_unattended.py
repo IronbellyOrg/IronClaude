@@ -540,12 +540,12 @@ def test_refusal_check_fails_when_the_command_section_loses_a_text():
 _Q2_INDENT = " " * 11
 Q2_LINE = (
     _Q2_INDENT
-    + "Untracked files in the touched set are part of the review package: if the path "
-    'exists in `$start`, diff vs `git show "$start:<path>"`; else include full '
-    "new-file contents (`git diff --no-index -- /dev/null <file>` or Read). Do not "
+    + "Untracked files in the touched set are part of the review package: a new one shows "
+    "as an addition; a touched path no tree holds (a file of a nested "
+    "`.dev`) goes in with its full contents (Read). Do not "
     "`git add` to the user index for this snapshot (that is not the `.dev/tasks/` "
     "rule: `.dev/tasks/` is always staged, `git add .dev/tasks`, or `git -C .dev add tasks` "
-    "where `.dev` is a submodule). An empty `git diff` "
+    "where `.dev` is a submodule). An empty diff "
     "with new untracked writes is not `cannot-verify`."
 )
 LEDGER_LINE_3 = (

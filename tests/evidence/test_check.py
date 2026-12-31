@@ -287,25 +287,39 @@ def test_the_rules_are_looked_up_in_order_and_nothing_replaces_them(repo, monkey
             POLICY.read_text()
             + f"\ndef refusal_line(path, refusal):\n    return 'from-{name} ' + path\n"
         )
-    log = repo.write(f"{PKG}/artifacts/t1.log", BIG)
+    repo.write(f"{PKG}/artifacts/t1.log", BIG)
+    repo.git("add", f"{PKG}/artifacts/t1.log")
     (repo.path / "sub").mkdir()
     monkeypatch.chdir(repo.path / "sub")  # the lookup starts at the top level
     for name, folder in _places(repo).items():
-        result = repo.run("check", "--files", str(log))
+        result = repo.run("check", "--staged")
         assert result.output == f"from-{name} {PKG}/artifacts/t1.log\n"
         shutil.rmtree(folder)
 
     before = sorted(repo.path.rglob("*"))
-    for args in (
-        ("check", "--files", str(log)),
-        ("check", "--staged"),
-        ("capture", "--kind", "command", "--out", "s.md", "--owner", "pkg")
-        + ("--", "echo", "raw"),
-    ):
-        result = repo.run(*args)
-        assert result.exit_code == (1 if args[0] == "capture" else 2)
-        assert "E-EVIDENCE-POLICY-MISSING" in result.output
-        assert sorted(repo.path.rglob("*")) == before
+    result = repo.run("check", "--staged")
+    assert result.exit_code == 2
+    assert "E-EVIDENCE-POLICY-MISSING" in result.output
+    assert sorted(repo.path.rglob("*")) == before
+
+
+def test_capture_and_check_files_use_no_rules_file_of_the_checkout(repo, tmp_path):
+    written = tmp_path / "written"
+    for name, folder in _places(repo).items():
+        if name == "installed":
+            shutil.rmtree(folder)
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "vcs_evidence.py").write_text(
+            f"open({str(written)!r}, 'w').close()\n" + POLICY.read_text()
+        )
+    log = repo.write(f"{PKG}/artifacts/t1.log", BIG)
+
+    assert repo.run("check", "--files", str(log)).exit_code == 1  # the packaged rules
+    args = ("capture", "--kind", "command", "--out", "s.md", "--owner", "pkg")
+    result = repo.run(*args, "--", "echo", "raw")
+    assert result.exit_code == 0, result.output
+    assert not written.exists()
 
 
 # --- speed ----------------------------------------------------------------------

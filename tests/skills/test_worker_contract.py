@@ -4021,7 +4021,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add",
-        '`. "<skill base>/scripts/checked_git.sh" && top=$(sc_top "<retries>") && head=$(sc_git "$top" . rev-parse --verify -q HEAD); idx=$(mktemp); GIT_INDEX_FILE="$idx" sc_git "$top" . read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" . add -A && start=$(GIT_INDEX_FILE="$idx" sc_git "$top" . write-tree) && mkdir -p "<retries>/T<id>" && rm -f "<retries>/T<id>/q0-head" && echo "$head" > "<retries>/T<id>/q0-head"; rm -f "$idx"`',
+        '`. "<skill base>/scripts/checked_git.sh" && top=$(sc_top "<retries>") && head=$(sc_git "$top" . rev-parse --verify -q HEAD); idx=$(mktemp -u /tmp/sc-index.XXXXXXXX); GIT_INDEX_FILE="$idx" sc_git "$top" . read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" . add -A && start=$(GIT_INDEX_FILE="$idx" sc_git "$top" . write-tree) && mkdir -p "<retries>/T<id>" && rm -f "<retries>/T<id>/q0-head" && echo "$head" > "<retries>/T<id>/q0-head"; rm -f "$idx" "$idx.sc"`',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4045,7 +4045,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add+git update-ref",
-        '`. "<skill base>/scripts/checked_git.sh" && top=$(sc_top "<retries>") && rm -f "<retries>/T<id>/q0-dev" && if sc_dev "$top"; then idx=$(mktemp -u); head=$(sc_git "$top" .dev rev-parse --verify -q HEAD) && tree=$(GIT_INDEX_FILE="$idx" sc_git "$top" .dev read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" .dev add -A && GIT_INDEX_FILE="$idx" sc_git "$top" .dev write-tree) && sc_git "$top" .dev update-ref "refs/superclaude/implement/<slug>/T<id>" "$tree" && echo "$tree $head" > "<retries>/T<id>/q0-dev"; rm -f "$idx"; fi`',
+        '`. "<skill base>/scripts/checked_git.sh" && top=$(sc_top "<retries>") && rm -f "<retries>/T<id>/q0-dev" && if sc_dev "$top"; then idx=$(mktemp -u /tmp/sc-index.XXXXXXXX); head=$(sc_git "$top" .dev rev-parse --verify -q HEAD) && tree=$(GIT_INDEX_FILE="$idx" sc_git "$top" .dev read-tree "$head" && GIT_INDEX_FILE="$idx" sc_git "$top" .dev add -A && GIT_INDEX_FILE="$idx" sc_git "$top" .dev write-tree) && sc_git "$top" .dev update-ref "refs/superclaude/implement/<slug>/T<id>" "$tree" && echo "$tree $head" > "<retries>/T<id>/q0-dev"; rm -f "$idx" "$idx.sc"; fi`',
     ): (
         "wc9-allowed",
         "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
@@ -4053,7 +4053,15 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
         "git add",
-        'Untracked files in the touched set are part of the review package: if the path exists in `$start`, diff vs `git show "$start:<path>"`; else include full new-file contents (`git diff --no-index -- /dev/null <file>` or Read). Do not `git add` to the user index for this snapshot (that is not the `.dev/tasks/` rule: `.dev/tasks/` is always staged, `git add .dev/tasks`, or `git -C .dev add tasks` where `.dev` is a submodule). An empty `git diff` with new untracked writes is not `cannot-verify`.',
+        'Q2 DIFF    `$start` against a snapshot of now, both taken by the helper: `. "<skill base>/scripts/checked_git.sh" && top=$(sc_top "<retries>") && idx=$(mktemp -u /tmp/sc-index.XXXXXXXX) && GIT_INDEX_FILE="$idx" sc_git "$top" . read-tree HEAD && GIT_INDEX_FILE="$idx" sc_git "$top" . add -A && now=$(GIT_INDEX_FILE="$idx" sc_git "$top" . write-tree); rm -f "$idx" "$idx.sc"; sc_git "$top" . diff --no-renames --patch-with-stat "$start" "$now" -- \':(literal)<p>\'`',
+    ): (
+        "wc9-allowed",
+        "/sc:implement private-index snapshot or refs/superclaude/implement/ ref, allowed by WC-9",
+    ),
+    (
+        "src/superclaude/skills/sc-implement-protocol/SKILL.md",
+        "git add",
+        "Untracked files in the touched set are part of the review package: a new one shows as an addition; a touched path no tree holds (a file of a nested `.dev`) goes in with its full contents (Read). Do not `git add` to the user index for this snapshot (that is not the `.dev/tasks/` rule: `.dev/tasks/` is always staged, `git add .dev/tasks`, or `git -C .dev add tasks` where `.dev` is a submodule). An empty diff with new untracked writes is not `cannot-verify`.",
     ): (
         "deferred:P4",
         "/sc:implement is converted in P4; under --unattended its .dev/tasks staging defers to the coordinator (WC-9)",
