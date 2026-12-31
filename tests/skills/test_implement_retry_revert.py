@@ -142,6 +142,7 @@ def setup(
     elif evidence == "empty":
         (d / "review-2.md").write_text("")
     q0 = snapshot(repo)
+    pin(repo, q0, tid, check=False)  # ids such as 1.lock are not legal ref names
     write_ledger(ledger, tid, start or q0)
     return repo, ledger, q0
 
@@ -170,7 +171,15 @@ def run_block(repo, ledger, cwd=None, **inputs):
 
 
 def refs(repo) -> str:
-    return git(repo, "for-each-ref", "--format=%(refname)", "refs/superclaude").stdout
+    """The ladder's own refs (sweep, checkpoint); the Q0 pin is there since task start."""
+    prefix = f"refs/superclaude/implement/{SLUG}/retry"
+    return git(repo, "for-each-ref", "--format=%(refname)", prefix).stdout
+
+
+def pin(repo, tree, tid="1", check=True):
+    """The Q0 pin of a task, which the revert requires to equal its start tree."""
+    name = f"refs/superclaude/implement/{SLUG}/T{tid}"
+    git(repo, "update-ref", name, tree, check=check)
 
 
 def test_harness_env_holds_only_the_git_keys_it_sets(monkeypatch):
@@ -222,7 +231,36 @@ def test_revert_refuses_non_tree_start(tmp_path, kind):
     assert snapshot(repo) == before and refs(repo) == ""
 
 
+@pytest.mark.parametrize("kind", ["missing", "differs", "same-named-tag"])
+def test_revert_refused_without_matching_q0_pin(tmp_path, kind):
+    # ledger, q0-head and review can all be written by hand; only Q0 makes the pin
+    repo, ledger, q0 = setup(tmp_path)
+    name = f"refs/superclaude/implement/{SLUG}/T1"
+    if kind == "differs":
+        pin(repo, git(repo, "rev-parse", "HEAD^{tree}").stdout.strip())
+    else:
+        git(repo, "update-ref", "-d", name)
+    if kind == "same-named-tag":  # a tag arrives with a clone, and short names find it
+        git(repo, "update-ref", f"refs/tags/{name}", q0)
+    put(repo, "a.txt", "attempt\n")
+    put(repo, "new.txt", "attempt\n")
+    before = snapshot(repo)
+    r = run_block(repo, ledger)
+    assert r.returncode == 2 and "REFUSED no-snapshot" in r.stdout.splitlines(), r
+    assert snapshot(repo) == before and refs(repo) == ""
+
+
 @pytest.mark.parametrize("tid", ["1.lock", "1..2"])
+def test_task_id_that_cannot_be_pinned_is_refused(tmp_path, tid):
+    repo, ledger, _ = setup(tmp_path, tid=tid)
+    put(repo, "a.txt", "attempt\n")
+    before = snapshot(repo)
+    r = run_block(repo, ledger)
+    assert r.returncode == 2 and "REFUSED no-snapshot" in r.stdout.splitlines(), r
+    assert snapshot(repo) == before and refs(repo) == ""
+
+
+@pytest.mark.parametrize("tid", ["1.2", "1.2.3"])
 def test_rid_encoding_for_dotted_ids(tmp_path, tid):
     repo, ledger, q0 = setup(tmp_path, tid=tid)
     rid = tid.replace(".", "_2e")
@@ -515,6 +553,7 @@ def test_submodule_paths_excluded_and_listed(tmp_path):
     )
     (repo / RUN / "retries/T1/review-2.md").write_text("verdict: missing\n")
     q0 = snapshot(repo)
+    pin(repo, q0)
     write_ledger(ledger, "1", q0)
     put(sub, "s.txt", "attempt\n")
     git(sub, "commit", "-q", "-am", "s2")  # the submodule moves on
@@ -557,10 +596,8 @@ def test_sweep_ref_create_only_and_kept_after_complete(tmp_path):
     r = run_block(repo, ledger)
     assert f"SWEEP {prefix}/sweep-2-3" in r.stdout and "sweep-2-4" not in refs(repo)
     # complete: the Q0 pin and checkpoint refs go, sweep refs stay and still hold the bytes
-    pin = f"refs/superclaude/implement/{SLUG}/T1"
-    git(repo, "update-ref", pin, q0)
     git(repo, "update-ref", f"{prefix}/a2", q0)
-    for ref in (pin, f"{prefix}/a2"):
+    for ref in (f"refs/superclaude/implement/{SLUG}/T1", f"{prefix}/a2"):
         git(repo, "update-ref", "-d", ref)
     git(repo, "gc", "--prune=now", "-q")
     assert "sweep-2-1" in refs(repo) and "sweep-2-2" in refs(repo)
@@ -571,9 +608,8 @@ def test_revert_binds_target_from_ledger(tmp_path):
     repo, ledger, q0 = setup(tmp_path)
     put(repo, "a.txt", "attempt\n")
     decoy = git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
-    # a Q0 pin re-pointed to another tree, a decoy START/K/RID in the environment,
-    # a Ruling after the revert record, and another task's start line
-    git(repo, "update-ref", f"refs/superclaude/implement/{SLUG}/T1", decoy)
+    # a decoy START/K/RID in the environment, a Ruling after the revert record, and
+    # another task's start line
     with open(ledger, "a") as f:
         f.write("T1: Ruling: x — y — z\n")
     text = ledger.read_text()
@@ -623,6 +659,7 @@ def test_revert_targets_ledger_worktree_only(tmp_path):
     (wt / RUN / "retries/T1/q0-head").write_text(git(wt, "rev-parse", "HEAD").stdout)
     (wt / RUN / "retries/T1/review-2.md").write_text("verdict: missing\n")
     q0 = snapshot(wt)
+    pin(wt, q0)
     write_ledger(ledger, "1", q0)
     put(wt, "a.txt", "linked attempt\n")
     put(main, "a.txt", "main edit\n")
@@ -655,6 +692,7 @@ def setup_nested(repo):
     (d / "q0-head").write_text(git(repo, "rev-parse", "HEAD").stdout)
     (d / "review-2.md").write_text("verdict: missing\n")
     q0 = snapshot(repo)
+    pin(repo, q0)
     write_ledger(ledger, "1", q0)
     return ledger, q0
 
@@ -734,10 +772,12 @@ def test_nested_dev_refuses_non_tree_start(tmp_path):
 
 # --- this task's own files inside a nested .dev ------------------------------------
 def save_q0_dev(repo):
-    """The second saved state of Q0: a tree of ``.dev`` and its HEAD."""
+    """The second saved state of Q0: a tree of ``.dev``, its pin and its HEAD."""
     dev = repo / ".dev"
     head = git(dev, "rev-parse", "HEAD").stdout.strip()
-    (task_dir(repo) / "q0-dev").write_text(f"{snapshot(dev)} {head}\n")
+    tree = snapshot(dev)
+    pin(dev, tree)
+    (task_dir(repo) / "q0-dev").write_text(f"{tree} {head}\n")
 
 
 def setup_dev(tmp_path):
@@ -810,6 +850,23 @@ def test_nested_dev_unusable_saved_state_is_refused(tmp_path, kind, reason):
     assert refs(repo) == "" and refs(dev) == ""
 
 
+@pytest.mark.parametrize("kind", ["missing", "differs"])
+def test_nested_dev_revert_refused_without_matching_dev_pin(tmp_path, kind):
+    repo, ledger, _ = setup_dev(tmp_path)
+    dev = repo / ".dev"
+    if kind == "differs":
+        pin(dev, git(dev, "rev-parse", "HEAD^{tree}").stdout.strip())
+    else:
+        git(dev, "update-ref", "-d", f"refs/superclaude/implement/{SLUG}/T1")
+    put(repo, "a.txt", "attempt\n")
+    put(repo, ".dev/owned.md", "attempt\n")
+    before = snapshot(repo), snapshot(dev)
+    r = run_block(repo, ledger, OWN_FILES=".dev/owned.md")
+    assert r.returncode == 2 and "REFUSED no-snapshot" in r.stdout.splitlines(), r
+    assert (snapshot(repo), snapshot(dev)) == before
+    assert refs(repo) == "" and refs(dev) == ""
+
+
 def test_dev_that_stopped_being_a_repository_is_refused(tmp_path):
     repo, ledger, _ = setup_dev(tmp_path)
     moved = tmp_path / "dev-repository"
@@ -820,13 +877,15 @@ def test_dev_that_stopped_being_a_repository_is_refused(tmp_path):
     assert r.returncode == 2 and "REFUSED no-snapshot" in r.stdout.splitlines(), r
     assert (repo / "a.txt").read_text() == "attempt\n"
     assert (repo / ".dev/owned.md").read_text() == "attempt\n"
-    assert refs(repo) == "" and not (moved / "refs/superclaude").exists()
+    assert refs(repo) == ""
+    assert not (moved / f"refs/superclaude/implement/{SLUG}/retry").exists()
 
 
 @pytest.mark.parametrize("own", ["", ".dev/", "a.txt"])
 def test_nested_dev_without_own_dev_files_needs_no_q0_dev(tmp_path, own):
     repo, ledger, _ = setup_dev(tmp_path)
     (task_dir(repo) / "q0-dev").unlink()
+    git(repo / ".dev", "update-ref", "-d", f"refs/superclaude/implement/{SLUG}/T1")
     put(repo, "a.txt", "attempt\n")
     put(repo, ".dev/other.md", "another writer\n")
     r = run_block(repo, ledger, OWN_FILES=own)
@@ -937,7 +996,8 @@ def test_q0_command_writes_nothing_when_dev_is_not_a_repository(tmp_path):
     task_dir(repo)
     r = run_q0_dev(repo)
     assert r.returncode == 0, r
-    assert not (task_dir(repo) / "q0-dev").exists() and refs(repo) == ""
+    assert not (task_dir(repo) / "q0-dev").exists()
+    assert git(repo, "for-each-ref", "refs/superclaude").stdout == ""
 
 
 def commit_after_write_tree(tmp_path, repo, rel):
@@ -995,6 +1055,7 @@ def test_commit_during_q0_is_refused_not_overwritten(tmp_path):
     )
     assert git(repo, "rev-parse", "HEAD").stdout.strip() != old_head  # it did land
     assert (d / "q0-head").read_text().strip() == old_head
+    pin(repo, r.stdout.strip())
     write_ledger(ledger, "1", r.stdout.strip())
     r = run_block(repo, ledger)
     assert r.returncode == 2 and "REFUSED head-moved" in r.stdout.splitlines(), r
@@ -1431,6 +1492,7 @@ def test_restored_parent_symlink_contained_in_linked_worktree(tmp_path):
     (wt / RUN / "retries/T1/q0-head").write_text(git(wt, "rev-parse", "HEAD").stdout)
     (wt / RUN / "retries/T1/review-2.md").write_text("verdict: missing\n")
     q0 = snapshot(wt)
+    pin(wt, q0)
     write_ledger(ledger, "1", q0)
     _swap_link_for_dir(wt, "link", "victim.txt")
     main_before, cached = snapshot(main), _cached(wt)
