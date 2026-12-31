@@ -13,6 +13,7 @@ import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
+from tests.issue_pipeline.fake_watcher import put_watcher, watcher_entry
 from tests.issue_pipeline.test_route_floor import (
     PLACEHOLDER,
     ROWS,
@@ -22,6 +23,14 @@ from tests.issue_pipeline.test_route_floor import (
 
 ISSUE = 949
 REPO = "IronbellyOrg/IronClaude"
+
+
+@pytest.fixture(autouse=True)
+def watcher(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fake watcher store that says the watcher launched this claim (issue 985)."""
+    home = tmp_path / "watcher-home"
+    monkeypatch.setenv("HOME", str(home))
+    put_watcher(home, REPO, watcher_entry(ISSUE))
 
 
 @pytest.fixture

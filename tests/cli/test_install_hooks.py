@@ -107,6 +107,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "estimate-agent-guard.sh",
         "worker-stop-guard.sh",
         "ask-format-check.sh",
+        "preflight-troubleshoot.sh",
     ]:
         (scripts_pkg / name).write_text("#!/usr/bin/env bash\nexit 0\n")
 

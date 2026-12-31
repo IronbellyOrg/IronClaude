@@ -268,3 +268,18 @@ def test_key_validates_its_name_and_char():
         Key("text")
     with pytest.raises(ValueError):
         Key("up", "x")
+
+
+def test_end_of_file_waits_out_the_timeout():
+    from superclaude.cli.observe.keys import KeySource
+
+    read_fd, write_fd = os.pipe()
+    os.close(write_fd)
+    try:
+        source = KeySource(read_fd)
+        source.available = True
+        started = time.monotonic()
+        assert source.read(0.1) is None
+        assert time.monotonic() - started >= 0.09
+    finally:
+        os.close(read_fd)

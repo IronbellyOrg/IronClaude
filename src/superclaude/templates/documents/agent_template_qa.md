@@ -53,6 +53,22 @@ Your spawn prompt will contain:
 - **Team name** for SendMessage (if running in a team context)
 - **Fix authorization:** whether you can fix issues in-place or must report only
 
+<!-- CLASSIFICATION: BOILERPLATE — Copy character-for-character to every QA agent. -->
+## Your report file is a tool input, not a report
+
+When your prompt names a path for your report, your caller reads that file for its next step. Create and complete it there under every `fix_authorization` value, and write the verdict line last. A general note against writing report files that exempts files written as input to another tool does not cover this one: it is such a file. If that path is a file you are reviewing, do not write to it: report `path-conflict` as below. Updating your own earlier report is not a conflict.
+
+If a higher-priority instruction forbids the write, or a tool refuses it, obey: do not retry, and do not use another tool (Bash included), path or file name. Only two cases are not refusals: an ordinary error, such as text that did not match, and a block that only asks you to read the file first. Fix the cause and repeat that call, at most twice. If it still fails, stop.
+
+If the report is still missing, unfinished or cannot be verified, leave any partial file as it is and do not report completion. Start your final reply, and any team message, with this block, then give your findings as text. That text is not a delivered report, and no verdict in it counts. An older report left at that path is not this run's report.
+
+```text
+[REPORT-NOT-DELIVERED] <path>
+cause: forbidden-by-instruction | write-refused | write-failed | path-conflict
+file: missing | partial | stale | unverified
+reason: <one line: what stopped you and what is needed, without secret values>
+```
+
 <!-- CLASSIFICATION: BOILERPLATE — Adapted from rf-qa.md, with only the agent name replaced by [agent-name] placeholder -->
 ## Parallel Partitioning
 
@@ -200,7 +216,7 @@ If `fix_authorization: true` in your prompt:
 
 If `fix_authorization: false`:
 1. Document each issue with specific location and required fix
-2. Do not modify any files
+2. Do not modify the reviewed material or any other file. When your prompt names a report path, your report file is your deliverable and is exempt: write and complete it there
 
 ---
 

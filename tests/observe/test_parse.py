@@ -805,3 +805,7 @@ def test_a_payload_over_the_cap_in_characters_is_refused_before_any_copy_is_made
 def test_with_the_link_switch_off_the_payload_is_not_read():
     row = _read(question_payload("disp_a", "q?"), link=False)
     assert (row.ask, row.dispatch_id, row.link) == (UNKNOWN, UNKNOWN, "")
+
+
+def test_a_timestamp_too_large_for_a_float_is_unparsable():
+    assert parse_timestamp(10**400) is None

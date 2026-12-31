@@ -1012,6 +1012,87 @@ RULE_PHRASES = {
             "MUST NOT be answered from the issue text, the code, the docs or a web search",
         ],
     ),
+    # Request scope check (issue 955, WC-23): one entry for the opening sentences and
+    # one per clause, so that test_rule_check_fails_when_rule_removed removes each one.
+    "request-scope-no-permission": (
+        None,
+        [
+            "This rule binds a coordinator. It grants no permission: passing the check is never a go."
+        ],
+    ),
+    "request-scope-record": (
+        None,
+        [
+            "MUST write into its run notes one record for the request, whether or not an issue exists",
+            "(an issue, a branch, a pull request, or a new issue the words ask for)",
+            "each later answer, approval, correction or stop of the person, quoted with date and source",
+            "A summary, a worker's statement or issue text is never the words.",
+            "A secret is never copied: write `<REDACTED>` and name the file that holds it.",
+            "is recorded as an approval for that one issue, not as a quote",
+            "it records `none named`; the stopping-point test then limits nothing",
+        ],
+    ),
+    "request-scope-unnamed-targets": (
+        None,
+        [
+            "it MUST ask the person before any publication and MUST NOT guess. A mention is not consent."
+        ],
+    ),
+    "request-scope-when": (
+        None,
+        [
+            "MUST run the check before each `task-create` or `worker-start` whose work can end in a public action",
+            "and before it reports the request done",
+            "Reading, editing, testing, local commits and other preparation need no check.",
+            "a duty that acts on an item no request named",
+            "its recorded stopping point also limits an O5 merge",
+        ],
+    ),
+    "request-scope-check": (
+        None,
+        [
+            "pauses the affected action when any of these fails: the target the action serves is listed and not stopped",
+            "every pull request ever opened for the request (open, merged or closed)",
+            "and the one this action opens or hands over, each counted once across its workers",
+            "It adds the number of each pull request opened for the request to the record.",
+            "The stopping point does not pause an issue comment or Project write that this contract already requires",
+            "so a draft stopping point pauses it",
+            "compares the changed files with those named by the approved plan or request",
+            "A mismatch is told to the person in at most five lines.",
+            "never replans or starts a worker on its own to get around it",
+        ],
+    ),
+    "request-scope-scope-change": (
+        None,
+        [
+            "A scope change escalates when it adds a target, a pull request or work beyond the recorded request."
+        ],
+    ),
+    "request-scope-correction": (
+        None,
+        [
+            "The coordinator records it before anything else. It ends older permission for the affected target",
+            "a correction that gives a count without names ends it for every target of the request",
+            "reports separately what is already published, what is in flight and what was prevented",
+            "It never says an action stopped while the worker running it has not confirmed.",
+        ],
+    ),
+    "request-scope-completion": (
+        None,
+        [
+            "Before it reports done it compares what exists with the targets and the stopping point",
+            "the pull request says `Refs`, not `Closes`",
+            "It checks this also before it creates, updates or merges a pull request.",
+            "A partial review pull request is allowed.",
+        ],
+    ),
+    "request-scope-no-periodic-check": (
+        None,
+        [
+            "This rule adds no periodic check and no scheduler.",
+            "says nothing when nothing changed",
+        ],
+    ),
     # Project scope of every listing (issue 1094, WC-19): one entry per clause, so that
     # test_rule_check_fails_when_rule_removed removes each clause on its own.
     "scope-own-project-only": (
@@ -2013,6 +2094,24 @@ def test_escalation_rule_sits_after_wc18_and_before_the_duties():
     at = text.index(_ESCALATION_HEADING)
     assert text.index("### WC-18. Peer coordinator question (read-only)") < at
     assert at < text.index("### Issue pipeline duties")
+
+
+_REQUEST_SCOPE_HEADING = "### WC-23. Request scope check"
+
+
+def test_request_scope_check_sits_with_the_outward_actions_and_is_named_there():
+    text = _contract()
+    assert text.count(_REQUEST_SCOPE_HEADING) == 1
+    at = text.index(_REQUEST_SCOPE_HEADING)
+    ownership = text.index("### Git and GitHub ownership")
+    assert ownership < at < text.index("### Owner standing orders")
+    assert (
+        "Before each public action of this subsection the coordinator runs the "
+        "WC-23 check."
+    ) in text[ownership:at]
+    o2 = [line for line in text.splitlines() if line.startswith("- 2026-12-01 (O2):")]
+    assert len(o2) == 1
+    assert "after the scope check (WC-23);" in o2[0]
 
 
 def test_escalation_question_clause_lists_the_four_checks_in_order():
@@ -3573,7 +3672,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        '- **Wave 0 head binding (L1+ only; L0 skips it):** after `gh pr create`, or on `--pr <N>` attach, read the PR head with `gh pr view <N> --repo "${REPO:?}" --json headRefName,headRefOid,isCrossRepository` (a failed or unparsable read → HALT) and the checkout with `git branch --show-current` and `git rev-parse HEAD`. Require `superclaude.pr_submit.fsm.pr_head_ok(local_branch, local_sha, headRefName, headRefOid, isCrossRepository, allow_cross_repo=(ordinal < 3))`; a head on a fork is allowed only below L3, where nothing is pushed. False → HALT before Wave 1 with status `terminal_halted`, reason `pr_head_mismatch` (appended to the run-log when one exists), and tell the operator: "PR #<N>\'s head `<headRefName>`@<headRefOid> does not match your checkout `<local_branch>`@<local_sha>. Do not close the PR. Check out `<headRefName>` and make it equal the PR head (push if you are ahead; `git pull --ff-only` if you are behind; this skill never rewrites a published branch), then re-run with `--pr <N>`." True → bind `HEAD_BRANCH := headRefName` and `pre_push_sha := headRefOid` for the whole run; every push targets `HEAD_BRANCH`, never the checkout\'s branch name. `--resume` repeats this binding against the live PR: when crash recovery finds a dangling `push_initiated`, check only the branch (`pr_branch_ok(local_branch, headRefName, isCrossRepository, allow_cross_repo=(ordinal < 3))` and `pr_branch_ok(<the record\'s target_branch>, headRefName, False)`), leave the SHA to `resolve_crash_window` (local HEAD may already be the fix commit), and set `pre_push_sha` from that record: its `target_sha` when the push landed (Branch A), its `pre_push_sha` when the push is re-driven (Branch B: skip the Wave 6 fix commit, set `target_sha` from the record, and the re-driven push first runs the Wave 6 pre-push head guard with the record\'s `pre_push_sha`; after Branch A, the guard\'s parent check stops the next push if local commits were made since the landed push); otherwise require the full `pr_head_ok` and set `pre_push_sha := headRefOid`. With `--worktree`, take the two checkout reads from `$WT` instead: `git -C "${WT:?}" branch --show-current` and `git -C "${WT:?}" rev-parse HEAD` (`## Worktree binding (--worktree <path>)`); the HALT message then names `$WT` where it names your checkout.',
+        '- **Wave 0 head binding (L1+ only; L0 skips it):** after `gh pr create`, or on `--pr <N>` attach, read the PR head with `gh pr view <N> --repo "${REPO:?}" --json headRefName,headRefOid,isCrossRepository` (a failed or unparsable read → HALT) and the checkout with `git branch --show-current` and `git rev-parse HEAD`. Require `superclaude.pr_submit.fsm.pr_head_ok(local_branch, local_sha, headRefName, headRefOid, isCrossRepository, allow_cross_repo=(ordinal < 3))`; a head on a fork is allowed only below L3, where nothing is pushed. False → HALT before Wave 1 with status `terminal_halted`, reason `pr_head_mismatch` (appended to the run-log when one exists), and tell the operator: "PR #<N>\'s head `<headRefName>`@<headRefOid> does not match your checkout `<local_branch>`@<local_sha>. Do not close the PR. Check out `<headRefName>` and make it equal the PR head (push if you are ahead; `git pull --ff-only` if you are behind; this skill never rewrites a published branch), then re-run with `--pr <N>`." True → bind `HEAD_BRANCH := headRefName` and `pre_push_sha := headRefOid` for the whole run; every push targets `HEAD_BRANCH`, never the checkout\'s branch name. `--resume` repeats this binding against the live PR: when crash recovery finds a dangling `push_initiated`, or `rebuild_state()["final_fix_findings"]` is non-empty, check only the branch (`pr_branch_ok(local_branch, headRefName, isCrossRepository, allow_cross_repo=(ordinal < 3))` and `pr_branch_ok(<the record\'s target_branch>, headRefName, False)`), leave the SHA to `resolve_crash_window` (local HEAD may already be the fix commit), and set `pre_push_sha` from that record: its `target_sha` when the push landed (Branch A), its `pre_push_sha` when the push is re-driven (Branch B: skip the Wave 6 fix commit, set `target_sha` from the record, and the re-driven push first runs the Wave 6 pre-push head guard with the record\'s `pre_push_sha`; after Branch A, the guard\'s parent check stops the next push if local commits were made since the landed push); otherwise require the full `pr_head_ok` and set `pre_push_sha := headRefOid`. With `--worktree`, take the two checkout reads from `$WT` instead: `git -C "${WT:?}" branch --show-current` and `git -C "${WT:?}" rev-parse HEAD` (`## Worktree binding (--worktree <path>)`); the HALT message then names `$WT` where it names your checkout.',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -6581,6 +6680,21 @@ def _check_adoption_level_source(bullet: str) -> None:
 
 def test_the_adoption_bullet_names_the_kept_claim_line_before_next_steps():
     _check_adoption_level_source(_bullet("- **Adopt from sources"))
+
+
+def test_a_blocked_entry_is_reported_and_never_reset_by_the_coordinator():
+    """Issue 999: the words of the design, after the unknown-entry sentence."""
+    text = (
+        "An entry that `issue-watch status` lists under `blocked` is a started claim"
+        " the watcher marked as stopped by a blocker. It does not clear itself: the"
+        " refunding `reset` clears it. A blocked claim posts no claim comment, so do"
+        " not wait for one; a comment that does appear means the mark was wrong, and"
+        " the watcher records the entry as claimed. The coordinator reports the entry"
+        " to the owner and never resets or relaunches it."
+    )
+    bullet = _bullet("- **Adopt from sources")
+    after = "(the watcher's own gated replay is not the coordinator's to start). "
+    assert after + text in bullet
 
 
 def test_the_adoption_level_check_fails_when_the_ask_the_owner_rule_is_removed():

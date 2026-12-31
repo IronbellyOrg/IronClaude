@@ -1,0 +1,58 @@
+{
+ "block_ok": {
+  "a": true
+ },
+ "brief_ids": [
+  "L1",
+  "L2",
+  "L3"
+ ],
+ "cleared": [],
+ "clusters": [
+  {
+   "event": "opened",
+   "lid": "L1",
+   "members": [
+    {
+     "blocking": true,
+     "fid": "A1",
+     "reviewer_id": "a"
+    }
+   ]
+  },
+  {
+   "event": "opened",
+   "lid": "L2",
+   "members": [
+    {
+     "blocking": true,
+     "fid": "A2",
+     "reviewer_id": "a"
+    }
+   ]
+  },
+  {
+   "event": "opened",
+   "lid": "L3",
+   "members": [
+    {
+     "blocking": true,
+     "fid": "A3",
+     "reviewer_id": "a"
+    }
+   ]
+  }
+ ],
+ "decision": "REVISE",
+ "new": [
+  "L1",
+  "L2",
+  "L3"
+ ],
+ "refound": [],
+ "regressed": [],
+ "verdict": "FAIL",
+ "warnings": [
+  "L3: its quote was not found in the document, so a revision cannot clear it; check the finding and run `ledger defer`"
+ ]
+}

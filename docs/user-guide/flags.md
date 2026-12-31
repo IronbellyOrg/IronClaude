@@ -223,7 +223,7 @@ Operations: `status`, `add <path>...`, `commit [<path>...]`, `branch [list | cre
 | `--monitor` | Autonomy ceiling | `0` (open the PR only), `1`, `2`, `3` (default `3`) |
 | `--pr` | Attach to an existing PR instead of opening one | PR number |
 | `--resume` | Rebuild state from a run log | Path to `monitor-run-<N>.jsonl` |
-| `--max-rounds` | Remediation cycles | Number (default `4`, hard cap `6`) |
+| `--max-rounds` | Remediation cycles; at monitor `3` one extra Medium-only fix push may follow the last round | Number (default `4`, hard cap `6`) |
 | `--conflict-max-tier` | Highest merge-conflict tier permitted, subject to the monitor ceiling | `0` (default: detect and report only), `1` (also root `uv.lock` regeneration, opt-in), `2` (also initial intent-based text/tree resolution at monitor `3`) |
 | `--merge-guard` | Hold the PR as a draft from create or attach until the final decision, at monitor `3` only | `draft` (default), `off` |
 | `--frozen-head` | Review a PR whose head must not change: caps the effective monitor at `1` (`0` stays `0`), forces the conflict tier to `0` and skips the plan gate; no edit, commit, push, reply, resolve, re-trigger or draft change | Switch with no value (default off); type it with `--monitor 3`; the run log records the freeze, so `--resume` keeps it |

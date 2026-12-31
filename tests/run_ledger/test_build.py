@@ -305,7 +305,7 @@ def test_every_kept_run_is_read_for_a_running_worker():
             {"orca-ide", "orca"},
             "/bin/orca-ide",
         ),  # the sweep's default comes first
-        (None, {"orca"}, "/bin/orca"),  # ... and plain orca is the fallback
+        (None, {"orca"}, None),  # ... and plain orca is never tried
         (None, {"orca-ide"}, "/bin/orca-ide"),
         (
             "my-orca",
@@ -360,3 +360,22 @@ def test_a_second_page_that_cannot_be_read_keeps_the_old_ledger(second):
 
     with pytest.raises(OrcaFailure, match="^orca-failure:"):
         build_ledger(fake, PREVIOUS, fixed_now)
+
+
+@pytest.mark.parametrize("row", ["not a row", {}, {"id": "run_x"}, {"id": 7}])
+def test_a_run_row_without_a_usable_id_is_an_orca_failure(row):
+    with pytest.raises(OrcaFailure, match="^orca-failure:"):
+        build_ledger(FakeOrca([row]), None, fixed_now)
+
+
+@pytest.mark.parametrize("verb", ["run-list", "worktree"])
+def test_a_permission_error_of_an_orca_call_is_an_orca_failure(verb):
+    fake = FakeOrca([run(1)])
+
+    def runner(args):
+        if verb in args:
+            raise PermissionError(13, "denied")
+        return fake(args)
+
+    with pytest.raises(OrcaFailure, match="^orca-failure:.*could not run"):
+        build_ledger(runner, None, fixed_now)

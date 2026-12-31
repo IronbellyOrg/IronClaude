@@ -154,7 +154,7 @@ def test_fm9_round_cap_residual_terminal_max_rounds():
             monitor_ordinal=3,
             max_rounds=1,
             findings=[_vf(1)],
-            rereview_findings=[[_vf(2, comment_id=2)]],
+            rereview_findings=[[_vf(2, comment_id=2, severity_hint="high")]],
         )
     )
     assert result.state == MonitorState.HALT_MAX_ROUNDS
@@ -1145,3 +1145,34 @@ def test_resume_of_a_missing_path_creates_nothing(tmp_path, name):
     with pytest.raises(FileNotFoundError):
         resume(tmp_path / name)
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.recovery
+@pytest.mark.parametrize(
+    "reachable,state",
+    [
+        (True, MonitorState.S6_REPLYING),
+        (False, MonitorState.S4_PUSHING),
+        (None, MonitorState.S4_PUSHING),
+    ],
+)
+def test_final_fix_resume_never_rerequests_and_never_halts(tmp_path, reachable, state):
+    """Issue 2103: the final fix resumes to reply or re-push, with its comment ids."""
+    record = {
+        "event_type": "push_initiated",
+        "run_id": "r",
+        "cycle_id": "fix-5",
+        "idempotency_key": "push:r:fix-5:a:feat",
+        "target_sha": "b" * 40,
+        "kind": "fix",
+        "final_fix": [{"location": "src/a.py:2", "comment_id": 7}],
+    }
+    rl = RunLog(1, tmp_path)
+    rl.append(record)
+    plan = resolve_crash_window_plan(
+        rl, detect_crash_window(rl), remote_reachable=reachable
+    )
+    assert plan.state == state
+    last = rl.read_events()[-1]
+    assert last["event_type"] != "terminal_halted"
+    assert last["final_fix"] == record["final_fix"]

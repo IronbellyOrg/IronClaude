@@ -39,7 +39,11 @@ def _create_worker(directory: str, n: int, start, out) -> None:
 def _adopt_worker(directory: str, start, out) -> None:
     start.wait()
     try:
-        out.put(ar.adopt_create(directory, 9, "plan", T)["result"])
+        out.put(
+            ar.adopt_create(directory, 9, "plan", T, repo="IronbellyOrg/IronClaude")[
+                "result"
+            ]
+        )
     except ar.ApprovalError as exc:
         out.put(exc.reason)
 
@@ -61,7 +65,7 @@ def _run(target, args_for) -> list:
 def test_concurrent_record_create_makes_one_row_and_one_winner(tmp_path: Path) -> None:
     d = tmp_path / "a"
     ar.init_dir(d)
-    ar.adopt_create(d, 9, "plan", T)
+    ar.adopt_create(d, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(d, 9, "plan", "started", "ctx_1", T)
     results = _run(_create_worker, lambda n, s, o: (str(d), n, s, o))
     assert sorted(results) == ["created"] + ["exists"] * 5
@@ -84,14 +88,18 @@ def test_concurrent_adopt_create_has_one_reserved_winner(tmp_path: Path) -> None
 
 def _settled_round_1(d: Path) -> None:
     ar.init_dir(d)
-    ar.adopt_create(d, 9, "plan", T)
+    ar.adopt_create(d, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(d, 9, "plan", "started", "ctx_1", T)
     ar.adopt_mark(d, 9, "plan", "settled", "ctx_1", T)
 
 
 def _one_creator(directory: str, out) -> None:
     try:
-        out.put(ar.adopt_create(directory, 9, "plan", T)["result"])
+        out.put(
+            ar.adopt_create(directory, 9, "plan", T, repo="IronbellyOrg/IronClaude")[
+                "result"
+            ]
+        )
     except ar.ApprovalError as exc:
         out.put(exc.reason)
 

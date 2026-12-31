@@ -97,3 +97,24 @@ class TestBestModelTiers:
         results = {"opus": _m(0.95, 10_000, 20), "sonnet": _m(0.50, 90_000, 90)}
         best = select_best_model(results, "quality", based_on="iteration-3")
         assert best["based_on"] == "iteration-3"
+
+    def test_a_two_model_panel_with_a_tiny_lead_is_suppressed(self):
+        tiny = {"opus": _m(0.90, 40_000, 40), "sonnet": _m(0.89, 40_100, 40)}
+        assert select_best_model(tiny)["suppressed"] is True
+        large = {"opus": _m(0.90, 20_000, 20), "sonnet": _m(0.70, 40_000, 40)}
+        assert select_best_model(large)["model"] == "opus"
+
+    def test_a_quality_lead_exactly_at_the_line_is_kept_but_not_in_balanced(self):
+        results = {"opus": _m(0.90, 40_000, 40), "sonnet": _m(0.80, 40_000, 40)}
+        assert select_best_model(results, "quality")["confidence"] == 0.5
+        assert select_best_model(results, "quality")["model"] == "opus"
+        balanced = select_best_model(results, "balanced")
+        assert balanced["suppressed"] is True and balanced["confidence"] == 0.25
+
+    def test_a_runner_up_of_zero_tokens_gives_no_lead(self):
+        results = {"opus": _m(0.90, 0, 40), "sonnet": _m(0.90, 0, 40)}
+        assert select_best_model(results, "cost")["confidence"] == 0.0
+
+    def test_equal_composites_are_decided_by_the_fixed_scale_lead(self):
+        results = {"slow": _m(0.1, 100, 100), "good": _m(1.0, 101, 101)}
+        assert select_best_model(results)["model"] == "good"

@@ -1,6 +1,6 @@
 {
   "max_rounds": 2,
-  "note": "Three successive re-reviews each still carrying a residual finding. With max_rounds=2 the >= gate fires at round_counter==2, so the third fix cycle never opens — exactly 2 pushes, counter exactly 2 (T-626-OFF-BY-ONE).",
+  "note": "Three successive re-reviews each still carrying a residual finding. With max_rounds=2 the >= gate fires at round_counter==2, so the third fix cycle never opens: counter exactly 2 (T-626-OFF-BY-ONE). The Medium residual then gets the one final push, 3 in all.",
   "cycles": [
     {
       "round": 0,
@@ -24,5 +24,5 @@
       ]
     }
   ],
-  "expected": {"round_counter": 2, "push_count": 2, "terminal": "HALT_MAX_ROUNDS"}
+  "expected": {"round_counter": 2, "push_count": 3, "terminal": "HALT_MAX_ROUNDS"}
 }

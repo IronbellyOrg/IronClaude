@@ -36,6 +36,7 @@ from bisect import bisect_right
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
+from typing import NamedTuple
 
 from . import ask_format
 from .ask_format import MARKER
@@ -133,18 +134,44 @@ def _ends_exchange(record: dict) -> bool:
 _marker_lines = ask_format.marker_lines
 
 
+class _Last(NamedTuple):
+    """Positions of the last records that settle or move past an ask; -1 when there is none."""
+
+    human: int
+    exchange: int
+    assistant: int
+
+
+def _last(records: list[dict]) -> _Last:
+    def at(test: Callable[[dict], bool]) -> int:
+        for k in range(len(records) - 1, -1, -1):
+            if test(records[k]):
+                return k
+        return -1
+
+    return _Last(
+        at(_is_human_reply),
+        at(_ends_exchange),
+        at(lambda r: r["type"] == "assistant"),
+    )
+
+
 def _marker_asks(
-    records: list[dict], session_id: str, parse_time: ParseTime
+    records: list[dict],
+    session_id: str,
+    parse_time: ParseTime,
+    last_at: _Last | None = None,
 ) -> list[AskEvidence]:
+    last_at = last_at or _last(records)
     asks: list[AskEvidence] = []
     for last, record in enumerate(records):
         if record["type"] != "assistant" or not _text_of(record).strip():
             continue
         # A later person's reply settles the ask; a bare nudge, a tool result, an injected
         # record and the worker's own later messages do not (WORKER-CONTRACT.md S14).
-        if any(_is_human_reply(r) for r in records[last + 1 :]):
+        if last < last_at.human:
             continue
-        moved_on = any(r["type"] == "assistant" for r in records[last + 1 :])
+        moved_on = last < last_at.assistant
         blocks = [
             b["text"]
             for b in _blocks(record)
@@ -225,7 +252,10 @@ def _first_copies(asks: list[AskEvidence]) -> list[AskEvidence]:
 
 
 def _selection_asks(
-    records: list[dict], session_id: str, parse_time: ParseTime
+    records: list[dict],
+    session_id: str,
+    parse_time: ParseTime,
+    last_at: _Last | None = None,
 ) -> list[AskEvidence]:
     answered = {
         b.get("tool_use_id")
@@ -234,6 +264,7 @@ def _selection_asks(
         for b in _blocks(r)
         if b.get("type") == "tool_result"
     }
+    last_at = last_at or _last(records)
     asks: list[AskEvidence] = []
     for k, record in enumerate(records):
         if record["type"] != "assistant":
@@ -282,7 +313,7 @@ def _selection_asks(
                     record_uuid=record["uuid"],
                     tool_use_id=tid,
                     record_ts=parse_time(record.get("timestamp")),
-                    moved_on=any(r["type"] == "assistant" for r in records[k + 1 :]),
+                    moved_on=k < last_at.assistant,
                     multi_select=multi,
                     quality=_quality_ids(checked.findings) if checked else (),
                     fields={
@@ -658,13 +689,17 @@ def _bash_answers(records: list[dict]) -> dict[str, str]:
 
 
 def _dispatch_all(
-    records: list[dict], session_id: str, parse_time: ParseTime
+    records: list[dict],
+    session_id: str,
+    parse_time: ParseTime,
+    last_at: _Last | None = None,
 ) -> list[tuple[AskEvidence, bool]]:
     """Every Bash ``orca orchestration ask --question ...`` of the records as ``(ask, answered)``.
 
     Its id is ``tu:<tool use id>``; ``_bash_answers`` says whether it was answered. A question
     that could not be read exactly carries the quality id ``unparsed``.
     """
+    last_at = last_at or _last(records)
     answered = _bash_answers(records)
     asks: list[tuple[AskEvidence, bool]] = []
     for k, record in enumerate(records):
@@ -696,9 +731,7 @@ def _dispatch_all(
                         record_uuid=record["uuid"],
                         tool_use_id=tid,
                         record_ts=parse_time(record.get("timestamp")),
-                        moved_on=any(
-                            r["type"] == "assistant" for r in records[k + 1 :]
-                        ),
+                        moved_on=k < last_at.assistant,
                         quality=("unparsed",) if unparsed else (),
                     ),
                     tid in answered,
@@ -778,7 +811,10 @@ def _file_blocks(path: str, text: str) -> tuple[list[str], tuple[str, ...]]:
 
 
 def _file_asks(
-    records: list[dict], session_id: str, parse_time: ParseTime
+    records: list[dict],
+    session_id: str,
+    parse_time: ParseTime,
+    last_at: _Last | None = None,
 ) -> list[AskEvidence]:
     """Asks written into a file by a ``Write`` (``input.content``) or ``Edit`` (``input.new_string``).
 
@@ -786,6 +822,7 @@ def _file_asks(
     result and a hook denial (``ask-format:`` in the result) are not asks; no result yet gives the
     flag ``delivery_unknown``; a later person's reply settles it. Only records already parsed are read.
     """
+    last_at = last_at or _last(records)
     results: dict[str, dict] = {}
     for r in records:
         if r["type"] == "user":
@@ -795,9 +832,7 @@ def _file_asks(
                     results.setdefault(tid, b)
     asks: list[AskEvidence] = []
     for k, record in enumerate(records):
-        if record["type"] != "assistant" or any(
-            _ends_exchange(r) for r in records[k + 1 :]
-        ):
+        if record["type"] != "assistant" or k < last_at.exchange:
             continue
         for b in _blocks(record):
             tool_input = b.get("input")
@@ -835,7 +870,7 @@ def _file_asks(
                 continue
             if result is None:
                 flags = (*flags, "delivery_unknown")
-            moved_on = any(r["type"] == "assistant" for r in records[k + 1 :])
+            moved_on = k < last_at.assistant
             for n, question in enumerate(questions):
                 asks.append(
                     AskEvidence(
@@ -1048,7 +1083,8 @@ def detect_asks(
 ) -> tuple[AskEvidence, ...]:
     """The open asks in ``parsed`` (the tail's records, oldest first), in record order."""
     records = [r for r in parsed if _usable(r)]
-    dispatch_all = _dispatch_all(records, session_id, parse_time)
+    last_at = _last(records)
+    dispatch_all = _dispatch_all(records, session_id, parse_time, last_at)
     dispatch = [ask for ask, answered in dispatch_all if not answered]
     answered_dispatch = [ask for ask, answered in dispatch_all if answered]
     # A marker line that repeats a Bash ask's question in the SAME exchange is the same ask (one
@@ -1074,10 +1110,15 @@ def detect_asks(
         return False
 
     markers = _first_copies(
-        [a for a in _marker_asks(records, session_id, parse_time) if not is_copy(a)]
+        [
+            a
+            for a in _marker_asks(records, session_id, parse_time, last_at)
+            if not is_copy(a)
+        ]
     )
-    files = _file_asks(records, session_id, parse_time)
-    asks = _selection_asks(records, session_id, parse_time) + dispatch + markers
+    files = _file_asks(records, session_id, parse_time, last_at)
+    selections = _selection_asks(records, session_id, parse_time, last_at)
+    asks = selections + dispatch + markers
     asks = _dedupe_announcements(asks, files, answered_dispatch, records, index)
     asks = _annotate(asks, records, index)
     return tuple(

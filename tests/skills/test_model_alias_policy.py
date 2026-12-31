@@ -57,6 +57,8 @@ TIER_TEXT_ALLOWED = (
     "src/superclaude/skills/ccsession-tag/",
     # Issue 917: the Decide eval is eval code and names the gateway and native ids of the models it measures.
     "src/superclaude/cli/review/decide/eval/",
+    # Issue 1115: the caller eval is eval code and reads the gateway ids of the models it measures.
+    "src/superclaude/cli/review/caller_eval/",
 )
 
 # Curated gateway tiers in packaged order, not review seats, display metadata or
@@ -135,6 +137,7 @@ def _gateway_id_allowed(bare: str) -> bool:
 # (issue 917) is eval code and names the native id of a model it runs.
 RESIDUAL_FULL_IDS: dict[str, str] = {
     "src/superclaude/cli/review/decide/eval/case_audit.py": "Decide eval (issue 917) names the native id of its case-audit reader",
+    "src/superclaude/cli/review/caller_eval/cases.py": "Caller eval (issue 1115) names the native id of the model every run uses",
 }
 
 TIER_TEXT_DIRS = ("agents", "commands", "skills", "cli", "hooks", "core")

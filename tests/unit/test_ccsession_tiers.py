@@ -2388,7 +2388,10 @@ def _is_running(pid: int, marker: str) -> bool:
     """True when pid is alive and its command line names marker (never reused pids)."""
     try:
         cmd = subprocess.run(
-            ["ps", "-p", str(pid), "-o", "command="], capture_output=True, text=True
+            # -ww: without it ps cuts the line at COLUMNS and loses the path's end.
+            ["ps", "-ww", "-p", str(pid), "-o", "command="],
+            capture_output=True,
+            text=True,
         ).stdout
     except OSError:
         return False

@@ -619,6 +619,9 @@ def fingerprint(section: str, refs: Iterable[str]) -> str:
 def annotate(finding: dict, text: str) -> dict:
     """Return a copy of a finding with span, span2, section, refs_norm, fp and anchor flags for a document version."""
     out = dict(finding)
+    # Set only by the multi-file binder: a reviewer-written key must not switch on path matching.
+    for key in ("path", "path2", "quote"):
+        out.pop(key, None)
     anchor = finding.get("anchor")
     spans = locate(text, anchor) if anchor is not None else []
     out["anchor_status"] = (
@@ -642,6 +645,17 @@ def _spans(x: dict) -> list[tuple[int, int]]:
 
 def same_defect(a: dict, b: dict) -> bool:
     """Two findings (or a finding and a ledger row view) describe the same defect on one document version."""
+    if "path" in a or "path" in b:
+        # Several files (review-ledger/2): only the file and the first lines decide.
+        s1, s2 = a.get("span"), b.get("span")
+        return bool(
+            a.get("path")
+            and a.get("path") == b.get("path")
+            and s1
+            and s2
+            and s1[0] <= s2[1] + 3
+            and s2[0] <= s1[1] + 3
+        )
     # A shared fingerprint means the same section and the same requirement refs; with no refs it
     # only means the same section, which is not evidence of one defect, so fall through to spans.
     if a.get("fp") and a.get("fp") == b.get("fp") and a.get("refs_norm"):

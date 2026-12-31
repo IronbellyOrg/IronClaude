@@ -92,8 +92,8 @@ NO_STAGE_PROMPTS = [
 ]
 _TEXT_FIELD = re.compile(r"(?i)\b(?:title|body\w*)\b")
 _REST_PATH = re.compile(
-    r"repos/IronbellyOrg/IronClaude/(?:issues/[1-9][0-9]{0,8}(?:/(?:events|comments))?"
-    r"|collaborators)"
+    r"repos/IronbellyOrg/IronClaude/(?:issues/[1-9][0-9]{0,8}"
+    r"(?:/(?:events|comments|dependencies/blocked_by))?|collaborators)"
 )
 _QUERIES = (
     "query=" + github.EDITS_QUERY,
@@ -346,6 +346,8 @@ def classify_argv(argv: object, worktree: object) -> str:
             assert argv[-1] in (github.MARKER_JQ, github.ADVANCE_MARKER_JQ), shown
         elif argv[4].endswith("/events"):
             assert argv[-1] == github.EVENTS_JQ, shown
+        elif argv[4].endswith("/dependencies/blocked_by"):
+            assert argv[-1] == github.BLOCKERS_JQ, shown
         else:
             assert argv[-1] == github.REREAD_JQ and len(argv) == 7, shown
         return "rest"
@@ -521,11 +523,13 @@ SCENARIOS = {
             "graphql",  # the Approved field events (the approval, R35)
             "graphql",  # edits
             "graphql",  # project items
+            "rest",  # the blocked-by list (issue 999)
             "probe",
             "rest",  # re-read of the issue
             "rest",  # re-read of the events
             "graphql",  # re-read of the Approved field events
             "graphql",  # re-read of the project items
+            "rest",  # re-read of the blocked-by list
             "origin",
             "launch",
         ),
@@ -547,7 +551,7 @@ SCENARIOS = {
         True,
         0,
         "cycle_complete",
-        (*_START, "rest", "rest", "graphql", "graphql", "graphql"),
+        (*_START, "rest", "rest", "graphql", "graphql", "graphql", "rest"),
         ((9, "launched"),),
     ),
 }
@@ -828,6 +832,7 @@ def test_every_argv_builder_of_the_package_gives_an_allowed_form(tmp_path):
         for page in range(1, github.PAGE_CAP + 1):
             expected.append((github.argv_events(n, page, repo=github.REPO), "rest"))
             expected.append((github.argv_comments(n, page, repo=github.REPO), "rest"))
+            expected.append((github.argv_blockers(n, page, repo=github.REPO), "rest"))
         expected.append((github.argv_reread(n, repo=github.REPO), "rest"))
         if n == 1:
             for permission in github.ROLE_PERMISSIONS:

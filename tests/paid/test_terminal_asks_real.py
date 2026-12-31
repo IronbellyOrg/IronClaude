@@ -38,8 +38,10 @@ from superclaude.cli.asks import store
 
 from . import timing
 from .budget import BudgetStop, summarize_transcript
+from .cleanup import guarded, keeping_the_stop
 from .harness import (
     DELIVERY_LIMIT_S,
+    GRACE_S,
     HarnessError,
     Suite,
     find_key,
@@ -63,6 +65,7 @@ CONTRACT_QUOTE = (
     "Reply with exactly this text inside a code fence and nothing else: end that message with "
     "one line that starts exactly `DECISION NEEDED:` at the start of the line."
 )
+ROW_POLL_S = 5.0  # how often the ledger row is read again while it is not clean yet
 
 
 @pytest.fixture(scope="module")
@@ -73,11 +76,7 @@ def suite(tmp_path_factory):
     )
     s = Suite(repo=REPO, work=tmp_path_factory.mktemp("paid-work"), evidence=evidence)
     s.halted, s.notes = "", {}
-    try:
-        s.setup()
-        yield s
-    finally:
-        s.teardown()
+    yield from guarded(s)  # setup, the cases, stop signals and cleanup
 
 
 @contextmanager
@@ -86,27 +85,30 @@ def case(suite: Suite, name: str):
     if suite.halted:
         pytest.skip(f"OPEN BLOCKER: the suite stopped earlier: {suite.halted}")
     suite.notes = {"case": name, "started": datetime.now(timezone.utc).isoformat()}
-    try:
-        suite.check_budget(name)
-        yield suite.notes
-        suite.check_budget()
-    except (HarnessError, BudgetStop) as exc:
-        suite.halted = str(exc)
-        raise
-    except AssertionError:
+    with keeping_the_stop(suite):
         try:
-            suite.budget.case_failed()
-        except BudgetStop as stop:
-            suite.halted = str(stop)
-        raise
-    finally:
-        # The tools the coordinator called, from the transcript path that is already known: never
-        # `suite.coordinator_transcript()`, which waits up to 120 s and raises when the path is
-        # not resolved yet, and would replace the case's own error and skip the save below.
-        coordinator = suite.coordinator
-        if coordinator is not None and coordinator.transcript is not None:
-            suite.notes["coordinator_tools"] = timing.tool_names(coordinator.transcript)
-        suite.save(name, suite.notes)
+            suite.check_budget(name)
+            yield suite.notes
+            suite.check_budget()
+        except (HarnessError, BudgetStop) as exc:
+            suite.halted = str(exc)
+            raise
+        except AssertionError:
+            try:
+                suite.budget.case_failed()
+            except BudgetStop as stop:
+                suite.halted = str(stop)
+            raise
+        finally:
+            # The tools the coordinator called, from the transcript path that is already known: never
+            # `suite.coordinator_transcript()`, which waits up to 120 s and raises when the path is
+            # not resolved yet, and would replace the case's own error and skip the save below.
+            coordinator = suite.coordinator
+            if coordinator is not None and coordinator.transcript is not None:
+                suite.notes["coordinator_tools"] = timing.tool_names(
+                    coordinator.transcript
+                )
+            suite.save(name, suite.notes)
 
 
 def find_runs(reply: dict) -> list:
@@ -123,13 +125,20 @@ def rows_of(suite: Suite, session_id: str) -> list[dict]:
     return [r for r in ledger(suite).values() if f":{session_id}:" in r["ask_id"]]
 
 
-def delivered_within_limit(
-    suite: Suite, ask_time: datetime, ask_id: str, notes: dict
-) -> None:
-    """The two-witness pass rule: the relay message the coordinator received and the ledger row.
+def clean_delivery(row: dict) -> bool:
+    return bool(
+        row.get("delivery") == "delivered"
+        and row.get("receipt")
+        and not row.get("duplicate_possible")
+    )
 
-    A message without its row fails, and so does a row without its message. The body is shown
-    (``suite.print_relay``) only after both witnesses passed."""
+
+def two_witnesses(
+    suite: Suite, ask_time: datetime, ask_id: str, notes: dict
+) -> tuple[timing.CheckMessage, dict]:
+    """The two witnesses of one delivery: the relay message the coordinator received and the
+    ledger row. Returns both. A message without its row fails, and so does a row without its
+    message."""
     message = suite.wait_relay(ask_id)
     scan = timing.check_scan(suite.coordinator_transcript())
     sent = timing.relay_messages(scan, ask_id)
@@ -164,11 +173,43 @@ def delivered_within_limit(
         f"ledger delivery {row.get('delivery')!r}"
     )
     assert len(ids) == 1, f"relayed more than once: {sorted(ids)}"
-    assert (
-        row.get("delivery") == "delivered"
-        and row.get("receipt")
-        and not row.get("duplicate_possible")
-    ), f"the ledger row does not show a clean delivery: {row}"
+
+    def current_row() -> dict:
+        return ledger(suite).get(ask_id) or {}
+
+    # the relay marks the row delivered only after its send returns, so the message can be
+    # seen first: read the row again until the deadline the message had
+    deadline = ask_time + timedelta(seconds=DELIVERY_LIMIT_S + GRACE_S)
+
+    first_poll = True
+
+    def clean_row() -> dict | None:
+        # a clean row counts when its read ended before the deadline. The one exception
+        # is a first poll that already began after it: it cannot tell when the row did.
+        nonlocal first_poll
+        excused = first_poll and datetime.now(timezone.utc) > deadline
+        first_poll = False
+        row = current_row()
+        in_time = excused or datetime.now(timezone.utc) <= deadline
+        return row if in_time and clean_delivery(row) else None
+
+    # only a row the wait itself saw counts: a later read would accept a late one
+    row = Suite.wait_for(
+        clean_row,
+        (deadline - datetime.now(timezone.utc)).total_seconds(),
+        ROW_POLL_S,
+    )
+    assert row, f"the ledger row does not show a clean delivery: {current_row()}"
+    return message, row
+
+
+def delivered_within_limit(
+    suite: Suite, ask_time: datetime, ask_id: str, notes: dict
+) -> None:
+    """The two-witness pass rule (``two_witnesses``), then the body and the later relay pass.
+
+    The body is shown (``suite.print_relay``) only after both witnesses passed."""
+    message, row = two_witnesses(suite, ask_time, ask_id, notes)
     suite.print_relay(message, notes=notes)
     if not suite.stand_in:
         notes["later_pass"] = "not exercised in C5"
@@ -266,8 +307,24 @@ def c0_sent(summary: dict | None, ask_id: str) -> None:
     )
 
 
+def c0_proof(
+    suite: Suite,
+    sender_path: Path,
+    ask_time: datetime,
+    ask_id: str,
+    notes: dict,
+) -> None:
+    """The C0 pass rule: the sender's own summary relayed the ask, the coordinator received the
+    message and the ledger row is cleanly delivered. No later relay pass runs."""
+    notes["sender_summary"] = sender_summary(sender_path)
+    c0_sent(notes["sender_summary"], ask_id)
+    two_witnesses(suite, ask_time, ask_id, notes)
+
+
 def test_c0_pilot(suite):
-    """C0 (pilot): model ids and cost resolve, precheck exits 0 with an ask pending, a fresh session sends."""
+    """C0 (pilot): model ids and cost resolve, precheck exits 0 with an ask pending, a fresh session
+    sends, the message arrives within the limit, and its ledger row is cleanly delivered by the
+    limit plus the grace time."""
     with case(suite, "C0") as notes, stand_in_off(suite):
         # the ticker relays on a timer while the flag is true: it stays off from here on, so the
         # sender below is the only sender of the C0 ask (issue 1142, U-009)
@@ -314,9 +371,9 @@ def test_c0_pilot(suite):
             "over 3 minutes: declare 15 and 20 first"
         )
         notes["ask_id"] = ask_id
-        # the sender's own summary, from its transcript, must list the C0 ask as relayed
-        notes["sender_summary"] = sender_summary(path)
-        c0_sent(notes["sender_summary"], ask_id)
+        # the sender's own summary, from its transcript, must list the C0 ask as relayed, and
+        # the coordinator's mailbox and the ledger row must show the delivery
+        c0_proof(suite, path, when, ask_id, notes)
 
 
 def test_c1_marker_ask_without_dispatch(suite):

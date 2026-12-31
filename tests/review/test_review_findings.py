@@ -9,6 +9,7 @@ import pytest
 
 from superclaude.cli.review import findings as fnd
 from superclaude.cli.review import findings_v2 as fv2
+from superclaude.cli.review import ledger_files as files
 
 DOC = """# Title
 
@@ -385,6 +386,130 @@ def test_unusual_line_breaks_cannot_turn_a_missing_block_into_a_clean_one():
     tail = "```findings-v1\n```\n\n## Findings block\n"
     assert fnd.parse_block("intro\n" + tail)["ok"] is False
     assert fnd.parse_block("intro" + "\u2028" * 4 + "\n" + tail)["ok"] is False
+
+
+@pytest.mark.parametrize(
+    ("path_b", "span_b", "same"),
+    [
+        ("src/b.py", (9, 10), False),  # same lines, other file
+        ("src/a.py", (12, 13), True),  # nearby lines, same file
+    ],
+)
+def test_same_defect_compares_the_file_before_the_lines(path_b, span_b, same):
+    a = {
+        "path": "src/a.py",
+        "span": (9, 10),
+        "span2": None,
+        "fp": None,
+        "refs_norm": [],
+    }
+    b = {"path": path_b, "span": span_b, "span2": None, "fp": None, "refs_norm": []}
+    assert fnd.same_defect(a, b) is same
+
+
+def test_same_defect_ignores_fingerprint_and_ids_when_paths_are_known():
+    a = {"path": "a.py", "span": (0, 1), "fp": "f", "refs_norm": ["UTF-8"]}
+    assert not fnd.same_defect(a, dict(a, path="b.py"))
+    assert not fnd.same_defect(a, dict(a, span=(50, 51)))
+    assert fnd.same_defect(a, dict(a, fp="g", refs_norm=[]))
+    assert not fnd.same_defect(dict(a, path=None), dict(a, path=None))
+    assert not fnd.same_defect(a, dict(a, span=None))
+
+
+def test_second_location_never_joins_two_groups():
+    def at(fid, path, span, path2=None, span2=None):
+        return {
+            "id": fid,
+            "path": path,
+            "span": span,
+            "path2": path2,
+            "span2": span2,
+            "refs_norm": [],
+        }
+
+    groups = fnd.cluster(
+        [
+            at("X", "a.py", (0, 1), "b.py", (40, 41)),
+            at("Y", "a.py", (1, 2)),
+            at("Z", "b.py", (40, 41)),
+        ]
+    )
+    assert [[f["id"] for f in g] for g in groups] == [["X", "Y"], ["Z"]]
+
+
+def _bound(texts, anchor=None, citations=None, **extra):
+    finding = {"id": "F1", "claim": "c", **extra}
+    if anchor is not None:
+        finding["anchor"] = anchor
+    if citations is not None:
+        finding["citations"] = citations
+    return files.bind(finding, texts)
+
+
+def _cite(path, start, end=None, quote=None):
+    out = {
+        "role": "source",
+        "path": path,
+        "line_start": start,
+        "line_end": end or start,
+    }
+    return {**out, "quote": quote} if quote else out
+
+
+ONCE = "only once in file a"
+TWICE = "twice in file a here"
+BOTH = "present in both files"
+TEXTS = {
+    "src/a.py": f"{ONCE}\n{TWICE}\n\n{TWICE}\n{BOTH}\n",
+    "src/b.py": f"other line in b\n{BOTH}\n",
+}
+
+
+@pytest.mark.parametrize(
+    ("anchor", "citations", "path", "span"),
+    [
+        (ONCE, None, "src/a.py", (0, 1)),  # one copy
+        (TWICE, [_cite("src/a.py", 4)], "src/a.py", (3, 4)),  # one overlapping citation
+        (TWICE, None, "src/a.py", None),  # several copies, one file
+        (BOTH, None, None, None),  # several copies, several files
+        ("quote found nowhere", [_cite("src/b.py", 1)], "src/b.py", None),
+        ("quote found nowhere", None, None, None),
+        (None, [_cite("src/b.py", 2, quote=BOTH)], "src/b.py", (1, 2)),
+        (None, [_cite("src/b.py", 2)], "src/b.py", None),  # citation without a quote
+        (None, [_cite("src/b.py", 1, quote=BOTH)], None, None),  # quote check fails
+        (None, [_cite("src/a.py", 1), _cite("src/b.py", 1)], None, None),
+        (None, [_cite("elsewhere.py", 1)], None, None),
+        (None, [_cite("./src//b.py", 2, quote=BOTH)], "src/b.py", (1, 2)),
+    ],
+)
+def test_binding_cases(anchor, citations, path, span):
+    out = _bound(TEXTS, anchor, citations, path="evil.py", path2="x", quote="x" * 20)
+    assert (out["path"], out["span"], out["fp"]) == (path, span, None)
+    assert out["path2"] is None
+    assert out["quote"] == (anchor or (citations[0].get("quote")))
+
+
+def test_binding_second_quote_needs_one_copy():
+    out = _bound(TEXTS, ONCE, anchor2="other line in b")
+    assert (out["path2"], out["span2"]) == ("src/b.py", (0, 1))
+    assert _bound(TEXTS, ONCE, anchor2=BOTH)["path2"] is None
+
+
+def test_binding_reads_the_listed_text_not_the_working_tree():
+    listed = {"README.md": "a line that the real readme lacks\n"}
+    cit = _cite("README.md", 1, quote="a line that the real readme lacks")
+    assert _bound(listed, citations=[cit])["span"] == (0, 1)
+
+
+def test_citation_picks_the_right_neighbouring_line():
+    texts = {"a.py": "x\nsame line of code here\nsame line of code here\n"}
+    out = _bound(texts, "same line of code here", [_cite("a.py", 3)])
+    assert out["span"] == (2, 3)
+
+
+def test_two_cited_copies_stay_unlocated():
+    out = _bound(TEXTS, BOTH, [_cite("src/a.py", 5), _cite("src/b.py", 2)])
+    assert (out["path"], out["span"]) == (None, None)
 
 
 # --- reflect's extension (issue 1043) ---------------------------------------

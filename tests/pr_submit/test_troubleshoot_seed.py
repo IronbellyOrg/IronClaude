@@ -52,3 +52,13 @@ def test_t331_within_budget_not_truncated():
     plan = plan_dispatch(findings, max_rounds=3, current_round=0)
     assert plan.truncated is False
     assert len(plan.batches) == 2
+
+
+def test_medium_only_with_a_later_round_left_is_not_cut():
+    """Issue 2103: 2 rounds left and Medium findings in 3 files stay in one round."""
+    findings = [_f(f"src/m{i}.py", 1, severity_hint="medium") for i in range(3)]
+    plan = plan_dispatch(findings, max_rounds=2, current_round=0)
+    assert plan.truncated is False and len(plan.batches) == 3
+    findings[0] = _f("src/m0.py", 1)  # one High keeps the cut
+    plan = plan_dispatch(findings, max_rounds=2, current_round=0)
+    assert plan.truncated is True and len(plan.batches) == 2

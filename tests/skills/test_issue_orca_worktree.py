@@ -74,22 +74,61 @@ FAKE_ORCA = textwrap.dedent(
 )
 
 
-# The ``superclaude`` stub: logs its argv to superclaude.jsonl in the fake state directory
-# and exits 0, so a launch test that does not care about the route floor passes it. With
-# FAKE_SUPERCLAUDE_REAL=1 it runs the real click group of the interpreter that runs the
-# tests, so the real validator judges the worktree files.
+# The ``superclaude`` stub. Route floor calls are logged to superclaude.jsonl and exit 0;
+# with FAKE_SUPERCLAUDE_REAL=1 they run the real click group of the interpreter that runs
+# the tests, so the real validator judges the worktree files. ``handoff-show`` and
+# ``start-mark`` calls are logged to pipeline.jsonl and answered from handoff.json in the
+# fake state directory (reserve and confirm succeed, no mark is shown); with
+# FAKE_PIPELINE_REAL=1 they run the real CLI, with start marks under FAKE_ACCOUNT_HOME.
+# FAKE_BROKEN=<verb>:<exit|garbage|sleep> breaks one of them; FAKE_CRASH=<before|after>:<verb>
+# kills the calling script around it.
 FAKE_SUPERCLAUDE = textwrap.dedent(
     """\
     #!{python}
-    import json, os, sys
+    import json, os, signal, sys, time
     d = os.environ.get("FAKE_ORCA_DIR")
+    args = sys.argv[1:]
+    marks = args[1:2] == ["handoff-show"] or args[1:2] == ["start-mark"]
+    verb = (args[2] if args[1:2] == ["start-mark"] else args[1]) if marks else ""
     if d:
-        with open(os.path.join(d, "superclaude.jsonl"), "a") as f:
-            f.write(json.dumps(sys.argv[1:]) + "\\n")
-    if os.environ.get("FAKE_SUPERCLAUDE_REAL") != "1":
+        name = "pipeline.jsonl" if marks else "superclaude.jsonl"
+        with open(os.path.join(d, name), "a") as f:
+            f.write(json.dumps(args) + "\\n")
+    broken, _, how = os.environ.get("FAKE_BROKEN", "").partition(":")
+    if marks and broken == verb:
+        if how == "sleep":
+            time.sleep(30)
+        if how == "garbage":
+            sys.stdout.write("not json\\n")
+            sys.exit(0)
+        sys.exit(9)
+    when, _, at = os.environ.get("FAKE_CRASH", "").partition(":")
+    def crash(point):
+        if marks and at == verb and when == point:
+            os.kill(os.getppid(), signal.SIGKILL)
+            sys.exit(0)
+    crash("before")
+    if marks and os.environ.get("FAKE_PIPELINE_REAL") != "1":
+        path = os.path.join(d, "handoff.json")
+        records = json.load(open(path)) if os.path.exists(path) else []
+        for record in records:
+            record["level"] = os.environ.get("FAKE_HANDOFF_LEVEL", record["level"])
+        replies = dict(reserve=dict(status="reserved"), confirm=dict(status="settled"), show=dict(mark=None))
+        replies["handoff-show"] = dict(handoffs=records)
+        print(json.dumps(replies[verb]))
+        crash("after")
         sys.exit(0)
+    if not marks and os.environ.get("FAKE_SUPERCLAUDE_REAL") != "1":
+        sys.exit(0)
+    from pathlib import Path
+    from superclaude.cli.issue_pipeline import start_mark
+    start_mark._account_home = lambda: Path(os.environ["FAKE_ACCOUNT_HOME"])
     from superclaude.cli.main import main
-    main(prog_name="superclaude")
+    try:
+        main(prog_name="superclaude")
+    finally:
+        sys.stdout.flush()
+        crash("after")
     """
 )
 
@@ -111,8 +150,7 @@ class FakeOrca:
             stub = self.tools / name
             stub.write_text("#!/bin/sh\nexit 0\n")
             stub.chmod(0o755)
-        # The route floor check of ``launch`` runs ``superclaude``: the stub exits 0 and logs
-        # its argv; with FAKE_SUPERCLAUDE_REAL=1 it runs the real CLI of this checkout.
+        # ``launch`` runs ``superclaude`` for the route floor, the handoff and the mark.
         stub = self.tools / "superclaude"
         stub.write_text(FAKE_SUPERCLAUDE.format(python=sys.executable))
         stub.chmod(0o755)
@@ -145,6 +183,13 @@ class FakeOrca:
             return []
         return [json.loads(line) for line in log.read_text().splitlines() if line]
 
+    def pipeline_calls(self) -> list[list[str]]:
+        """The ``handoff-show`` and ``start-mark`` calls, without ``issue-pipeline``."""
+        log = self.dir / "pipeline.jsonl"
+        if not log.exists():
+            return []
+        return [json.loads(x)[1:] for x in log.read_text().splitlines() if x]
+
     def pending_at_calls(self) -> list[dict]:
         """For each orca call: its argv and the names in the pending store then."""
         log = self.dir / "pending-at-call.jsonl"
@@ -158,6 +203,8 @@ class FakeOrca:
         env.pop("CLAUDE_CONFIG_DIR", None)
         env["FAKE_ORCA_DIR"] = str(self.dir)
         env["HOME"] = str(self.home)
+        # a real CLI run by the stub never writes start marks to the real account home
+        env["FAKE_ACCOUNT_HOME"] = str(self.dir.parent / "account-home")
         # Hermetic git: the script's own git calls ignore the user's config.
         env["GIT_CONFIG_GLOBAL"] = "/dev/null"
         env["GIT_CONFIG_SYSTEM"] = "/dev/null"
@@ -1485,10 +1532,27 @@ def launch_scene(
     (wt / ".dev/issues/302/launch-prompt.md").write_text("the rendered prompt\n")
     fake.respond("agent-launch", {"stdout": LAUNCH_OK})
     fake.respond("terminal-read", {"stdout": SCREEN_OK})
+    fake.respond("terminal-list", {"stdout": terminals()})
+    # the open manual-claim handoff that the fake ``handoff-show`` answers with
+    (fake.dir / "handoff.json").write_text(
+        json.dumps(
+            [
+                {
+                    "handoff_id": "a" * 32,
+                    "repo": REPO,
+                    "outcome": "blocked",
+                    "reason": "manual-claim",
+                    "state": "handed-off",
+                    "level": "full",
+                    "worktree_path": str(wt),
+                }
+            ]
+        )
+    )
     if hook:
         script = fake.home / ".claude" / "hooks" / "launch-level-guard.sh"
         script.parent.mkdir(parents=True)
-        script.write_text("#!/bin/sh\n# launch-level-guard-version: 11\n")
+        script.write_text("#!/bin/sh\n# launch-level-guard-version: 12\n")
         script.chmod(0o755 if hook == "exec" else 0o644)
         user_settings(fake).write_text(HOOKS_JSON.read_text())
     return wt
@@ -1503,6 +1567,36 @@ def user_settings(fake: FakeOrca) -> Path:
     return fake.home / ".claude" / "settings.json"
 
 
+def manual_claim(folder: Path, wt: Path, level: str = "full", **over: object) -> str:
+    """Write the blocked manual-claim record a typed claim leaves; return its id."""
+    from superclaude.cli.issue_pipeline import handoff
+    from tests.issue_pipeline.test_hand_start import fields
+
+    over = {"repo": REPO, "issue": NUMBER, "level": level, **over}
+    res = handoff.create(folder, fields(worktree_path=str(wt), **over))
+    assert res["status"] == "written", res
+    return res["handoff_id"]
+
+
+def real_scene(
+    fake: FakeOrca, git_repo: Path, issue_dir: Path, *, level: str = "full"
+) -> tuple[Path, dict[str, str]]:
+    """``launch_scene`` with a real manual-claim record and a registered repository.
+
+    Returns the worktree and the environment that makes the stub run the real handoff
+    and start mark verbs against this test's temporary account home.
+    """
+    from superclaude.cli.issue_pipeline import approval_record, start_mark
+
+    wt = launch_scene(fake, git_repo, issue_dir)
+    manual_claim(issue_dir, wt, level)
+    approvals = issue_dir.parent / "approvals"
+    approval_record.init_dir(approvals)
+    approval_record.register_start_marks(approvals, REPO)
+    home = str(start_mark._account_home())
+    return wt, {"FAKE_PIPELINE_REAL": "1", "FAKE_ACCOUNT_HOME": home}
+
+
 def run_launch(
     fake: FakeOrca,
     git_repo: Path,
@@ -1514,6 +1608,7 @@ def run_launch(
 ) -> dict:
     args = ["launch", "--number", str(NUMBER), "--source", str(source)]
     args += ["--level", level] + (["--submit"] if submit else [])
+    env.setdefault("FAKE_HANDOFF_LEVEL", level)
     return run_json(*args, env=fake.env(SC_ORCA_SHIM_INTERVAL="0", **env), cwd=git_repo)
 
 
@@ -1566,7 +1661,6 @@ def test_la1_launch_argument_list_is_exact(
     [
         ("worktree", False, "worktree"),
         ("full", False, "full"),
-        ("full", True, "full-submit\nironbelly/issue-302\n"),
     ],
 )
 def test_la2_launch_record_is_private_and_published_before_the_launch(
@@ -1593,42 +1687,33 @@ def test_la2_launch_record_is_private_and_published_before_the_launch(
     assert sorted(p.name for p in pending_dir(fake_orca).iterdir()) == [nonce]
 
 
-def test_la2_launch_nonce_is_fresh_for_every_launch(
+def test_la2_after_a_launch_nothing_starts_the_issue_again(
     fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
 ) -> None:
-    wt = launch_scene(fake_orca, git_repo, issue_dir)
-    first = run_launch(fake_orca, git_repo, issue_dir)
-    (first_nonce,) = [p.name for p in pending_dir(fake_orca).iterdir()]
-    # IR-5: with the launch entry in place a re-claim launches nothing and
-    # writes no new pending record.
-    again = run_launch(fake_orca, git_repo, issue_dir)
+    wt, real = real_scene(fake_orca, git_repo, issue_dir)
+    first = run_launch(fake_orca, git_repo, issue_dir, **real)
+    assert first["status"] == "launched", first
+    (nonce,) = [p.name for p in pending_dir(fake_orca).iterdir()]
+    # IR-5: with the launch entry in place a re-run launches nothing and writes no
+    # new pending record; the message offers no way to launch again.
+    again = run_launch(fake_orca, git_repo, issue_dir, **real)
     assert again["status"] == "already_launched"
-    assert len(launch_calls(fake_orca)) == 1
-    assert [p.name for p in pending_dir(fake_orca).iterdir()] == [first_nonce]
+    assert "It was confirmed." in again["detail"]
+    assert "No tool will start this issue again." in again["detail"]
+    assert "remove the launch entry" not in again["detail"]
     record = json.loads((issue_dir / "worktree.json").read_text())
     del record["launch"]
     (issue_dir / "worktree.json").write_text(json.dumps(record))
-    # Launching again means clearing the entry in both files; the detail names them.
-    mirror = (
+    (
         Path(git(wt, "rev-parse", "--absolute-git-dir")) / "sc-issue-launch-302.json"
-    )
-    blocked = run_launch(fake_orca, git_repo, issue_dir)
-    assert blocked["status"] == "already_launched"
-    assert (
-        str(mirror) in blocked["detail"]
-        and str(issue_dir / "worktree.json") in blocked["detail"]
-    )
-    assert first["status"] == "launched"
-    assert len(list(pending_dir(fake_orca).iterdir())) == 1
-    mirror.unlink()
-    # Removed from both the record and the git-dir mirror: a new launch with a
-    # new nonce, never a resumed earlier session.
-    assert run_launch(fake_orca, git_repo, issue_dir)["status"] == "launched"
-    calls = launch_calls(fake_orca)
-    nonces = [PROMPT_RE.match(c[9]).group(1) for c in calls]
-    assert len(calls) == 2 and nonces[0] == first_nonce != nonces[1]
-    assert sorted(p.name for p in pending_dir(fake_orca).iterdir()) == sorted(nonces)
-    assert not any("--resume" in arg or "--continue" in arg for c in calls for arg in c)
+    ).unlink()
+    # even with both entries removed by hand, the closed handoff allows no start
+    third = run_launch(fake_orca, git_repo, issue_dir, **real)
+    assert third["status"] == "failed"
+    assert third["detail"].startswith("no-open-record:")
+    (call,) = launch_calls(fake_orca)
+    assert [p.name for p in pending_dir(fake_orca).iterdir()] == [nonce]
+    assert not any("--resume" in arg or "--continue" in arg for arg in call)
 
 
 @pytest.mark.parametrize(
@@ -1641,22 +1726,35 @@ def test_la2_launch_nonce_is_fresh_for_every_launch(
     ],
     ids=["nonzero", "ok-false", "not-json", "timeout"],
 )
-def test_la3_launch_failure_removes_the_record_and_prints_a_hand_command(
+def test_la3_an_unclear_launch_keeps_its_records_and_is_never_sent_again(
     fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, answer: dict
 ) -> None:
-    wt = launch_scene(fake_orca, git_repo, issue_dir)
+    from superclaude.cli.issue_pipeline import handoff, start_mark
+
+    wt, real = real_scene(fake_orca, git_repo, issue_dir)
     fake_orca.respond("agent-launch", answer)
-    data = run_launch(fake_orca, git_repo, issue_dir, SC_ORCA_TIMEOUT="1")
+    if "sleep" in answer:  # long enough for the real CLI calls before the send
+        real["SC_ORCA_TIMEOUT"] = "8"
+    data = run_launch(fake_orca, git_repo, issue_dir, **real)
     assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
-    assert list(pending_dir(fake_orca).iterdir()) == []
-    assert f"path:{wt}" in data["hand_command"]
-    assert "sc-launch" not in data["hand_command"]
-    assert "not governed by the launch-level hook" in data["hand_command"]
+    assert len(list(pending_dir(fake_orca).iterdir())) == 1
+    assert data["hand_command"] is None
+    assert (
+        "The reply was not clear" in data["detail"] and "check Orca" in data["detail"]
+    )
+    saved = (issue_dir / "launch-result.json").read_text()
+    for text in (saved, data["detail"]):
+        assert f"path:{wt}" not in text and "--worktree" not in text
     assert "launch" not in json.loads((issue_dir / "worktree.json").read_text())
-    if "sleep" in answer:
-        assert "check Orca" in data["detail"]
+    assert start_mark.read(REPO, NUMBER)["state"] == "sending"
+    assert handoff.read_all(issue_dir)[0]["state"] == "handed-off"
     if answer.get("rc"):
         assert "agent crashed" in data["detail"]
+    again = run_launch(fake_orca, git_repo, issue_dir, **real)
+    assert again["status"] == "failed" and again["detail"].startswith("start-exists:")
+    assert "so an agent may be running" in again["detail"]
+    assert len(launch_calls(fake_orca)) == 1
+    assert len(list(pending_dir(fake_orca).iterdir())) == 1
 
 
 def test_la3_launch_with_an_unwritable_record_store_makes_no_launch_call(
@@ -1667,7 +1765,7 @@ def test_la3_launch_with_an_unwritable_record_store_makes_no_launch_call(
     data = run_launch(fake_orca, git_repo, issue_dir)
     assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
     assert "launch record" in data["detail"]
-    assert fake_orca.calls() == []
+    assert launch_calls(fake_orca) == []
 
 
 def test_la4_launch_entry_gives_already_launched_without_any_orca_call(
@@ -2311,61 +2409,67 @@ IR4_CASES = {
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 0\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-one": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 1\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-three": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 3\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-four": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 4\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-five": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 5\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-six": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 6\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-seven": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 7\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-eight": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 8\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-nine": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 9\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "wrong-version-line-ten": (
         lambda f, wt: guard_script(f).write_text(
             "#!/bin/sh\n# launch-level-guard-version: 10\n"
         ),
-        ["launch-level-guard-version: 11", "stale", "superclaude install --force"],
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
+    ),
+    "wrong-version-line-eleven": (
+        lambda f, wt: guard_script(f).write_text(
+            "#!/bin/sh\n# launch-level-guard-version: 11\n"
+        ),
+        ["launch-level-guard-version: 12", "stale", "superclaude install --force"],
     ),
     "no-user-prompt-registration": (
         lambda f, wt: edit_settings(user_settings(f), drop("UserPromptSubmit", GUARD)),
@@ -2523,7 +2627,7 @@ def test_ir4_rejects_pre_integration_guard_version(
     script.write_text("#!/bin/sh\n# launch-level-guard-version: 2\n")
     (reason,) = module.enforcement_preflight(str(project))
     assert "stale" in reason
-    assert "launch-level-guard-version: 11" in reason
+    assert "launch-level-guard-version: 12" in reason
     assert "superclaude install --force" in reason
 
 
@@ -2807,8 +2911,10 @@ def test_pr425_a_replacement_worktree_does_not_inherit_the_old_launch_entry(
     assert data["status"] == "created" and data["path"] == str(new)
     assert "launch" not in read_record(issue_dir)
     again = run_launch(fake_orca, git_repo, issue_dir)
-    assert again["status"] == "launched"
-    assert len(launch_calls(fake_orca)) == 2
+    # the handoff was written for the removed worktree, and the issue has had its start
+    assert again["status"] == "failed"
+    assert again["detail"].startswith("path-mismatch:")
+    assert len(launch_calls(fake_orca)) == 1
 
 
 def test_pr425_round2_a_tracked_prev_name_is_never_overwritten(
@@ -2877,7 +2983,7 @@ def test_pr425_round2_prompt_is_rendered_again_for_a_replacement_worktree(
     fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
 ) -> None:
     old = launch_scene(fake_orca, git_repo, issue_dir)
-    run_launch(fake_orca, git_repo, issue_dir, "full", submit=True)
+    run_launch(fake_orca, git_repo, issue_dir, "full")
     out = issue_dir / "launch-prompt.md"
     out.write_text("old full and submit prompt\n")
     git(git_repo, "worktree", "remove", "--force", str(old))
@@ -2887,9 +2993,6 @@ def test_pr425_round2_prompt_is_rendered_again_for_a_replacement_worktree(
     assert "old full and submit prompt" not in out.read_text()
     created_scene(fake_orca, git_repo, name="issue-302-2")
     assert run_wt(fake_orca, git_repo, issue_dir)["status"] == "created"
-    assert (
-        run_launch(fake_orca, git_repo, issue_dir, "worktree")["status"] == "launched"
-    )
 
 
 def test_pr425_round2_prompt_without_a_launch_entry_is_written(
@@ -3151,17 +3254,16 @@ def test_pending_flags_go_with_full_submit_only(home: Path, args: list[str]) -> 
     assert not _pending_dir(home).exists()
 
 
-def test_launch_from_a_detached_head_works_below_full_submit_and_fails_at_it(
+def test_launch_from_a_detached_head_works_and_submit_is_refused(
     fake_orca: FakeOrca, git_repo: Path, issue_dir: Path
 ) -> None:
     wt = launch_scene(fake_orca, git_repo, issue_dir)
     git(wt, "checkout", "--detach")
     refused = run_launch(fake_orca, git_repo, issue_dir, "full", submit=True)
-    assert refused["status"] == "failed" and "detached HEAD" in refused["detail"]
+    assert refused["status"] == "failed"
+    assert refused["detail"].startswith("submit-not-allowed:")
     assert launch_calls(fake_orca) == []
-    assert not pending_dir(fake_orca).exists() or not list(
-        pending_dir(fake_orca).iterdir()
-    )
+    assert not pending_dir(fake_orca).exists()
     data = run_launch(fake_orca, git_repo, issue_dir, "full")
     assert data["status"] == "launched"
     (argv,) = launch_calls(fake_orca)
@@ -3651,7 +3753,10 @@ def test_route_floor_a_missing_superclaude_command_is_not_checked(
     floor_files(wt, ROWS["Feature, complex"])
     path = fake_orca.path_without("superclaude")
     data = run_launch(fake_orca, git_repo, issue_dir, PATH=path, **REAL_FLOOR)
-    refused_by_the_floor(fake_orca, issue_dir, data, "not checked")
+    # without the command not even the handoff can be read, so nothing is sent
+    assert data["status"] == "failed" and data["warning"] == "W-LAUNCH-FAILED"
+    assert data["detail"].startswith("superclaude-failed:")
+    assert no_launch_happened(fake_orca, issue_dir)
     assert fake_orca.superclaude_calls() == []
 
 
@@ -3684,17 +3789,13 @@ def test_route_floor_the_stub_is_called_with_the_three_worktree_copies(
     ]  # fmt: skip
 
 
-@pytest.mark.parametrize(
-    ("level", "submit"), [("worktree", False), ("full", False), ("full", True)]
-)
-def test_route_floor_the_level_and_submit_do_not_change_the_decision(
-    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, level: str, submit: bool
+@pytest.mark.parametrize("level", ["worktree", "full"])
+def test_route_floor_the_level_does_not_change_the_decision(
+    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, level: str
 ) -> None:
     wt = launch_scene(fake_orca, git_repo, issue_dir)
     floor_files(wt, FLOOR_BAD_STEPS)
-    data = run_launch(
-        fake_orca, git_repo, issue_dir, level, submit=submit, **REAL_FLOOR
-    )
+    data = run_launch(fake_orca, git_repo, issue_dir, level, **REAL_FLOOR)
     refused_by_the_floor(fake_orca, issue_dir, data, "missing-brainstorm")
 
 
@@ -3720,11 +3821,23 @@ def test_route_floor_a_design_step_without_output_or_append_is_refused(
 
 
 def test_route_floor_the_verb_handoff_create_and_launch_agree_on_a_held_chain(
-    fake_orca: FakeOrca, git_repo: Path, issue_dir: Path, tmp_path: Path
+    fake_orca: FakeOrca,
+    git_repo: Path,
+    issue_dir: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from click.testing import CliRunner
 
+    from superclaude.cli.issue_pipeline import approval_record, start_mark
     from superclaude.cli.main import main
+    from tests.issue_pipeline.fake_watcher import put_watcher
+
+    home = tmp_path / "watcher-home"
+    monkeypatch.setenv("HOME", str(home))
+    put_watcher(home, REPO)  # the watcher launched nothing: a typed claim
+    approval_record.init_dir(tmp_path / "approvals")
+    approval_record.register_start_marks(tmp_path / "approvals", REPO)
 
     wt = launch_scene(fake_orca, git_repo, issue_dir)
     floor_files(wt, ROWS["Feature, complex"])
@@ -3738,11 +3851,9 @@ def test_route_floor_the_verb_handoff_create_and_launch_agree_on_a_held_chain(
          "--next-steps", str(files[1]), "--launch-prompt", str(files[2])],
     )  # fmt: skip
     assert verb.exit_code == 0 and verb.output.splitlines()[0] == "route floor: held"
-    handoff_dir = tmp_path / "302"
-    handoff_dir.mkdir()
     created = CliRunner().invoke(
         main,
-        ["issue-pipeline", "handoff-create", str(handoff_dir), "--issue", "302",
+        ["issue-pipeline", "handoff-create", str(issue_dir), "--issue", "302",
          "--repo", "IronbellyOrg/IronClaude", "--level", "worktree", "--outcome", "ready",
          "--path", str(wt), "--branch", "ironbelly/issue-302",
          "--claim-started-at", "2026-12-01T00:00:00Z",
@@ -3750,8 +3861,14 @@ def test_route_floor_the_verb_handoff_create_and_launch_agree_on_a_held_chain(
          "--issue-summary", str(files[0])],
     )  # fmt: skip
     assert created.exit_code == 0, created.output
-    data = run_launch(fake_orca, git_repo, issue_dir, **REAL_FLOOR)
-    assert data["status"] == "launched"
+    assert json.loads(created.output)["record_reason"] == "manual-claim"
+    real = {
+        "FAKE_PIPELINE_REAL": "1",
+        "FAKE_ACCOUNT_HOME": str(start_mark._account_home()),
+    }
+    data = run_launch(fake_orca, git_repo, issue_dir, "worktree", **REAL_FLOOR, **real)
+    assert data["status"] == "launched", data
+    assert start_mark.read(REPO, 302)["state"] == "launched"
 
 
 def test_enforce_full_submit_refuses_a_branch_that_is_not_the_issues(

@@ -254,6 +254,8 @@ class SkillResult:
     fallback_round_counter: int = 0
     fallback_review_url: str | None = None
     fallback_review_comment_id: int | None = None
+    # ``path:line`` of what the one final Medium fix published after the cap.
+    final_fix_findings: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -269,6 +271,6 @@ class PushDecision:
     predicate_1_ordinal: bool = False  # monitor_ordinal >= 3
     predicate_2_validated: bool = False  # validation_status == "validated"
     predicate_3_no_human: bool = False  # needs_human_decision == false (all)
-    predicate_4_under_cap: bool = False  # round_counter < max_rounds
+    predicate_4_under_cap: bool = False  # under max_rounds, or the final fix
     predicate_5_applied_edits: int = 0  # applied_edits (> 0 required)
     authorized: bool = False

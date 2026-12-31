@@ -11,6 +11,7 @@ import copy
 import dataclasses
 import itertools
 import json
+import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1764,3 +1765,96 @@ def test_outstanding_reads_a_created_ledger_as_empty_and_fails_once_it_is_delete
             3,
             "outstanding: failed missing_source\n",
         )
+
+
+def _source(root: Path, *lines: bytes) -> Path:
+    path = root / "issue-989.jsonl"
+    path.write_bytes(b"".join(line + b"\n" for line in lines))
+    return path
+
+
+def test_a_very_deeply_nested_line_is_not_json_and_an_append_still_succeeds(root):
+    old = b"[" * 100_000
+    path = _source(root, old)
+    assert [p.reason for p in ds.read_source(path).problems] == ["not_json"]
+    assert ds.append(path, ask_event(), by="test").ok
+    assert path.read_bytes().startswith(old + b"\n")
+
+
+def _torn(offset: int) -> bytes:
+    return encode(
+        envelope(
+            "flagged",
+            ask_id=None,
+            event_id=f"flagged:torn_tail:issue-989.jsonl:{offset}",
+            reason="torn_tail",
+            candidates=[],
+            words=None,
+            evidence=None,
+            offset=offset,
+        )
+    )
+
+
+def _repaired(valid: int, n: int) -> bytes:
+    return encode(
+        envelope(
+            "repaired",
+            ask_id=None,
+            event_id=f"repaired:issue-989.jsonl:{n}",
+            source="issue-989.jsonl",
+            evidence_copy="copy",
+            valid_bytes=valid,
+        )
+    )
+
+
+def test_a_replayed_torn_flag_does_not_cover_a_new_bad_line_at_its_old_offset(root):
+    path = _source(root, b"junk", encode(ask_event()), _torn(0))
+    assert [p.offset for p in ds.read_source(path).damage] == [0]
+    path = _source(root, b"junk", _torn(0))
+    assert ds.read_source(path).damage == []
+
+
+def test_a_replayed_repaired_line_no_longer_covers_the_kept_prefix(root):
+    first = encode(ask_event())
+    bad_at = len(first) + 1
+    path = _source(root, first, b"junk", _repaired(0, 1), _repaired(bad_at + 5, 2))
+    assert [p.offset for p in ds.read_source(path).damage] == [bad_at]
+
+
+def _reused_name(tmp_path: Path, mirror_age: float):
+    """A coordinator holding a mirror of ``issue-989`` and a linked worktree of that name."""
+    gitdir = tmp_path / "admin"
+    gitdir.mkdir()
+    (gitdir / "commondir").write_text("../..\n")
+    wt = tmp_path / "issue-989"
+    wt.mkdir()
+    (wt / ".git").write_text(f"gitdir: {gitdir}\n")
+    coordinator = ds.Checkout(tmp_path / "coord")
+    coordinator.folder.mkdir(parents=True)
+    mirror = coordinator.folder / "issue-989.jsonl"
+    mirror.write_bytes(encode(ask_event()) + b"\n")
+    made = (gitdir / "commondir").stat().st_mtime
+    os.utime(mirror, (made + mirror_age, made + mirror_age))
+    return ds.Source("issue-989", wt, "b"), coordinator, mirror
+
+
+def test_a_retired_mirror_does_not_make_a_new_worktree_of_the_name_missing(tmp_path):
+    source, coordinator, mirror = _reused_name(tmp_path, -100)
+    assert ds.read_registered(source, coordinator).problems == []
+    runner = FakeGit(
+        porcelain((coordinator.root, "Coordinator"), (source.root, "ironbelly/b"))
+    )
+    world = dc._read_world(runner, coordinator.root)
+    read = dict(world.pairs)
+    assert [e["ask_id"] for e in read["issue-989.retired.jsonl"].events] == [
+        ask_event()["ask_id"]
+    ]
+    assert world.where["issue-989.retired.jsonl"] == (str(mirror), "mirror")
+
+
+def test_a_ledger_deleted_from_a_live_worktree_is_still_missing(tmp_path):
+    source, coordinator, _ = _reused_name(tmp_path, 100)
+    result = ds.read_registered(source, coordinator)
+    assert [p.reason for p in result.problems] == ["missing_source"]

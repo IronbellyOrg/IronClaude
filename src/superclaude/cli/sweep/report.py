@@ -76,6 +76,7 @@ from .models import (
     SweepContext,
     SweepResult,
     WorktreeState,
+    watched_repos,
 )
 
 CHECKED_ORCA_VERSION: str = "1.4.245"
@@ -1081,7 +1082,6 @@ def render(result: SweepResult, ctx: SweepContext) -> str:
 
 # Issue 706: the only repositories whose issue links are written as URLs. The value is the
 # worktree's own ``origin_repo`` (lower-cased owner/name), never Orca's stored project id.
-LINKABLE_REPOS: frozenset[str] = frozenset({"ironbellyorg/ironclaude"})
 # An optional "<login>/", then "issue-<N>", then optionally "-<words>".
 _ISSUE_BRANCH = re.compile(r"^(?:[^/]+/)?issue-(\d+)(?:-.+)?$")
 _DETAIL_SOURCE = {
@@ -1107,7 +1107,7 @@ def issue_link(branch: str | None, origin_repo: str | None) -> dict[str, object]
     number = int(m.group(1))
     url = (
         f"https://github.com/{origin_repo}/issues/{number}"
-        if origin_repo in LINKABLE_REPOS
+        if origin_repo in watched_repos()
         else None
     )
     return {"number": number, "url": url, "basis": "branch name"}
@@ -1118,12 +1118,14 @@ def pull_request_link(
 ) -> dict[str, object] | None:
     """The one open pull request of ``branch``, or None: no guess between several.
 
-    ``pulls`` is empty when the source was not read. The list is read for the linkable
-    repository only, so a row of another repository never matches.
+    ``pulls`` is empty when the source was not read. A pull request links only to a row
+    of its own repository.
     """
-    if branch is None or origin_repo not in LINKABLE_REPOS:
+    if branch is None or origin_repo not in watched_repos():
         return None
-    found = [pr for pr in pulls if sanitize(pr.branch) == branch]
+    found = [
+        pr for pr in pulls if pr.repo == origin_repo and sanitize(pr.branch) == branch
+    ]
     if len(found) != 1:
         return None
     pr = found[0]

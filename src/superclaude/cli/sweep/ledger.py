@@ -257,6 +257,8 @@ def _call(runner: Runner, args: list[str]) -> dict:
         raise OrcaFailure(
             f"orca-failure: `{shown}` timed out after {ORCA_TIMEOUT_SECONDS} s"
         ) from None
+    except OSError as exc:
+        raise OrcaFailure(f"orca-failure: `{shown}` could not run ({exc})") from None
     if code != 0:
         raise OrcaFailure(f"orca-failure: `{shown}` exited {code} ({_ORCA_HINT}?)")
     try:
@@ -437,7 +439,7 @@ def _date_entry(
 def _fetch_runs(runner: Runner) -> list:
     """All Run rows, every page of ``run-list``; failures are ``OrcaFailure`` as ``_call`` words them."""
     try:
-        return read_run_list(runner)
+        runs = read_run_list(runner)
     except FileNotFoundError:
         raise OrcaFailure(f"orca-failure: {_ORCA_HINT}") from None
     except subprocess.TimeoutExpired:
@@ -450,6 +452,21 @@ def _fetch_runs(runner: Runner) -> list:
         if " exited " in cause:
             cause += f" ({_ORCA_HINT}?)"
         raise OrcaFailure(f"orca-failure: {cause}") from None
+    except OSError as exc:
+        raise OrcaFailure(
+            f"orca-failure: `orca orchestration run-list` could not run ({exc})"
+        ) from None
+    for run in runs:
+        if not isinstance(run, dict) or not (
+            _is_legacy(run)
+            or isinstance(run.get("id"), str)
+            and re.fullmatch(RUN_ID_RE, run["id"])
+        ):
+            raise OrcaFailure(
+                "orca-failure: `orca orchestration run-list` returned a Run row "
+                "without a usable id"
+            )
+    return runs
 
 
 def _recent_non_legacy(runs: list, generated: datetime) -> bool:

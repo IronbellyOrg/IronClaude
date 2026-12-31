@@ -51,6 +51,7 @@ All files here were copied from the step 1.0a read-only capture (item 7.16) and 
 
 - Items 1 and 13 of the capture are plain text, not JSON. Each is stored as a small JSON wrapper that holds the captured text unchanged, so every fixture here is a `captured-*.json` file (21 files, one of them hand-shaped) and the folder also holds `ask-format-coverage.jsonl`, the synthetic transcripts below and this file. A first version stored them as `.txt` and plain tab-map files; the item 7.20 check on this folder allows only `captured-*.json` and `SOURCES.md`, so they were converted (logged in `### Phase 7 Findings`).
 - All five workers in the step 1.0a capture (`captured-worker-show-1.json` to `-5.json`) had exited (`liveness.verdict` `exited`, `dispatch.status` `completed`). Only `captured-worker-show-running.json` shows a live worker. No fixture shows a `failed` or `circuit_broken` row, a bound `run-current`, a second `worker-list` page or the Orca-unavailable shape; those stay UNVERIFIED (`phase-outputs/discovery/1.0a-facts.md`).
+- `captured-worktree-current.json` and `captured-worktree-list.json` are kept as capture evidence (only a load test in `test_captured_fixtures.py` reads them). Their project id is the value from before the override, and the audit of issue 1772 reserves their deletion for the owner.
 - The sanitized UUID numbering is stable only for the file set above; regenerating from a new capture renumbers them.
 
 ## Synthetic transcripts for terminal asks (issue 980, Task 8)

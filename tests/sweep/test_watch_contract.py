@@ -120,6 +120,9 @@ TYPES = {
     "rows[].detail.dimensions.result": _str_or_none,
     "rows[].detail.dimensions.progress": _str_or_none,
     "rows[].detail.dimensions.retry": lambda v: v in ("none", "hung", "helper_hung"),
+    "rows[].detail.dimensions.lifecycle": lambda v: (
+        v in ("settled", "running", "unknown")
+    ),
     "sources[].name": lambda v: isinstance(v, str),
     "sources[].unscanned": _str_or_none,
     "ask_coverage.complete": lambda v: isinstance(v, bool),
@@ -154,10 +157,8 @@ def test_a_deleted_or_renamed_watched_path_is_reported_by_the_presence_check(
     assert missing_fields(mutated) == [path]
 
 
-# The change watcher reads one more path, ``rows[].detail.dimensions.lifecycle`` (issue 1443): a row whose
-# lifecycle is exactly "settled" may be read although its contract and exit evidence never can be. The path
-# is not in ``WATCH_CONSUMED_FIELDS`` (``contract.py`` is outside this change), so this file pins it alone;
-# ``TYPES`` above must keep the same keys as ``WATCH_CONSUMED_FIELDS``.
+# ``rows[].detail.dimensions.lifecycle`` (issue 1443): a row whose lifecycle is exactly "settled"
+# may be read although its contract and exit evidence never can be. These tests pin its words.
 LIFECYCLE = "rows[].detail.dimensions.lifecycle"
 
 
