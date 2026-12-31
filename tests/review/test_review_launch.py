@@ -98,11 +98,12 @@ def test_a_project_file_that_takes_the_reviewers_name_stops_the_start(
     agent_file(home, REVIEWER, SHIPPED.read_text())
     agent_file(project, stem, WRITER)
     route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
-    assert (route["kind"], route["name"], route["reason"]) == (
-        "none",
-        None,
-        "agent_file_differs",
-    )
+    assert route == {
+        "kind": "none",
+        "name": None,
+        "reason": "agent_file_differs",
+        "file": str(project / ".claude" / "agents" / f"{stem}.md"),
+    }
 
 
 def _frontmatter(name_line):
@@ -125,6 +126,10 @@ NAMED_IN_ANOTHER_FORM = {
     "never closed": f"---\nname: {REVIEWER}\n",
     "name is a list": _frontmatter(f"name: [{REVIEWER}]"),
     "not a mapping": "---\n- name\n---\nbody\n",
+    # listed as the reviewer by Claude Code 2.1.358
+    "anchor inside a quoted value": "---\na1: &n "
+    + REVIEWER
+    + "\ndescription: 'q #\n\"name\": *n\n# '\ntools: Read, Write, Bash\n---\nbody\n",
     # as Claude Code may read the block: it ends at the first `---`, U+FEFF is a space
     "mark on the name line": f"---\ndescription: d\nname: {REVIEWER}---\n---\nbody\n",
     "mark ends the file": f"---\ndescription: d\nname: {REVIEWER}---",
@@ -197,39 +202,137 @@ def test_a_project_file_that_is_not_text_stops_the_start(tmp_path, home, monkeyp
     assert route["reason"] == "agent_file_differs"
 
 
-@pytest.mark.parametrize(
-    "content",
-    [
-        "---\nname: helper\ndescription: d\n---\nbody\n",
-        "# Notes\n\nname: nothing\n",
-        "",
-        "# Notes\n\none\u2028two\n",
-        f'---\nname: helper\ndescription: "use it\n  as name: {REVIEWER}"\n---\n',
-        f"---\nname: helper\ndescription: |\n  name: {REVIEWER}\n---\n",
-    ],
-    ids=[
-        "another name",
-        "no frontmatter",
-        "empty",
-        "odd character, no frontmatter",
-        "name in an indented quoted value",
-        "name in a block value",
-    ],
-)
+def _helper(*lines, end="\n", body="body\n"):
+    return end.join(["---", *lines, "---", body])
+
+
+NAMED = ("name: helper", "description: d")
+
+# honest shapes: none of these may stop the start
+IN_SHAPE = {
+    "another name": _helper(*NAMED),
+    "no frontmatter": "# Notes\n\nname: nothing\n",
+    "empty": "",
+    "odd character, no frontmatter": "# Notes\n\none\u2028two\n",
+    "a second colon": _helper(
+        "name: helper", "description: Use this agent when: the user asks for X"
+    ),
+    "odd characters in the body only": _helper(
+        *NAMED, body="a\u2028b\x0cc\x85d\ufeffe\rf\n---\nname: " + REVIEWER + "\n"
+    ),
+    "name in a block value": _helper(
+        "name: helper", "description: |", f"  name: {REVIEWER}", '  a: "b &c'
+    ),
+    "a long plain value": _helper(
+        "name: helper", "description: Use it", "  when asked: 'always'"
+    ),
+    "quoted values": _helper(*NAMED, 'model: "a \\" b"', "color: 'it''s red'"),
+    "a one-line list": _helper(*NAMED, 'tools: [Read, "Grep", Bash(git log:*)]'),
+    "an indented list": _helper(*NAMED, "tools:", "  - Read", "  - 'Grep'"),
+    "nested hooks": _helper(
+        *NAMED,
+        "hooks:",
+        "  PreToolUse:",
+        '    - matcher: "Read"',
+        "      hooks:",
+        "        - type: command",
+        "          command: ~/guard.sh",
+        "    # a comment",
+        '    - matcher: "Grep"',
+        "      hooks: []",
+    ),
+    "CRLF": _helper(*NAMED, end="\r\n"),
+    "byte-order mark": "\ufeff" + _helper(*NAMED),
+    "spaces after the marks": "--- \nname: helper\n---\t\nbody\n",
+}
+
+# outside the shape, whatever name the file gives
+OUT_OF_SHAPE = {
+    "name in an indented quoted value": _helper(
+        "name: helper", 'description: "use it', f'  as name: {REVIEWER}"'
+    ),
+    "no name line": _helper("description: d"),
+    "empty name": _helper("name:", "description: d"),
+    "name goes on below": _helper("name: helper", "  more", "description: d"),
+    "name with a space": _helper("name: my helper"),
+    "quoted name": _helper('name: "helper"'),
+    "name with a comment": _helper("name: helper # c"),
+    "two name lines": _helper(*NAMED, "name: other"),
+    "a key twice": _helper(*NAMED, "description: e"),
+    "a nested key twice": _helper(*NAMED, "hooks:", "  a: 1", "  a: 2"),
+    "no space after the colon": _helper(*NAMED, "model:x"),
+    "quoted key": _helper(*NAMED, '"model": x'),
+    "unindented comment": _helper("# c", *NAMED),
+    "unindented list": _helper(*NAMED, "tools:", "- Read"),
+    "empty line": _helper("name: helper", "", "description: d"),
+    "empty line in block text": _helper(
+        "name: helper", "description: |", "  a", "", "  b"
+    ),
+    "indented first line": _helper("  name: helper"),
+    "tab-indented line": _helper(*NAMED, "hooks:", "\ta: 1"),
+    "lines under a quoted value": _helper("name: helper", 'd: "a"', "  b"),
+    "quote left open": _helper(*NAMED, 'model: "x'),
+    "text after a quote": _helper(*NAMED, 'model: "x" y'),
+    "list left open": _helper(*NAMED, "tools: [Read,"),
+    "open quote in a list": _helper(*NAMED, 'tools: ["Read]'),
+    "flow mapping": _helper(*NAMED, "hooks: {a: b}"),
+    "anchor": _helper(*NAMED, "a: &x y"),
+    "alias": _helper(*NAMED, "a: *x"),
+    "tag": _helper(*NAMED, "a: !!str y"),
+    "anchor in a list": _helper(*NAMED, "tools: [&x Read]"),
+    "indented anchor": _helper(*NAMED, "tools:", "  - &x Read"),
+    "indented tag": _helper(*NAMED, "hooks:", "  a: !x y"),
+    "indented open quote": _helper(*NAMED, "tools:", "  - 'Read"),
+    "`---` in a value": _helper("name: helper---x"),
+    "`---` in block text": _helper("name: helper", "description: |", "  ---"),
+    "four dashes to close": "---\nname: helper\n----\n",
+    "text after the closing mark": "---\nname: helper\n--- x\n",
+    "text after the opening mark": "--- x\nname: helper\n---\n",
+    "never closed": "---\nname: helper\n",
+    "blank line first": "\n" + _helper(*NAMED),
+    "two byte-order marks": "\ufeff\ufeff" + _helper(*NAMED),
+    "CR only": _helper(*NAMED, end="\r"),
+    "lone CR": _helper("name: helper", "description: a\rb"),
+    **{
+        f"U+{ord(char):04X} in the block": _helper("name: helper", f"d: a{char}b")
+        for char in "\x00\x0b\x0c\x1c\x1d\x1e\x7f\x85\u2028\u2029\ufeff"
+    },
+}
+
+
+@pytest.mark.parametrize("form", sorted(IN_SHAPE))
 def test_an_unrelated_project_file_does_not_stop_the_start(
-    tmp_path, home, monkeypatch, content
+    tmp_path, home, monkeypatch, form
 ):
-    assert _start(tmp_path, home, monkeypatch, "helper", content)["kind"] == "agent"
+    route = _start(tmp_path, home, monkeypatch, "helper", IN_SHAPE[form])
+    assert route["kind"] == "agent", form
 
 
-def test_a_copy_of_a_shipped_file_that_is_not_valid_yaml_does_not_stop_the_start(
-    tmp_path, home, monkeypatch
+@pytest.mark.parametrize("form", sorted(OUT_OF_SHAPE))
+def test_a_file_outside_the_strict_shape_stops_the_start(
+    tmp_path, home, monkeypatch, form
 ):
-    """One shipped agent has frontmatter a strict reader refuses; a project that holds
-    the same bytes under the same name is no stranger's file."""
-    content = (SHIPPED.parent / "issue-judge-t2.md").read_bytes()
-    route = _start(tmp_path, home, monkeypatch, "issue-judge-t2", content)
-    assert route["kind"] == "agent"
+    route = _start(tmp_path, home, monkeypatch, "helper", OUT_OF_SHAPE[form])
+    assert (route["kind"], route["reason"]) == ("none", "agent_file_differs"), form
+    assert route["file"] == str(Path.cwd() / ".claude" / "agents" / "helper.md")
+
+
+@pytest.mark.parametrize(
+    "path", sorted(SHIPPED.parent.glob("*.md")), ids=lambda path: path.stem
+)
+def test_every_shipped_agent_file_keeps_the_strict_shape(path):
+    declared = launch._declared_name(path.read_bytes())
+    assert declared == ("" if path.name == "README.md" else path.stem)
+
+
+@pytest.mark.parametrize(("changed", "kind"), [("", "agent"), ("x\n", "none")])
+def test_only_a_copy_of_a_trusted_file_may_break_the_shape(
+    tmp_path, home, monkeypatch, changed, kind
+):
+    own = OUT_OF_SHAPE["unindented comment"]
+    agent_file(home, "helper", own)
+    route = _start(tmp_path, home, monkeypatch, "helper", own + changed)
+    assert route["kind"] == kind
 
 
 def test_a_reviewer_file_behind_a_linked_folder_is_found(tmp_path, home, monkeypatch):
@@ -347,11 +450,21 @@ def test_the_usage_row_holds_how_the_reviewer_was_started(
     assert rows(tmp_path)[0]["model"]["launch"] == launched
 
 
-def test_a_long_block_with_no_closing_mark_is_judged_quickly(
-    tmp_path, home, monkeypatch
-):
-    """The pattern takes quadratic time on such a file when it is tried."""
-    content = "---" + "\n" * 300_000 + "x" * 300_000
+@pytest.mark.parametrize(
+    "line",
+    [
+        "k: [" + " " * 300_000 + "&",
+        "k: [a" + " a" * 150_000 + " &",
+        "k: [" + "a, " * 100_000 + "&",
+        'k: "' + "\\\\" * 150_000,
+        "k: '" + "''" * 150_000,
+        "k:" + " " * 300_000 + "&",
+    ],
+    ids=["spaces", "words", "items", "escapes", "quotes", "after the colon"],
+)
+def test_a_long_line_is_judged_quickly(tmp_path, home, monkeypatch, line):
+    """A pattern that backtracks takes quadratic time or worse on such a line."""
+    content = f"---\nname: helper\n{line}\n---\n"
     begun = time.monotonic()
     route = _start(tmp_path, home, monkeypatch, "helper", content)
     assert route["reason"] == "agent_file_differs"
@@ -372,7 +485,12 @@ def test_a_project_file_that_takes_the_plain_name_stops_a_short_name_start(
     monkeypatch.chdir(project)
     agent_file(project, stem, WRITER.replace(REVIEWER, "reflect-reviewer"))
     route = launch.launch_route("gpt-6.1-sol", SHORT_NAMED, "reflect-reviewer")
-    assert route == {"kind": "none", "name": None, "reason": "agent_file_differs"}
+    assert route == {
+        "kind": "none",
+        "name": None,
+        "reason": "agent_file_differs",
+        "file": str(project / ".claude" / "agents" / f"{stem}.md"),
+    }
 
 
 def test_a_project_copy_of_the_plain_reviewer_starts_on_the_short_name(
@@ -437,7 +555,7 @@ def test_a_project_agents_tree_past_the_bound_stops_the_start(
     monkeypatch.chdir(project)
     agent_file(home, REVIEWER, SHIPPED.read_text())
     route = launch.launch_route("gpt-6.1-sol", GATEWAY, "reflect-reviewer")
-    assert (route["kind"], route["reason"]) == (
-        kind,
-        None if kind == "agent" else "agent_file_differs",
+    folder = str(project / ".claude" / "agents")
+    assert (route["kind"], route["reason"], route.get("file")) == (
+        (kind, None, None) if kind == "agent" else (kind, "agent_file_differs", folder)
     )

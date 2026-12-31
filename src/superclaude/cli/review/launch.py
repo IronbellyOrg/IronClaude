@@ -8,8 +8,6 @@ import stat
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 
-import yaml
-
 
 def is_claude(model_id: str) -> bool:
     return model_id.startswith(("claude", "anthropic"))
@@ -33,108 +31,110 @@ def agent_for(role: str, model: str) -> str:
 _SHIPPED_AGENTS = Path(__file__).resolve().parents[2] / "agents"
 
 
-class _OneKeyLoader(yaml.SafeLoader):
-    """A safe loader that refuses a key given twice: readers disagree on which one wins."""
-
-
-def _one_key_mapping(loader: yaml.SafeLoader, node: yaml.MappingNode) -> dict:
-    seen: list = []
-    for key_node, _value in node.value:
-        key = loader.construct_object(key_node, deep=True)
-        if key in seen:
-            raise yaml.constructor.ConstructorError(
-                None, None, "a key is given twice", key_node.start_mark
-            )
-        seen.append(key)
-    return loader.construct_mapping(node, deep=True)
-
-
-_OneKeyLoader.add_constructor(
-    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _one_key_mapping
+# The strict shape of an agent file's frontmatter. No YAML reader: readers disagree on a
+# file, so only a shape that leaves one way to read the name is judged.
+# a line that is not indented: `key:` or `key: value`, the key unquoted
+_ENTRY = re.compile(r"([A-Za-z0-9_-]+):(?: +(.*))?")
+# an indented line: its spaces, its list dashes, its key if it has one, and the rest
+_NESTED = re.compile(r"( +)((?:- +)*)(?:([A-Za-z0-9_-]+):(?: +|$))?(.*)")
+_QUOTED = r""""(?:[^"\\]|\\.)*"|'(?:[^']|'')*'"""
+# an item of a one-line `[...]` list: quoted, or plain words that open nothing
+_ITEM = rf"""(?:{_QUOTED}|[^ \t,\[\]{{}}&*!|>'"#](?: *[^ \t,\[\]{{}}#])*)"""
+# a value that ends on its line: no anchor, alias, tag, or quote or bracket left open
+_VALUE = re.compile(
+    rf"""(?:{_QUOTED}|\[ *(?:{_ITEM}(?: *, *{_ITEM})*(?: *,)? *)?\]|\{{ *\}}"""
+    r"""|[^ \t&*!|>'"\[\]{},#].*)?"""
 )
-
-
-# The block as Claude Code may read it: it ends at the first `---`, wherever that stands,
-# and U+FEFF counts as a space.
-_LOOSE_BLOCK = re.compile(r"\A---[\s\ufeff]*\n([\s\S]*?)---")
-
-# Characters that readers of a file disagree on. PyYAML and `str.splitlines` break a line
-# at some of them where a YAML 1.2 reader does not, and some readers drop a U+FEFF that
-# starts a later line.
-_UNSURE_CHARS = re.compile("[\x0b\x0c\x1c-\x1e\x85\u2028\u2029\ufeff]")
+# `|` or `>`, which makes the indented lines that follow plain text
+_TEXT_MARK = re.compile(r"[|>][1-9+-]{0,2}")
+_PLAIN_NAME = re.compile(r"[A-Za-z0-9_-]+")
+# control characters but the tab (a lone CR among them), U+FEFF, and the line breaks
+# that only some readers break at
+_ODD = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\ufeff\ufffe\uffff]")
+# a file that may hold frontmatter, whatever stands before the mark
+_OPENS = re.compile(r"[\s\ufeff]*---")
 
 _MAX_AGENT_BYTES = 1024 * 1024
 # files and folders walked under one agents folder
 _MAX_AGENT_ENTRIES = 2000
 
 
-def _declares(content: bytes, name: str) -> bool | None:
-    """Whether an agent file's frontmatter gives ``name``, which is what Claude Code goes
-    by; None when that cannot be told. The block is read by whole lines and as Claude
-    Code may read it, and either reading counts. With a character of ``_UNSURE_CHARS``
-    in a file that opens a block, not reading the name proves nothing."""
+def _declared_name(content: bytes) -> str | None:
+    """The name an agent file's frontmatter gives, which is what Claude Code goes by;
+    "" for a file that opens no frontmatter, so gives none; None for a file outside the
+    strict shape, whose name is not judged.
+
+    The shape: the first line is `---` and a later line `---` closes the block, with no
+    `---` anywhere between. A line that is not indented is `key:` or `key: value`, no
+    key twice, and exactly one is `name:` with a plain name. Indented lines stand under
+    a key with no value or a plain or `|` or `>` one."""
     try:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
         return None
-    by_lines = _lines_give(text.splitlines(), name)
-    # without a closing mark the pattern cannot match, and trying it takes quadratic time
-    loose = _LOOSE_BLOCK.match(text) if text.find("---", 3) != -1 else None
-    by_pattern = _block_gives(loose.group(1), name) if loose else False
-    if by_lines or by_pattern:
+    if not _OPENS.match(text):
+        return ""
+    lines = (line.removesuffix("\r") for line in text.split("\n"))
+    if next(lines).rstrip(" \t") != "---":
+        return None
+    name = None
+    keys: set[str] = set()
+    maps: list[tuple[int, set[str]]] = []  # the open indented mappings, by column
+    under = None  # what indented lines may hold: "text", "entries", or nothing
+    for line in lines:
+        if line.rstrip(" \t") == "---":
+            return name
+        # Claude Code ends the block at the first `---`, wherever it stands
+        if "---" in line or _ODD.search(line):
+            return None
+        if line.startswith(" "):
+            if under == "text":
+                continue
+            if under != "entries":
+                return None
+            spaces, dashes, key, rest = _NESTED.fullmatch(line).groups()
+            rest = rest.rstrip(" \t")
+            if key and _repeats(maps, len(spaces + dashes), bool(dashes), key):
+                return None
+            if rest.startswith("#") or _TEXT_MARK.fullmatch(rest):
+                continue
+            if not _VALUE.fullmatch(rest):
+                return None
+            continue
+        entry = _ENTRY.fullmatch(line)
+        if entry is None or entry[1] in keys:
+            return None
+        key, value = entry[1], (entry[2] or "").rstrip(" \t")
+        keys.add(key)
+        maps.clear()
+        if key == "name":
+            if not _PLAIN_NAME.fullmatch(value):
+                return None
+            name, under = value, None
+        elif not value:
+            under = "entries"
+        elif _TEXT_MARK.fullmatch(value):
+            under = "text"
+        elif _VALUE.fullmatch(value):
+            under = None if value[0] in "\"'[{" else "text"
+        else:
+            return None
+    return None  # never closed
+
+
+def _repeats(
+    maps: list[tuple[int, set[str]]], column: int, new_item: bool, key: str
+) -> bool:
+    """Whether the indented mapping at ``column`` holds ``key`` already; a list dash
+    starts a new mapping."""
+    while maps and (maps[-1][0] > column or (new_item and maps[-1][0] == column)):
+        maps.pop()
+    if not maps or maps[-1][0] < column:
+        maps.append((column, set()))
+    if key in maps[-1][1]:
         return True
-    unsure = text.lstrip().startswith("---") and _UNSURE_CHARS.search(text)
-    return None if unsure or None in (by_lines, by_pattern) else False
-
-
-def _lines_give(lines: list[str], name: str) -> bool | None:
-    """``_declares`` for the block between two lines that are `---`."""
-    start = next((i for i, line in enumerate(lines) if line.strip()), None)
-    if start is None or lines[start].strip() != "---":
-        return False
-    end = next(
-        (i for i in range(start + 1, len(lines)) if lines[i].rstrip() == "---"), None
-    )
-    if end is None:
-        return None
-    return _block_gives("\n".join(lines[start + 1 : end]), name)
-
-
-def _block_gives(block: str, name: str) -> bool | None:
-    """Whether a frontmatter block gives ``name``; None when that cannot be told."""
-    whole = _mapping_gives(block, name)
-    # PyYAML takes a quoted or bracketed value that goes on at the start of a line, a
-    # YAML 1.2 reader does not. Claude Code may then retry the block with other quoting
-    # and read a `name:` line out of that value, so each unindented entry is read alone.
-    # one break at a time: a `+` here takes quadratic time on a long run of breaks
-    entries = re.split(r"[\r\n](?=[^ \t\r\n:])", block)
-    if any(
-        _mapping_gives(entry, name)
-        for entry in entries
-        if "name" in entry or "\\" in entry  # an escaped key has a backslash
-    ):
-        return True
-    return whole
-
-
-def _mapping_gives(block: str, name: str) -> bool | None:
-    """``_block_gives`` for one reading of ``block`` as YAML."""
-    try:
-        data = yaml.load(block, Loader=_OneKeyLoader)
-    # PyYAML also lets KeyError, IndexError and AttributeError out on a tagged value
-    except Exception:
-        return None
-    if data is None:
-        return False
-    # a key that is not text here may be text to another reader: `!!binary` gives bytes
-    if not isinstance(data, dict) or not all(isinstance(key, str) for key in data):
-        return None
-    declared = data.get("name")
-    if declared is None:
-        return False
-    if not isinstance(declared, str):
-        return None
-    return declared.strip().casefold() == name.casefold()
+    maps[-1][1].add(key)
+    return False
 
 
 def _project_folders() -> list[Path]:
@@ -186,33 +186,37 @@ def _read_project_file(path: Path) -> bytes | None:
     return None if len(content) > _MAX_AGENT_BYTES else content
 
 
-def _replaced(name: str, folders: Sequence[Path], user: Path) -> bool:
-    """Whether a file outside the user's folder may take the reviewer's name and is not
-    the reviewer file. A project's agent wins over the user's, so the repository under
-    review could otherwise give its reviewer other tools and another model. A file that
-    cannot be read safely counts, unless it equals the shipped or user file of its name;
-    one that is no regular file, or is over 1 MiB, always counts."""
+def _replacing(name: str, folders: Sequence[Path], user: Path) -> Path | None:
+    """The file or folder outside the user's folder that may take the reviewer's name
+    and is not the reviewer file, or None. A project's agent wins over the user's, so the
+    repository under review could otherwise give its reviewer other tools and another
+    model. A file outside the strict shape counts, unless it equals the shipped or user
+    file of its name; one that is no regular file, or is over 1 MiB, always counts, and
+    so does a file or folder that cannot be read."""
+    at = user
     try:
         own = _trusted(f"{name}.md", user)
         for folder in folders:
+            at = folder
             if folder.resolve() == user.resolve():
                 continue
             for path in _agent_files(folder):
                 content = _read_project_file(path)
                 if content is None:
-                    return True
+                    return path
                 if content in own:
                     continue
                 if path.stem.casefold() == name.casefold():
-                    return True
-                declared = _declares(content, name)
-                if declared:
-                    return True
-                if declared is None and content not in _trusted(path.name, user):
-                    return True
-    except OSError:
-        return True
-    return False
+                    return path
+                declared = _declared_name(content)
+                if declared is None:
+                    if content not in _trusted(path.name, user):
+                        return path
+                elif declared.casefold() == name.casefold():
+                    return path
+    except OSError as exc:
+        return Path(exc.filename or at)
+    return None
 
 
 def launch_route(
@@ -227,7 +231,7 @@ def launch_route(
     agent. A map without it cannot start it. An empty map means every model needs its own
     agent file, looked for in the project agents folders and then the user's. On either
     route a project file that takes the started agent's name, or may take it, stops the
-    start unless it equals a shipped or user file.
+    start unless it equals a shipped or user file; the route then names it in ``file``.
     """
     aliases = environment.get("launch") or {}
     if aliases and model not in aliases:
@@ -237,8 +241,13 @@ def launch_route(
     folders = agent_dirs
     if folders is None:
         folders = [*_project_folders(), user]
-    if _replaced(name, folders, user):
-        return {"kind": "none", "name": None, "reason": "agent_file_differs"}
+    if found := _replacing(name, folders, user):
+        return {
+            "kind": "none",
+            "name": None,
+            "reason": "agent_file_differs",
+            "file": str(found),
+        }
     if aliases:
         return {"kind": "alias", "name": aliases[model], "reason": None}
     if any((folder / f"{name}.md").is_file() for folder in folders):
