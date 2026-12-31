@@ -49,7 +49,7 @@ def adir(tmp_path: Path) -> Path:
 
 
 def _adopt_started(d: Path, issue: int = 9) -> None:
-    ar.adopt_create(d, issue, "plan", T)
+    ar.adopt_create(d, issue, "plan", T, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(d, issue, "plan", "started", "ctx_abc123", T)
 
 
@@ -169,13 +169,18 @@ def test_revoke_from_every_state_and_re_approval_reopens_the_same_row(
 
 
 def test_adoption_reserve_start_and_uncertain_paths(adir: Path) -> None:
-    assert ar.adopt_create(adir, 5, "plan", T)["row"]["state"] == "reserved"
+    assert (
+        ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")["row"][
+            "state"
+        ]
+        == "reserved"
+    )
     with pytest.raises(ar.ApprovalError) as err:
-        ar.adopt_create(adir, 5, "plan", T)
+        ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     assert err.value.reason == "uncertain-launch"
     ar.adopt_mark(adir, 5, "plan", "uncertain", None, T)
     with pytest.raises(ar.ApprovalError) as err:
-        ar.adopt_create(adir, 5, "plan", T)
+        ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     assert err.value.reason == "uncertain-launch"
     # a person settles an uncertain row after reading worker-list
     assert (
@@ -183,14 +188,14 @@ def test_adoption_reserve_start_and_uncertain_paths(adir: Path) -> None:
         == "ctx_1"
     )
     with pytest.raises(ar.ApprovalError) as err:
-        ar.adopt_create(adir, 5, "plan", T)
+        ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     assert err.value.reason == "already-started"
     with pytest.raises(ar.ApprovalError):
         ar.adopt_mark(adir, 5, "plan", "uncertain", None, T)
 
 
 def test_started_needs_a_valid_dispatch_id(adir: Path) -> None:
-    ar.adopt_create(adir, 5, "plan", T)
+    ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     for bad in (None, "", "has space", "x" * 81):
         with pytest.raises(ar.ApprovalError) as err:
             ar.adopt_mark(adir, 5, "plan", "started", bad, T)
@@ -241,17 +246,16 @@ def test_a_symlinked_row_is_refused(adir: Path, tmp_path: Path) -> None:
     target.write_text(json.dumps({"state": "recorded"}))
     (adir / "adoption-9-plan.json").symlink_to(target)
     with pytest.raises(ar.ApprovalError) as err:
-        ar.adopt_create(adir, 9, "plan", T)
+        ar.adopt_create(adir, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     assert err.value.reason == "row-invalid"
 
 
 def test_cli_round_trip_prints_closed_json(adir: Path) -> None:
     run = CliRunner()
     base = [str(adir), "--issue", "9"]
+    named = ["adopt-create", *base, "--repo", "IronbellyOrg/IronClaude"]
     assert (
-        json.loads(run.invoke(issue_pipeline_group, ["adopt-create", *base]).output)[
-            "result"
-        ]
+        json.loads(run.invoke(issue_pipeline_group, named).output)["result"]
         == "created"
     )
     run.invoke(
@@ -432,14 +436,14 @@ def test_a_structurally_damaged_approval_row_is_a_closed_refusal(
 def test_a_structurally_damaged_adoption_row_is_a_closed_refusal(
     adir: Path, damage
 ) -> None:
-    ar.adopt_create(adir, 9, "plan", T)
+    ar.adopt_create(adir, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     path = _row_path(adir, "adoption")
     row = json.loads(path.read_text())
     damage(row)
     path.write_text(json.dumps(row))
     for call in (
         lambda: ar.adopt_show(adir, 9, "plan"),
-        lambda: ar.adopt_create(adir, 9, "plan", T),
+        lambda: ar.adopt_create(adir, 9, "plan", T, repo="IronbellyOrg/IronClaude"),
         lambda: ar.adopt_mark(adir, 9, "plan", "started", "ctx_2", T),
     ):
         with pytest.raises(ar.ApprovalError) as err:
@@ -830,7 +834,7 @@ def _reason(call) -> str:
 
 
 def test_a_level_none_settle_path_works_with_no_handoff(adir: Path) -> None:
-    ar.adopt_create(adir, 5, "plan", T)
+    ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_1", T)
     done = ar.adopt_mark(adir, 5, "plan", "settled", "ctx_1", "2026-11-16T11:00:00Z")
     assert done["result"] == "marked"
@@ -850,7 +854,7 @@ def test_a_settle_with_a_wrong_id_is_bad_dispatch_id(adir: Path) -> None:
 
 
 def test_a_settle_checks_the_id_shape_before_it_reads_any_row(adir: Path) -> None:
-    ar.adopt_create(adir, 5, "plan", T)  # reserved
+    ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")  # reserved
     for bad in (None, "", "has space", "x" * 81):
         assert _reason(lambda: ar.adopt_mark(adir, 5, "plan", "settled", bad, T)) == (
             "bad-dispatch-id"
@@ -1000,14 +1004,14 @@ def test_record_create_works_against_a_settled_latest_row_made_by_adopt_mark(
 
 
 def _settle_round_1(d: Path, issue: int = 5) -> None:
-    ar.adopt_create(d, issue, "plan", T)
+    ar.adopt_create(d, issue, "plan", T, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(d, issue, "plan", "started", "ctx_1", T)
     ar.adopt_mark(d, issue, "plan", "settled", "ctx_1", T)
 
 
 def test_round_2_is_created_after_round_1_is_started_then_settled(adir: Path) -> None:
     _settle_round_1(adir)
-    made = ar.adopt_create(adir, 5, "plan", T)
+    made = ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     assert made["result"] == "created" and made["round"] == 2
     assert made["row"]["round"] == 2 and made["row"]["state"] == "reserved"
     assert made["row"]["dispatch_id"] is None
@@ -1019,20 +1023,34 @@ def test_round_2_is_created_after_round_1_is_started_then_settled(adir: Path) ->
 
 
 def test_the_first_create_is_round_1_with_the_legacy_row(adir: Path) -> None:
-    made = ar.adopt_create(adir, 5, "plan", T)
+    made = ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     assert made["round"] == 1 and "round" not in made["row"]
     assert sorted(os.listdir(adir)) == ["adoption-5-plan.json", "lock"]
 
 
 def test_the_same_round_twice_is_refused_by_its_state(adir: Path) -> None:
     _settle_round_1(adir)
-    ar.adopt_create(adir, 5, "plan", T)  # round 2, reserved
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
-    ar.adopt_mark(adir, 5, "plan", "started", "ctx_2", T)  # by default round 2
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "already-started"
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
-        "already-started"
+    ar.adopt_create(
+        adir, 5, "plan", T, repo="IronbellyOrg/IronClaude"
+    )  # round 2, reserved
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "uncertain-launch"
     )
+    ar.adopt_mark(adir, 5, "plan", "started", "ctx_2", T)  # by default round 2
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "already-started"
+    )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=2, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("already-started")
     assert sorted(os.listdir(adir)) == [
         "adoption-5-plan.json",
         "adoption-5-plan.r2.json",
@@ -1048,21 +1066,38 @@ def test_an_explicit_round_2_while_round_1_is_not_settled_is_round_unsettled(
         adir, 5, "plan", state, dispatch_id="ctx_1" if state == "started" else None
     )
     before = sorted(os.listdir(adir))
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
-        "round-unsettled"
-    )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=2, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("round-unsettled")
     assert sorted(os.listdir(adir)) == before
 
 
 def test_a_default_create_while_the_latest_round_is_not_settled_keeps_todays_words(
     adir: Path,
 ) -> None:
-    ar.adopt_create(adir, 5, "plan", T)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "uncertain-launch"
+    )
     ar.adopt_mark(adir, 5, "plan", "uncertain", None, T)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "uncertain-launch"
+    )
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_1", T)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "already-started"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "already-started"
+    )
 
 
 @pytest.mark.parametrize("bad", [0, -1, True, "2", 2.0])
@@ -1071,21 +1106,37 @@ def test_create_with_an_explicit_round_that_is_not_a_positive_int_is_bad_round(
 ) -> None:
     _settle_round_1(adir)
     before = sorted(os.listdir(adir))
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=bad)) == (
-        "bad-round"
-    )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=bad, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("bad-round")
     assert sorted(os.listdir(adir)) == before
 
 
 def test_an_explicit_round_with_a_gap_or_with_no_row_is_bad_round(adir: Path) -> None:
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == "bad-round"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(
+                adir, 5, "plan", T, round=2, repo="IronbellyOrg/IronClaude"
+            )
+        )
+        == "bad-round"
+    )
     assert sorted(os.listdir(adir)) == ["lock"]
     _settle_round_1(adir)
     before = sorted(os.listdir(adir))
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=3)) == "bad-round"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(
+                adir, 5, "plan", T, round=3, repo="IronbellyOrg/IronClaude"
+            )
+        )
+        == "bad-round"
+    )
     assert sorted(os.listdir(adir)) == before
     # round 1 on an empty folder is the first create
-    made = ar.adopt_create(adir, 6, "plan", T, round=1)
+    made = ar.adopt_create(adir, 6, "plan", T, round=1, repo="IronbellyOrg/IronClaude")
     assert made["round"] == 1 and made["result"] == "created"
 
 
@@ -1095,26 +1146,33 @@ def test_an_explicit_round_naming_a_settled_round_is_already_started_and_writes_
     _settle_round_1(adir)
     before = sorted(os.listdir(adir))
     # explicit round=1 on a settled round 1, round 2 absent: refused, no round-2 file
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=1)) == (
-        "already-started"
-    )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=1, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("already-started")
     assert sorted(os.listdir(adir)) == before
     # while the default call on the same pair creates round 2
-    assert ar.adopt_create(adir, 5, "plan", T)["round"] == 2
+    assert (
+        ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")["round"]
+        == 2
+    )
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_2", T)
     ar.adopt_mark(adir, 5, "plan", "settled", "ctx_2", T)
     before = sorted(os.listdir(adir))
     # with round 2 present and settled, an explicit round=2 is refused, no round-3 file
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=2)) == (
-        "already-started"
-    )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=2, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("already-started")
     assert sorted(os.listdir(adir)) == before
     assert "adoption-5-plan.r3.json" not in before
 
 
 def test_an_explicit_round_2_on_a_settled_round_1_creates_round_2(adir: Path) -> None:
     _settle_round_1(adir)
-    made = ar.adopt_create(adir, 5, "plan", T, round=2)
+    made = ar.adopt_create(adir, 5, "plan", T, round=2, repo="IronbellyOrg/IronClaude")
     assert (made["result"], made["round"], made["row"]["round"]) == ("created", 2, 2)
 
 
@@ -1122,10 +1180,13 @@ def test_repeated_default_creates_on_a_settled_pair_open_the_next_round(
     adir: Path,
 ) -> None:
     _settle_round_1(adir)
-    assert ar.adopt_create(adir, 5, "plan", T)["round"] == 2
+    assert (
+        ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")["round"]
+        == 2
+    )
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_2", T)
     ar.adopt_mark(adir, 5, "plan", "settled", "ctx_2", T)
-    third = ar.adopt_create(adir, 5, "plan", T)
+    third = ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     assert third["round"] == 3 and third["row"]["round"] == 3
     assert ar.adopt_show(adir, 5, "plan")["round"] == 3
 
@@ -1141,16 +1202,28 @@ def test_create_over_a_damaged_history_is_row_invalid_and_writes_nothing(
     other.mkdir()
     build(adir, other)
     before = sorted(os.listdir(adir))
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "row-invalid"
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=4)) == (
-        "row-invalid"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "row-invalid"
     )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=4, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("row-invalid")
     assert sorted(os.listdir(adir)) == before  # no round-3 file and no stray file
 
 
 def test_a_round_1_only_folder_creates_and_shows_as_today(adir: Path) -> None:
-    ar.adopt_create(adir, 5, "plan", T)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "uncertain-launch"
+    )
     assert ar.adopt_show(adir, 5, "plan")["state"] == "reserved"
 
 
@@ -1171,12 +1244,17 @@ def test_round_3_is_created_after_two_settled_rounds_and_round_4_is_refused(
     adir: Path,
 ) -> None:
     _settled_rounds(adir, 5, "plan", 2)
-    made = ar.adopt_create(adir, 5, "plan", T)
+    made = ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     assert (made["result"], made["round"]) == ("created", ar.MAX_ROUNDS)
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_3", T)
     ar.adopt_mark(adir, 5, "plan", "settled", "ctx_3", T)
     before = sorted(os.listdir(adir))
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "round-limit"
+    )
     assert sorted(os.listdir(adir)) == before  # nothing is written by the refusal
     assert not (adir / "adoption-5-plan.r4.json").exists()
     assert ar.adopt_show(adir, 5, "plan")["round"] == 3
@@ -1186,9 +1264,19 @@ def test_a_round_that_is_not_settled_is_refused_by_its_state_not_by_the_limit(
     adir: Path,
 ) -> None:
     _history(adir, 5, "plan", 3)  # round 3 reserved
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "uncertain-launch"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "uncertain-launch"
+    )
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_3", T)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "already-started"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "already-started"
+    )
 
 
 def test_the_count_comes_from_the_adoption_records_only(adir: Path) -> None:
@@ -1196,38 +1284,74 @@ def test_the_count_comes_from_the_adoption_records_only(adir: Path) -> None:
     # refused however often it is asked, and with 2 it is allowed, whatever else changes
     _settled_rounds(adir, 5, "plan", 3)
     for _ in range(3):
-        assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
+        assert (
+            _reason(
+                lambda: ar.adopt_create(
+                    adir, 5, "plan", T, repo="IronbellyOrg/IronClaude"
+                )
+            )
+            == "round-limit"
+        )
     other = adir.parent / "other-approvals"
     ar.init_dir(other)
     _settled_rounds(other, 5, "plan", 2)
-    assert ar.adopt_create(other, 5, "plan", T)["round"] == 3
+    assert (
+        ar.adopt_create(other, 5, "plan", T, repo="IronbellyOrg/IronClaude")["round"]
+        == 3
+    )
 
 
 def test_another_stage_and_another_issue_are_not_affected_by_the_limit(
     adir: Path,
 ) -> None:
     _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T)) == "round-limit"
-    assert ar.adopt_create(adir, 5, "spec", T)["round"] == 1
-    assert ar.adopt_create(adir, 6, "plan", T)["round"] == 1
+    assert (
+        _reason(
+            lambda: ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
+        )
+        == "round-limit"
+    )
+    assert (
+        ar.adopt_create(adir, 5, "spec", T, repo="IronbellyOrg/IronClaude")["round"]
+        == 1
+    )
+    assert (
+        ar.adopt_create(adir, 6, "plan", T, repo="IronbellyOrg/IronClaude")["round"]
+        == 1
+    )
 
 
 def test_round_5_is_refused_again_after_an_approved_round_4(
     adir: Path,
 ) -> None:
     _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
-    made = ar.adopt_create(adir, 5, "plan", T, round=ar.MAX_ROUNDS + 1, **_YES)
+    made = ar.adopt_create(
+        adir,
+        5,
+        "plan",
+        T,
+        round=ar.MAX_ROUNDS + 1,
+        **_YES,
+        repo="IronbellyOrg/IronClaude",
+    )
     assert (made["result"], made["round"]) == ("created", ar.MAX_ROUNDS + 1)
     # one approved round opens one round: the next default call is refused again
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
     ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
     before = sorted(os.listdir(adir))
     with pytest.raises(ar.ApprovalError) as refused:
-        ar.adopt_create(adir, 5, "plan", T)
+        ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     assert (refused.value.reason, refused.value.next_round) == ("round-limit", 5)
     assert sorted(os.listdir(adir)) == before
     # and an explicit round still obeys the other rules
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=9)) == "bad-round"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(
+                adir, 5, "plan", T, round=9, repo="IronbellyOrg/IronClaude"
+            )
+        )
+        == "bad-round"
+    )
 
 
 def test_the_cli_refuses_round_4_and_says_a_person_decides(adir: Path) -> None:
@@ -1270,7 +1394,15 @@ def test_a_round_above_the_limit_without_all_three_values_is_approval_missing(
     before = _listing(adir)
     given = {**_YES, **changes}
     assert _reason(
-        lambda: ar.adopt_create(adir, 5, "plan", T, round=ar.MAX_ROUNDS + 1, **given)
+        lambda: ar.adopt_create(
+            adir,
+            5,
+            "plan",
+            T,
+            round=ar.MAX_ROUNDS + 1,
+            **given,
+            repo="IronbellyOrg/IronClaude",
+        )
     ) == ("approval-missing")
     assert _listing(adir) == before  # refused and writes nothing: no .r4.json, no stray
 
@@ -1280,9 +1412,11 @@ def test_a_round_above_the_limit_with_no_approval_argument_is_approval_missing(
 ) -> None:
     _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
     before = _listing(adir)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=4)) == (
-        "approval-missing"
-    )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=4, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("approval-missing")
     assert _listing(adir) == before
 
 
@@ -1305,9 +1439,11 @@ def test_a_malformed_approval_value_is_bad_approval_and_writes_nothing(
     _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
     before = _listing(adir)
     given = {**_YES, **changes}
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=4, **given)) == (
-        "bad-approval"
-    )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=4, **given, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("bad-approval")
     assert _listing(adir) == before
 
 
@@ -1315,7 +1451,9 @@ def test_round_4_with_all_three_values_stores_them_and_they_survive_the_marks(
     adir: Path,
 ) -> None:
     _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
-    made = ar.adopt_create(adir, 5, "plan", T, round=4, **_YES)
+    made = ar.adopt_create(
+        adir, 5, "plan", T, round=4, **_YES, repo="IronbellyOrg/IronClaude"
+    )
     assert (made["result"], made["round"]) == ("created", 4)
     assert ar.adopt_show(adir, 5, "plan")["round_approval"] == _STORED
     on_disk = json.loads((adir / "adoption-5-plan.r4.json").read_text())
@@ -1342,6 +1480,7 @@ def test_free_text_words_are_stored_and_read_back_unchanged_and_the_ends_are_str
         approval_words=words,
         approval_date=" 2026-12-26 ",
         approval_source="  chat  ",
+        repo="IronbellyOrg/IronClaude",
     )
     assert ar.adopt_show(adir, 5, "plan")["round_approval"] == {
         "words": words,
@@ -1352,18 +1491,22 @@ def test_free_text_words_are_stored_and_read_back_unchanged_and_the_ends_are_str
 
 def test_after_an_approved_round_4_round_5_needs_its_own_values(adir: Path) -> None:
     _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
-    ar.adopt_create(adir, 5, "plan", T, round=4, **_YES)
+    ar.adopt_create(adir, 5, "plan", T, round=4, **_YES, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
     ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
     before = _listing(adir)
     with pytest.raises(ar.ApprovalError) as refused:
-        ar.adopt_create(adir, 5, "plan", T)
+        ar.adopt_create(adir, 5, "plan", T, repo="IronbellyOrg/IronClaude")
     assert (refused.value.reason, refused.value.next_round) == ("round-limit", 5)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=5)) == (
-        "approval-missing"
-    )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=5, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("approval-missing")
     assert _listing(adir) == before
-    made = ar.adopt_create(adir, 5, "plan", T, round=5, **_YES)
+    made = ar.adopt_create(
+        adir, 5, "plan", T, round=5, **_YES, repo="IronbellyOrg/IronClaude"
+    )
     assert (made["result"], made["round"]) == ("created", 5)
 
 
@@ -1374,7 +1517,13 @@ def test_rounds_1_to_3_write_the_legacy_rows_with_or_without_the_values(
 ) -> None:
     for n in (1, 2, 3):
         made = ar.adopt_create(
-            adir, 5, "plan", T, round=n if explicit else None, **given
+            adir,
+            5,
+            "plan",
+            T,
+            round=n if explicit else None,
+            **given,
+            repo="IronbellyOrg/IronClaude",
         )
         assert (made["result"], made["round"]) == ("created", n)
         expected = _LEGACY_KEYS if n == 1 else _LEGACY_KEYS | {"round"}
@@ -1391,7 +1540,12 @@ def test_an_older_round_4_row_without_the_approval_stays_readable(adir: Path) ->
     assert shown["round"] == 4 and "round_approval" not in shown
     ar.adopt_mark(adir, 5, "plan", "started", "ctx_4", T)
     ar.adopt_mark(adir, 5, "plan", "settled", "ctx_4", T)
-    assert ar.adopt_create(adir, 5, "plan", T, round=5, **_YES)["round"] == 5
+    assert (
+        ar.adopt_create(
+            adir, 5, "plan", T, round=5, **_YES, repo="IronbellyOrg/IronClaude"
+        )["round"]
+        == 5
+    )
 
 
 @pytest.mark.parametrize(
@@ -1428,16 +1582,27 @@ def test_a_row_of_round_1_to_3_that_carries_round_approval_is_row_invalid(
 
 def test_todays_refusals_come_before_the_approval_check(adir: Path) -> None:
     _settled_rounds(adir, 5, "plan", ar.MAX_ROUNDS)
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=9)) == "bad-round"
-    assert _reason(lambda: ar.adopt_create(adir, 5, "plan", T, round=3)) == (
-        "already-started"
+    assert (
+        _reason(
+            lambda: ar.adopt_create(
+                adir, 5, "plan", T, round=9, repo="IronbellyOrg/IronClaude"
+            )
+        )
+        == "bad-round"
     )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 5, "plan", T, round=3, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("already-started")
     _history(adir, 6, "plan", 3)
     ar.adopt_mark(adir, 6, "plan", "started", "ctx_3", T)
     before = _listing(adir)
-    assert _reason(lambda: ar.adopt_create(adir, 6, "plan", T, round=4)) == (
-        "round-unsettled"
-    )
+    assert _reason(
+        lambda: ar.adopt_create(
+            adir, 6, "plan", T, round=4, repo="IronbellyOrg/IronClaude"
+        )
+    ) == ("round-unsettled")
     assert _listing(adir) == before
 
 
@@ -1573,6 +1738,8 @@ def test_the_cli_prints_no_round_approval_for_rounds_1_to_3(
 
 
 def _cli(*args: str):
+    if args[0] == "adopt-create":
+        args = (*args, "--repo", "IronbellyOrg/IronClaude")
     return CliRunner().invoke(issue_pipeline_group, list(args))
 
 

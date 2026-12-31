@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 
 from superclaude.cli.issue_pipeline import handoff as ho
+from superclaude.cli.issue_pipeline import start_mark
 
 T = "2026-12-01T10:00:00Z"
 H = "ab" * 32
@@ -57,7 +58,11 @@ def _killed_after(code: str, directory: Path) -> None:
     """Run ``code`` (with ``ho`` and ``d`` bound) in a child; it SIGKILLs itself at the end."""
     script = (
         "import os, signal\n"
+        "from pathlib import Path\n"
         "from superclaude.cli.issue_pipeline import handoff as ho\n"
+        "from superclaude.cli.issue_pipeline import start_mark\n"
+        # the child reads and writes start marks in the test's temporary account home
+        f"start_mark._account_home = lambda: Path({str(start_mark._account_home())!r})\n"
         f"d = {str(directory)!r}\n"
         f"{code}\n"
         "os.kill(os.getpid(), signal.SIGKILL)\n"

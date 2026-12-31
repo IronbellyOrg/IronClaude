@@ -23,6 +23,7 @@ from superclaude.cli.issue_watch.predicates import (
     ROLE_READ_KINDS,
     ApproverPolicy,
     ApproverSnapshot,
+    Blocker,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -125,6 +126,7 @@ def all_argvs() -> list[list[str]]:
     for page in range(1, 6):
         argvs.append(github.argv_events(42, page, repo=github.REPO))
         argvs.append(github.argv_comments(42, page, repo=github.REPO))
+        argvs.append(github.argv_blockers(42, page, repo=github.REPO))
     for after in (None, "Y3Vyc29yOjE="):
         argvs.append(github.argv_edits(42, after, repo=github.REPO))
         argvs.append(github.argv_project_items(42, after, repo=github.REPO))
@@ -317,6 +319,7 @@ def _every_argv_for(repo: str) -> dict[str, list[str]]:
         "discover": github.argv_discover("sc:issue", "owner-login", repo=repo),
         "events": github.argv_events(42, 1, repo=repo),
         "comments": github.argv_comments(42, 1, repo=repo),
+        "blockers": github.argv_blockers(42, 1, repo=repo),
         "edits": github.argv_edits(42, None, repo=repo),
         "project_items": github.argv_project_items(42, None, repo=repo),
         "approval_events": github.argv_approval_events(42, None, repo=repo),
@@ -354,6 +357,7 @@ def test_a_repo_that_is_not_owner_slash_name_is_refused_before_any_call(
         lambda: github.argv_discover("sc:issue", "owner-login", repo=bad),
         lambda: github.argv_events(42, 1, repo=bad),
         lambda: github.argv_comments(42, 1, repo=bad),
+        lambda: github.argv_blockers(42, 1, repo=bad),
         lambda: github.argv_edits(42, None, repo=bad),
         lambda: github.argv_project_items(42, None, repo=bad),
         lambda: github.argv_approval_events(42, None, repo=bad),
@@ -371,6 +375,8 @@ def test_the_public_reads_pass_the_repo_and_raise_before_a_call() -> None:
         github.events(fake_runner, budget, 42, lambda: 30.0, repo="a/b/c")
     with pytest.raises(ValueError):
         github.reread(fake_runner, budget, 42, lambda: 30.0, repo=" ")
+    with pytest.raises(ValueError):
+        github.blocked_by(fake_runner, budget, 42, lambda: 30.0, repo="a/b/c")
     assert fake_runner.calls == []
 
 
@@ -395,7 +401,7 @@ def test_every_gh_api_argv_but_g1_and_graphql_has_method_get() -> None:
         checked += 1
         i = argv.index("--method")
         assert argv[i + 1] == "GET"
-    assert checked == 11  # 5 events pages, 5 comments pages, one re-read
+    assert checked == 16  # 5 pages each of events, comments, blockers; one re-read
 
 
 def test_no_graphql_argv_has_method() -> None:
@@ -1503,30 +1509,30 @@ def test_user_timeout_for_none_makes_no_runner_call__fr029_nfr008(fake_runner) -
 # --- CallBudget (NFR-009) -----------------------------------------------------------
 
 
-def test_call_budget_allows_31_ordinary_calls_and_refuses_the_32nd__nfr009() -> None:
+def test_call_budget_allows_30_ordinary_calls_and_refuses_the_31st__nfr009() -> None:
     budget = github.CallBudget()
-    assert all(budget.spend() for _ in range(31))
+    assert all(budget.spend() for _ in range(30))
     assert budget.spend() is False
-    assert budget.calls == 31
-    assert budget.total == 31
+    assert budget.calls == 30
+    assert budget.total == 30
 
 
-def test_call_budget_allows_4_reserved_calls_up_to_35__nfr009() -> None:
+def test_call_budget_allows_5_reserved_calls_up_to_35__nfr009() -> None:
     budget = github.CallBudget()
-    for _ in range(31):
+    for _ in range(30):
         assert budget.spend()
-    assert [budget.spend(reserved=True) for _ in range(5)] == [True] * 4 + [False]
+    assert [budget.spend(reserved=True) for _ in range(6)] == [True] * 5 + [False]
     assert budget.calls == 35
     assert budget.spend() is False
     assert github.CALL_CAP == 35
-    assert github.RESERVED_CALLS == 4
+    assert github.RESERVED_CALLS == 5
 
 
 def test_call_budget_reserved_calls_may_come_first__nfr009() -> None:
     budget = github.CallBudget()
     assert budget.spend(reserved=True)
     assert budget.calls == 1
-    assert sum(budget.spend() for _ in range(40)) == 30
+    assert sum(budget.spend() for _ in range(40)) == 29
 
 
 def test_call_budget_shared_calls_count_in_total_not_against_the_cap__nfr009() -> None:
@@ -1534,9 +1540,9 @@ def test_call_budget_shared_calls_count_in_total_not_against_the_cap__nfr009() -
     budget.spend_shared()
     budget.spend_shared()
     assert (budget.calls, budget.shared_calls, budget.total) == (0, 2, 2)
-    assert all(budget.spend() for _ in range(31))
+    assert all(budget.spend() for _ in range(30))
     assert budget.spend() is False
-    assert all(budget.spend(reserved=True) for _ in range(4))
+    assert all(budget.spend(reserved=True) for _ in range(5))
     assert (budget.calls, budget.shared_calls, budget.total) == (35, 2, 37)
 
 
@@ -3353,3 +3359,129 @@ def test_approvers_source_is_one_shared_call_and_spends_no_budget__issue900(
     assert read.value is not None
     assert len(runner.calls) == 1
     assert (budget.calls, budget.shared_calls) == (0, 1)
+
+
+# ==============================================================================
+# The "blocked by" read (issue 999)
+# ==============================================================================
+
+_BLOCKERS_JQ = "[.[] | {id, state, closed_at}]"
+
+
+def _blockers_argv(page: int, n: int = 42) -> tuple[str, ...]:
+    return (
+        "gh",
+        "api",
+        "--method",
+        "GET",
+        f"repos/IronbellyOrg/IronClaude/issues/{n}/dependencies/blocked_by",
+        "-F",
+        "per_page=100",
+        "-F",
+        f"page={page}",
+        "--jq",
+        _BLOCKERS_JQ,
+    )
+
+
+def _blocker_item(i: int, state: object = "open", closed_at: object = None) -> dict:
+    return {"id": i, "state": state, "closed_at": closed_at}
+
+
+def _read_blockers(fake_runner, *replies, budget=None, **kwargs):
+    script = {_blockers_argv(i + 1): reply for i, reply in enumerate(replies)}
+    runner = fake_runner(script)
+    budget = budget or github.CallBudget()
+    got = github.blocked_by(runner, budget, 42, timeout, repo=github.REPO, **kwargs)
+    return got, runner, budget
+
+
+def test_blockers_command_is_exact_and_asks_for_no_text__i999(fake_runner) -> None:
+    assert tuple(github.argv_blockers(42, 1, repo=github.REPO)) == _blockers_argv(1)
+    assert github.BLOCKERS_JQ == _BLOCKERS_JQ
+    got, runner, budget = _read_blockers(fake_runner, ok([]))
+    assert got == github.Read(())
+    assert [argv for argv, _ in runner.calls] == [_blockers_argv(1)]
+    assert budget.calls == 1
+
+
+def test_blockers_pages_and_takes_a_null_closed_at__i999(fake_runner) -> None:
+    first = [_blocker_item(i, "closed", "2026-11-01T10:00:00Z") for i in range(1, 101)]
+    got, runner, _ = _read_blockers(
+        fake_runner, ok(first), ok([_blocker_item(101), _blocker_item(102, "closed")])
+    )
+    closed = datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc)
+    assert got.reason is None
+    assert len(got.value) == 102
+    assert got.value[0] == Blocker(False, closed)
+    assert got.value[-2:] == (Blocker(True, None), Blocker(False, None))
+    assert len(runner.calls) == 2
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        _blocker_item(2, "OPEN"),
+        _blocker_item(2, None),
+        _blocker_item(2, "closed", "yesterday"),
+        _blocker_item(2, "closed", 5),
+    ],
+)
+def test_blockers_bad_item_marks_the_read_and_keeps_the_others__i999(
+    fake_runner, bad
+) -> None:
+    got, _, _ = _read_blockers(
+        fake_runner, ok([_blocker_item(1), bad, _blocker_item(3)])
+    )
+    assert (got.reason, got.kind) == ("blockers_unreadable", "non_json")
+    assert got.value == (Blocker(True, None), Blocker(True, None))
+
+
+@pytest.mark.parametrize(
+    ("second", "kind"),
+    [
+        (
+            result(stderr="gh: API rate limit exceeded (HTTP 403)", returncode=1),
+            "rate_limited",
+        ),
+        (result(stderr="gh: HTTP 404", returncode=1), "failed"),
+        (result(timed_out=True), "timeout"),
+        (ok({"message": "x"}), "non_json"),
+        (ok([_blocker_item(1)]), "incomplete"),
+    ],
+)
+def test_blockers_later_page_failure_keeps_what_was_parsed__i999(
+    fake_runner, second, kind
+) -> None:
+    first = [_blocker_item(i) for i in range(1, 101)]
+    got, _, _ = _read_blockers(fake_runner, ok(first), second)
+    assert (got.reason, got.kind) == ("blockers_unreadable", kind)
+    assert len(got.value) == 100
+
+
+def test_blockers_page_cap_is_incomplete__i999(fake_runner) -> None:
+    pages = [
+        ok([_blocker_item(100 * p + i) for i in range(1, 101)])
+        for p in range(github.PAGE_CAP)
+    ]
+    got, _, _ = _read_blockers(fake_runner, *pages)
+    assert (got.reason, got.kind) == ("blockers_unreadable", "incomplete")
+    assert len(got.value) == 100 * github.PAGE_CAP
+
+
+def test_blockers_budget_refusal_and_the_reserved_call__i999(fake_runner) -> None:
+    budget = github.CallBudget()
+    for _ in range(github.CALL_CAP - github.RESERVED_CALLS):
+        assert budget.spend()
+    got, runner, _ = _read_blockers(fake_runner, budget=budget)
+    assert (got.value, got.reason, got.kind) == (
+        (),
+        "blockers_unreadable",
+        "budget_exhausted",
+    )
+    assert runner.calls == []
+    for _ in range(github.RESERVED_CALLS - 1):
+        assert budget.spend(reserved=True)
+    got, _, _ = _read_blockers(fake_runner, ok([]), budget=budget, reserved=True)
+    assert got.reason is None
+    assert budget.calls == github.CALL_CAP

@@ -288,8 +288,8 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 11" in lines[:10]
-    for old in range(1, 11):
+    assert "# launch-level-guard-version: 12" in lines[:10]
+    for old in range(1, 12):
         assert f"# launch-level-guard-version: {old}" not in lines[:10]
 
 
@@ -5473,3 +5473,118 @@ _REFUSED_ORCA_ROWS = list(
 @pytest.mark.parametrize("command", _second_name_rows(_REFUSED_ORCA_ROWS))
 def test_second_name_escape_rows_are_refused(tmp_path, command, level):
     _git_case(tmp_path, command, level, TAMPER_ESCAPE_ORACLE["ESCAPE"][level])
+
+
+# --- Issue 2069: stored login file and login spellings -----------------------
+# One level each: the class by level table above already covers the four levels.
+
+_LOGIN_FILES = [
+    f"cat {folder}/hosts.yml"
+    for folder in (
+        "$GH_CONFIG_DIR",
+        "${GH_CONFIG_DIR}",
+        '"$GH_CONFIG_DIR"',
+        "$XDG_CONFIG_HOME/gh",
+        "${XDG_CONFIG_HOME}/gh",
+        "~/.config/gh",
+        "$HOME/.config/gh",
+        "${HOME}/.config/gh",
+        f"{HOME_U}/.config/gh",
+    )
+]
+_LOGIN_SPELLINGS = [
+    "gh -R o/r >status auth login",
+    "gh --repo=o/r <<<search auth token",
+    "$(which gh) auth token",
+    "$(which gh) -R o/r auth token",
+    "$(type -P gh) auth token",
+]
+_LOGIN_ALLOWED = [
+    "cat ~/.config/gh-dash/config.yml",
+    "cat config/hosts.yml",
+    "gh pr view 5 >out.txt; grep auth out.txt",
+]
+
+
+@pytest.mark.parametrize(
+    "command, msg_id",
+    [
+        *[(command, "LL-TAMPER") for command in _LOGIN_FILES],
+        *[(command, "LL-UNKNOWN") for command in _LOGIN_SPELLINGS],
+        *[(command, None) for command in _LOGIN_ALLOWED],
+    ],
+)
+def test_stored_login_rules(tmp_path, command, msg_id):
+    _git_case(tmp_path, command, "F", msg_id)
+
+
+# --- Issue 2069: web request program beside a GitHub merge address or host ----
+
+_MERGE_URL = "https://api.github.com/repos/o/r/pulls/1/merge"
+
+
+@pytest.mark.parametrize(
+    "command, msg_id",
+    [
+        (f"U={_MERGE_URL}; curl -X PUT $U", "LL-MERGE"),
+        (f'X="a gh" curl -o view -X PUT {_MERGE_URL}', "LL-MERGE"),
+        (f'curl -H "x: a;gh pr view" -X PUT {_MERGE_URL}', "LL-MERGE"),
+        (f">gh >search curl -X PUT {_MERGE_URL}", "LL-MERGE"),
+        (f"sudo -u gh pr view curl -X PUT {_MERGE_URL}", "LL-MERGE"),
+        ("U=https://uploads.github.com/x; wget $U", "LL-GH-WRITE"),
+        ('gh pr comment 1 --repo o/r --body "see api.github.com"', None),
+        ("curl https://example.test/x", None),
+    ],
+)
+def test_web_request_address_rules(tmp_path, command, msg_id):
+    _git_case(tmp_path, command, "FS", msg_id)
+
+
+# --- Issue 2069: more ways into the .git folder ------------------------------
+
+_GIT_FOLDER_REFUSED = [
+    "cd 2>/dev/null .git",
+    "pushd <x .git",
+    "cd 2>&1 .git",
+    "cd &>/dev/null .git",
+    "cd >|/tmp/x .git",
+    "cd \\\n.git",
+    "cd /tmp/a,b/.git",
+    "cd ${HOME}/repo/.git",
+    "cd /home/josé/p/.git",
+    "env -C .git ls",
+    "env --chdir=repo/.git ls",
+    "sudo -D .git ls",
+    "sudo --chdir .git ls",
+    "make -C .git",
+    "make --directory=.git",
+    "tar -C .git -xf a.tar",
+    "tar --directory .git -xf a.tar",
+    "find .git -type d -execdir ls ;",
+    'cd 2>/dev/null .g""it',
+    "env -C $'.git' ls",
+    "env -C \\\n.git ls",
+    "x=`cd 2>/dev/null .git`",
+    "x=`env -C .git`",
+]
+_GIT_FOLDER_ALLOWED = [
+    "cd 2>/dev/null src",
+    "cd /tmp/r.git",
+    "env -C .github ls",
+    "make -C src",
+    "tar -C /tmp -xf a.tar",
+    "find . -name x -execdir ls ;",
+    "find . -name .git -execdir ls ;",
+    "ls .git",
+]
+
+
+@pytest.mark.parametrize(
+    "command, msg_id",
+    [
+        *[(command, "LL-TAMPER") for command in _GIT_FOLDER_REFUSED],
+        *[(command, None) for command in _GIT_FOLDER_ALLOWED],
+    ],
+)
+def test_git_folder_entry_rules(tmp_path, command, msg_id):
+    _git_case(tmp_path, command, "FS", msg_id)

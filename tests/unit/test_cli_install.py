@@ -276,6 +276,7 @@ sc-troubleshoot-protocol/refs/report-template.md
 sc-troubleshoot-protocol/refs/runtime-entrypoint-verification.md
 sc-troubleshoot-protocol/refs/triage-checklist.md
 sc-troubleshoot-protocol/refs/unmask-and-sweep.md
+sc-troubleshoot-protocol/scripts/proof_seal.py
 sc-validate-tests-protocol/SKILL.md
 sc-validate-tests-protocol/classification-algorithm.yaml
 sc-workflow-protocol/SKILL.md
