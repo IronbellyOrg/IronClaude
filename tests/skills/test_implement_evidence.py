@@ -69,18 +69,24 @@ def _repair(repo, source: str, out: str):
 def _proven_new(repo, start: str, path: str) -> bool:
     """Run the Repair rule's git commands as worded; True lets the file move."""
     section = _read("refs/evidence.md")
-    commands = (
-        'git cat-file -t "$start"',
-        'git cat-file -e "$start:<file>"',
-        'git ls-tree -r "$start" | grep -F "$(git hash-object -- "<file>")"',
-        'git check-ignore -q --no-index -- "<file>"',
+    load = (
+        'h="<skill base>/scripts/checked_git.sh"; sc_top() { bash "$h" sc_top "$@"; }; '
+        'sc_git() { bash "$h" sc_git "$@"; }; top=$(sc_top "$PWD")'
     )
+    commands = (
+        'sc_git "$top" . cat-file -t "$start"',
+        'sc_git "$top" . cat-file -e "$start:<file>"',
+        'sc_git "$top" . ls-tree -r "$start" | grep -F "$(sc_git "$top" . hash-object -- "<file>")"',
+        'sc_git "$top" . check-ignore -q --no-index -- "<file>"',
+    )
+    assert f"`{load}`" in section
+    load = load.replace("<skill base>", str(PROTOCOL))
     done = []
     for command in commands:
         assert f"`{command}`" in section, command
         done.append(
             subprocess.run(
-                ["bash", "-c", command.replace("<file>", path)],
+                ["bash", "-c", f"{load}; " + command.replace("<file>", path)],
                 cwd=repo.path,
                 env={**os.environ, "start": start},
                 capture_output=True,
@@ -260,6 +266,7 @@ def test_retry_step_2_cites_the_summary_of_a_big_diff(repo):  # noqa: F811
     checkpoint = snapshot(repo.path)
     retries = f"{PKG}/artifacts/retries"
     slots = {"<retries>": retries, "<id>": "1", "<k>": "2", "<owner>": SLUG}
+    slots["<skill base>"] = str(PROTOCOL)  # step 2 diffs through its checked helper
     env = {"top": str(repo.path), "start": start}
     extras, attempt = (f"{retries}/T1/{n}-2.md" for n in ("extras", "attempt"))
 

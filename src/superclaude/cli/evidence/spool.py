@@ -33,6 +33,7 @@ from pathlib import Path
 
 from superclaude.cli.dev_submodule import FETCH_HINT, dev_unfetched
 from superclaude.cli.engine.atomic import fsync_dir as _fsync_dir
+from superclaude.cli.evidence import checked_repo
 from superclaude.cli.evidence.secrets import Sanitized, redact, sanitize
 
 SPOOL = ".dev/evidence"
@@ -289,14 +290,16 @@ class Capture:
 
     def _require_ignored(self, rel: str) -> None:
         where = self.root
-        if rel.startswith(".dev/") and (where / ".dev" / ".git").exists():
+        if rel.startswith(".dev/") and checked_repo.own_dev(where):
             # .dev is its own repository, and only it answers for its paths
             where, rel = where / ".dev", rel.removeprefix(".dev/")
-        check = subprocess.run(
-            ["git", "-C", str(where), "check-ignore", "-q", "--", rel],
+        command = checked_repo.command(where)
+        check = command and subprocess.run(
+            [*command, "check-ignore", "-q", "--", rel],
             capture_output=True,
+            env=checked_repo.environment(),
         )
-        if check.returncode != 0:
+        if not check or check.returncode != 0:
             raise SpoolError("spool-not-ignored", rel)
 
     def _take_lock(self) -> None:

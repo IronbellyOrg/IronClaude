@@ -22,6 +22,7 @@ from typing import NamedTuple
 
 import click
 
+from superclaude.cli.evidence import checked_repo
 from superclaude.cli.evidence.secrets import redact
 from superclaude.cli.evidence.spool import Capture, Identity
 from superclaude.cli.evidence.summarize import KINDS, summarize
@@ -71,12 +72,40 @@ def _top() -> Path:
     return Path(os.fsdecode(_git(None, "rev-parse", "--show-toplevel")[:-1]))
 
 
-def _load_policy(top: Path):
-    """The installed copy, else the project's synced copy, else the checkout source."""
+# ``capture`` and ``check --files`` are run by the retry steps of /sc:implement: they
+# use a checked repository (checked_repo.py).
+def _checked_top() -> Path:
+    found = checked_repo.top()
+    if found is None:
+        raise _Failure("git rev-parse failed: not inside a checked repository")
+    return found
+
+
+def _checked_git(root: Path, *args: str) -> None:
+    command = checked_repo.command(root)
+    if command is None:
+        raise _Failure(f"git {args[0]} failed: no checked repository at {root}")
+    command += ["--no-replace-objects", "--literal-pathspecs"]
+    env = checked_repo.environment()
+    if subprocess.run([*command, *args], capture_output=True, env=env).returncode:
+        raise _Failure(f"git {args[0]} failed")
+
+
+def _load_policy(top: Path, checked: bool = False):
+    """The installed copy, else the project's synced copy, else the checkout source.
+
+    ``checked`` (``capture`` and ``check --files``): the installed copy, else the one
+    packaged with this program, never a file of the checkout.
+    """
+    installed = Path.home() / ".claude" / _POLICY
     places = (
-        Path.home() / ".claude" / _POLICY,
-        top / ".claude" / _POLICY,
-        top / "src/superclaude" / _POLICY,  # in-checkout fallback, listed last
+        (installed, Path(__file__).resolve().parents[2] / _POLICY)
+        if checked
+        else (
+            installed,
+            top / ".claude" / _POLICY,
+            top / "src/superclaude" / _POLICY,  # in-checkout fallback, listed last
+        )
     )
     for path in places:
         if path.is_file():
@@ -240,8 +269,8 @@ def _swap(out: Path, data: bytes) -> None:
 
 
 def _capture(kind, out, owner, keep_first, source, task_start, attempt, argv) -> int:
-    root = _top()
-    _load_policy(root)  # no copy of the rules, no capture
+    root = _checked_top()
+    _load_policy(root, checked=True)  # no copy of the rules, no capture
     out = Path(os.path.abspath(out))
     if out.is_dir():
         raise _Failure(f"--out is a folder: {out}")
@@ -537,10 +566,10 @@ def _check_files(
                 raise _Failure("not a regular file")
         except FileNotFoundError:
             where, inner = root, rel
-            if rel.startswith(".dev/") and (root / ".dev" / ".git").exists():
+            if rel.startswith(".dev/") and checked_repo.own_dev(root):
                 where, inner = root / ".dev", rel.removeprefix(".dev/")
             try:  # a tracked file that is gone was deleted, which is allowed
-                _git(where, "ls-files", "--error-unmatch", "--", inner)
+                _checked_git(where, "ls-files", "--error-unmatch", "--", inner)
             except _Failure:
                 problems.append(f"{given}: no such file")
             continue
@@ -582,8 +611,8 @@ def check_command(staged, span, files, exclude, dev_root, paths) -> None:
         _say("E-EVIDENCE-CHECK give one of --staged, --range A...B or --files PATH...")
         sys.exit(2)
     try:
-        root = _top()
-        policy = _load_policy(root)
+        root = _checked_top() if files else _top()
+        policy = _load_policy(root, checked=files)
         problems = []
         prefix = ".dev/" if dev_root else ""
         if files:
