@@ -1,7 +1,7 @@
 """The open pull request source of the engine tick's sweep (issue 1347, stage 2, Task 11).
 
 One read-only source: the open pull requests of the repository that the origin of the swept checkout
-names, and only when that is ``WATCHED_REPO``. Any other origin (or none) records the source as
+names, and only when that is one of ``models.watched_repos()``. Any other origin (or none) records the source as
 unscanned and queries nothing. The process starts live in ``probes`` (the only module that starts
 one): the origin through the allowed ``config --show-origin --list -z`` git read, the pull requests
 through ``probes.gh_pr_list``, which checks its argv against the ``gh`` policy before the process starts.
@@ -15,17 +15,17 @@ Only the number of a pull request is compared by the watcher; title and branch a
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from superclaude.cli.engine.allowlist import PR_LIST_LIMIT, ArgvRejected
 
 from . import probes
-from .models import PullRequest, SourceCoverage
+from .models import PullRequest, SourceCoverage, watched_repos
 
 # The payload source name the watcher counts as the pull-request source; it must equal
 # ``coord_watch.observation.PR_SOURCE`` (that package imports this one, so the pin is a test).
 SOURCE_NAME = "gh pr list"
-WATCHED_REPO = "ironbellyorg/ironclaude"
 
 
 def _unscanned(reason: str) -> tuple[tuple[PullRequest, ...], SourceCoverage]:
@@ -88,8 +88,9 @@ def read(
         return _unscanned("origin not readable")
     if origin is None:
         return _unscanned("origin is empty or not a GitHub address")
-    if origin != WATCHED_REPO:
-        return _unscanned(f"origin is not {WATCHED_REPO}")
+    repos = watched_repos()
+    if origin not in repos:
+        return _unscanned(f"origin is not {' or '.join(sorted(repos))}")
     timeout = budget.call_timeout()
     if timeout is None:
         return _unscanned(_budget_reason(budget))
@@ -104,4 +105,5 @@ def read(
         return _unscanned("malformed gh output")
     if len(pulls) >= PR_LIST_LIMIT:
         return _unscanned(f"list is at the limit of {PR_LIST_LIMIT}: coverage unknown")
+    pulls = tuple(replace(pull, repo=origin) for pull in pulls)
     return pulls, SourceCoverage(SOURCE_NAME, "read", None, None)

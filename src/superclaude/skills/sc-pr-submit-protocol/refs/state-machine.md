@@ -48,7 +48,7 @@ Working states:
 Terminals (the FSM never transitions out of these):
 
 - `TERMINAL_CLEAN` — clean re-review (or no Medium+ findings); done.
-- `HALT_MAX_ROUNDS` (terminal `terminal_max_rounds`) — round cap reached with residual findings.
+- `HALT_MAX_ROUNDS` (terminal `terminal_max_rounds`) — round cap reached with residual findings. At L3 the one final Medium fix (`SKILL.md` Wave 7) runs before this terminal is entered; no re-review follows it.
 - `HALT_HUMAN` (terminal `terminal_halted`) — a `needs_human_decision` finding short-circuited.
 - `VALIDATION_FAIL` — validation failed beyond the retry budget.
 - `TERMINAL_TIMEOUT` — partial reviewer activity, but no classified review from any reviewer within
@@ -153,7 +153,8 @@ After the (merged) review classify would be `clean`, reaches `REPORT_ONLY`, **ex
 the SKILL sets `source=ci`, resets the wait clock, and polls CI. A spent round
 budget and a silence terminal permit **waiting only**: CI findings are
 `REPORT_ONLY`, never an additional fix or fix push. The single exception is the
-one Tier 1 sync push (5.2d), which is not a fix. `TERMINAL_TIMEOUT` and other
+one Tier 1 sync push (5.2d), which is not a fix. (The final Medium fix of review findings
+happens before this phase.) `TERMINAL_TIMEOUT` and other
 halt states do not arm CI. Never send `transition(clean)` after silence. On Augment `clean` / `REPORT_ONLY`, the SKILL continues at `S2_CLASSIFY`
 **without** sending Augment `clean` to `transition()`. Once the FSM reaches
 `HALT_MAX_ROUNDS`, it stays terminal: the SKILL polls CI separately and reports
@@ -203,7 +204,7 @@ The merge guard's phases (`ENGAGE_PENDING`, `HELD`, `RELEASE_PENDING`, `RELEASED
 > following runtime predicates hold, evaluated as a conjunction immediately before the push:
 > (1) `monitor_ordinal >= 3`; (2) `validation_status == "validated"` (targeted tests + lint +
 > format all green this cycle); (3) `needs_human_decision == false` for every finding in the cycle;
-> (4) `round_counter < max_rounds`; (5) the cycle produced at least one grounded, applied edit
+> (4) `round_counter < max_rounds`, or the push is the one final Medium fix; (5) the cycle produced at least one grounded, applied edit
 > (`applied_edits > 0` — never push an empty or ungroundable-only cycle). If any predicate is false
 > the FSM routes to `HALT_*` (HALT_HUMAN for (3), HALT_MAX_ROUNDS for (4), TERMINAL_CLEAN/report for
 > (5), report-only for (1)–(2)) and NO push occurs. Every push, authorized or blocked, writes a

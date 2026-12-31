@@ -2363,3 +2363,9 @@ def test_the_relay_message_of_a_bare_legacy_marker_prints_the_legacy_quality_onl
     body = relay.format_body(_row(quality=["legacy_marker"], options=[]))
     assert "Quality: legacy marker, no fields" in body.splitlines()
     assert "missing" not in body and "Category" not in body
+
+
+def test_check_counts_bytes_not_characters():
+    text = "é" * (commands.CHECK_MAX_BYTES // 2 + 1)  # under the cap in characters
+    result, out = _run_check("stop", text)
+    assert result.exit_code == 0 and out["result"] == "unavailable"

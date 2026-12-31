@@ -6,6 +6,8 @@ HC1 proves that the production / operator entrypoint consumes or rejects the val
 
 HC1 **FAILs** if the proof stops at helper construction while the defect can appear only at a subprocess / gate / generated-artifact-parser / persisted-state / review-selector boundary. The replay MUST reach the production boundary; a proof that exercises only a helper, a mock, or an argv-construction step does not satisfy HC1.
 
+While no repair is present, a current-code replay that shows the diagnosed defect is the witness without the repair and does not fail HC1, and the passing run may be `PENDING`: see the section `## Proof that waits for the repair` in [`hardening-output-contract.md`](hardening-output-contract.md). Merely matching a listed problem type does not require a not-yet-built repair to pass.
+
 The HC1 evidence card records: producer · transformer(s) · consumer/evaluator · boundary crossed · replay command · evidence the replay reaches the production boundary · external outcome asserted.
 
 ## HC1 Runtime-Entrypoint Card schema (§5.6)
@@ -20,12 +22,12 @@ The HC1 evidence card records: producer · transformer(s) · consumer/evaluator 
 | `production_boundary_reach_proof` | yes | Evidence that the replay did not stop at a helper/mock |
 | `forbidden_interpretation` | yes when applicable | The bad interpretation the negative witness must expose |
 | `negative_witness_command` / `negative_witness_result` | yes | Fix-reverted or accepted-substitute run showing FAIL |
-| `positive_witness_command` / `positive_witness_result` | yes | Fix-applied run showing PASS |
+| `positive_witness_command` / `positive_witness_result` | yes | Fix-applied run showing PASS; may be `PENDING` under `## Proof that waits for the repair` in the output contract |
 | `accepted_substitute_rationale` | required if no literal revert | Why captured pre-fix replay, isolated worktree revert, synthetic contract fixture, or historical log is acceptable |
 
 ## Negative-witness requirement (FR-4)
 
-A green HC1 is **rejected** unless a negative witness is recorded for every contract with a forbidden interpretation: the oracle run against real captured input, through the production entrypoint, **with the fix reverted, showing FAIL**, paired with the positive (fix applied, PASS). A test that has never been observed to fail (no negative witness) does **not** satisfy HC1.
+A green HC1 is **rejected** unless a negative witness is recorded for every contract with a forbidden interpretation: the oracle run against real captured input, through the production entrypoint, **with the fix reverted, showing FAIL**, paired with the positive (fix applied, PASS). A test that has never been observed to fail (no negative witness) does **not** satisfy HC1. While the repair is not built, HC1 is not green: the negative witness is taken on current code and the positive run stays owed, as `## Proof that waits for the repair` in [`hardening-output-contract.md`](hardening-output-contract.md) defines.
 
 Forbidden-interpretation examples the negative witness must expose:
 

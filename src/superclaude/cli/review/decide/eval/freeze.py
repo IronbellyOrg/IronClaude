@@ -47,6 +47,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, NoReturn
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.decide.eval import _proc, cases, leak
 from superclaude.cli.review.panel import sha256_json
 
@@ -244,7 +245,7 @@ def _plain_file(path: Path, item_id: str, group: str) -> dict[str, str]:
         data = path.read_bytes()
     except OSError as exc:
         raise FreezeError(f"cannot read {item_id}", "E-FREEZE-INPUT") from exc
-    return _item(item_id, group, hashlib.sha256(data).hexdigest(), "sha256")
+    return _item(item_id, group, sha256_hex(data), "sha256")
 
 
 def _value_item(item_id: str, group: str, value: Any) -> dict[str, str]:
@@ -263,7 +264,7 @@ def _hmac_file(key: bytes, path: Path, item_id: str, group: str) -> dict[str, st
     Key opener: it reads whatever file it is given, including files under `keys/`.
     """
     if not _OPAQUE_RE.fullmatch(item_id):
-        tag = hashlib.sha256(item_id.encode("utf-8")).hexdigest()[:8]
+        tag = sha256_hex(item_id.encode("utf-8"))[:8]
         raise FreezeError(
             f"a private file name is not an opaque id (name sha256 {tag}...)",
             "E-FREEZE-INPUT",
@@ -439,7 +440,7 @@ def _fact(text: str | None) -> str | None:
         _ENV_STR_RE.fullmatch(text) and not text.startswith("unparsed-")
     ):
         return text
-    return "unparsed-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+    return "unparsed-" + sha256_hex(text.encode("utf-8"))[:16]
 
 
 def _count(value: Any) -> int | None:
@@ -448,7 +449,7 @@ def _count(value: Any) -> int | None:
 
 def _file_sha(path: Path) -> str | None:
     try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        return sha256_hex(path.read_bytes())
     except OSError:
         return None
 
@@ -993,7 +994,7 @@ def case_file_hashes(case_root: str | os.PathLike[str]) -> dict[str, str]:
     `case_root`, by relative path. KEY OPENER (see `case_inputs_digest`)."""
     root = Path(case_root)
     return {
-        p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+        p.relative_to(root).as_posix(): sha256_hex(p.read_bytes())
         for name in AUDITED_DIRS
         for p in sorted((root / name).rglob("*"))
         if p.is_file()

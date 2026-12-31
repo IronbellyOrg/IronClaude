@@ -1577,7 +1577,7 @@ def test_full_timeout_fakes_finish_under_120_s_and_still_render(
     inp = _collect(sweep_root, clock, runs)
 
     elapsed = clock.now - start
-    assert elapsed == 90.0 and elapsed < 120
+    assert elapsed == 90.0
     assert (
         len(patch_orca.calls) == 9
     )  # nine list calls use the 90 s; nothing starts after
@@ -5907,3 +5907,24 @@ def test_a_helper_folder_over_the_entry_bound_gives_no_helper_time(
     assert (tail.readable, tail.helper_ts) == (True, newest if listed else None)
     logs = probes._helper_logs(path, None)
     assert (logs is not None) is listed  # None clears the ended turn in ``_transcript``
+
+
+def test_every_git_call_of_a_worktree_read_asks_the_budget(
+    sweep_root, patch_git, monkeypatch
+):
+    asked = []
+    budget = probes.Budget()
+    real = budget.call_timeout
+    monkeypatch.setattr(budget, "call_timeout", lambda: asked.append(1) or real())
+    git = probes._git
+    calls = []
+
+    def counted(*args, **kw):
+        calls.append(1)
+        return git(*args, **kw)
+
+    monkeypatch.setattr(probes, "_git", counted)
+
+    _read_large(sweep_root, patch_git, [b"a.bin"], budget=budget)
+
+    assert len(calls) >= 3 and len(asked) >= len(calls)

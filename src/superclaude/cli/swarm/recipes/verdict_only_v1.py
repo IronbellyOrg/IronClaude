@@ -127,6 +127,9 @@ from superclaude.cli.swarm.recipes._primitives import (
     strip_frontmatter,
     yaml_str,
 )
+from superclaude.cli.swarm.recipes._primitives import (
+    truncate_cell as _flatten,
+)
 
 __all__ = [
     "VerdictOnlyV1",
@@ -226,11 +229,6 @@ NOTES_CAP: int = 600
 def iso_now() -> str:
     """ISO-8601 UTC timestamp, matches sibling recipes."""
     return format_timestamp(datetime.now(timezone.utc))
-
-
-def _flatten(text: str, cap: int) -> str:
-    """Whitespace-collapse + hard-cap a string."""
-    return " ".join(text.split())[:cap]
 
 
 def parse_verdict(section_text: str) -> tuple[str, str, str]:

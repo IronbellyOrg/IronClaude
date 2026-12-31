@@ -580,3 +580,38 @@ def test_a_hung_gh_executable_is_stopped_inside_the_budget(tmp_path, monkeypatch
     assert time.monotonic() - started < 10.0
     assert pulls == () and source.unscanned == "timeout after 1 s"
     assert not budget.spent()
+
+
+OTHER = "https://github.com/Other/Repo"
+
+
+@pytest.mark.parametrize(
+    ("named", "scanned"),
+    [(" Other/Repo , a/b", True), ("a/b", False), ("", False)],
+)
+def test_the_variable_names_the_scanned_repositories(
+    gh, root, patch_git, monkeypatch, named, scanned
+):
+    monkeypatch.setenv("SUPERCLAUDE_SWEEP_REPOS", named)
+    patch_git.respond_inspect(root, "config", config(OTHER))
+    gh.stdout = listing(1)
+
+    pulls, source = read(root)
+
+    assert (source.unscanned is None) is scanned
+    assert [p.repo for p in pulls] == (["other/repo"] if scanned else [])
+
+
+@pytest.mark.parametrize(
+    ("origin", "linked"), [("other/repo", True), ("ironbellyorg/ironclaude", False)]
+)
+def test_a_pull_request_links_only_to_a_row_of_its_own_repository(
+    monkeypatch, origin, linked
+):
+    monkeypatch.setenv("SUPERCLAUDE_SWEEP_REPOS", "Other/Repo,IronbellyOrg/IronClaude")
+    pulls = (PullRequest(7, "t", "a/issue-9", False, "other/repo"),)
+
+    link = report.pull_request_link("a/issue-9", origin, pulls)
+
+    assert (link is not None) is linked
+    assert report.issue_link("a/issue-9", "other/repo")["url"] is not None

@@ -7,7 +7,7 @@ It imports nothing from ``superclaude`` so every other module may import it.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 
@@ -162,6 +162,14 @@ class ProjectItem:
     project_id: str
     status_name: str | None
     pipeline_name: str | None = None
+
+
+@dataclass(frozen=True)
+class Blocker:
+    """One "blocked by" issue: whether it is open and when it closed."""
+
+    open: bool
+    closed_at: datetime | None
 
 
 @dataclass(frozen=True)
@@ -495,6 +503,28 @@ def implement_source_check(
         if seen_status is None
         else "implement_source_invalid"
     )
+
+
+def blocker_verdict(
+    blockers: Sequence[Blocker], complete: bool, since: datetime | None = None
+) -> str:
+    """Return ``open``, ``clear`` or ``unreadable`` for a "blocked by" list (issue 999).
+
+    Without ``since`` (before a start) an open blocker counts even in an incomplete
+    list. With ``since`` (handing a start back) the list must be complete, and a
+    blocker closed after ``since`` counts like an open one.
+    """
+    if since is None:
+        if any(b.open for b in blockers):
+            return "open"
+        return "clear" if complete else "unreadable"
+    if not complete:
+        return "unreadable"
+    if any(
+        b.open or (b.closed_at is not None and b.closed_at > since) for b in blockers
+    ):
+        return "open"
+    return "clear"
 
 
 def advance_marker_newer(

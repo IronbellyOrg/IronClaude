@@ -45,6 +45,8 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping, Optional
 
 import click
 
+from superclaude.cli.engine.atomic import write_bytes
+from superclaude.cli.engine.clock import utc_stamp
 from superclaude.cli.swarm.config import LENS_PLACEHOLDER_MODEL_PREFIX
 from superclaude.cli.swarm.lenses import LENS_NAMES, LENSES
 from superclaude.cli.swarm.lenses._validate import (
@@ -64,7 +66,6 @@ from superclaude.cli.swarm.schema import (
     SchemaValidationFailure,
     validate,
 )
-from superclaude.cli.swarm.state import _utc_now_iso
 
 if TYPE_CHECKING:
     from superclaude.cli.swarm.logging_ import Logger
@@ -890,7 +891,7 @@ def _finish_run(
 
 # Issue 1765, part 05 -- the steady clock behind ``elapsed_ms``. Only
 # ``_attempt_times`` and the two places that record a start read it and
-# ``_utc_now_iso``, so a test can replace both without touching dispatch.
+# ``utc_stamp``, so a test can replace both without touching dispatch.
 _monotonic = time.monotonic
 
 
@@ -901,7 +902,7 @@ def _attempt_times(started: str, started_clock: float) -> tuple[str, str, int]:
     back gives ``started``) and ``elapsed_ms`` is whole milliseconds of the
     steady clock, never below 0.
     """
-    finished = max(started, _utc_now_iso())  # same fixed-width UTC text form
+    finished = max(started, utc_stamp())  # same fixed-width UTC text form
     elapsed_ms = max(0, int((_monotonic() - started_clock) * 1000))
     return started, finished, elapsed_ms
 
@@ -1538,21 +1539,13 @@ def _launch_detached_run(
 
     snapshot_path = output_path / DETACHED_SPEC_SNAPSHOT_FILENAME
     body = json.dumps(spec_dict, indent=2, sort_keys=False) + "\n"
-    tmp_path = snapshot_path.with_suffix(snapshot_path.suffix + ".tmp")
     try:
-        tmp_path.write_text(body, encoding="utf-8")
-        import os as _os
-
-        _os.replace(tmp_path, snapshot_path)
+        write_bytes(snapshot_path, body.encode("utf-8"))
     except OSError as exc:
         click.echo(
             f"swarm run --detached: cannot stage spec snapshot {snapshot_path}: {exc}",
             err=True,
         )
-        try:
-            tmp_path.unlink()
-        except FileNotFoundError:
-            pass
         raise click.exceptions.Exit(EXIT_USAGE)
 
     child_argv: list[str] = [
@@ -2104,7 +2097,7 @@ def run_cmd(
     click.get_current_context().with_resource(_claim_active_output(run_output_dir))
     # Issue 1765, part 05 -- the start of this attempt, shared by the normal
     # ending and the two failed-start endings.
-    run_started, run_started_clock = _utc_now_iso(), _monotonic()
+    run_started, run_started_clock = utc_stamp(), _monotonic()
     # An older done.json that is a folder can never be retired below, and by
     # then the checks have replaced the older job record or result file: so
     # refuse here, before anything in the folder is written.
@@ -2950,7 +2943,7 @@ def _run_resume_branch(
     """
     # Issue 1765, part 05 -- the start of the resumed attempt only; the first
     # attempt's times are not reused.
-    resume_started, resume_started_clock = _utc_now_iso(), _monotonic()
+    resume_started, resume_started_clock = utc_stamp(), _monotonic()
     from superclaude.cli.swarm.dispatch import dispatch_wave1
     from superclaude.cli.swarm.models import (
         Manifest as _Manifest,
@@ -4379,8 +4372,6 @@ def _emit_killed_done_sentinel(output_dir: Path) -> Path:
     which sweeps the swarm package for any line writing ``done.json``
     without ``os.replace(`` in the same module.
     """
-    import os as _os
-
     target = output_dir / DONE_SENTINEL_FILENAME
     if target.is_file():
         # Idempotent: preserve the first sentinel's bytes verbatim.
@@ -4392,9 +4383,7 @@ def _emit_killed_done_sentinel(output_dir: Path) -> Path:
         "contract_path": "",
     }
     body = json.dumps(payload, sort_keys=True, indent=2) + "\n"
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    tmp.write_text(body, encoding="utf-8")
-    _os.replace(tmp, target)
+    write_bytes(target, body.encode("utf-8"))
     return target
 
 
@@ -4594,28 +4583,9 @@ def _write_scaffold_atomic(output_path: Path, payload: str) -> None:
     same directory as the target so ``os.replace`` is guaranteed to be
     atomic (same-filesystem rename).
     """
-    import os
-    import tempfile
-
     output_path = output_path.resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(
-        prefix=f".{output_path.name}.",
-        suffix=".tmp",
-        dir=str(output_path.parent),
-    )
-    tmp_path = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(payload)
-        os.replace(tmp_path, output_path)
-    except BaseException:
-        # Best-effort cleanup; surface the original exception to the caller.
-        try:
-            tmp_path.unlink()
-        except FileNotFoundError:
-            pass
-        raise
+    write_bytes(output_path, payload.encode("utf-8"), mode=0o600)
 
 
 @click.command("scaffold")

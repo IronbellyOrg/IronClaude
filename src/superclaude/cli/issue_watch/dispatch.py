@@ -39,8 +39,10 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
+
+from superclaude.cli.engine.clock import utc_now as _now
 
 from . import cycle, record, repo_init
 from .defaults import Defaults
@@ -137,10 +139,6 @@ class SweepResult:
     would_generate: tuple[str, ...] = ()
     """Filled by a dry run only: the repos a real sweep would run, and generate a config for."""
     notes: list[str] = field(default_factory=list)
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 # --- the loop lock ---------------------------------------------------------------------------

@@ -38,6 +38,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
+from superclaude.cli.engine.clock import utc_now as _now
+
 from . import cycle, launch, record, repo_init
 from .defaults import Defaults
 from .runner import Runner
@@ -74,10 +76,6 @@ class FirstRunResult:
     report: str = ""
     report_path: Path | None = None
     notes: list[str] = field(default_factory=list)
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def _raw_config(path: Path) -> dict | None:
@@ -168,8 +166,15 @@ def _enable(config_path: Path, raw: dict) -> bool:
     """Rewrite the config with ``enabled: true``; an atomic replace that keeps mode 600."""
     staged = config_path.with_name(f".{config_path.name}.enable")
     try:
-        text = json.dumps({**raw, "enabled": True}, indent=2, sort_keys=True) + "\n"
-        record.write_state_file(staged, text.encode())
+        fd = os.open(
+            staged, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(
+                json.dumps({**raw, "enabled": True}, indent=2, sort_keys=True) + "\n"
+            )
+            handle.flush()
+            os.fsync(handle.fileno())
         cycle.load_config(staged)  # the rewritten file must still load
         os.replace(staged, config_path)
         return True

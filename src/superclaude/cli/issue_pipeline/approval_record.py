@@ -33,12 +33,15 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.atomic import fsync_dir
 from superclaude.cli.issue_watch.record import FileStore, LockError, LockHeld
 from superclaude.cli.swarm.atomic import write_prepared_bytes
 
+from . import start_mark
 from .approval_line import record_id
 
 LOCK_FILE = "lock"
+_ADOPTION_NAME = re.compile(r"adoption-([1-9][0-9]*)-.+\.json")
 
 STAGE_PATTERN = re.compile(r"[a-z][a-z0-9-]{0,31}")
 HASH_PATTERN = re.compile(r"[0-9a-f]{64}")
@@ -79,14 +82,6 @@ def _issue(issue: int) -> int:
     if isinstance(issue, bool) or not isinstance(issue, int) or issue < 1:
         raise ApprovalError("bad-issue")
     return issue
-
-
-def fsync_dir(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
 
 
 def init_dir(directory: str | Path) -> None:
@@ -341,12 +336,75 @@ def _refused_by(row: dict[str, Any]) -> ApprovalError:
     )
 
 
+def _claim_start_mark(directory: Path, repo: str, issue: int, stamp: str) -> None:
+    """Refuse unless the issue's start mark is this folder's coordinator mark (issue 985).
+
+    Called under the folder lock, after every other refusal and before the row is
+    written. With no mark, this folder's coordinator mark is created.
+    """
+    folder = os.path.realpath(directory)
+    try:
+        mark = start_mark.read(repo, issue)
+        if mark is None:
+            made = start_mark.coordinator_mark(repo, issue, folder, stamp)
+            if start_mark.create(made):
+                return
+            mark = start_mark.read(repo, issue)  # another side won the create
+    except start_mark.MarkInvalid as exc:
+        raise ApprovalError(exc.reason) from None
+    if mark is None:
+        raise ApprovalError("start-mark-invalid")
+    if mark["owner"] == "hand":
+        raise ApprovalError("hand-started")
+    if mark["approvals_dir"] != folder:
+        raise ApprovalError("start-mark-mismatch")
+
+
+def register_start_marks(directory: str | Path, repo: str) -> dict[str, Any]:
+    """Give every issue with an adoption row its coordinator mark, under the folder lock.
+
+    Rows made before the start marks existed have none. Existing marks are kept.
+    """
+    d = Path(directory)
+    with FileGuard(d):
+        found = (_ADOPTION_NAME.fullmatch(name) for name in os.listdir(d))
+        issues = sorted({int(m.group(1)) for m in found if m})
+        try:
+            marked, kept = start_mark.register(repo, str(d), issues)
+        except start_mark.MarkInvalid as exc:
+            raise ApprovalError(exc.reason) from None
+    return {"status": "registered", "marked": marked, "kept": kept}
+
+
+def has_unsettled_row(directory: str | Path, issue: int) -> bool:
+    """True when any adoption row of ``issue`` in the folder is not ``settled``.
+
+    Under the folder lock. A folder or a row that cannot be read is refused, never
+    taken as "no row".
+    """
+    d = Path(directory)
+    _issue(issue)
+    with FileGuard(d):
+        try:
+            for name in os.listdir(d):
+                found = _ADOPTION_NAME.fullmatch(name)
+                if not found or int(found.group(1)) != issue:
+                    continue
+                row = json.loads((d / name).read_bytes())
+                if not isinstance(row, dict) or row.get("state") != "settled":
+                    return True
+        except (OSError, ValueError, RecursionError):
+            raise ApprovalError("row-invalid") from None
+    return False
+
+
 def adopt_create(
     directory: str | Path,
     issue: int,
     stage: str,
     now: str | None = None,
     *,
+    repo: str,
     round: int | None = None,
     approval_words: str | None = None,
     approval_date: str | None = None,
@@ -380,6 +438,12 @@ def adopt_create(
     the three, ends stripped, under ``round_approval``. They are a record of what the
     caller says, never proof. For a round of ``MAX_ROUNDS`` or lower the three are
     ignored and not stored.
+
+    ``repo`` (``owner/name``) names the issue's start mark (issue 985). After every
+    refusal above, a mark of a hand launch refuses ``hand-started``, a mark of another
+    approvals folder ``start-mark-mismatch``, an unreadable one ``start-mark-invalid``
+    (a malformed ``repo``: ``bad-repo``), and nothing is written. With no mark, this
+    folder's coordinator mark is created before the row.
     """
     d = Path(directory)
     _adoption_path(d, issue, stage)  # issue and stage are checked before anything else
@@ -425,6 +489,7 @@ def adopt_create(
             row["round"] = n
         if approval is not None:
             row["round_approval"] = approval
+        _claim_start_mark(d, repo, issue, stamp)
         _write_row(_round_path(d, issue, stage, n), row)
         return {"result": "created", "row": row, "round": n}
 

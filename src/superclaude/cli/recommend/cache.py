@@ -3,7 +3,7 @@
 YAML lookup cache (atomic ``tmp + os.replace`` write, hash-reset-on-mismatch
 load) using ``yaml.safe_dump``/``yaml.safe_load`` and a ``surface_hash`` reset
 key. The atomic writer uses a randomized same-directory temp name
-(per ``install_hooks._atomic_write_json``) with a ``finally`` cleanup so a crash
+(per ``install_hooks.write_user_json``) with a ``finally`` cleanup so a crash
 mid-``os.replace`` never leaves a partial target or a stray temp file
 (spec Risk #12 worktree-concurrency mitigation).
 
@@ -16,12 +16,13 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
+
+from superclaude.cli.engine.atomic import write_bytes
 
 logger = logging.getLogger(__name__)
 
@@ -79,11 +80,16 @@ def compute_surface_hash(
     """
     matches: list[str] = []
     for pattern in _SURFACE_GLOBS:
-        matches.extend(p.as_posix() for p in base.glob(pattern))
+        matches.extend(p.relative_to(base).as_posix() for p in base.glob(pattern))
     roots = _default_installed_roots() if installed_roots is None else installed_roots
-    for root in roots:
+    # names are relative to each root, so the hash is the same under any home folder or
+    # checkout; the root's position keeps the installed and project copies apart
+    for index, root in enumerate(roots):
         for pattern in _INSTALLED_GLOBS:
-            matches.extend(f"installed:{p.as_posix()}" for p in root.glob(pattern))
+            matches.extend(
+                f"installed{index}:{p.relative_to(root).as_posix()}"
+                for p in root.glob(pattern)
+            )
     guide = guide_path if guide_path is not None else base / _GUIDE_RELPATH
     try:
         guide_digest = hashlib.sha256(guide.read_bytes()).hexdigest()
@@ -124,6 +130,8 @@ class LookupCache:
         if path.exists():
             try:
                 data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+                if not isinstance(data, dict):
+                    raise yaml.YAMLError("the top level is not a mapping")
                 if data.get("surface_hash") == surface_hash:
                     return cls(
                         path=path,
@@ -159,8 +167,8 @@ class LookupCache:
 
         ``sort_keys=False`` preserves the authored row-field order;
         ``default_flow_style=False`` keeps block style for multi-line templates;
-        ``allow_unicode=True`` keeps prose fields readable. A ``finally`` block
-        removes the temp file if ``os.replace`` never ran (crash safety).
+        ``allow_unicode=True`` keeps prose fields readable. A failed write
+        leaves the old file and no temporary file (crash safety).
         """
         self.generated = datetime.now(timezone.utc).isoformat()
         data = {
@@ -172,24 +180,11 @@ class LookupCache:
         }
         parent = self.path.parent
         parent.mkdir(parents=True, exist_ok=True)
-        # Randomized same-directory temp name bounds the worktree-concurrency
-        # last-write-wins window (spec Risk #12) and keeps os.replace atomic.
-        tmp = parent / f".{self.path.name}.tmp.{os.getpid()}.{id(self)}"
-        try:
-            tmp.write_text(
-                yaml.dump(
-                    data,
-                    Dumper=_IndentDumper,
-                    sort_keys=False,
-                    default_flow_style=False,
-                    allow_unicode=True,
-                ),
-                encoding="utf-8",
-            )
-            os.replace(tmp, self.path)
-        finally:
-            if tmp.exists():
-                try:
-                    tmp.unlink()
-                except OSError:
-                    pass
+        text = yaml.dump(
+            data,
+            Dumper=_IndentDumper,
+            sort_keys=False,
+            default_flow_style=False,
+            allow_unicode=True,
+        )
+        write_bytes(self.path, text.encode("utf-8"))

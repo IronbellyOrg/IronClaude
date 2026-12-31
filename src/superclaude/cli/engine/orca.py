@@ -97,22 +97,17 @@ def _run_id(row: object) -> str | None:
 def orca_binary_path(env: Mapping[str, str] | None = None) -> str | None:
     """Absolute path of the Orca CLI, resolved the way the sweep does, or None.
 
-    ``ORCA_CLI_COMMAND`` when set (that one only), else ``orca-ide`` (the sweep's default,
-    ``probes.orca_binary``), else ``orca``. Probes is not imported for this: ledger.py may take
+    ``ORCA_CLI_COMMAND`` when set, else ``orca-ide`` (the sweep's default,
+    ``probes.orca_binary``); never bare ``orca`` (INV-017). Probes is not imported for this: ledger.py may take
     only ``RUN_ID_RE`` and ``parse_time`` from it. ``env`` is the environment to read (``PATH``
     included); the default is the process environment.
     """
     source = os.environ if env is None else env
     configured = source.get("ORCA_CLI_COMMAND")
-    for name in (configured,) if configured else ("orca-ide", "orca"):
-        found = (
-            shutil.which(name)
-            if env is None
-            else shutil.which(name, path=source.get("PATH", ""))
-        )
-        if found:
-            return found
-    return None
+    name = configured or "orca-ide"
+    if env is None:
+        return shutil.which(name)
+    return shutil.which(name, path=source.get("PATH", ""))
 
 
 def orca_runner(

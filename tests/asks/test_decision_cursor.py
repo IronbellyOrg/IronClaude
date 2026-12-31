@@ -1595,3 +1595,17 @@ def test_an_ask_answered_in_a_read_output_file_is_settled_by_that_read(world, tm
     )
     out = tick(world, tmp_path, tape)
     assert [(a.asked["kind"], a.settled_by) for a in out.asks] == [("dispatch", "u2")]
+
+
+def test_the_cursor_entry_of_a_deleted_transcript_is_dropped(world, tmp_path):
+    gone = tape_path(world, tmp_path)
+    put(gone, *padding(1))
+    tick(world, tmp_path, gone)
+    other = gone.with_name("other.jsonl")
+    put(other, *padding(1))
+    gone.unlink()
+
+    tick(world, tmp_path, other)
+
+    data = json.loads(cursor_path(world.main, tmp_path / "state").read_text())
+    assert list(data["transcripts"]) == [str(other)]

@@ -1,8 +1,8 @@
 # Troubleshoot and analyze
 
-covers: cmd:troubleshoot, cmd:analyze, skill:sc-troubleshoot-protocol, agent:troubleshoot-analyst, agent:confidence-calibrator, agent:evidence-validator, agent:root-cause-analyst
+covers: cmd:troubleshoot, cmd:analyze, skill:sc-troubleshoot-protocol, agent:troubleshoot-analyst, agent:confidence-calibrator, agent:evidence-validator, agent:root-cause-analyst, cli:preflight, hook:preflight-troubleshoot.sh
 
-This file holds the checks of `/sc:troubleshoot`, `/sc:analyze`, the troubleshoot skill and four agents. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed.
+This file holds the checks of `/sc:troubleshoot`, `/sc:analyze`, the troubleshoot skill, four agents, the `preflight` command group and its hook script. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed.
 
 Covered by C1 (the CI `Tests` run on this commit, not rerun here): everything in `tests/troubleshoot/` except `tests/troubleshoot/backtest/` (the files `test_hardening_*.py`, `test_calibrator_*.py`, `test_diagnostic_worker_contract.py`, `test_codegraph_grounding.py` and the rest of that folder). The folder `tests/troubleshoot/backtest/` needs a full clone and is run in Tier B below.
 
@@ -25,6 +25,36 @@ grep -c 'task-builder' ~/.claude/commands/sc/troubleshoot.md ~/.claude/skills/sc
 ```
 
 **Expected result:** `exit=0`, then `1`, then `1` or more, then `handoff ref exit=0`, then two lines ending `:0`.
+
+**Result:** (the runner fills this in)
+
+#### cli: preflight
+
+Both commands send nothing: a given type stops before any check, and without the two settings there is nowhere to send.
+
+**Do:**
+
+```bash
+superclaude preflight troubleshoot "the report page is slow" --type bug; echo "exit=$?"
+env -u JEV_API_URL -u JEV_API_KEY superclaude preflight troubleshoot "the report page is slow"; echo "exit=$?"
+```
+
+**Expected result:** one JSON line with `"status":"overridden"`, `"type":"bug"` and `"sent":"no"`, then `exit=0`. Then one JSON line with `"status":"fallback"`, `"reason":"no_key"` and `"sent":"no"`, the line `preflight fallback: no_key; use the keyword list`, and `exit=0`.
+
+**Result:** (the runner fills this in)
+
+#### hook: preflight-troubleshoot.sh
+
+The event holds `--type bug` and both settings are removed, so nothing is sent.
+
+**Do:**
+
+```bash
+printf '%s' '{"hook_event_name":"UserPromptExpansion","expansion_type":"slash_command","command_name":"sc:troubleshoot","command_args":"the report page is slow --type bug"}' \
+  | env -u JEV_API_URL -u JEV_API_KEY ~/.claude/hooks/preflight-troubleshoot.sh; echo "exit=$?"
+```
+
+**Expected result:** one JSON line whose `additionalContext` starts `SC:PREFLIGHT ` and holds `"reason":"type_given"` and `"sent":"no"` (inside the line the quote marks are escaped), no `decision` key, then `exit=0`.
 
 **Result:** (the runner fills this in)
 
@@ -62,7 +92,7 @@ Run it in the shell of this tier. Remove `/tmp/d06` afterwards by that literal p
 
 ### Tier C - live session of the installed candidate
 
-Set up once, then start one live interactive session in `$S` (never a headless run). The codegraph start hook is switched off so it adds no `.codegraph/` folder.
+Set up once, then start one live interactive session in `$S` (never a headless run). The codegraph start hook is switched off so it adds no `.codegraph/` folder, and both Jev settings are removed and then exported empty, so a typed `/sc:troubleshoot` makes no paid call: an empty value counts as not set, and only an exported value reaches a live session that the release-testing script starts.
 
 ```bash
 S=$(mktemp -d /tmp/rt-g04c.XXXXXXXX); echo "S=$S"
@@ -70,6 +100,8 @@ git -C "$S" init -q
 printf 'one line of text\n' > "$S/notes.txt"
 git -C "$S" add notes.txt && git -C "$S" -c user.name=rt -c user.email=rt@example.invalid commit -q -m fixture
 export SUPERCLAUDE_CODEGRAPH_AUTOINIT=0
+unset JEV_API_URL JEV_API_KEY
+export JEV_API_URL= JEV_API_KEY=
 cd "$S"
 ```
 

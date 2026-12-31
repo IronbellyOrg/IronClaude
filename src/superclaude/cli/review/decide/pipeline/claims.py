@@ -20,7 +20,6 @@ Exit 20: a card is BLOCKED.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -28,6 +27,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.digest import sha256_file
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import debate, deps, evidence
 from superclaude.cli.review.decide.pipeline import legend as lg
@@ -170,7 +170,7 @@ def _card_files(run_dir: Path) -> Iterator[tuple[Path, dict[str, Any], str]]:
             raise lg.BadInput(
                 f"{path}: a card is an object whose `id` is its file name"
             )
-        yield path, card, hashlib.sha256(path.read_bytes()).hexdigest()
+        yield path, card, sha256_file(path)
 
 
 def _load(run_dir: Path, name: str, key: str, empty: Any = None) -> Any:
@@ -449,7 +449,7 @@ def check(run_dir: Path, reply: str, context: str) -> dict[str, Any]:
         card["claims_total"] = card["claims_checked"] = len(rows)
         _write(path, card)
         if wrong:
-            held["defects_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+            held["defects_sha256"] = sha256_file(path)
         held.update(
             added=sum(1 for r in rows if r.get("added")),
             contradicted=wrong,
@@ -457,7 +457,7 @@ def check(run_dir: Path, reply: str, context: str) -> dict[str, Any]:
             unmarked=unmarked,
             # which part of each unverified claim failed
             unsettled={r["id"]: r["unsettled"] for r in unsure},
-            sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+            sha256=sha256_file(path),
         )
     _block_dependents(run_dir, checks)
     _write(run_dir / CHECKS_FILE, {"cards": checks})

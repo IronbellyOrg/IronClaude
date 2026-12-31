@@ -23,6 +23,8 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
+from .engine.atomic import write_bytes
+
 VERSION = "1.6.2"
 TAG = f"v{VERSION}"
 SHA256 = {
@@ -79,11 +81,7 @@ def _inside(path: Path, directory: Path) -> bool:
 def _write_private(path: Path, text: str) -> None:
     """Atomic write, mode 0600."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        handle.write(text)
-    os.replace(tmp, path)
+    write_bytes(path, text.encode("utf-8"), mode=0o600)
 
 
 def reports_pinned_version(run: Runner, binary: Path) -> bool:

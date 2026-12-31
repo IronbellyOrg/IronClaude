@@ -24,6 +24,8 @@ from pathlib import Path
 from typing import Any, Protocol
 from uuid import uuid4
 
+from superclaude.cli.engine.clock import utc_now
+
 from . import audit, github, launch, predicates, record
 from .launch import Launcher
 from .predicates import ApprovalResult, DiscoveredIssue, format_utc, parse_utc
@@ -859,7 +861,7 @@ class SystemClock:
     """The real ``Clock``."""
 
     def now(self) -> datetime:
-        return datetime.now(timezone.utc)
+        return utc_now()
 
     def monotonic(self) -> float:
         return time.monotonic()
@@ -1078,6 +1080,8 @@ class _Cycle:
         self.would_retry = False  # a dry-run replay report: not a shadow launch
         self.shadow: record.DryRunDoc | None = None
         self.shadow_reset = False
+        self.blocker_reads = 0  # "blocked by" requests made (issue 999)
+        self.blocker_warned: set[int] = set()  # issues warned about an unread list
 
     # -- small helpers -------------------------------------------------------
 
@@ -1629,6 +1633,41 @@ class _Cycle:
         if why is not None:
             raise _Skip(why)
 
+    def _blockers(
+        self, c: _Cand, *, since: datetime | None = None, reserved: bool = False
+    ) -> str:
+        """Read the "blocked by" list of ``c``: ``open``, ``clear`` or ``unreadable``.
+
+        ``unreadable`` stops no start: it writes one warning per issue per cycle. A
+        rate limit ends the cycle. A spent budget skips the issue unless the verdict
+        is already ``open``, which with ``since`` set needs a complete read. No other
+        failure is raised (issue 999).
+        """
+        d, cfg = self.deps, self.deps.config
+        before = self.budget.calls
+        read = github.blocked_by(
+            d.runner,
+            self.budget,
+            c.n,
+            self._tf,
+            reserved=reserved,
+            repo=cfg.repo,
+        )
+        self.blocker_reads += self.budget.calls - before
+        if read.kind == "rate_limited":
+            raise self._rate_stop()
+        verdict = predicates.blocker_verdict(
+            read.value,  # type: ignore[arg-type]
+            read.reason is None,
+            since,
+        )
+        if verdict != "open" and read.kind == "budget_exhausted":
+            raise _Skip("budget_exhausted")
+        if verdict == "unreadable" and c.n not in self.blocker_warned:
+            self.blocker_warned.add(c.n)
+            self._warn("blockers_unreadable", issue=c.n)
+        return verdict
+
     def _rearm(self, c: _Cand, e: Entry) -> None:
         """An approver's move to Implement re-arms a ``claimed`` entry (B1 to B4).
 
@@ -1744,6 +1783,17 @@ class _Cycle:
             )
             if self._hit(markers, e.pending_at, None, self.doc.rearmed.get(c.n)):
                 return self._claim(c, None)  # T-10
+            if record.is_blocked_entry(e):
+                raise _Skip("blocked")
+            # The dependencies/blocked_by read (issue 999): a due start that a
+            # blocker stopped is marked, which gives its daily start back.
+            now = self.now()
+            if (
+                record.blocked_mark_due(e, now)
+                and self._blockers(c, since=e.pending_at) == "open"
+            ):
+                self._set(record.mark_blocked(self.doc, c.n, now))
+                return "blocked", "abandoned"  # T-19
             raise _Skip("already_dispatched")
         if state == "abandoned":  # an attempts_exhausted tombstone
             return self._reclaim(c, "already_dispatched")
@@ -1792,6 +1842,10 @@ class _Cycle:
         c.item = live
         assert live is not None  # project_check passed, so exactly one live item
         self._status_gate(c, live)
+        # The dependencies/blocked_by read (issue 999). Before _launch, so a dry
+        # run reports it and the skip undoes a re-arm.
+        if self._blockers(c) == "open":
+            raise _Skip("blocked")
         # The ship gate (R33) sits before _launch, so a dry run's would_launch is
         # honest and a gated level touches no store and no probe.
         if (
@@ -1819,7 +1873,7 @@ class _Cycle:
         raise _Skip("revalidation_failed")
 
     def _revalidate(self, c: _Cand) -> predicates.ProjectItem:
-        """FR-011: G7, G3' and G6' with the 4 reserved calls.
+        """FR-011: G7, G3', G6' and the "blocked by" list with the 5 reserved calls.
 
         Returns the live Project item the re-read confirmed: the Status and
         Pipeline must equal the ones examined (``revalidation_failed``).
@@ -1876,6 +1930,11 @@ class _Cycle:
         why = predicates.implement_source_check(item.status_name, seen)
         if why is not None:
             raise _Skip(why)
+        # The dependencies/blocked_by read again (issue 999), last so that the call
+        # is spent only for a start that would otherwise go ahead. "blocked" is no
+        # definite no, so _replay keeps its retry for a later cycle.
+        if self._blockers(c, reserved=True) == "open":
+            raise _Skip("blocked")
         return item
 
     def _fail(self, c: _Cand, reason: str) -> tuple[str, str]:
@@ -2342,6 +2401,7 @@ class _Cycle:
             discovery_count=self.discovery_count,
             clock_skew_s=self.clock_skew_s,
             approvers_commit=self.approvers_commit,
+            blocker_reads=self.blocker_reads,
         )
         lines = (*self.lines, cycle)
         try:
@@ -2736,6 +2796,11 @@ def status_report(
         "counts": counts,
         "day_cap_used": record.day_cap_count(doc, now),
         "stale": stale,
+        "blocked": [  # marked as stopped by a blocker (issue 999)
+            {"issue": n, "updated_at": format_utc(doc.entries[n].updated_at)}
+            for n in sorted(doc.entries)
+            if record.is_blocked_entry(doc.entries[n])
+        ],
         "retry": retry,
         "cycle_streak": _streak_for(tail).as_json(),
         "approver_roles_warning": _roles_warning(tail),

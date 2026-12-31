@@ -152,6 +152,8 @@ def _write_json(path: Path, obj: Any) -> None:
             handle.write(
                 json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
             )
+            handle.flush()
+            os.fsync(handle.fileno())
         os.replace(tmp, path)
     except BaseException:
         if os.path.exists(tmp):

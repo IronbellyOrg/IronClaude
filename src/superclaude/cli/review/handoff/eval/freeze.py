@@ -21,6 +21,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.handoff.eval.combos import CONTROLS
 from superclaude.cli.review.handoff.roles import Budget
 from superclaude.cli.review.handoff.runstate import atomic_write
@@ -121,7 +122,7 @@ class FreezeError(Exception):
 
 
 def _sha(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+    return sha256_hex(data)
 
 
 def _json_sha(value: Any) -> str:

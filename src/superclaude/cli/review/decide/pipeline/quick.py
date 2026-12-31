@@ -25,7 +25,6 @@ Where a source is missing or ambiguous the row says null or `unknown`; nothing i
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import os
@@ -33,10 +32,12 @@ import secrets
 import sys
 from collections import Counter
 from collections.abc import Iterator
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.clock import utc_stamp
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import models
 from superclaude.cli.review.decide.pipeline import preflight as pf
@@ -80,6 +81,9 @@ RECONCILE_TASK = (
 )
 
 
+_now = utc_stamp
+
+
 class Refused(Exception):
     """End the command with `code` and one line on standard error."""
 
@@ -88,12 +92,8 @@ class Refused(Exception):
         self.code = code
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).strftime(contract._TIME_FORMAT)
-
-
 def _sha256(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return sha256_hex(text.encode("utf-8"))
 
 
 def _write_json(path: Path, obj: Any) -> None:

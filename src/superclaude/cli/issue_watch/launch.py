@@ -320,7 +320,7 @@ def _lists_orca_cli(result: CommandResult) -> bool:
     Accepted only for exit 0, a JSON object, ``topics`` a list and one element
     that is a ``dict`` named ``orca-cli``; an element that is not a ``dict`` is
     skipped. Every other shape is False, never an exception (DF-36, C19). The
-    original ``_find_orca`` follows the same rule and gives the same answer.
+    original ``find_orca`` follows the same rule and gives the same answer.
     """
     if result.timed_out or result.spawn_error is not None or result.returncode != 0:
         return False
@@ -339,7 +339,7 @@ def find_orca(
 ) -> str | None:
     """Return the first ``_ORCA_CLIS`` binary that answers as Orca, else None.
 
-    Mirrors ``install_user_setup._find_orca`` through the injected ``runner``
+    Mirrors ``install_user_setup.find_orca`` through the injected ``runner``
     and ``which`` (DF-54). ``timeout`` None (fewer than 5 s left in the cycle)
     starts no process and returns None. ``timeout`` may also be a zero-argument
     callable, called immediately before each probe: its number is that probe's

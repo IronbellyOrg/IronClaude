@@ -14,8 +14,8 @@ This module owns the persistence surface for :class:`SwarmState`
 NFR-002 atomicity contract
 ==========================
 
-Every write goes ``path.with_suffix(path.suffix + ".tmp")`` first,
-then :func:`os.replace` swaps it in. The live path is **never** opened
+Every write goes to a randomly named temporary file in the same folder,
+is flushed to disk, and then :func:`os.replace` swaps it in. The live path is **never** opened
 directly for writing -- a mid-write kill therefore leaves either the
 prior file in place or no file at all, never a partial one. The
 matching enforcement test lives in
@@ -41,10 +41,11 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional, Union
 
+from superclaude.cli.engine.atomic import write_bytes
+from superclaude.cli.engine.clock import utc_stamp
 from superclaude.cli.swarm.models import SwarmState, from_dict, to_dict
 
 __all__ = ["OutputConfinementError", "confine_path", "read_state", "write_state"]
@@ -124,15 +125,6 @@ def confine_path(
     return resolved_target
 
 
-def _utc_now_iso() -> str:
-    """ISO 8601 UTC timestamp with ``Z`` suffix (no microseconds).
-
-    Format: ``YYYY-MM-DDTHH:MM:SSZ``. Matches the timestamp shape used
-    by the manifest (DM-016) so artifacts cross-reference cleanly.
-    """
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 def write_state(
     path: Union[str, os.PathLike[str]],
     state: SwarmState,
@@ -141,7 +133,7 @@ def write_state(
 ) -> None:
     """Persist ``state`` to ``path`` atomically.
 
-    The write is performed via a sibling ``.tmp`` file followed by
+    The write is performed via a flushed sibling temporary file followed by
     :func:`os.replace`, so a concurrent reader sees either the prior
     file or the new file, never a half-written one. The parent
     directory is created if it does not exist (mirrors the executor's
@@ -166,12 +158,10 @@ def write_state(
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
 
-    state.updated = _utc_now_iso()
+    state.updated = utc_stamp()
     payload = json.dumps(to_dict(state), sort_keys=True, indent=2) + "\n"
 
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    tmp.write_text(payload, encoding="utf-8")
-    os.replace(tmp, target)
+    write_bytes(target, payload.encode("utf-8"))
 
 
 def read_state(path: Union[str, os.PathLike[str]]) -> Optional[SwarmState]:

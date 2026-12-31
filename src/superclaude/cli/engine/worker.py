@@ -3,8 +3,9 @@
 ``run_tick`` is the controller. It takes the tick lock, reads each tick module's state, marks a
 leftover ``running`` as ``interrupted``, picks the due modules and, only when one is due, starts the
 worker as a child in its own process group with the lock descriptor passed through ``pass_fds``. At
-``TERM_AFTER_S`` it terminates the group, waits ``KILL_GRACE_S``, kills survivors, and keeps the lock
-until the group is gone. A tick that finds the lock held returns ``skipped_overlap`` and reads
+``TERM_AFTER_S`` it terminates the group, waits ``KILL_GRACE_S``, kills survivors and waits for a
+limited time; a group still alive then gets a warning, and keeps the lock only while its processes
+hold the passed descriptor. A tick that finds the lock held returns ``skipped_overlap`` and reads
 nothing.
 
 The worker (``main``, started as ``python -I -c <boot>`` so nothing in the scanned checkout can reach its
@@ -260,14 +261,16 @@ def _group_alive(pgid: int) -> bool:
 
 
 def _signal_group(pgid: int, sig: int) -> None:
-    with contextlib.suppress(ProcessLookupError):
+    # a refused signal is not an error here: end_group reports the group that survives it
+    with contextlib.suppress(ProcessLookupError, PermissionError):
         os.killpg(pgid, sig)
 
 
-def end_group(proc: subprocess.Popen, term_after_s: float, grace_s: float) -> None:
+def end_group(proc: subprocess.Popen, term_after_s: float, grace_s: float) -> bool:
     """Wait for the worker; at ``term_after_s`` terminate its group, then kill what is left.
 
-    Returns only when no process of the group is left, so the caller can keep the lock until then.
+    Returns True when no process of the group is left, so the caller can keep the lock until then,
+    and False when the worker or a group member outlives the last grace period.
     """
     pgid = proc.pid
     try:
@@ -278,7 +281,10 @@ def end_group(proc: subprocess.Popen, term_after_s: float, grace_s: float) -> No
             proc.wait(timeout=grace_s)
         except subprocess.TimeoutExpired:
             _signal_group(pgid, signal.SIGKILL)
-            proc.wait()
+            try:
+                proc.wait(timeout=grace_s)
+            except subprocess.TimeoutExpired:
+                return False
     stop = time.monotonic() + grace_s
     while _group_alive(pgid) and time.monotonic() < stop:
         time.sleep(0.02)
@@ -287,6 +293,7 @@ def end_group(proc: subprocess.Popen, term_after_s: float, grace_s: float) -> No
         stop = time.monotonic() + grace_s
         while _group_alive(pgid) and time.monotonic() < stop:
             time.sleep(0.02)
+    return not _group_alive(pgid)
 
 
 def worker_argv(
@@ -591,7 +598,11 @@ def run_tick(
                 start_new_session=True,  # its own process group
                 pass_fds=(lock_fd,),  # the lock outlives a killed controller
             )
-            end_group(proc, term, grace)
+            if not end_group(proc, term, grace):
+                print(
+                    f"[engine tick] warning: worker process group {proc.pid} is still alive",
+                    file=sys.stderr,
+                )
             modules = tuple(
                 _summary(spec, module_state_path(key, spec.name, state_home))
                 for spec, _retry in due

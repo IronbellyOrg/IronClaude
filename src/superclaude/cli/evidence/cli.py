@@ -245,9 +245,11 @@ def _capture(kind, out, owner, keep_first, source, task_start, attempt, argv) ->
     out = Path(os.path.abspath(out))
     if out.is_dir():
         raise _Failure(f"--out is a folder: {out}")
+    generated = not attempt
+    attempt = attempt or uuid.uuid4().hex
     identity = Identity(owner, task_start, attempt, kind, os.path.relpath(out, root))
     stem = re.sub(r"[^A-Za-z0-9._-]", "-", out.stem).lstrip("._-")[:64] or "capture"
-    with Capture(root, identity, stem=stem, out=out) as spool:
+    with Capture(root, identity, stem=stem, out=out, throwaway=generated) as spool:
         out.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryFile(dir=out.parent):  # fail before the command runs
             pass
@@ -292,6 +294,7 @@ def _capture(kind, out, owner, keep_first, source, task_start, attempt, argv) ->
                     raise _Failure(
                         f"{error}; the sanitized raw copy is at {record.path}"
                     ) from error
+                spool.forget(record)
     return exit_code or 0
 
 
@@ -331,7 +334,7 @@ def capture_command(
                 keep_first,
                 source,
                 task_start,
-                attempt or uuid.uuid4().hex,
+                attempt,
                 argv,
             )
     except _Interrupted as stop:

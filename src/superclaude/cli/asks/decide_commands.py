@@ -174,7 +174,7 @@ def _read_json(path: Path) -> Any:
         with os.fdopen(fd, "rb") as handle:
             fd = -1
             return json.loads(handle.read(decision_record.MAX_EVENT_BYTES * 4))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return None
     finally:
         if fd >= 0:
@@ -253,7 +253,7 @@ def _models_totals(path: Path) -> tuple[int | None, float | None]:
     for line in text.splitlines():
         try:
             row = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
         if not isinstance(row, dict):
             continue
@@ -505,7 +505,8 @@ def route_command(
     ``delivery``: ``reply`` for a Dispatch ask, with the ``reply_text`` to send, or ``type`` for a
     screen question. Only an asker proven to be a worker of this coordinator can get ``answer``.
     The line is written before anything is printed; the same call again
-    adds nothing. An ask that is no longer open gets a draft with the reason ask_closed, when the
+    adds nothing. With no result.json and no --timed-out nothing is written (status not_ready),
+    and a later call records the real result. An ask that is no longer open gets a draft with the reason ask_closed, when the
     folder holds a result or --timed-out is given. Exit 2 (nothing recorded): unmatched, not_open
     (a closed ask with neither), no_request, request_mismatch (the folder was built for another
     ask).
@@ -595,6 +596,17 @@ def route_command(
         }
         if result and isinstance(result.get("state"), str):
             recorded["state"] = result["state"]
+        # built before the line is written: a refused reply must leave no recorded answer route
+        reply = delivery = None
+        if outcome["route"] == "answer":
+            delivery = "reply" if row.get("kind") == "dispatch" else "type"
+        if delivery == "reply":
+            reply = dd.reply_text(
+                "decide",
+                pick=label,
+                confidence=outcome["confidence"],
+                rationale=rationale,
+            )
         status = "dry_run"
         # a folder routed before the ask closed keeps its line: a second one would only conflict
         held = closed and any(
@@ -602,6 +614,9 @@ def route_command(
         )
         if not dry_run and held:
             status = "applied"
+        elif not dry_run and result is None and not timed_out:
+            # no result yet: a "failed" line would take the event id the real result needs
+            status = "not_ready"
         elif not dry_run:
             done = _decided(
                 ask_id,
@@ -615,16 +630,6 @@ def route_command(
                 "applied"
                 if done["status"] in ("applied", "duplicate")
                 else done["status"]
-            )
-        reply = delivery = None
-        if outcome["route"] == "answer":
-            delivery = "reply" if row.get("kind") == "dispatch" else "type"
-        if delivery == "reply":
-            reply = dd.reply_text(
-                "decide",
-                pick=label,
-                confidence=outcome["confidence"],
-                rationale=rationale,
             )
         return {
             "status": status,
@@ -745,7 +750,7 @@ def _read_screen(handle: str) -> dict | None:
             ["terminal", "read", "--terminal", handle, "--screen", "--json"]
         )
         reply = json.loads(out) if code == 0 else None
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
         return None
     result = reply.get("result") if isinstance(reply, dict) else None
     terminal = result.get("terminal") if isinstance(result, dict) else None
@@ -1226,13 +1231,17 @@ def _append_result(worktree: Path, login: str, line: dict) -> tuple[Path, bool]:
         raise _Stop(2, "symlink")
     folder.mkdir(parents=True, exist_ok=True)
     flags = os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC
+    import fcntl  # not at module level: the command line must import off Linux
+
     with os.fdopen(os.open(path, flags, 0o644), "r+", encoding="utf-8") as handle:
+        # released by the close: the read and the append are one step for one ask hash
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
         held = handle.read()
         for text in held.splitlines():
             try:
                 if json.loads(text).get("ask_hash") == line["ask_hash"]:
                     return path, False
-            except (ValueError, AttributeError):
+            except (ValueError, RecursionError, AttributeError):
                 continue
         lead = "\n" if held and not held.endswith("\n") else ""
         handle.write(lead + json.dumps(line, separators=(",", ":")) + "\n")

@@ -16,11 +16,11 @@ import re
 import stat
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import click
 
+from superclaude.cli.engine.atomic import write_bytes
 from superclaude.cli.evidence.secrets import redact
 
 # Exit codes; click itself uses 2 for a usage error.
@@ -191,14 +191,7 @@ def _redact_line(line: bytes) -> bytes:
 
 def _write(path: Path, data: bytes) -> None:
     """Write whole or not at all."""
-    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".scan-")
-    try:
-        with os.fdopen(handle, "wb") as out:
-            out.write(data)
-        os.replace(temporary, path)
-    finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
+    write_bytes(path, data, mode=0o600)
 
 
 def _committed_blobs(specs: list[str]):

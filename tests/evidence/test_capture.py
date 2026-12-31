@@ -376,3 +376,22 @@ def test_outside_a_repository(tmp_path, monkeypatch):
     assert done.returncode == 1
     assert done.stderr.startswith(b"E-EVIDENCE-CAPTURE git rev-parse failed")
     assert list(tmp_path.iterdir()) == []
+
+
+def _hidden(repo) -> list[str]:
+    folder = repo.path / ".dev/evidence/pkg"
+    return sorted(p.name for p in folder.glob(".*") if p.is_file())
+
+
+def test_only_a_named_attempt_keeps_its_record_and_lock(repo):
+    assert _capture(repo, "echo", "a").exit_code == 0
+    assert _hidden(repo) == [] and len(repo.spooled()) == 1
+    named = ("--attempt", "1")
+    assert _capture(repo, "echo", "b", extra=named).exit_code == 0
+    assert sorted(name.rsplit(".", 1)[1] for name in _hidden(repo)) == ["json", "lock"]
+
+
+def test_an_unnamed_run_whose_summary_failed_keeps_its_record(repo, monkeypatch):
+    monkeypatch.setattr(cli, "_swap", lambda *_: (_ for _ in ()).throw(OSError("x")))
+    assert _capture(repo, "echo", "a").exit_code == 1
+    assert sorted(n.rsplit(".", 1)[1] for n in _hidden(repo)) == ["json", "lock"]

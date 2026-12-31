@@ -5,14 +5,22 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+from click.testing import CliRunner
+
 from superclaude.cli.recommend.cache import LookupCache, compute_surface_hash
+from superclaude.cli.recommend.commands import recommend_group
 from superclaude.cli.recommend.eval_aggregate import (
     MODE_MATRIX,
     aggregate_by_model,
     make_run_record,
 )
 from superclaude.cli.recommend.eval_grader import check, grade_text
-from superclaude.cli.recommend.eval_pipeline import finalize_eval
+from superclaude.cli.recommend.eval_pipeline import (
+    EvalError,
+    collect_run_records,
+    finalize_eval,
+)
 
 
 class TestGrader:
@@ -130,3 +138,55 @@ class TestFinalizeRoundTrip:
         assert len(row["eval_history"]) == 1
         assert row["eval_history"][0]["eval_mode"] == "quick"
         assert results["models_tested"] == ["opus"]
+
+
+def _run_eval(tmp_path: Path, cache_path: Path, key: str = "spec-generation"):
+    args = ["eval", "run", "--mode", "quick", "--key", key]
+    args += ["--eval-runs-dir", str(tmp_path / "runs"), "--cache-path", str(cache_path)]
+    return CliRunner().invoke(recommend_group, args)
+
+
+def _write_run(tmp_path: Path) -> None:
+    run = tmp_path / "runs/spec-generation/opus/run-1"
+    (run / "outputs").mkdir(parents=True)
+    (run / "outputs/recommendation.md").write_text("panel")
+    (run / "timing.json").write_text('{"total_tokens": 1}')
+
+
+def test_a_missing_run_output_gives_an_error_and_writes_nothing(
+    tmp_path: Path, cache_path: Path
+):
+    result = _run_eval(tmp_path, cache_path)
+    assert result.exit_code == 1 and "missing run files" in result.output
+    assert not (tmp_path / "runs/row-spec-generation-results.json").exists()
+    assert not cache_path.exists()
+
+
+def test_a_key_with_path_separators_is_refused(tmp_path: Path):
+    with pytest.raises(EvalError):
+        collect_run_records(
+            eval_runs_dir=tmp_path,
+            key="../x",
+            mode="quick",
+            eval_name="x",
+            assertions=[],
+        )
+
+
+def test_a_missing_row_is_reported_and_a_present_row_gets_the_date(
+    tmp_path: Path, cache_path: Path
+):
+    _write_run(tmp_path)
+    result = _run_eval(tmp_path, cache_path)
+    assert result.exit_code == 0 and "was not patched" in result.output
+    cache = LookupCache(
+        path=cache_path,
+        surface_hash=compute_surface_hash(),
+        rows=[{"key": "spec-generation"}],
+    )
+    cache.save()
+    assert "was not patched" not in _run_eval(tmp_path, cache_path).output
+    row = LookupCache.load_or_create(cache_path, compute_surface_hash()).get_row(
+        "spec-generation"
+    )
+    assert row["eval_history"][0]["date"]

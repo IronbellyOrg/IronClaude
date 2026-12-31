@@ -310,7 +310,7 @@ def main() -> int:
     parser.add_argument("--timing-note", required=True)
     args = parser.parse_args()
 
-    orca = adapter._find_orca()
+    orca = adapter.find_orca()
     if orca is None:
         print("BLOCKED: no Orca CLI validated; nothing was recorded", file=sys.stderr)
         return 3
