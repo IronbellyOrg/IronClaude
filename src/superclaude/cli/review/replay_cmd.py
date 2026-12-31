@@ -11,9 +11,11 @@ from pathlib import Path
 import click
 
 from superclaude.cli.review.caller_eval import replay as rp
+from superclaude.cli.review.caller_eval.cases import no_link
 
 
-def _write(path: Path, text: str) -> None:
+def _write(folder: Path, path: Path, text: str) -> None:
+    no_link(folder, path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
@@ -44,13 +46,15 @@ def _write(path: Path, text: str) -> None:
 def command(root: Path, inputs: Path, out: Path | None, write_inputs: bool) -> None:
     """Recount the recorded review runs listed in --inputs."""
     if write_inputs:
-        _write(inputs, rp.build_inputs(root))
+        _write(inputs.parent, inputs, rp.build_inputs(root))
         click.echo(json.dumps({"written": str(inputs)}))
         return
     if out is None:
         raise click.UsageError("--out is required unless --write-inputs is given")
     result = rp.replay(root, inputs)
-    _write(out / "replay.json", json.dumps(result, indent=2, sort_keys=True) + "\n")
+    _write(
+        out, out / "replay.json", json.dumps(result, indent=2, sort_keys=True) + "\n"
+    )
     click.echo(
         json.dumps({"written": str(out / "replay.json"), "runs": result["runs"]})
     )

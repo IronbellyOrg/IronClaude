@@ -30,6 +30,7 @@ for _name in (
     "handoff_cmd",
     "grader_eval_cmd",
     "replay_cmd",
+    "caller_eval_cmd",
 ):
     try:
         _module = importlib.import_module(f"{__name__}.{_name}")
