@@ -29,6 +29,7 @@ from .predicates import (
     CLAIM_MARKER,
     ApproverPolicy,
     ApproverSnapshot,
+    Blocker,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -55,8 +56,9 @@ PAGE_CAP = 5
 CALL_CAP = 35
 """Most ``gh`` calls one cycle may make (NFR-009)."""
 
-RESERVED_CALLS = 4
-"""Calls of ``CALL_CAP`` kept for the FR-011 re-read: issue, label events, ``Approved`` field events, Project items."""
+RESERVED_CALLS = 5
+"""Calls of ``CALL_CAP`` kept for the FR-011 re-read: issue, label events, ``Approved`` field
+events, Project items and the "blocked by" list (issue 999)."""
 
 # --- jq projections (design 8.1, G3, G4, G7) --------------------------------
 
@@ -65,6 +67,9 @@ EVENTS_JQ = (
     "actor_login: .actor.login, actor_type: .actor.type, created_at}]"
 )
 """G3 projection of one events page."""
+
+BLOCKERS_JQ = "[.[] | {id, state, closed_at}]"
+"""Projection of one "blocked by" page (issue 999): no title or body text leaves ``gh``."""
 
 
 # json.dumps gives a jq string literal, so the marker text is never retyped (DF-21).
@@ -341,6 +346,11 @@ def argv_comments(
     """G4: one page of the issue's comments, reduced to marker evidence (FR-009)."""
     jq = MARKER_JQ if marker == CLAIM_MARKER else _marker_jq(marker)
     return argv_rest_page(n, "comments", page, jq, repo=repo)
+
+
+def argv_blockers(n: int, page: int, *, repo: str) -> list[str]:
+    """One page of the issues that block ``n`` (issue 999)."""
+    return argv_rest_page(n, "dependencies/blocked_by", page, BLOCKERS_JQ, repo=repo)
 
 
 ROLE_PERMISSIONS = ("maintain", "admin")
@@ -1482,6 +1492,50 @@ def marker_comments(
         "marker_unreadable",
         False,
     )
+
+
+def blocked_by(
+    runner: Runner,
+    budget: CallBudget,
+    n: int,
+    timeout_for: Callable[[], float | None],
+    *,
+    reserved: bool = False,
+    repo: str,
+) -> Read:
+    """The issues that block ``n``: a tuple of ``Blocker`` (issue 999).
+
+    ``value`` holds every blocker parsed, also when the read failed; ``reason`` is
+    then ``blockers_unreadable`` and ``kind`` says why. A bad item marks the read
+    incomplete and does not hide the other items.
+    """
+    blockers: list[Blocker] = []
+    bad_item = False
+
+    def parse(item: dict) -> None:
+        nonlocal bad_item
+        state = item.get("state")
+        try:
+            check_value(state in ("open", "closed"))
+            closed_at = _opt_time(item.get("closed_at"))
+            blockers.append(Blocker(state == "open", closed_at))
+        except _Malformed:
+            bad_item = True
+
+    read = rest_read(
+        runner,
+        budget,
+        timeout_for,
+        lambda page: argv_blockers(n, page, repo=repo),
+        parse,
+        "blockers_unreadable",
+        "blockers_unreadable",
+        reserved,
+    )
+    if read.reason is None and not bad_item:
+        return Read(tuple(blockers))
+    kind = "non_json" if read.reason is None else read.kind
+    return Read(tuple(blockers), "blockers_unreadable", kind, read.retry_after_s)
 
 
 def advance_marker_comments(

@@ -240,6 +240,13 @@ def _print_status(report: dict) -> None:
             f"  issue {item['issue']} {item['state']} {item['last_reason']}"
             f" updated {item['updated_at']}"
         )
+    click.echo(f"blocked: {len(report['blocked'])}")
+    for item in report["blocked"]:
+        click.echo(
+            f"  issue {item['issue']}: marked blocked {item['updated_at']}; the cause"
+            " is not proven. Confirm that no claim session runs, then"
+            f" reset {item['issue']} --forfeit-guarantee"
+        )
     click.echo(f"retry: {len(report['retry'])}")
     for item in report["retry"]:
         click.echo(f"  issue {item['issue']}: run from {item['cwd']}")
@@ -523,6 +530,10 @@ def reset_command(
 
     `--rate-limit` also removes the account wait of `run-all`. Another
     repository that still holds its own wait can write it again.
+
+    For an issue that `status` lists as blocked, the cause is not proven: confirm
+    that no claim session runs before `reset ISSUE --forfeit-guarantee`.
+    Resetting a blocked entry gives its start back.
 
     Examples:
 
