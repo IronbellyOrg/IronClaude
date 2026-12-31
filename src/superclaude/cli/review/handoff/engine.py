@@ -270,7 +270,7 @@ def project_v1(reply_text: str) -> str | None:
             return None
         if finding["blocking"] and finding.get("anchor") is None:
             return None
-    _, blocks = fnd._blocks_after(reply_text, fnd._HEAD_FINDINGS, fv2.INFO)
+    _, blocks = fnd.blocks_after(reply_text, fnd.FINDINGS_HEADING, fv2.INFO)
     at = blocks[-1][0] - 1
     lines = reply_text.splitlines(keepends=True)
     lines[at] = lines[at].replace(fv2.INFO, "findings-v1", 1)
@@ -284,7 +284,7 @@ def _says_what_it_read(reply_text: str, frozen_lines: int) -> bool:
     The ranges must follow the file name, as in ``Read: frozen.jsonl L1-40, L90-95``:
     a range of the draft or of another file does not count.
     """
-    _, blocks = fnd._blocks_after(reply_text, fnd._HEAD_FINDINGS, fv2.INFO)
+    _, blocks = fnd.blocks_after(reply_text, fnd.FINDINGS_HEADING, fv2.INFO)
     start, body, _closed = blocks[-1]
     lines = reply_text.splitlines()
     outside = lines[: start - 1] + lines[start + len(body) + 1 :]

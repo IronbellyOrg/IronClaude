@@ -4,20 +4,22 @@
 calls ``probes.collect``, ``classify.classify_all`` and ``report.render`` (the pure
 steps), publishes the report with ``_publish`` (a second call writes the optional
 ``<report stem>.json`` pair beside the report, and a failure there is one stderr line, not
-an error), and prints one JSON object. ``_publish``, ``_publish_latest`` and
-``_trim_history`` are the only functions in the package that write (the private ``_latest_*``
-helpers are steps of ``_publish_latest`` and are called from nowhere else): for the default
-folder ``<root>/.dev/sweeps`` only, the same JSON is written in place over the fixed
-``latest.json`` (the file the observer reads and a viewer may keep open) after its current
-content is copied to ``latest.json.bak``, and the sweep's own timestamped reports older
-than ``HISTORY_RETENTION_SECONDS`` are removed; a failure of either is one stderr line.
-Exit 0 means the report was published; 1 is an
+an error), and prints one JSON object: the compact one (version number, report path,
+summary), or with ``--json-version 1`` the full version 1 object. ``_publish``,
+``_publish_latest`` and ``_trim_history`` are the only functions in the package that write
+(the private ``_latest_*`` helpers are steps of ``_publish_latest`` and are called from
+nowhere else): for the default folder ``<root>/.dev/sweeps`` only, the full version 1 JSON
+is written in place over the fixed ``latest.json`` (the file the observer reads and a
+viewer may keep open) after its current content is copied to ``latest.json.bak``, and the
+sweep's own timestamped reports older than ``HISTORY_RETENTION_SECONDS`` are removed; a
+failure of either is one stderr line. Exit 0 means the report was published; 1 is an
 internal error with a ``[sweep <stage>]`` stderr prefix; 2 is a usage error. Only
 ``run`` ends the process.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import stat
@@ -36,7 +38,7 @@ from . import ledger, probes
 # (``commands.classify_all`` and so on), so a test that patches them here still lands (issue 1210).
 from .classify import classify_all  # noqa: F401
 from .models import SweepContext
-from .report import render, sanitize, to_json  # noqa: F401
+from .report import render, sanitize, to_compact, to_json  # noqa: F401
 from .scope import ledger_entry_in_scope, project_scope
 
 DEFAULT_WINDOW = "6h"  # FR-003, OQ-5
@@ -671,6 +673,13 @@ def sweep_group() -> None:
 sweep_group.add_command(ledger.ledger_command)
 
 
+def _stdout_text(payload: str, json_version: str) -> str:
+    """What ``sweep run`` prints: the version 1 payload text as is, or its compact form."""
+    if json_version == "1":
+        return payload
+    return json.dumps(to_compact(json.loads(payload)))
+
+
 @sweep_group.command("run")
 @click.option(
     "--run",
@@ -694,8 +703,22 @@ sweep_group.add_command(ledger.ledger_command)
     default=None,
     help="Report folder, <root>/.dev/sweeps/ or below. Default: <root>/.dev/sweeps/.",
 )
+@click.option(
+    "--json-version",
+    type=click.Choice(["1", "2"]),
+    default="2",
+    show_default=True,
+    help=(
+        "Object printed on standard output: 2 is compact, 1 is full. "
+        "Standard output only; saved files stay version 1."
+    ),
+)
 def run(
-    run_ids: tuple[str, ...], window: str, root: str | None, output: str | None
+    run_ids: tuple[str, ...],
+    window: str,
+    root: str | None,
+    output: str | None,
+    json_version: str,
 ) -> None:
     """Collect, classify and publish one read-only report; print one JSON object."""
     stage = "args"
@@ -724,7 +747,7 @@ def run(
             lambda line: click.echo(line, err=True),
         )
         stage = "output"
-        click.echo(payload)
+        click.echo(_stdout_text(payload, json_version))
     except (click.UsageError, probes.BindingError) as exc:
         click.echo(getattr(exc, "message", None) or str(exc), err=True)
         sys.exit(2)

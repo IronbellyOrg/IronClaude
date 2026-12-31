@@ -12,6 +12,12 @@ All notable changes to IronClaude are documented in this file.
 - More runs now end `partial`, so a tool that expects `success` must allow it.
 - An older usage-log loader skips the new rows. Rolling back is a revert of the one pull request.
 
+### Breaking: `superclaude sweep run` prints a short object by default (issue 939)
+
+- Standard output is now a compact JSON object with `schema_version` (2), `report_path` and `summary`. The new option `--json-version 1` prints the full object. A script that reads any other key from standard output must pass it. Saved files, `latest.json` included, keep the full version 1 object.
+- `superclaude asks relay` asks for version 1 itself and treats any other version as a failed scan.
+- The next release's test guide must pass `--json-version 1` where it reads the full object.
+
 ### Changed: the template for new QA review agents lets an agent write its own report file and say when it cannot (issue 465)
 
 - An agent built from the template writes the report file its prompt names. With fixes off it still changes nothing else.
