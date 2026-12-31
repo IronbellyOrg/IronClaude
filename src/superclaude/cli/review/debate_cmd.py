@@ -566,8 +566,13 @@ def _unchanged(inp: Mapping) -> list[str]:
 
 
 def _reply_hashes(folder: Path, seats: Sequence[str]) -> dict[str, str | None]:
-    paths = {s: folder / f"{s}.reply.md" for s in seats}
-    return {s: _sha(p.read_bytes()) if p.is_file() else None for s, p in paths.items()}
+    out: dict[str, str | None] = {}
+    for seat in seats:
+        try:
+            out[seat] = _sha((folder / f"{seat}.reply.md").read_bytes())
+        except OSError:
+            out[seat] = None
+    return out
 
 
 def _reply(
@@ -643,3 +648,132 @@ def judge(folder, served) -> None:
     text = brief("judge", items, inp["doc"]["path"], inp["doc"]["sha256"], arguments)
     (folder / "judge.md").write_text(text, encoding="utf-8")
     click.echo(json.dumps({"calls": [_call(folder, "judge", inp)]}))
+
+
+def check_rewrite(original: str, copy: str, lowered: Mapping[str, str]) -> None:
+    """The copy differs from the original in the lowered votes only, or E-REWRITE."""
+    before, after = fnd.parse_block(original), fnd.parse_block(copy)
+    wanted = [
+        dict(f, blocking=False, debate=lowered[f["id"]]) if f["id"] in lowered else f
+        for f in before["findings"]
+    ]
+    blockers = {f["id"] for f in before["findings"] if f["blocking"]}
+    if (
+        not set(lowered) <= blockers
+        or not after["ok"]
+        or after["findings"] != wanted
+        or after["priors"] != before["priors"]
+    ):
+        raise Refused(
+            "E-REWRITE", "the adjusted copy changes more than the lowered votes"
+        )
+
+
+def rewrite(report_text: str, lowered: Mapping[str, str]) -> str:
+    """The report with `blocking` false on each lowered finding's line ({finding id: item id})."""
+    _, blocks = fnd._blocks_after(report_text, fnd._HEAD_FINDINGS, "findings-v1")
+    lines = report_text.splitlines(keepends=True)
+    for number, raw in blocks[-1][1]:
+        row = json.loads(raw) if raw.strip() else {}
+        if "prior" not in row and row.get("id") in lowered:
+            row.update(blocking=False, debate=lowered[row["id"]])
+            ending = lines[number - 1][len(raw) :]
+            lines[number - 1] = json.dumps(row, ensure_ascii=True) + ending
+    copy = "".join(lines)
+    check_rewrite(report_text, copy, lowered)
+    return copy
+
+
+def _copies(
+    inp: Mapping, texts: Sequence[str], items: Sequence[Mapping]
+) -> dict[str, str]:
+    """{reviewer id: adjusted report} for the reports with a lowered finding."""
+    copies = {}
+    for entry, text in zip(inp["reports"], texts[1:]):
+        lowered = {
+            i["finding_id"]: i["id"]
+            for i in items
+            if i["reviewer_id"] == entry["reviewer_id"]
+        }
+        if lowered:
+            copies[entry["reviewer_id"]] = rewrite(text, lowered)
+    return copies
+
+
+def _write_copies(folder: Path, copies: Mapping[str, str]) -> dict[str, Path]:
+    paths = {}
+    for reviewer, text in copies.items():
+        paths[reviewer] = folder / "adjusted" / f"{reviewer}.md"
+        paths[reviewer].parent.mkdir(exist_ok=True)
+        paths[reviewer].write_bytes(text.encode("utf-8"))
+    return paths
+
+
+def _to_merge(record: Mapping) -> list[str]:
+    return [f"{r['reviewer_id']}={r['merge_path']}" for r in record["reports"]]
+
+
+@command.command()
+@_DIR
+@_SERVED
+def apply(folder, served) -> None:
+    """Check the judge's reply and write the adjusted copies; print the original reports."""
+    folder = folder.absolute()
+    seen = _served(served)
+    inp, input_sha = load_state(folder, *(f"{s}.md" for s in SEATS))
+    facts = {"seats": SEATS, "served": seen, "votes": {}}
+    facts["replies"] = _reply_hashes(folder, SEATS)
+    with _recorded(folder, inp, input_sha, facts):
+        texts = _unchanged(inp)
+        ids = [i["id"] for i in inp["items"]]
+        rows = [_reply(folder, s, ids, texts[0], facts["votes"]) for s in SEATS[:2]]
+        items, rulings = rule_advocates(inp["items"], *rows)
+        ids = [i["id"] for i in items]
+        rows = _reply(folder, "judge", ids, texts[0], facts["votes"])
+        rulings.update(rule_judge(items, rows))
+        lowered = [i for i in items if rulings[i["id"]]["ruling"] == "lowered"]
+        _write_copies(folder, _copies(inp, texts, lowered))
+    outcome = "lowered" if lowered else "none-lowered"
+    record = build_record(inp, input_sha, outcome, rulings=rulings, **facts)
+    path = folder / "record.json"
+    led.save(record, str(path))
+    out = {"reports": _to_merge(record), "lowered": [i["id"] for i in lowered]}
+    click.echo(json.dumps({**out, "record": str(path)}))
+
+
+@command.command()
+@_DIR
+@click.option("--answer", "answers", multiple=True, help="ITEM=yes|no from the person")
+def confirm(folder, answers) -> None:
+    """Record the person's answers and print the reports to merge."""
+    folder = folder.absolute()
+    if folder.is_symlink() or any(p.is_symlink() for p in folder.rglob("*")):
+        raise Refused("E-DIR", f"a symbolic link is in the way in {folder}")
+    record, _ = _json_file(folder / "record.json")
+    inp, input_sha = _json_file(folder / "input.json")
+    lowered = [i for i in record["items"] if i["ruling"] == "lowered"]
+    if not lowered or any(i["person_answer"] for i in lowered):
+        raise Refused("E-DONE", "nothing was lowered, or confirm already ran")
+    given: dict[str, str] = {}
+    for value in answers:
+        item, _, answer = value.partition("=")
+        if item not in {i["id"] for i in lowered} or item in given:
+            raise click.UsageError(f"--answer {value!r}: not one lowered item, once")
+        if answer not in ("yes", "no"):
+            raise click.UsageError(f"--answer {value!r}: the value is yes or no")
+        given[item] = answer
+    if input_sha != record["input_sha256"]:
+        raise Refused("E-CHANGED", f"{folder / 'input.json'} changed since apply")
+    copies = _copies(inp, _unchanged(inp), lowered)
+    for item in lowered:
+        item["person_answer"] = given.get(item["id"], "none")
+    paths = {}
+    if all(i["person_answer"] == "no" for i in lowered):
+        paths = _write_copies(folder, copies)  # again, from the unchanged originals
+    for entry in record["reports"]:
+        path = paths.get(entry["reviewer_id"])
+        if path:
+            entry.update(merge_path=str(path), merge_sha256=_sha(path.read_bytes()))
+    led.save(record, str(folder / "record.json"))
+    out = {"reports": _to_merge(record), "record": str(folder / "record.json")}
+    click.echo(json.dumps(out))
