@@ -35,7 +35,7 @@ from typing import Any
 
 from superclaude.cli.issue_watch import cycle, launch, notice, predicates, record
 
-from . import approval_record, stage_steps
+from . import approval_record, handoff, stage_steps
 
 SCHEMA = "sc-pending-list/v1"
 
@@ -47,6 +47,7 @@ ROW_INVALID = "adoption-row-invalid"
 STEPS_UNREADABLE = "next-steps-unreadable"
 WORKTREE_TOO_LARGE = "worktree-too-large"
 APPROVAL_CANCELLED = "approval-cancelled"
+MANUAL_CLAIM = handoff.MANUAL_CLAIM
 REPORT_WORDS = (
     LEVEL_UNKNOWN,
     LEVEL_CONFLICT,
@@ -56,9 +57,11 @@ REPORT_WORDS = (
     STEPS_UNREADABLE,
     WORKTREE_TOO_LARGE,
     APPROVAL_CANCELLED,
+    MANUAL_CLAIM,
 )
-"""The closed ``report`` word set: six words of the design, ``worktree-too-large`` and
-``approval-cancelled`` (issue 775: an approval the watcher found cancelled)."""
+"""The closed ``report`` word set: six words of the design, ``worktree-too-large``,
+``approval-cancelled`` (issue 775: an approval the watcher found cancelled) and
+``manual-claim`` (issue 985: a claimed entry the watcher never launched)."""
 
 BRIEF_STAGES = ("research", "spec", "plan", "debug")
 """The stages of level ``none`` that have a brief row; ``implement`` has none."""
@@ -275,13 +278,44 @@ def _classify(
     }
 
 
+def claim_origin(entry: record.Entry | None, claim_started_at: datetime) -> str:
+    """'watcher' only with positive proof that the watcher launched this claim."""
+    if entry is None or entry.last_reason == "spawn_error":
+        return "manual"
+    # A claim session starts right after its launch, so an older attempt proves nothing.
+    # retry_at is also written when no retry was sent, so it counts only with these.
+    launches = [entry.pending_at]
+    if entry.last_reason in record.RETRY_SENT_REASONS:
+        launches.append(entry.retry_at)
+    if not any(
+        sent is not None
+        and sent - record.RETRY_ID_FUTURE_SLACK
+        <= claim_started_at
+        <= sent + record.LEASE
+        for sent in launches
+    ):
+        return "manual"
+    if entry.state in ("pending", "launched", "unknown", "abandoned"):
+        return "watcher"
+    if (
+        entry.state == "claimed"
+        and entry.launches == 1
+        and entry.updated_at >= claim_started_at
+    ):
+        return "watcher"
+    return "manual"
+
+
 def claims(
     doc: record.StoreDoc, state_dir: Path, approvals_dir: Path
 ) -> dict[str, list[dict[str, Any]]]:
     """Sort every ``claimed`` entry into ``unadopted``, ``adopted``, ``governed`` or ``report``.
 
-    Entries in any other state are not listed. Trouble with one entry becomes one
-    ``report`` row and never stops the listing. Every list is sorted by issue.
+    Entries in any other state are not listed. A ``claimed`` entry the watcher never
+    launched (``launches`` 0 and no ``pending_at``) is a ``report`` row with
+    ``manual-claim`` (issue 985); an entry rebuilt from a compact row has a
+    ``pending_at``. Trouble with one entry becomes one ``report`` row and never stops
+    the listing. Every list is sorted by issue.
     """
     kept = cycle.read_prompts(state_dir)
     out: dict[str, list[dict[str, Any]]] = {
@@ -293,6 +327,9 @@ def claims(
     for n in sorted(doc.entries):
         entry = doc.entries[n]
         if entry.state != "claimed":
+            continue
+        if entry.launches == 0 and entry.pending_at is None:
+            out["report"].append({"issue": n, "word": MANUAL_CLAIM})
             continue
         try:
             kind, row = _classify(entry, kept, approvals_dir)

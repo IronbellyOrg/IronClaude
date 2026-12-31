@@ -513,7 +513,9 @@ def test_label_and_comment_make_one_key_and_one_row(
     world.status_move(T2)
     adir = tmp_path / "approvals"
     approval_record.init_dir(adir)
-    approval_record.adopt_create(adir, ISSUE, "plan", T0)
+    approval_record.adopt_create(
+        adir, ISSUE, "plan", T0, repo="IronbellyOrg/IronClaude"
+    )
     approval_record.adopt_mark(adir, ISSUE, "plan", "started", "ctx_1", T0)
     approval_record.record_create(adir, ISSUE, "plan", sha, "label", "evt-1", "u_1", T1)
     approval_record.record_create(
@@ -542,13 +544,17 @@ def test_a_settled_latest_adoption_row_prints_as_settled(
     world.comment("approved", T1)
     adir = tmp_path / "approvals"
     approval_record.init_dir(adir)
-    approval_record.adopt_create(adir, ISSUE, "plan", T0)
+    approval_record.adopt_create(
+        adir, ISSUE, "plan", T0, repo="IronbellyOrg/IronClaude"
+    )
     approval_record.adopt_mark(adir, ISSUE, "plan", "started", "ctx_1", T0)
     approval_record.adopt_mark(adir, ISSUE, "plan", "settled", "ctx_1", T1)
     out = status(world, monkeypatch, plan_dir, "--approvals-dir", str(adir))
     assert out["adoption_state"] == "settled"
     # a second round makes the latest adoption row the new reserved one
-    approval_record.adopt_create(adir, ISSUE, "plan", T2)
+    approval_record.adopt_create(
+        adir, ISSUE, "plan", T2, repo="IronbellyOrg/IronClaude"
+    )
     out = status(world, monkeypatch, plan_dir, "--approvals-dir", str(adir))
     assert out["adoption_state"] == "reserved"
 

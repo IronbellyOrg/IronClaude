@@ -36,6 +36,8 @@ A passing HC3 requires all of:
 
 HC3 **FAILs** if a fix only addresses the reported repro without searching same-token/same-shape sibling surfaces, **or** if a heuristic parser over generated prose is hard-fatal without adversarial false-positive fixtures plus a cost rationale. The sweep documents `K_true` and `K_swept` and asserts `K_swept` covers the full sibling family.
 
+Sibling discovery and `K_true` are done at diagnosis time. Only the fixtures that depend on the repair and the `K_swept` proof may be `PENDING`, under the section `## Proof that waits for the repair` in [`hardening-output-contract.md`](hardening-output-contract.md). While no repair is present, a current-code result that shows the diagnosed defect does not fail HC3.
+
 ## HC3 Unmask / Sweep / Classifier Card schema (§5.6)
 
 | Field | Required | Meaning |

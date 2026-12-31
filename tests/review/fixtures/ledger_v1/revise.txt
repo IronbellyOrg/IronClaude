@@ -1,0 +1,9 @@
+{
+ "fixmap_ok": true,
+ "named_not_touched": [],
+ "rejected": [],
+ "resolved_check": [
+  "L1"
+ ],
+ "unknown": []
+}

@@ -122,14 +122,15 @@ def check_installed_paths(skill_dir: Path) -> None:
 def check_loader_is_installed_only(skill_dir: Path) -> None:
     # A checkout's own copy of the loader is controlled by a repository contributor.
     text = (skill_dir / "SKILL.md").read_text()
-    if re.search(r"bash\s+\.claude/", text):
+    installed = "bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh"
+    # The loader may be named only as the installed command or as the skill's own file.
+    rest = text.replace(installed, "").replace("`scripts/load-guide.sh`", "")
+    # The pattern also covers checkout paths that do not spell the loader's file name.
+    if re.search(r"bash\s+\S*(?<!~/)\.claude/", text) or "load-guide.sh" in rest:
         raise AssertionError(
             "SKILL.md allows or tells the coordinator to run a checkout copy"
         )
-    if (
-        "bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh"
-        not in text
-    ):
+    if installed not in text:
         raise AssertionError("SKILL.md must run the installed loader")
 
 
@@ -373,5 +374,30 @@ def test_allowing_a_checkout_copy_of_the_loader_fails_the_installed_only_check(
         )
         + "\nIn a development checkout, run `bash .claude/skills/x/load-guide.sh`.\n"
     )
+    with pytest.raises(AssertionError):
+        check_loader_is_installed_only(skill)
+
+
+_LOADER_TAIL = "skills/sc-coordinator-protocol/scripts/load-guide.sh"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"bash ./.claude/{_LOADER_TAIL}",
+        f"bash .//.claude/{_LOADER_TAIL}",
+        f"bash ././.claude/{_LOADER_TAIL}",
+        f"bash ../project/.claude/{_LOADER_TAIL}",
+        f'bash ".claude/{_LOADER_TAIL}"',
+        f'bash "$PWD/.claude/{_LOADER_TAIL}"',
+        f"./.claude/{_LOADER_TAIL}",
+        "cd .claude/skills/sc-coordinator-protocol && bash scripts/load-guide.sh",
+        "bash ./.claude/skills/sc-coordinator-protocol/scripts/*.sh",
+    ],
+)
+def test_a_relative_checkout_loader_path_fails_the_installed_only_check(tmp_path, line):
+    skill = _copy(tmp_path)
+    with (skill / "SKILL.md").open("a") as handle:
+        handle.write(f"\n{line}\n")
     with pytest.raises(AssertionError):
         check_loader_is_installed_only(skill)

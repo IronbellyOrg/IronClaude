@@ -235,6 +235,54 @@ def paid_test_title(run_id: str | None, name: str) -> str:
     return f"paid-test:{run_id or 'pending'}:{name}"
 
 
+def whole_rows(reply: object, key: str, *needed: str) -> list[dict] | None:
+    """The rows under ``key`` of a list reply, or ``None`` when the list proves nothing: it is
+    missing, marked or counted as partial, or holds a row without its ``needed`` text fields."""
+    rows = reply.get(key) if isinstance(reply, dict) else None
+    if not isinstance(rows, list):
+        return None
+    page, host = (
+        v if isinstance(v, dict) else {}
+        for v in (reply.get("page"), reply.get("hostScope"))
+    )
+    partial = (
+        reply.get("truncated", False) is not False
+        or reply.get("totalCount", len(rows)) != len(rows)
+        or reply.get("nextCursor")
+        or page.get("nextCursor")
+        or page.get("hasMore")
+        or host.get("omittedHostIds")
+    )
+    whole = all(
+        isinstance(r, dict) and all(isinstance(r.get(f), str) and r[f] for f in needed)
+        for r in rows
+    )
+    return rows if whole and not partial else None
+
+
+def whole_automations(
+    runner: Callable[[list[str]], tuple[int, str]], *needed: str
+) -> list[dict] | None:
+    """The automation rows of a whole list reply (see ``whole_rows``), or ``None`` when the
+    reply proves nothing, also when it is not ``ok``.
+
+    Raises ``RuntimeError``, as ``list_automations`` does, for a list that cannot be read."""
+    from superclaude.cli.asks import net
+
+    replies: list[str] = []
+
+    def keep(args: list[str]) -> tuple[int, str]:
+        code, out = runner(args)
+        replies.append(out)
+        return code, out
+
+    net.list_automations(keep)  # raises for a failed or unreadable reply
+    raw = json.loads(replies[-1])
+    if raw.get("ok") is not True:
+        return None
+    return whole_rows(raw["result"], "automations", *needed)
+
+
 def gate_note(notes: dict, gate: str, observed: str) -> None:
     """One line per first-time gate in the case notes: what the gate saw."""
     if gate not in GATES:
@@ -363,6 +411,14 @@ class Suite:
     )
     net_name: str = ""
     net_installed_at: float = 0.0
+    net_removed: dict | None = (
+        None  # name, id and proof of a job that remove_net removed
+    )
+    worktree_name: str = ""
+    signals: list[str] = field(default_factory=list)  # stop signals received, in order
+    cleaned: dict = field(default_factory=dict)  # resources cleanup has proven gone
+    # one entry per terminal create attempt, empty text until the reply gives the handle
+    terminal_handles: list[str] = field(default_factory=list)
     _terminal_lock: threading.Lock = field(default_factory=threading.Lock)
     _stop: threading.Event = field(default_factory=threading.Event)
 
@@ -371,6 +427,17 @@ class Suite:
     @property
     def iso_home(self) -> Path:
         return self.work / "home"
+
+    def _record_name(self, kind: str, name: str) -> None:
+        """Keep ``name`` in ``created-names.json`` of the evidence folder, written before the
+        create call: a forced kill then still leaves the names to look for."""
+        self.evidence.mkdir(parents=True, exist_ok=True)
+        path = self.evidence / "created-names.json"
+        names = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        names.setdefault(kind, []).append(name)
+        part = path.with_suffix(".part")
+        part.write_text(json.dumps(names, indent=1), encoding="utf-8")
+        part.replace(path)
 
     def prefix(self) -> str:
         return env_prefix(
@@ -381,8 +448,10 @@ class Suite:
         """Worktree, overlay, installed contract, Run, coordinator and relay ticker, in that order."""
         self.work.mkdir(parents=True, exist_ok=True)
         self.evidence.mkdir(parents=True, exist_ok=True)
+        self.worktree_name = f"issue-980-paid-{uuid.uuid4().hex[:6]}"
+        self._record_name("worktree", self.worktree_name)
         wt = self.orca.call(
-            "worktree", "create", "--name", f"issue-980-paid-{uuid.uuid4().hex[:6]}",
+            "worktree", "create", "--name", self.worktree_name,
             "--base-branch", BASE_REF, "--no-parent",
         )  # fmt: skip
         path = find_key(wt, "path")
@@ -439,6 +508,9 @@ class Suite:
 
     def _terminal(self, name: str) -> str:
         """Create a terminal titled ``paid-test:<run id>:<name>`` (``pending`` before the Run)."""
+        self.terminal_handles.append(
+            ""
+        )  # before the call: a lost reply is still an attempt
         res = self.orca.call(
             "terminal", "create", "--worktree", f"path:{self.worktree}",
             "--title", paid_test_title(self.run_id, name),
@@ -446,6 +518,7 @@ class Suite:
         handle = find_key(res, "handle")
         if not isinstance(handle, str):
             raise HarnessError("no terminal handle in the terminal create reply")
+        self.terminal_handles[-1] = handle
         return handle
 
     # --- sessions ----------------------------------------------------------------------------
@@ -615,6 +688,9 @@ class Suite:
             f"Run this command once and report its output, nothing else: {self.net_command('send')}"
         )
         argv.remove("--json")
+        # both kept BEFORE the create call, so a lost reply still leaves the name to look for
+        self.net_name = name
+        self._record_name("automation", name)
         # taken BEFORE the create call: the automation's first run can start and write its
         # transcript before the reply returns, and that spend must still be counted
         started_at = time.time() - NET_START_SKEW_S
@@ -623,7 +699,6 @@ class Suite:
         if not isinstance(net_id, str):
             raise HarnessError("no automation id in the automations create reply")
         self.net_id = net_id
-        self.net_name = name
         self.net_installed_at = started_at
         return net_id
 
@@ -649,22 +724,46 @@ class Suite:
             adopted.append(session)
         return adopted
 
-    def remove_net(self) -> bool:
-        """Remove the throwaway automation; True when it is gone afterwards."""
+    def remove_net(
+        self, list_runner: Callable[[list[str]], tuple[int, str]] | None = None
+    ) -> bool:
+        """Remove the throwaway automation; True when it is gone afterwards.
+
+        Gone needs proof: a successful remove call and a list without the job (``removed``), or
+        two lists in a row without it after a failed remove (``absent``); a truncated or
+        unreadable list proves nothing. Only then are the id
+        and name cleared, and ``net_removed`` keeps them with the proof. With a name but no id
+        (the create reply was lost) nothing is proven and the answer is False.
+        """
         if self.net_id is None:
-            return True
+            return not self.net_name
+        removed = True
         try:
             self.orca.call("automations", "remove", self.net_id)
-        except HarnessError:
-            pass
-        from superclaude.cli.asks import net
-
-        gone = all(
-            r.get("id") != self.net_id for r in net.list_automations(orca_runner)
-        )
-        if gone:
-            self.net_id = None
-        return gone
+        except (HarnessError, subprocess.SubprocessError):
+            removed = (
+                False  # the lists below decide: a timed out remove may have finished
+            )
+        for _ in range(1 if removed else 2):
+            # two call sites, never an expression around `orca_runner`: the call-site scan
+            # counts only the bare name as an argument, and tests replace it
+            if list_runner is None:
+                rows = whole_automations(orca_runner, "id")
+            else:
+                rows = whole_automations(list_runner, "id")
+            if rows is None or any(
+                r.get("id") == self.net_id
+                or (self.net_name and r.get("name") == self.net_name)
+                for r in rows
+            ):
+                return False
+        self.net_removed = {
+            "name": self.net_name,
+            "id": self.net_id,
+            "outcome": "removed" if removed else "absent",
+        }
+        self.net_id, self.net_name = None, ""
+        return True
 
     def net_runs(self) -> dict:
         """The run history of the throwaway automation.
@@ -850,6 +949,16 @@ class Suite:
         (self.evidence / f"{case}.json").write_text(
             json.dumps(data, indent=1, default=str), encoding="utf-8"
         )
+        # every transcript first: a stop signal during a screen read then skips no copy
+        for s in self.sessions:
+            if s.transcript and s.transcript.is_file():
+                (self.evidence / "transcripts").mkdir(exist_ok=True)
+                shutil.copyfile(
+                    s.transcript,
+                    self.evidence / "transcripts" / f"{s.session_id}.jsonl",
+                )
+        if self.signals:
+            return  # a stop is under way: no screen reads, they can each take 30 seconds
         shots = self.evidence / "screens"
         shots.mkdir(exist_ok=True)
         for s in self.sessions:
@@ -860,20 +969,30 @@ class Suite:
                     )
             except HarnessError:
                 pass
-            if s.transcript and s.transcript.is_file():
-                (self.evidence / "transcripts").mkdir(exist_ok=True)
-                shutil.copyfile(
-                    s.transcript,
-                    self.evidence / "transcripts" / f"{s.session_id}.jsonl",
-                )
 
-    def teardown(self) -> None:
-        self._stop.set()
-        self.remove_net()  # the throwaway automation never outlives the suite
-        if self.worktree != Path():
-            try:
-                self.orca.call(
-                    "worktree", "rm", "--worktree", f"path:{self.worktree}", "--force"
-                )
-            except HarnessError:
-                pass
+    # --- the Orca calls of cleanup (cleanup.py): never with an unset worktree path ----------
+
+    def remove_worktree(self) -> None:
+        self.orca.call(
+            "worktree", "rm", "--worktree", f"path:{self.worktree}", "--force"
+        )
+
+    def list_worktrees(self) -> dict:
+        return self.orca.call("worktree", "list", "--limit", "10000")
+
+    def close_worktree_terminals(self) -> None:
+        self.orca.call(
+            "terminal", "close", "--worktree", f"path:{self.worktree}", "--all"
+        )
+
+    def close_terminal(self, handle: str) -> None:
+        self.orca.call("terminal", "close", "--terminal", handle)
+
+    def list_terminals(self) -> dict:
+        return self.orca.call("terminal", "list", "--worktree", f"path:{self.worktree}")
+
+    def teardown(self):
+        """Bounded cleanup of everything the suite owns; returns its ``CleanupReport``."""
+        from . import cleanup  # cleanup imports this module
+
+        return cleanup.run_cleanup(self)

@@ -81,7 +81,12 @@ def _reach_lost_reply(tmp_path: Path) -> tuple[Path, Path, str]:
     hid = created["handoff_id"]
 
     # H6: the adoption row is the one reservation; only `created` may start.
-    assert ar.adopt_create(approvals, ISSUE, STAGE, T)["result"] == "created"
+    assert (
+        ar.adopt_create(approvals, ISSUE, STAGE, T, repo="IronbellyOrg/IronClaude")[
+            "result"
+        ]
+        == "created"
+    )
 
     # H7: the start intent and the move to start-reserved are one mark.
     reserved = ho.mark(issue_dir, hid, 1, "start-reserved", RESERVE)
@@ -102,7 +107,7 @@ def test_a_lost_worker_start_reply_blocks_a_second_start(tmp_path: Path) -> None
 
     # Second coordinator wake: every helper it consults refuses a second start.
     with pytest.raises(ar.ApprovalError) as adopt:
-        ar.adopt_create(approvals, ISSUE, STAGE, T)
+        ar.adopt_create(approvals, ISSUE, STAGE, T, repo="IronbellyOrg/IronClaude")
     assert adopt.value.reason == "uncertain-launch"
 
     assert ho.create_start_intent(issue_dir, hid) is False
@@ -169,7 +174,7 @@ def test_recovery_after_a_lost_reply_finds_the_dispatch_and_starts_nothing(
 
     # Third wake: nothing can start again.
     with pytest.raises(ar.ApprovalError) as adopt:
-        ar.adopt_create(approvals, ISSUE, STAGE, T)
+        ar.adopt_create(approvals, ISSUE, STAGE, T, repo="IronbellyOrg/IronClaude")
     assert adopt.value.reason == "already-started"
     with pytest.raises(ar.ApprovalError) as again:
         ar.adopt_mark(approvals, ISSUE, STAGE, "started", dispatch, T)
@@ -214,7 +219,12 @@ def test_a_second_handoff_after_a_settled_first_one_reserves_round_2(
     first = ho.create(issue_dir, _fields())
     assert first["status"] == "written"
     hid = first["handoff_id"]
-    assert ar.adopt_create(approvals, ISSUE, STAGE, T)["round"] == 1
+    assert (
+        ar.adopt_create(approvals, ISSUE, STAGE, T, repo="IronbellyOrg/IronClaude")[
+            "round"
+        ]
+        == 1
+    )
     _settle_first_round(issue_dir, approvals, hid)
 
     # a later claim of the same issue and stage: a different claim.started_at gives a
@@ -225,7 +235,7 @@ def test_a_second_handoff_after_a_settled_first_one_reserves_round_2(
     second = ho.create(issue_dir, later)
     assert second["status"] == "written" and second["handoff_id"] != hid
 
-    made = ar.adopt_create(approvals, ISSUE, STAGE, T)
+    made = ar.adopt_create(approvals, ISSUE, STAGE, T, repo="IronbellyOrg/IronClaude")
     assert (made["result"], made["round"], made["row"]["round"]) == ("created", 2, 2)
     assert sorted(p.name for p in approvals.iterdir()) == [
         f"adoption-{ISSUE}-{STAGE}.json",
@@ -244,6 +254,8 @@ def test_the_adopt_create_verb_opens_round_2_and_still_refuses_the_same_round(
     base = [str(approvals), "--issue", str(ISSUE), "--stage", STAGE]
 
     def run(*args: str):
+        if args[0] == "adopt-create":
+            args = (*args, "--repo", "IronbellyOrg/IronClaude")
         return runner.invoke(issue_pipeline_group, list(args))
 
     assert json.loads(run("adopt-create", *base).output)["round"] == 1

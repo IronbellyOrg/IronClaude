@@ -10,6 +10,13 @@ All notable changes to IronClaude are documented in this file.
 - `superclaude asks relay` asks for version 1 itself and treats any other version as a failed scan.
 - The next release's test guide must pass `--json-version 1` where it reads the full object.
 
+### Changed: the template for new QA review agents lets an agent write its own report file and say when it cannot (issue 465)
+
+- An agent built from the template writes the report file its prompt names. With fixes off it still changes nothing else.
+- An agent that cannot deliver that report starts its reply with `[REPORT-NOT-DELIVERED]`. No caller checks or retries a delivery.
+- The two shipped review agents, `rf-qa` and `rf-qa-qualitative`, are **not** changed and still say "do not modify any files".
+- To get the new template, run `superclaude update`: a plain `superclaude install` keeps existing template files.
+
 ### Removed: the reflection and self-correction modules (issue 1776)
 
 - This removes public code and belongs in version 7.0.0.
