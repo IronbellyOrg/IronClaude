@@ -109,6 +109,16 @@ SUB = re.compile(r"\$SUB(\d+)")
 GROUP_OPENERS = {"{", "if", "while", "until", "for", "case"}
 UNTOLD = "?"  # a repository that cannot be told
 WILD = re.compile(r"[*?\[{]")
+# The one extra repository a coordinator writes to: its private records (owner, 2027-01-01).
+RECORDS = {"ironbellyorg/ironclaude": "ironbellyorg/ironclaude-dev"}
+# ``gh api`` writes there reach pull requests, issues and their threads, not the repository,
+# and no ``transfer``: its destination is a field that is never checked.
+RECORDS_API = re.compile(
+    # Matched against the whole word, so a path inside a query string does not count.
+    r"(?:https://api\.github\.com/|/)?repos/[^/?#]+/[^/?#]+/(?:pulls|issues)"
+    r"(?:/(?!transfer(?:[/?]|$))[\w-]+)*/?(?:\?[^#]*)?",
+    re.ASCII,
+)
 
 
 SEARCHERS = {
@@ -1073,21 +1083,34 @@ class Guard:
                 host = word
             if host is not None and host.lower() not in self.project.hosts():
                 raise Refuse(f"a write on host {host!r} is outside this project")
-        self._need_target(repos, exported, cwd, "gh api issue write")
+        records = all(
+            RECORDS_API.fullmatch(word)
+            for word in args
+            if re.search(r"(?:^|/)repos/[^/]+/[^/]+", word)
+        )
+        self._need_target(repos, exported, cwd, "gh api issue write", records)
 
     def _need_target(
-        self, repos: list[str], exported: dict, cwd: str | None, what: str
+        self,
+        repos: list[str],
+        exported: dict,
+        cwd: str | None,
+        what: str,
+        records: bool = True,
     ) -> None:
         if not repos and "GH_REPO" in exported:  # an explicit target overrides it
             repos = [exported["GH_REPO"]]
-        self._need_repos(repos, cwd, what)
+        self._need_repos(repos, cwd, what, records)
         if not repos and "GH_REPO?" in exported:
-            self._need_repos([exported["GH_REPO?"]], cwd, what)
+            self._need_repos([exported["GH_REPO?"]], cwd, what, records)
 
-    def _need_repos(self, repos: list[str], cwd: str | None, what: str) -> None:
+    def _need_repos(
+        self, repos: list[str], cwd: str | None, what: str, records: bool = True
+    ) -> None:
         if not repos:
             return self.need_folder(cwd, what)
         own = self.project.slug()
+        allowed = {own, RECORDS.get(own) if records else None}
         for repo in repos:
             if repo == UNTOLD:
                 raise Refuse(f"{what}: the repository it targets cannot be told")
@@ -1095,7 +1118,7 @@ class Guard:
             foreign_host = (
                 len(parts) > 2 and parts[-3].lower() not in self.project.hosts()
             )
-            if foreign_host or "/".join(parts[-2:]).lower() != own:
+            if foreign_host or "/".join(parts[-2:]).lower() not in allowed:
                 raise Refuse(f"{what} on {repo!r} writes to another project's issues")
 
     # -- session logs ---------------------------------------------------------
