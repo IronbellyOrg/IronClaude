@@ -532,7 +532,11 @@ def _project_rows(
     flows = github.project_workflows(runner, project_owner, number)
     on = {str(w.get("name")) for w in flows or () if w.get("enabled")}
     for rid, flow in (("P-6", "Auto-add to project"), ("P-7", "Item closed")):
-        put(rid, State.PRESENT if flow in on else State.BY_HAND)
+        if rid == "P-6" and flow in on:
+            # GitHub does not say which repository the workflow adds from or what its filter keeps.
+            put(rid, State.BY_HAND, "on; its repository and filter cannot be read")
+        else:
+            put(rid, State.PRESENT if flow in on else State.BY_HAND)
 
 
 def _iteration_state(fields: list[dict]) -> tuple[State, str]:

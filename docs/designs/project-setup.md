@@ -25,7 +25,7 @@ A bound agent session cannot run `apply`: it is for a person or the coordinator.
 
 The rows are data in `src/superclaude/cli/project_setup/requirements.py`. The first letter is the level: `O` organization, `R` repository, `P` board, `C` computer, `T` another tool tied to IronClaude. `check` prints each row's title, whether it is required, its state and, when it is not done, what fails without it and how to fix it.
 
-The GitHub sign-off needs O-1 to O-5, R-1 to R-6, P-1 to P-4 and P-6. Computer rows are reported apart and never block it.
+The GitHub sign-off needs O-1 to O-5, R-1 to R-6, P-1 to P-4 and P-6. A person always confirms P-6, because the repository and filter of the auto-add workflow cannot be read. Computer rows are reported apart and never block it.
 
 ## What a person still does
 

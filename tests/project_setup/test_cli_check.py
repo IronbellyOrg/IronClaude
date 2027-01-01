@@ -78,6 +78,7 @@ def test_the_runbook_texts(cli_world):
 
 
 def test_nothing_outstanding_says_so_and_exits_0(cli_world):
+    assert cli_world(World(), "finish", input="y\n" * 80).exit_code == 0
     result = cli_world(World(), "check")
     assert result.exit_code == 0 and "Nothing required is outstanding" in result.output
 

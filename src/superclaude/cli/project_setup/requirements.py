@@ -129,7 +129,8 @@ REQUIREMENTS: tuple[Requirement, ...] = (
     _r("P-5", False, "report", "Project field Iteration", (),
        f"{_WEB}: add it with the team's dates", "no iteration can be set"),
     _r("P-6", True, "report", "New issues reach the Project", (),
-       f"{_WEB}: Workflows, switch on 'Auto-add to project', or add issues by hand. "
+       f"{_WEB}: Workflows, switch on 'Auto-add to project' for this repository with a filter "
+       "that keeps new issues, or add issues by hand. "
        "Add existing issues with the Project's 'Add item from repository'",
        "the watcher never sees an issue"),
     _r("P-7", False, "report", "Closed issues move to Done", (),

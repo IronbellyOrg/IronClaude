@@ -41,8 +41,9 @@ def fail(needle, message="boom"):
 def test_a_complete_project_has_no_missing_row(inspect_world):
     found = inspect_world(World())
     assert list(found.rows) == [r.id for r in REQUIREMENTS]
-    for rid in ("O-2", "O-5", "R-1", "R-4", "R-6", "P-1", "P-2", "P-3", "P-4", "P-6"):
+    for rid in ("O-2", "O-5", "R-1", "R-4", "R-6", "P-1", "P-2", "P-3", "P-4"):
         assert found.state(rid) is State.PRESENT, rid
+    assert found.state("P-6") is State.BY_HAND  # on, but its scope cannot be read
 
 
 def test_a_bare_repository_reports_each_missing_item(inspect_world):
