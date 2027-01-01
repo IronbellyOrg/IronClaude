@@ -921,6 +921,15 @@ def test_two_grader_calls_answered_by_two_models_stay_valid(world):
     Session.tamper = honest
     assert run(root) == 0
     assert states(root) == {"seat-1": "complete-valid"}
+    base = root / "runs" / "x" / "c01" / "run-1"
+    pipeline = calls.read_calls(base / "eval" / "attempt-1" / "session-models.jsonl")
+    state = calls.read_run_state(root / calls.RUN_STATE_FILE)
+    cell = score.read_cell(
+        root, "x", "c01", 1, calls.effective_units(state)[("x", "c01", 1)]
+    )
+    # the helper calls join no seat row, and their cost is still counted
+    assert cell["tokens"] == sum(r["tokens_in"] + r["tokens_out"] for r in pipeline)
+    assert cell["seconds"] == sum(r["seconds"] for r in pipeline)
 
 
 def test_a_row_of_an_unknown_constant_agent_is_retried(world):

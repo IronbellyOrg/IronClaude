@@ -17,7 +17,8 @@ seat (collector, reader, grader) counts with none; when the log does not prove i
 of the cell is invalid.
 `score` adds only the input and output tokens and the seconds of these rows. The cost of a
 `decide` arm is not that number: it is the four token counters and `wall_s` summed over the
-pipeline's own rows, kept as `eval/attempt-N/session-models.jsonl`.
+pipeline's own rows, kept as `eval/attempt-N/session-models.jsonl`. `score` also adds the
+tokens and seconds of the calls of no seat, which the runner writes to `out/helpers.json`.
 
 A cell is invalid when the session ran another panel than the frozen one. An infrastructure
 fault (a seat served by another model, by none or by an unknown one, a timeout, a crash before
@@ -1047,6 +1048,14 @@ def _attempt(
         verdicts, problems, statuses = {}, [str(exc)], []
         faults.append(str(exc))
     reasons += problems
+    if helpers:  # they join no seat row, yet the scorer counts their cost
+        cost = {
+            "tokens": _total(
+                [r.get(k) for r in helpers for k in ("tokens_in", "tokens_out")]
+            ),
+            "seconds": _total([r.get("wall_s") for r in helpers]),
+        }
+        atomic_write(base / "out" / "helpers.json", json.dumps(cost) + "\n")
     valid = []
     for key, slot_id in zip(keys, slots):
         row, served = _seat_row(

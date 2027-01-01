@@ -487,6 +487,11 @@ def read_cell(
         ]
     )
     cell["seconds"] = _sum([r["seconds"] for r in used])
+    helpers = base / "out" / "helpers.json"  # the calls of no seat of a decide arm
+    if helpers.is_file():
+        cost = _read_json(helpers, "E-RESULT")
+        for name in ("tokens", "seconds"):
+            cell[name] = _sum([cell[name], cost.get(name)])
     return cell
 
 
