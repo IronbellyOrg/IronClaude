@@ -240,7 +240,9 @@ def _accepted(message: str, shown: set[str], codes: dict[str, str]) -> list[str]
         if not any(line.startswith(start) for line in shown):
             raise Refused("question_not_shown", f"{task}: no reply line with {code}")
     lines = [line.strip() for line in message.splitlines() if line.strip()]
-    given = {_norm(line) for line in lines}
+    given = [_norm(line) for line in lines]
+    if len(set(given)) != len(given):
+        raise Refused("not_an_acceptance", "a reply line is repeated")
     for line in given:
         match = _REPLY_RE.fullmatch(line)
         if line not in shown or not match or len(match[3].split()) < 2 or " — " in line:

@@ -316,6 +316,13 @@ def test_a_shown_one_word_or_separator_scope_refuses(relay, scope):
     relay.refused("not_an_acceptance", quote=line)
 
 
+@pytest.mark.parametrize("second", ["{line}", "ACCEPT  T2 {code} missing pagination."])
+def test_a_repeated_reply_line_refuses(relay, second):
+    text = f"{relay.line2}\n{second.format(line=relay.line2, code=relay.code2)}"
+    relay.save(relay.question(), relay.reply(text))
+    relay.refused("not_an_acceptance", quote=text)
+
+
 def test_every_named_task_needs_its_line(relay):
     relay.save(relay.question(), relay.reply())
     relay.refused("not_an_acceptance", tasks=("T2", "T3"))
