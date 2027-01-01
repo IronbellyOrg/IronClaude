@@ -13,7 +13,8 @@ Usage:
 A reply is one ``#<number>`` per line, or the single line ``None``. Every number must be an issue of the
 reply's own part, and every part needs its reply, so a screen cannot skip a part or
 name an issue it did not read. The flagged issues of all parts form the shortlist,
-written to ``<dir>/shortlist.json`` (``number``, ``id``, ``state``; by number). It is
+written to ``<dir>/shortlist.json`` (``number``, ``id``, ``state``, and ``type``
+when the record has one; by number). It is
 split into judge groups of at most six issues, and every group is judged, so every
 flagged issue gets a ruling. For group g it writes ``<dir>/group-<g>.json`` (the
 records, which the checks of Wave 1b compare against) and ``<dir>/group-<g>.md`` (the
@@ -145,8 +146,9 @@ def build(out_dir: Path) -> tuple[list[str], dict]:
     ordered = [by_number[n] for n in sorted(flagged)]  # before anything is deleted
     for old in [*out_dir.glob("group-*.json"), *out_dir.glob("group-*.md")]:
         old.unlink()
+    # "type" is only on search records (fetch_candidates.py --search).
     shortlist = [
-        {"number": r["number"], "id": r["id"], "state": r["state"]} for r in ordered
+        {k: r[k] for k in ("number", "id", "state", "type") if k in r} for r in ordered
     ]
     atomic_file.write_text(out_dir / "shortlist.json", json.dumps(shortlist))
     groups = [ordered[i : i + GROUP_SIZE] for i in range(0, len(ordered), GROUP_SIZE)]

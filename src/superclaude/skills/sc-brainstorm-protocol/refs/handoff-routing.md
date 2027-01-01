@@ -6,6 +6,10 @@
 
 Loaded in Wave 2A. Defines the matrix of enrichment options and quality-tier fallbacks.
 
+### Reuse scan
+
+**Trigger**: every domain. **Run first, by the main session**, as `refs/reuse-scan.md` says. Output: `enrichment/neighbourhood.md`. Source `reuse-scan`; quality_tier `primary` when it ran, `skipped` when it could not. Limit 600 s.
+
 ### Codebase enrichment
 
 **Trigger conditions**:
@@ -15,10 +19,11 @@ Loaded in Wave 2A. Defines the matrix of enrichment options and quality-tier fal
 
 **Tier 1 (primary)**: `mcp__litellm__augment_code-augment_code_search`, then `mcp__auggie__codebase-retrieval`
 
-- Codebase search: call `mcp__litellm__augment_code-augment_code_search` (`repo_owner`/`repo_name` from `git remote get-url origin`, `branch` = the repository's default branch; it sees pushed code only); if that tool is not available, call `mcp__auggie__codebase-retrieval`. For uncommitted or unpushed changes use codegraph or Grep.
+- Codebase search: call `mcp__litellm__augment_code-augment_code_search` (`repo_owner`/`repo_name` from `git remote get-url origin`, `branch` = the `development` role of `.github/branch-roles.conf` when that file exists, else the repository's default branch; it sees pushed code only); if that tool is not available, call `mcp__auggie__codebase-retrieval`. For uncommitted or unpushed changes use codegraph or Grep.
 - Two parallel queries (per existing brainstorm v1 pattern):
-  - Query 1: `"{topic} - find relevant code, existing implementations, related components, and integration points"`
-  - Query 2: `"Project architecture, structure, patterns, and conventions related to {topic_domain_area}"`
+  - Query 1: `"Existing code that takes {input} and produces {output} when {trigger}, under any name"`
+  - Query 2: `"Code that {behaviour_sentence}, its callers, and the patterns around it"`
+  - The placeholders come from the behaviour sentences of `refs/reuse-scan.md` section 2, never from feature names.
 - Output budget: ~800-1200 tokens summary per query
 - quality_tier: `primary` (earned by either tool)
 - Under `--unattended` this tier writes no nested directory and no nested contract; `nested/analyze-<n>/` is written only by a `/sc:analyze` call (the skill's other codebase action), and the scan is recorded in `enrichment_used` with this tier's `quality_tier`.
@@ -72,9 +77,9 @@ Loaded in Wave 2A. Defines the matrix of enrichment options and quality-tier fal
 
 ### Parallel execution
 
-All applicable enrichment sources are invoked in parallel via `Task` agents in the same turn. Per-source timeout: 120s (configurable per source). On timeout: WARN + record quality_tier: `skipped`.
+All applicable enrichment sources except the reuse scan, which the main session runs first, are invoked in parallel via `Task` agents in the same turn. Per-source timeout: 120s (configurable per source); the one exception is the reuse scan, 600 s. On timeout: WARN + record quality_tier: `skipped`.
 
-**Token cap (combined)**: ~30000 tokens total cap on enrichment material; the seed-brief summary size is set in SKILL.md Wave 2A step 4. Truncate by priority: codebase > research-light > research-deep.
+**Token cap (combined)**: ~30000 tokens total cap on enrichment material; the seed-brief summary size is set in SKILL.md Wave 2A step 4. Truncate by priority: reuse-scan > codebase > research-light > research-deep.
 
 ## §Adversarial-Invocation
 

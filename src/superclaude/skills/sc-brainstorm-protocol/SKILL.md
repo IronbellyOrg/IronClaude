@@ -126,7 +126,7 @@ Orchestrate parallel brainstorming via:
    - Read existing `seed-brief.md` from path
    - Validate frontmatter has `topic`, `domain`, `strategy`, `depth` fields
    - **Staleness check**: re-classify topic against current domain taxonomy. If result differs from saved `domain` → emit WARN with both values; require `--force-stale` to proceed (STOP otherwise).
-   - Skip steps 4-6, proceed to Wave 2A.
+   - Skip steps 4-6, proceed to Wave 2A. The scan there adds any missing seed section and success criterion of `refs/reuse-scan.md` section 2 and replaces an existing candidate block.
 4. **Dialogue loop**:
    - Load Socratic template matching `--depth`:
      - `quick`: 3-5 questions, single batch, ~50000 tokens
@@ -160,6 +160,13 @@ Orchestrate parallel brainstorming via:
 
    ## Success Criteria
    - <each criterion as bullet>
+   - <the two reuse criteria of `refs/reuse-scan.md` section 2>
+
+   ## Existing Systems and Issues
+   <numbered R-REUSE-n candidates, filled by the Wave 2A reuse scan>
+
+   ## Inherited Rejections
+   <past "X cannot do this" claims, filled by the Wave 2A reuse scan>
 
    ## Open Questions
    - <each open question as bullet>
@@ -173,14 +180,15 @@ Orchestrate parallel brainstorming via:
 
 **Purpose**: Parallel enrichment fetches. Failures degrade quality but do not abort.
 
-**Refs Loaded**: Read `refs/handoff-routing.md` §Enrichment-Sources (enrichment-source matrix only — do NOT load full handoff routing yet).
+**Refs Loaded**: Read `refs/handoff-routing.md` §Enrichment-Sources (enrichment-source matrix only — do NOT load full handoff routing yet). Read `refs/reuse-scan.md` sections 1-3.
 
 **Behavioral Instructions**:
 
-1. **Enrichment routing matrix** (apply in parallel via `Task` agents):
+1. **Enrichment routing matrix** (run the reuse scan first, in the main session; then apply the other rows in parallel via `Task` agents):
 
    | Condition | Action | Output |
    |-----------|--------|--------|
+   | Every domain (switches: `refs/reuse-scan.md` section 1) | Reuse scan per `refs/reuse-scan.md`, run first and by the main session; 600 s limit | `enrichment/neighbourhood.md` |
    | `domain ∈ {code, architecture, incident}` AND NOT `--no-codebase` | Invoke `/sc:analyze <relevant-paths> --focus quality --depth quick` OR `mcp__litellm__augment_code-augment_code_search` (else `mcp__auggie__codebase-retrieval`) for quick scan | `enrichment/codebase-context.md` |
    | `--codebase` (forced) | Same as above regardless of domain | Same |
    | `--research light` OR (auto: topic mentions framework/library names not in project) | Invoke `/sc:research` with `--depth quick` | `enrichment/research-light.md` |
@@ -196,9 +204,9 @@ Orchestrate parallel brainstorming via:
    - `primary` — first-choice source ran cleanly
    - `fallback_1` — primary failed, used codegraph and native Glob/Grep (codebase) or WebSearch (research)
    - `skipped` — enrichment not invoked
-   - Record as `enrichment_used: [{source, quality_tier}, ...]` in state.
+   - Record as `enrichment_used: [{source, quality_tier}, ...]` in state. The reuse scan is recorded with source `reuse-scan`.
 
-3. **Token budget for enrichment**: ~30000 tokens total cap on enrichment material. Priority order if exceeded: codebase > research-light > research-deep. Truncate by priority.
+3. **Token budget for enrichment**: ~30000 tokens total cap on enrichment material. Priority order if exceeded: reuse-scan > codebase > research-light > research-deep. Truncate by priority. The reuse scan has a 600 s limit, the one exception to the 120 s limit per enrichment source.
 
 4. **Append enrichment summary** to `seed-brief.md` via Edit tool under new `## Enrichment Context` section (~5000-8000 tokens summary, full artifacts saved separately).
 
@@ -309,6 +317,8 @@ Orchestrate parallel brainstorming via:
    - `convergence_score >= 0.50` → PARTIAL: copy with frontmatter `adversarial_status: partial`. Surface: `"Brainstorm converged partially (convergence: X.XX). Output may have unresolved tensions — review debate-transcript.md."` Proceed to Wave 4 with caution flag.
    - `convergence_score < 0.50` → FAIL: emit `"Variants too divergent (convergence: X). Brainstorm did not converge. Review adversarial/debate-transcript.md for irreconcilable differences. Try re-running with narrower topic or --depth deep."` Skip Wave 4.
 
+   **Reuse check** (PASS and PARTIAL, after the copy): run `refs/reuse-scan.md` section 4 on `<output>/merged-requirements.md`. It writes `<output>/reuse-check.yaml` and never changes `status`.
+
 5. **Fallback protocol** (F1-F3):
    - **F1** — Skill tool error → retry once with `--depth quick` and reduced proposal count. If retry succeeds, route to step 3.
    - **F2** — Retry fails → abort Wave 3. Emit error with adversarial logs path. Set `status: failed`. Skip Wave 4.
@@ -348,11 +358,15 @@ adversarial_artifacts_dir: <path> | null
 domain: code | architecture | product | process | incident | research
 proposal_count: <int>
 enrichment_used:
-  - source: codebase | research-light | research-deep
+  - source: codebase | research-light | research-deep | reuse-scan
     quality_tier: primary | fallback_1 | skipped
 handoff_action: none | design
 handoff_output_path: <path> | null
 unresolved_conflicts: [<list of strings>]
+reuse_check_status: pass | findings | skipped
+reuse_check_path: <path> | null   # null when the merge was not reached
+candidates_unanswered: [R-REUSE-n]
+issue_coverage: checked | "skipped (<code>)" | light
 ```
 
 ### Worker fields (only with `--unattended`)
