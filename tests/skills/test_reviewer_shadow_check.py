@@ -44,6 +44,7 @@ def test_shipped_reviewer_passes() -> None:
         _HEAD.replace("x\n", '"a\n') + 'tools: Read\ncategory: c"\n---\n',
         "---\ufeff\nname: reflect-reviewer\n---\n",
         '---\ndescription: "a\nname: other\nb"\n!!str name: reflect-reviewer\n---\n',
+        "---\nname: a" + " " * checker.MAX_LINE + "b\n---\n",
     ],
 )
 def test_stronger_or_unreadable_definition_is_refused(text: str) -> None:
@@ -64,6 +65,18 @@ def test_only_project_definitions_of_the_name_are_judged(tmp_path: Path) -> None
     assert len(checker.check(project, home)) == 1
     assert len(checker.check(project / "deeper", home)) == 1
     assert len(checker.check(home, home, (project,))) == 1  # an added folder
+
+
+def test_endless_oversized_or_countless_entries_are_refused(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    agents = tmp_path / "repo/.claude/agents"
+    agents.mkdir(parents=True)
+    (agents / "zero.md").symlink_to("/dev/zero")
+    (agents / "big.md").write_bytes(b"x" * (checker.MAX_BYTES + 1))
+    assert len(checker.check(tmp_path / "repo", home)) == 2
+    for i in range(checker.MAX_ENTRIES):
+        (agents / f"{i}.txt").touch()
+    assert "entries" in checker.check(tmp_path / "repo", home)[-1]
 
 
 @pytest.mark.parametrize(

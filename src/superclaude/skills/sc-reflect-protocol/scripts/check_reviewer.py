@@ -38,6 +38,11 @@ KEYS = frozenset(
 _BLOCK = re.compile(r"^---\s*\n([\s\S]*?)---\s*\n?")
 # A value that opens a quote, block or flow can swallow the lines after it.
 _OPENERS = tuple("\"'|>[{&*!")
+# A checkout can link an endless file or a whole disk into its agents folder.
+MAX_BYTES = 256 * 1024
+MAX_ENTRIES = 1000
+# The line patterns slow down with the square of the line length.
+MAX_LINE = 4000
 _NAME_KEY = re.compile(r"""^\s*["']?name["']?\s*:""")
 _PLAIN_NAME = re.compile(r"""^name:\s*(["']?)([A-Za-z0-9_:. -]+)\1\s*$""")
 _LINE = re.compile(r"^([A-Za-z]+):\s*(\S.*?)\s*$")
@@ -66,6 +71,8 @@ def problem(text: str) -> str | None:
     front = _frontmatter(text)
     if front is None:
         return None
+    if any(len(line) > MAX_LINE for line in front):
+        return "a settings line is too long"
     names = [line for line in front if _NAME_KEY.match(line)]
     plain = _PLAIN_NAME.match(names[0]) if len(names) == 1 else None
     if plain is None:
@@ -101,10 +108,24 @@ def problem(text: str) -> str | None:
     return None
 
 
+def _file_problem(path: Path) -> str | None:
+    try:
+        if not path.is_file():  # a device or pipe would never end
+            return "not a regular file"
+        with path.open("rb") as handle:
+            data = handle.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            return "too large to be an agent definition"
+        return problem(data.decode("utf-8"))
+    except (OSError, UnicodeDecodeError):
+        return "it cannot be read"
+
+
 def check(start: Path, home: Path, added: tuple[Path, ...] = ()) -> list[str]:
     """One line per refused definition under each start folder and every folder above."""
     refused: list[str] = []
     seen: set[str] = set()
+    entries = 0
     folders = [f for s in (start, *added) for f in (s, *s.parents)]
     for folder in folders:
         if folder == home:  # the user's own installed agents
@@ -115,14 +136,14 @@ def check(start: Path, home: Path, added: tuple[Path, ...] = ()) -> list[str]:
                 dirs[:] = []
                 continue
             seen.add(real)
+            entries += 1 + len(files)
+            if entries > MAX_ENTRIES:
+                return [*refused, f"{root}: more than {MAX_ENTRIES} entries to check"]
             for name in files:
                 if not name.endswith(".md"):
                     continue
                 path = Path(root) / name
-                try:
-                    why = problem(path.read_text(encoding="utf-8"))
-                except (OSError, UnicodeDecodeError):
-                    why = "it cannot be read"
+                why = _file_problem(path)
                 if why:
                     refused.append(f"{path}: {why}")
     return refused
