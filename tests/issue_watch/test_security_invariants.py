@@ -1211,6 +1211,27 @@ def test_only_complete_and_repo_init_may_write_to_github():
     assert len(_WRITE_SIGN.findall(notice_text)) == 1
 
 
+# issue 1089: the setup command's github.py is its only writer
+_SETUP_SIGN = re.compile(_WRITE_SIGN.pattern + r'|"--input"|\bmutation\s+\w+\s*\(')
+
+
+def test_only_github_py_may_write_in_project_setup():
+    from superclaude.cli.project_setup import github
+
+    scanned = sorted((_SRC / "project_setup").rglob("*.py"))
+    writers = {p.name for p in scanned if _SETUP_SIGN.search(p.read_text("utf-8"))}
+    assert writers == {"github.py"}, writers
+    # the pattern sees every command write() can build
+    built = [
+        github.label_create_argv("o/r", "bug", "D73A4A", "text"),
+        ["gh", "api", "graphql", "--input", "/tmp/body.json"],
+    ]
+    for argv in built:
+        assert _SETUP_SIGN.search(json.dumps(argv)), argv
+    for query in github.MUTATIONS:
+        assert _SETUP_SIGN.search(query), query
+
+
 def test_the_read_calls_of_complete_py_are_get_or_read_only_graphql():
     from tests.issue_pipeline.test_complete import World, call
 

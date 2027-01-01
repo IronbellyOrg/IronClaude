@@ -661,5 +661,9 @@ from superclaude.cli.preflight.commands import preflight_group  # noqa: E402,I00
 
 main.add_command(preflight_group, name="preflight")
 
+from superclaude.cli.project_setup.cli import project_setup_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(project_setup_group, name="project-setup")
+
 if __name__ == "__main__":
     main()

@@ -1,0 +1,18 @@
+name: Feature request
+description: Propose a change or a new capability
+labels: ["enhancement"]
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: Editing an issue after it was approved cancels the approval.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need and why
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria

@@ -708,6 +708,52 @@ def test_an_unbound_session_may_run_every_start_mark_verb(tmp_path, command):
     assert _allowed(_run(_bash(command), tmp_path))
 
 
+# --- issue 1089: `project-setup apply` writes to GitHub ----------------------------
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "superclaude project-setup apply --confirm abc",
+        "uv run superclaude project-setup apply --files --development main",
+        "cd /tmp && superclaude project-setup apply",
+        "superclaude project-setup  apply --confirm abc",
+        "superclaude project-setup\t\tapply --confirm abc",
+        "superclaude project-setup \\\napply --confirm abc",
+        "superclaude project-setup -- apply --confirm abc",
+        "superclaude project-setup >log apply --confirm abc",
+        "superclaude project-setup 2>&1 apply --confirm abc",
+        "superclaude project-setup " + "3>/dev/null " * 7 + "apply --confirm abc",
+        "superclaude project-setup apply;true",
+        "superclaude project-setup apply|tee log",
+        "superclaude project-setup apply&&true",
+        "superclaude project-setup apply>log",
+        "(superclaude project-setup apply)",
+        'superclaude project-setup  "apply" --confirm abc',
+        "superclaude project-setup $'apply' --confirm abc",
+        "python -m superclaude.cli.main project-setup  apply",
+    ],
+)
+def test_a_bound_worker_cannot_run_project_setup_apply(tmp_path, command):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(command), tmp_path), tmp_path, "LL-TAMPER", "W", text=True
+    )
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "superclaude project-setup check",
+        "superclaude project-setup  check|tee log",
+        "superclaude project-setup check --json >apply",
+    ],
+)
+def test_a_bound_worker_may_run_project_setup_check(tmp_path, command):
+    _bind_worker(tmp_path)
+    assert _allowed(_run(_bash(command), tmp_path))
+
+
 # --- issue 1147: `issue-pipeline publish-ok` is the coordinator's alone ------------
 PUBLISH_OK = (
     "superclaude issue-pipeline publish-ok --issue 9 --head "
