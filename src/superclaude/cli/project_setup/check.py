@@ -267,7 +267,10 @@ def inspect(target: Target, runner: Runner, paths: Paths) -> Findings:
             ("R-2", "bug"),
             ("R-3", "enhancement"),
         ):
-            put(rid, *options_state(names, (label,)))
+            # GitHub labels ignore case: a trigger label `Enhancement` is also the enhancement label.
+            trigger = obs.defaults.trigger_label
+            wanted = trigger if label == trigger.casefold() else label
+            put(rid, *options_state(names, (wanted,)))
 
     _guard(rows, ("R-1", "R-2", "R-3"), read_labels)
     if obs.defaults_invalid:  # it names the approval field and the trigger label

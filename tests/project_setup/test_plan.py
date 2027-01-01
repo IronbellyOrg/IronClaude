@@ -1,6 +1,7 @@
 import pytest
 
 from superclaude.cli.project_setup import apply
+from superclaude.cli.project_setup.requirements import State
 
 from .conftest import World
 
@@ -142,3 +143,16 @@ def test_a_standard_label_that_is_the_trigger_label_is_written_once_and_last(
     ]
     assert [w.casefold() for w in labels].count(f"label {trigger.casefold()}") == 1
     assert labels[-1] == f"label {trigger}" and len(labels) == 2
+
+
+def test_a_trigger_label_differing_only_by_case_satisfies_the_standard_row(
+    inspect_world, paths
+):
+    paths.config_dir.mkdir(parents=True)
+    defaults = paths.config_dir / "issue-watch-defaults.json"
+    defaults.write_text('{"trigger_label": "Enhancement"}', "utf-8")
+    world = World()
+    world.labels = ["bug", "Enhancement"]  # what `apply` leaves behind
+    found = inspect_world(world)
+    assert found.state("R-1") is found.state("R-3") is State.PRESENT
+    assert not [w for w in kinds(apply.plan(found)) if w.startswith("label")]
