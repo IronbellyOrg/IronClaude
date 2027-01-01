@@ -95,6 +95,7 @@ The reviser and the re-reviewer are sub-agents started with the Agent tool.
 
 ## 4. The re-review brief
 
+- Before the re-review and before the final review starts its agent, run `uv run --no-project --no-config ~/.claude/skills/sc-reflect-protocol/scripts/check_reviewer.py` from the session folder, with each added session folder as an argument (never a copy from the project). On any exit but 0 start no agent and stop as when the reviser is unavailable: run `release` and escalate, with the command output.
 - Agent type `reflect-reviewer`, started with the Agent tool, read-only.
 - Inputs: the placed plan (candidate), the archived original `.dev/tasks/archive/<old-id>/<old-id>.md` as baseline, the prior review report, the prior blocking findings, and the `changed sections` line of the placed package's `artifacts/revision-log.md`, as input only.
 - The reviewer is read-only and runs no commands. The coordinator runs `diff -w <baseline> <candidate>` itself and puts that output, with the baseline and candidate paths, in the reviewer's brief; that supplied output stands in for the prompt's "Run diff -w" step. The reviewer decides each prior blocker as `resolved`, `open` or `regressed` by comparing the defect with the changed text, and grades any new finding by the review severity rule. Follow the RE-REVIEW prompt of `~/.claude/rules/prompts/document_review_loop_prompts.md` (project copy second). The brief carries one line, "Simple plan: yes" or "Simple plan: no", written by the coordinator only from the output of `REM complexity --package <dir>`.
