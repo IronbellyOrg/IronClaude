@@ -6,7 +6,7 @@ Every line reference is to tag `v6.4.0` (commit `f06c16c61`). Anything not read 
 
 ## Layout
 
-`tests/` holds three top-level files (`__init__.py`, `conftest.py`, `test_precommit_evidence_exclusions.py`) and 37 folders (`ls -d tests/*/`, `__pycache__` not counted). The baseline commit `51f0c9a1` had 31 (`git ls-tree -d`). The six folders added since are:
+`tests/` holds three top-level files (`__init__.py`, `conftest.py`, `test_precommit_evidence_exclusions.py`) and 40 folders (`ls -d tests/*/`, `__pycache__` not counted). The baseline commit `51f0c9a1` had 31 (`git ls-tree -d`). Six of the folders added since are:
 
 | Folder | What it pins | Evidence |
 |---|---|---|
@@ -17,7 +17,7 @@ Every line reference is to tag `v6.4.0` (commit `f06c16c61`). Anything not read 
 | `tests/lifecycle/` | The process-level lifecycle matrix of the ask-relay automation, against a strict fake of the Orca CLI | `tests/lifecycle/test_launch_paths.py:1-5`; [Lifecycle Matrix](lifecycle-matrix.md) |
 | `tests/release_prep/` | `scripts/release_prep.py`, and agreement of its repeated logic with `release.sh` and `branch_roles.py` | `tests/release_prep/test_parity.py:1-14` |
 
-The other 31 folders are `agents`, `asks`, `audit`, `audit-trail`, `cli`, `commands`, `complexity_facts`, `contracts`, `core`, `docs`, `estimate`, `hooks`, `integration`, `issue_pipeline`, `issue_watch`, `merged_pr_log`, `observe`, `org_rulesets`, `paid`, `pipeline`, `pr_submit`, `recommend`, `review`, `run_ledger`, `skills`, `swarm`, `sweep`, `troubleshoot`, `unit`, `vcs` and `worktree_cleanup`. The largest by test-file count are `cli` (139), `swarm` (119), `skills` (93), `audit` (71), `pr_submit` (52) and `troubleshoot` (43). The folder name follows the subsystem; this page does not describe the 31 older folders one by one `[UNVERIFIED: purpose of each older folder not read]`.
+The other 34 folders are `agents`, `asks`, `audit`, `ci_support`, `cli`, `commands`, `complexity_facts`, `contracts`, `core`, `dev_archive`, `docs`, `estimate`, `evidence`, `hooks`, `integration`, `issue_pipeline`, `issue_watch`, `merged_pr_log`, `observe`, `org_rulesets`, `paid`, `pipeline`, `pr_submit`, `recommend`, `review`, `run_ledger`, `skills`, `swarm`, `sweep`, `troubleshoot`, `unit`, `unstick`, `vcs` and `worktree_cleanup`. The largest by test-file count are `cli` (139), `swarm` (119), `skills` (93), `pr_submit` (52) and `troubleshoot` (43). `audit` holds 26 test files. The folder name follows the subsystem; this page does not describe these 34 folders one by one `[UNVERIFIED: purpose of each of these folders not read]`.
 
 ## Runner settings
 
@@ -116,7 +116,7 @@ uv run python scripts/ci_selection.py timings --from <folder>/<run-1> <folder>/<
 
 ### The ledger
 
-`tests/ci_support/ledger.yaml` lists every test that is dropped, merged, moved, reduced or kept on purpose, so that a test that disappears from a lane is always explained. The five actions are `drop`, `merge`, `move`, `reduce` and `keep`. A row other than `keep` needs the protection lost, why the return on investment is too low, what still covers it, how to revert it, an approver, and the time saved (measured worker seconds and run links). The file starts with one `keep` row for every id that the big job and a swarm lane both collect today; the coordinator approved them on 2026-12-23 (approver `COORD-IronClaude, 2026-12-23`), and 21 more on 2026-12-25 for the new swarm tests (approver `COORD-IronClaude, 2026-12-25`). It also holds 23 `drop` rows for the test ids that pull requests 1653 and 1688 removed or changed, which the owner approved on 2026-12-23, and two `drop` rows for the test files of the removed execution modules, which the owner approved on 2026-12-30. On a `drop`, `merge`, `move` or `reduce` row the approver must read `owner: <name>, <date>`, and `ledger --validate` refuses anything else. That guards against mistakes only: the tool cannot tell who typed the text.
+`tests/ci_support/ledger.yaml` lists every test that is dropped, merged, moved, reduced or kept on purpose, so that a test that disappears from a lane is always explained. The five actions are `drop`, `merge`, `move`, `reduce` and `keep`. A row other than `keep` needs the protection lost, why the return on investment is too low, what still covers it, how to revert it, an approver, and the time saved (measured worker seconds and run links). The file starts with one `keep` row for every id that the big job and a swarm lane both collect today; the coordinator approved them on 2026-12-23 (approver `COORD-IronClaude, 2026-12-23`), and 21 more on 2026-12-25 for the new swarm tests (approver `COORD-IronClaude, 2026-12-25`). It also holds 23 `drop` rows for the test ids that pull requests 1653 and 1688 removed or changed, which the owner approved on 2026-12-23, and two `drop` rows for the test files of the removed execution modules, which the owner approved on 2026-12-30, and 47 `drop` rows for the tests removed with the unused audit package and its unused test helper (issue 1767), which the owner approved on 2027-01-01. On a `drop`, `merge`, `move` or `reduce` row the approver must read `owner: <name>, <date>`, and `ledger --validate` refuses anything else. That guards against mistakes only: the tool cannot tell who typed the text.
 
 ### Fail-closed aggregation and the artifacts
 

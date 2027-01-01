@@ -117,93 +117,17 @@
    "items": 40,
    "seconds": 0.058
   },
-  "tests/audit-trail/test_audit_writer.py": {
-   "items": 22,
-   "seconds": 0.087
-  },
-  "tests/audit/test_ac_validation.py": {
-   "items": 40,
-   "seconds": 0.101
-  },
   "tests/audit/test_agent_regression.py": {
    "items": 42,
    "seconds": 0.048
-  },
-  "tests/audit/test_already_tracked.py": {
-   "items": 7,
-   "seconds": 0.007
-  },
-  "tests/audit/test_anti_lazy.py": {
-   "items": 8,
-   "seconds": 0.009
-  },
-  "tests/audit/test_artifact_emitter.py": {
-   "items": 11,
-   "seconds": 0.011
-  },
-  "tests/audit/test_auto_config.py": {
-   "items": 11,
-   "seconds": 0.018
   },
   "tests/audit/test_axis_column_populated.py": {
    "items": 10,
    "seconds": 0.013
   },
-  "tests/audit/test_batch_decomposer.py": {
-   "items": 15,
-   "seconds": 0.015
-  },
-  "tests/audit/test_batch_retry.py": {
-   "items": 11,
-   "seconds": 0.017
-  },
-  "tests/audit/test_benchmark.py": {
-   "items": 9,
-   "seconds": 0.022
-  },
-  "tests/audit/test_budget.py": {
-   "items": 29,
-   "seconds": 0.033
-  },
-  "tests/audit/test_budget_caveat.py": {
-   "items": 6,
-   "seconds": 0.006
-  },
-  "tests/audit/test_checkpoint.py": {
-   "items": 6,
-   "seconds": 0.01
-  },
-  "tests/audit/test_classification.py": {
-   "items": 14,
-   "seconds": 0.012
-  },
-  "tests/audit/test_concurrent_isolation.py": {
-   "items": 8,
-   "seconds": 0.013
-  },
-  "tests/audit/test_consolidation.py": {
-   "items": 12,
-   "seconds": 0.014
-  },
-  "tests/audit/test_coverage.py": {
-   "items": 7,
-   "seconds": 0.008
-  },
   "tests/audit/test_credential_scanner.py": {
    "items": 14,
    "seconds": 0.014
-  },
-  "tests/audit/test_dead_code.py": {
-   "items": 8,
-   "seconds": 0.008
-  },
-  "tests/audit/test_dependency_graph.py": {
-   "items": 10,
-   "seconds": 0.01
-  },
-  "tests/audit/test_dir_assessment.py": {
-   "items": 12,
-   "seconds": 0.013
   },
   "tests/audit/test_dnsp_all_agents_fail_bypass.py": {
    "items": 48,
@@ -221,41 +145,13 @@
    "items": 34,
    "seconds": 0.049
   },
-  "tests/audit/test_docs_audit.py": {
-   "items": 13,
-   "seconds": 0.018
-  },
   "tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py": {
    "items": 5,
    "seconds": 0.005
   },
-  "tests/audit/test_dry_run.py": {
-   "items": 12,
-   "seconds": 0.015
-  },
-  "tests/audit/test_duplication.py": {
-   "items": 9,
-   "seconds": 0.011
-  },
   "tests/audit/test_dynamic_enumeration_inv_010.py": {
    "items": 15,
    "seconds": 0.042
-  },
-  "tests/audit/test_dynamic_imports.py": {
-   "items": 12,
-   "seconds": 0.014
-  },
-  "tests/audit/test_env_matrix.py": {
-   "items": 16,
-   "seconds": 0.015
-  },
-  "tests/audit/test_escalation.py": {
-   "items": 12,
-   "seconds": 0.014
-  },
-  "tests/audit/test_eval_wiring_multifile.py": {
-   "items": 9,
-   "seconds": 0.043
   },
   "tests/audit/test_evidence_bound_tb_add_8.py": {
    "items": 10,
@@ -273,21 +169,9 @@
    "items": 5,
    "seconds": 0.018
   },
-  "tests/audit/test_filetype_rules.py": {
-   "items": 22,
-   "seconds": 0.028
-  },
   "tests/audit/test_five_axes_overlay.py": {
    "items": 10,
    "seconds": 0.017
-  },
-  "tests/audit/test_full_docs_audit.py": {
-   "items": 19,
-   "seconds": 0.019
-  },
-  "tests/audit/test_gitignore_checker.py": {
-   "items": 8,
-   "seconds": 0.009
   },
   "tests/audit/test_hidden_input_guard.py": {
    "items": 16,
@@ -301,14 +185,6 @@
    "items": 18,
    "seconds": 0.049
   },
-  "tests/audit/test_known_issues.py": {
-   "items": 12,
-   "seconds": 0.016
-  },
-  "tests/audit/test_known_issues_lifecycle.py": {
-   "items": 12,
-   "seconds": 0.012
-  },
   "tests/audit/test_monotonicity_halt_F_5_5_5.py": {
    "items": 11,
    "seconds": 0.014
@@ -321,37 +197,9 @@
    "items": 34,
    "seconds": 0.041
   },
-  "tests/audit/test_profile_generator.py": {
-   "items": 17,
-   "seconds": 0.05
-  },
-  "tests/audit/test_profiler.py": {
-   "items": 29,
-   "seconds": 0.039
-  },
   "tests/audit/test_regression_halt_pass1_fail2.py": {
    "items": 15,
    "seconds": 0.02
-  },
-  "tests/audit/test_report_completeness.py": {
-   "items": 11,
-   "seconds": 0.015
-  },
-  "tests/audit/test_report_depth.py": {
-   "items": 18,
-   "seconds": 0.016
-  },
-  "tests/audit/test_report_limitations.py": {
-   "items": 7,
-   "seconds": 0.007
-  },
-  "tests/audit/test_resume.py": {
-   "items": 7,
-   "seconds": 0.008
-  },
-  "tests/audit/test_scanner_schema.py": {
-   "items": 13,
-   "seconds": 0.012
   },
   "tests/audit/test_self_audit_inv_019.py": {
    "items": 24,
@@ -369,41 +217,9 @@
    "items": 12,
    "seconds": 0.013
   },
-  "tests/audit/test_spot_check.py": {
-   "items": 10,
-   "seconds": 0.013
-  },
   "tests/audit/test_synthetic_dnsp_dedup_not_regression.py": {
    "items": 13,
    "seconds": 0.015
-  },
-  "tests/audit/test_tiered_keep.py": {
-   "items": 13,
-   "seconds": 0.019
-  },
-  "tests/audit/test_tool_orchestrator.py": {
-   "items": 16,
-   "seconds": 0.019
-  },
-  "tests/audit/test_validation.py": {
-   "items": 9,
-   "seconds": 0.016
-  },
-  "tests/audit/test_validation_output.py": {
-   "items": 8,
-   "seconds": 0.011
-  },
-  "tests/audit/test_wiring_analyzer.py": {
-   "items": 19,
-   "seconds": 0.029
-  },
-  "tests/audit/test_wiring_gate.py": {
-   "items": 79,
-   "seconds": 0.276
-  },
-  "tests/audit/test_wiring_integration.py": {
-   "items": 4,
-   "seconds": 0.01
   },
   "tests/ci_support/test_lanes.py": {
    "items": 20,

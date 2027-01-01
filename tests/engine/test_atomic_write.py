@@ -347,14 +347,6 @@ def test_sanitize_output_flushes(tmp_path, events, umask_027):
     assert mode_of(target) == 0o640
 
 
-def test_audit_checkpoint_flushes(tmp_path, events):
-    from superclaude.cli.audit.checkpoint import CheckpointState, CheckpointWriter
-
-    CheckpointWriter(tmp_path / "p.json").write(CheckpointState("r", 1))
-    assert events == ["fsync", "replace"]
-    assert mode_of(tmp_path / "p.json") == 0o600
-
-
 def test_sweep_cache_flushes(tmp_path, events):
     from superclaude.cli.sweep.cache import Cache
 

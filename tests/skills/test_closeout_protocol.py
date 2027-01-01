@@ -2373,7 +2373,7 @@ def test_the_gate_refuses_what_the_scanner_finds(scratch: Scratch, name: str) ->
 def test_the_gate_does_not_reuse_the_scanner_placeholder_exclusion(
     scratch: Scratch,
 ) -> None:
-    """The scanner skips a line that holds a placeholder word; the gate still refuses."""
+    """The scanner skips a token that is itself a placeholder; the gate still refuses."""
     line = "The placeholder value is " + "ghp_" + "x" * 36 + " today."
     found = scan_content("sample", line)
     assert found.real_secret_count == 0 and found.placeholder_count >= 1
@@ -2382,6 +2382,18 @@ def test_the_gate_does_not_reuse_the_scanner_placeholder_exclusion(
     _no_write_and_refused(res, scratch)
     assert TOKEN_REASON in res.stderr
     _stays_private(res, scratch, "ghp_" + "x" * 36)
+
+
+@pytest.mark.parametrize("prefix", ["gho_", "ghu_", "ghr_", "github_pat_"])
+def test_the_gate_refuses_the_other_github_token_forms(
+    scratch: Scratch, prefix: str
+) -> None:
+    token = prefix + "a1B2" * 9
+    make_world(scratch)
+    res = issue_with_verdict(scratch, verdict_text(reason=token))
+    _no_write_and_refused(res, scratch)
+    assert TOKEN_REASON in res.stderr
+    _stays_private(res, scratch, token)
 
 
 def test_verdict_names_inside_a_path_are_not_refused(scratch: Scratch) -> None:

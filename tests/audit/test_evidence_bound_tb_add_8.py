@@ -7,16 +7,15 @@ M2 header introduction must NOT relax per-item evidence binding, and
 TB-Add-8 error citations must continue to refer to per-item Context
 fields (not the header byte range).
 
-TB-Add-8 rule source-of-truth:
-- ``src/superclaude/agents/rf-qa.md:310``
-- ``src/superclaude/skills/task-builder/SKILL.md:1073`` (A.10 prompt)
-- ``src/superclaude/skills/task-builder/SKILL.md:1826`` (validation checklist)
+TB-Add-8 rule source-of-truth: the rule named TB-Add-8 in
+``src/superclaude/agents/rf-qa.md``.
 
 Run: ``uv run pytest tests/audit/test_evidence_bound_tb_add_8.py -v``
 """
 
 from __future__ import annotations
 
+import ast
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -76,7 +75,7 @@ def _iter_per_item_context(text: str) -> List[ContextItem]:
 
     A per-item Context paragraph is a line matching ``- **Context**:`` (or
     ``  - **Context**:``) under a checklist item like ``- [ ] **N.M —
-    ...**``. Per the MDTM template at SKILL.md:1764, the Context field is
+    ...**``. Per the MDTM template, the Context field is
     the first sub-bullet of each checklist item.
     """
     lines = text.splitlines()
@@ -119,7 +118,7 @@ def _iter_per_item_context(text: str) -> List[ContextItem]:
 
 
 def tb_add_8(text: str) -> List[TBAdd8Result]:
-    """Apply TB-Add-8 (rf-qa.md:310) to every per-item Context paragraph.
+    """Apply the rule TB-Add-8 to every per-item Context paragraph.
 
     Per the rule: every per-item Context field that references a code
     surface (function, class, module, config field, or specific file)
@@ -287,3 +286,17 @@ class TestTBAdd8VerdictMatrixMatchesM1Baseline:
         assert observed == expected, (
             f"M2 verdict matrix drifted from M1 baseline: expected {expected}, got {observed}"
         )
+
+
+def test_every_file_named_in_a_docstring_exists():
+    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    documented = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+    roots = (Path(__file__).parents[2], FIXTURE_DIR)
+    missing = [
+        name
+        for node in ast.walk(tree)
+        if isinstance(node, documented)
+        for name in re.findall(r"[\w./-]+\.(?:md|py)\b", ast.get_docstring(node) or "")
+        if not any((root / name).is_file() for root in roots)
+    ]
+    assert missing == []
