@@ -121,7 +121,7 @@ Default sequential in source order. Parallel only when the source marks a set in
 
 ### Reviewer mode (no flag)
 
-Inline, same session, when **all** are true: N≤3, source file ≤400 lines, session not compacted, and the review is the first in-flow review of A1 or A2. Every other review (A3-A5, a review re-run by Resume row V, an operator review by rows P or H) is a fresh Task subagent (prompt from `refs/qa.md`), never spawned as `fork`. An inline review may complete a task only with zero findings and only when the task's notes file holds no line after line 1; an inline review whose findings, or the notes file, would let the task complete with any minor or note is discarded and re-run once as a fresh Task subagent with the closed template and a saved `prompt-<k>-<j>.md` (`refs/qa.md`). Every repair re-review is a fresh subagent. Same verdict schema. If compacted mid-run, remaining QA uses the subagent. A managed archive-gate FINAL is always a subagent.
+Inline, same session, when **all** are true: N≤3, source file ≤400 lines, session not compacted, the review is the first in-flow review of A1 or A2, and no criterion or instruction of the task depends on the members of a group. Every other review (A3-A5, a review re-run by Resume row V, an operator review by rows P or H) is a fresh Task subagent (prompt from `refs/qa.md`), never spawned as `fork`. An inline review may complete a task only with zero findings and only when the task's notes file holds no line after line 1; an inline review whose findings, or the notes file, would let the task complete with any minor or note is discarded and re-run once as a fresh Task subagent with the closed template and a saved `prompt-<k>-<j>.md` (`refs/qa.md`). Every repair re-review is a fresh subagent. Same verdict schema. If compacted mid-run, remaining QA uses the subagent. A managed archive-gate FINAL is always a subagent.
 
 ## Loop (Q0–Q8)
 
@@ -163,7 +163,7 @@ Q8a COMMIT Flag on, no task open, a boundary due: `refs/commit-step.md`; settle 
 Q8 NEXT    Only if complete (compliant, or non-compliant plus operator Ruling). Else STOP.
 ```
 
-A 1-task source still runs Q0–Q8 once (inline). Skip the end-of-list second pass.
+A 1-task source still runs Q0–Q8 once (inline, unless its pass rests on a group: then the reviewer is a fresh subagent). Skip the end-of-list second pass.
 
 ### Codegraph by step
 

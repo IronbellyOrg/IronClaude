@@ -556,9 +556,11 @@ def _workflow_command() -> str:
     section = WORKFLOW_SKILL.read_text().split("## Wave 4 — Reflect", 1)[1]
     section = section.split("## Wave 4R", 1)[0]
     assert re.findall(r"`(/sc:reflect[^`]*)`", section) == [_WORKFLOW_CALL]
+    # `standard` and `deep` force the second tier (issue 2104); no other tier value.
+    assert set(re.findall(r"--tier[^`]*", section)) == {"--tier 2"}
+    assert "Those two depths pass `--tier 2` instead" in section
     for flag in (
         "--t2-engine",
-        "--tier",
         "--reviewers",
         "--executor-model",
         "--no-escalate",
