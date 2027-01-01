@@ -1,0 +1,197 @@
+{
+ "models": {
+  "claude-haiku-5-5": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "claude-haiku-5-5",
+   "served": "claude-haiku-5-5",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 3141,
+     "input": 2,
+     "output": 4
+    }
+   ]
+  },
+  "claude-opus-5-6": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "claude-opus-5-6",
+   "served": "claude-opus-5-6",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 2388,
+     "input": 2,
+     "output": 4
+    }
+   ]
+  },
+  "claude-sonnet-5-5": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "claude-sonnet-5-5",
+   "served": "claude-sonnet-5-5",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 2314,
+     "input": 2,
+     "output": 4
+    }
+   ]
+  },
+  "claude-sonnet-5-6": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "claude-sonnet-5-6",
+   "served": "claude-sonnet-5-6",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 2735,
+     "input": 2,
+     "output": 4
+    }
+   ]
+  },
+  "gpt-6-luna": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "gpt-6-luna",
+   "served": "gpt-6-luna",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 1483,
+     "output": 5
+    }
+   ]
+  },
+  "gpt-6.1-sol": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "gpt-6.1-sol",
+   "served": "gpt-6.1-sol",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 1475,
+     "output": 5
+    }
+   ]
+  },
+  "gpt-6.1-terra": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "gpt-6.1-terra",
+   "served": "gpt-6.1-terra",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 1476,
+     "output": 5
+    }
+   ]
+  },
+  "grok-4.7": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "grok-4.7",
+   "served": "grok-4.7-build",
+   "tokens": [
+    {
+     "cache_read": 1152,
+     "cache_write": 0,
+     "input": 1578,
+     "output": 92
+    }
+   ]
+  },
+  "muse-ember-1.1": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "muse-ember-1.1",
+   "served": "muse-ember-1.1",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 1471,
+     "output": 32
+    }
+   ]
+  },
+  "muse-wonder-1.0": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "muse-wonder-1.0",
+   "served": "muse-wonder-1.0",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 1490,
+     "output": 19
+    }
+   ]
+  },
+  "muse-wonder-full-1.0": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "muse-wonder-full-1.0",
+   "served": "muse-wonder-full-1.0",
+   "tokens": [
+    {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 1486,
+     "output": 14
+    }
+   ]
+  },
+  "qwen4-max": {
+   "calls": 1,
+   "listed": true,
+   "reason": null,
+   "removed": false,
+   "requested": "qwen4-max",
+   "served": "qwen4-max",
+   "tokens": [
+    {
+     "cache_read": 256,
+     "cache_write": 0,
+     "input": 1287,
+     "output": 16
+    }
+   ]
+  }
+ },
+ "schema": "combo-eval-preflight/1"
+}

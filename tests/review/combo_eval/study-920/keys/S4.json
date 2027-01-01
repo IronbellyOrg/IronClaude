@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "The raw value is defined as tenths of a degree, but the processing step scales it as if it were hundredths. Every stored temperature is ten times too small (-21.4 becomes -2.14), so classing and alarms are wrong.",
+   "quote": "Divide `temp_raw` by 100 to get `temp_c`."
+  },
+  {
+   "id": "D02",
+   "blocking": true,
+   "text": "The gateway can only hold 4 hours of data from 26 sensors at one reading a minute, yet a 12-hour outage must be survived without loss. About 8 hours of readings would be overwritten, and AC-07 cannot pass.",
+   "quote": "6,240 readings; when full, the oldest is overwritten"
+  },
+  {
+   "id": "D03",
+   "blocking": true,
+   "text": "The nightly job removes old readings before they have been archived, so the archive step finds nothing to write and the history is permanently lost. The row count check then compares zero with zero and does not catch it.",
+   "quote": "Delete all readings measured before the cutoff from the online table."
+  },
+  {
+   "id": "D04",
+   "blocking": true,
+   "text": "Escalation relies on a second person for each zone, but the contact data holds only a single person per zone and shift and nothing says who the second one is or where their number is stored. The escalation cannot be built or carried out.",
+   "quote": "a text goes to the backup contact"
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "The report job begins half an hour after the deadline by which the requirements say the report must already be visible, so the deadline is missed every day.",
+   "quote": "The report job starts at 06:00 local time and covers the previous local day"
+  },
+  {
+   "id": "D06",
+   "blocking": false,
+   "text": "The green and amber bands overlap: a compliance figure of exactly 98.0 % belongs to both, so the colour shown is undefined at that value.",
+   "quote": "amber: from 95.0 % to 98.0 %, both ends included;"
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "The rejection threshold for acknowledgement notes disagrees with the maximum length in the data definition. Notes of 201 to 250 characters pass the check but do not fit the stored field.",
+   "quote": "Note over 250 characters"
+  },
+  {
+   "id": "D08",
+   "blocking": false,
+   "text": "This acceptance test cannot fail, because a share of readings expressed as a percentage always lies in the stated interval. A wrongly calculated report would still pass.",
+   "quote": "each zone with data shows compliance from 0.0 % to 100.0 %."
+  }
+ ]
+}

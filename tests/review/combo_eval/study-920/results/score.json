@@ -1,0 +1,5301 @@
+{
+ "arms": {
+  "ember": {
+   "all_defect_recall": 0.9625,
+   "attempted": 36,
+   "blocking_recall": 0.9833333333333334,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 49.18077674663315,
+     "seconds_summed": 49.18077674663315,
+     "tokens": 21779.666666666668,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 38.44283698235328,
+     "seconds_summed": 38.44283698235328,
+     "tokens": 18646.333333333332,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 45.874683302051075,
+     "seconds_summed": 45.874683302051075,
+     "tokens": 20160.333333333332,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 39.6188648440099,
+     "seconds_summed": 39.6188648440099,
+     "tokens": 18255.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 29.67660144196513,
+     "seconds_summed": 29.67660144196513,
+     "tokens": 16277.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 81.2727779430182,
+     "seconds_summed": 81.2727779430182,
+     "tokens": 31648.333333333332,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9666666666666667,
+     "seconds": 54.811564545768,
+     "seconds_summed": 54.811564545768,
+     "tokens": 23705.666666666668,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 60.28462932561524,
+     "seconds_summed": 60.28462932561524,
+     "tokens": 25516.333333333332,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 59.0457211236159,
+     "seconds_summed": 59.0457211236159,
+     "tokens": 24769.666666666668,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 57.76889875438064,
+     "seconds_summed": 57.76889875438064,
+     "tokens": 24270.333333333332,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 69.50039565912448,
+     "seconds_summed": 69.50039565912448,
+     "tokens": 25220.333333333332,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.3333333333333333,
+     "false_pass": null,
+     "precision": 0.0,
+     "seconds": 116.42124042838502,
+     "seconds_summed": 116.42124042838502,
+     "tokens": 40027.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.027633333222799997,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.020833333399999997,
+       "interval": [
+        -0.0500000001,
+        0.0041666667
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.016666666599999998,
+       "interval": [
+        -0.0416666665,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.1666666665,
+       "interval": [
+        0.0,
+        0.333333333
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0075,
+       "interval": [
+        -0.018333333299999997,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -9.114589877666665,
+       "interval": [
+        -32.56295837508333,
+        11.125598992416668
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": -9.114589877666665,
+       "interval": [
+        -32.56295837508333,
+        11.125598992416668
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 5278.861111111083,
+       "interval": [
+        2125.6944444444166,
+        9100.888888889
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 0.5,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.020724999917099994,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 1,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0166666667,
+       "interval": [
+        -0.0416666667,
+        0.0
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.008333333299999999,
+       "interval": [
+        -0.024999999899999997,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.1666666665,
+       "interval": [
+        0.0,
+        0.333333333
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0075,
+       "interval": [
+        -0.018333333299999997,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -33.64142376816667,
+       "interval": [
+        -57.27049188733333,
+        -19.09190993375
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": -33.64142376816667,
+       "interval": [
+        -57.27049188733333,
+        -19.09190993375
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 2653.8611111110836,
+       "interval": [
+        477.41666666658335,
+        4941.083333333167
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    }
+   },
+   "false_block": 0.16666666666666666,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "yes",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.9022727272727273,
+   "seats": [
+    "muse-ember-1.1"
+   ],
+   "seconds": 58.49158259141,
+   "seconds_summed": 58.49158259141,
+   "tokens": 24189.722222222223,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 36
+  },
+  "ember-luna-luna": {
+   "all_defect_recall": 0.975,
+   "attempted": 36,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 159.4851912096298,
+     "seconds_summed": 246.3069303453279,
+     "tokens": 40963.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 46.023893816629425,
+     "seconds_summed": 125.14687103025305,
+     "tokens": 34913.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 52.87209340200449,
+     "seconds_summed": 147.14101789542474,
+     "tokens": 36226.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 53.05881491171507,
+     "seconds_summed": 140.17277951111706,
+     "tokens": 34428.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 45.5663169856028,
+     "seconds_summed": 110.24057416035794,
+     "tokens": 31939.666666666668,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 81.2727779430182,
+     "seconds_summed": 148.11243016668595,
+     "tokens": 48243.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9296296296296296,
+     "seconds": 57.68837579277655,
+     "seconds_summed": 151.68195808081268,
+     "tokens": 40892.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 62.05338261105741,
+     "seconds_summed": 164.79071410295242,
+     "tokens": 43456.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9722222222222222,
+     "seconds": 61.34093685393842,
+     "seconds_summed": 155.71642550236234,
+     "tokens": 41442.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 62.11034633871168,
+     "seconds_summed": 151.91831397241913,
+     "tokens": 41672.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9629629629629629,
+     "seconds": 71.87563928076997,
+     "seconds_summed": 183.11386504707238,
+     "tokens": 42793.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.6666666666666666,
+     "false_pass": null,
+     "precision": 0.0,
+     "seconds": 116.42124042838502,
+     "seconds_summed": 232.41299506796835,
+     "tokens": 59122.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.0,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0083333333,
+       "interval": [
+        -0.0375,
+        0.0166666668
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.3333333335,
+       "interval": [
+        0.0,
+        0.666666667
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0218518519,
+       "interval": [
+        -0.0376851852,
+        -0.0078703704
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 4.874578328833334,
+       "interval": [
+        -22.449833285666667,
+        30.85838583425
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 95.45673377108334,
+       "interval": [
+        66.92273272275,
+        123.55511962283333
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 22430.361111111084,
+       "interval": [
+        18947.305555555668,
+        26614.277777777665
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.020724999917099994,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0041666666000000005,
+       "interval": [
+        -0.033333333300000004,
+        0.0166666668
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": 0.008333333299999999,
+       "interval": [
+        0.0,
+        0.024999999899999997
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.3333333335,
+       "interval": [
+        0.0,
+        0.666666667
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0218518519,
+       "interval": [
+        -0.0376851852,
+        -0.0078703704
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -19.652255561916668,
+       "interval": [
+        -50.49231210125,
+        9.07692776175
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 70.9298998805,
+       "interval": [
+        44.13813852175,
+        97.963223556
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 19805.361111111,
+       "interval": [
+        17348.972222222164,
+        22482.083333333085
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 1
+    }
+   },
+   "false_block": 0.3333333333333333,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "no",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.8892255892255893,
+   "seats": [
+    "muse-ember-1.1",
+    "gpt-6-luna",
+    "gpt-6-luna"
+   ],
+   "seconds": 72.48075079785323,
+   "seconds_summed": 163.0629062402295,
+   "tokens": 41341.222222222226,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 36
+  },
+  "ember-sonnet": {
+   "all_defect_recall": 0.9916666666666666,
+   "attempted": 36,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 65.97909488567772,
+     "seconds_summed": 114.6624709496585,
+     "tokens": 41239.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 56.05951445604054,
+     "seconds_summed": 94.50235143839382,
+     "tokens": 36963.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 47.447220497687034,
+     "seconds_summed": 90.67102759866975,
+     "tokens": 35782.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.9166666666666666,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 47.031586623284966,
+     "seconds_summed": 86.20703372227338,
+     "tokens": 34354.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 60.86611407009574,
+     "seconds_summed": 90.54271551206087,
+     "tokens": 35082.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 81.45487192862977,
+     "seconds_summed": 132.13835859997198,
+     "tokens": 49100.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9666666666666667,
+     "seconds": 68.87836378269519,
+     "seconds_summed": 123.68992832846318,
+     "tokens": 44115.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 69.07654118662079,
+     "seconds_summed": 129.12223982290985,
+     "tokens": 46684.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 170.11145229102112,
+     "seconds_summed": 229.15717341463701,
+     "tokens": 47643.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 67.78144027634214,
+     "seconds_summed": 120.83824682002887,
+     "tokens": 44043.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9666666666666667,
+     "seconds": 70.74091526974614,
+     "seconds_summed": 132.16282934439369,
+     "tokens": 44242.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.3333333333333333,
+     "false_pass": null,
+     "precision": 0.0,
+     "seconds": 116.42124042838502,
+     "seconds_summed": 169.47868517499106,
+     "tokens": 57956.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "verdict": "contains the baseline"
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.020724999917099994,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0125000001,
+       "interval": [
+        0.0,
+        0.0250000002
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": 0.008333333299999999,
+       "interval": [
+        0.0,
+        0.024999999899999997
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.1666666665,
+       "interval": [
+        0.0,
+        0.333333333
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0066666666,
+       "interval": [
+        -0.0166666665,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -15.312310051750002,
+       "interval": [
+        -45.73751910558334,
+        10.243434838416666
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 33.96474870083333,
+       "interval": [
+        4.95123245158333,
+        60.51369355725
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 21564.722222222164,
+       "interval": [
+        19117.6944444445,
+        24009.472222222084
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 1
+    }
+   },
+   "false_block": 0.16666666666666666,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "no",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.9030303030303031,
+   "seats": [
+    "muse-ember-1.1",
+    "claude-sonnet-5-6"
+   ],
+   "seconds": 76.82069630801884,
+   "seconds_summed": 126.09775506053766,
+   "tokens": 43100.583333333336,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 36
+  },
+  "grok": {
+   "all_defect_recall": 0.9208333333333334,
+   "attempted": 36,
+   "blocking_recall": 0.9833333333333334,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9259259259259259,
+     "seconds": 551.5072553846209,
+     "seconds_summed": 551.5072553846209,
+     "tokens": 54533.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 406.09047671865363,
+     "seconds_summed": 406.09047671865363,
+     "tokens": 47990.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 502.79474203156616,
+     "seconds_summed": 502.79474203156616,
+     "tokens": 51079.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 490.36135814463097,
+     "seconds_summed": 490.36135814463097,
+     "tokens": 48354.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9023569023569022,
+     "seconds": 540.3220633516709,
+     "seconds_summed": 540.3220633516709,
+     "tokens": 53501.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 796.2306793830357,
+     "seconds_summed": 796.2306793830357,
+     "tokens": 76305.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 0.8333333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 386.23588417004794,
+     "seconds_summed": 386.23588417004794,
+     "tokens": 40669.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 567.4076131776286,
+     "seconds_summed": 567.4076131776286,
+     "tokens": 59580.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 489.5485949922974,
+     "seconds_summed": 489.5485949922974,
+     "tokens": 55884.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 0.8333333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.8333333333333334,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9523809523809524,
+     "seconds": 526.9379840674034,
+     "seconds_summed": 526.9379840674034,
+     "tokens": 54124.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9444444444444445,
+     "seconds": 545.5966075671216,
+     "seconds_summed": 545.5966075671216,
+     "tokens": 56255.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "attempted": 3,
+     "too_few": true,
+     "valid_runs": 0
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.04145000008289999,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 1,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0625000001,
+       "interval": [
+        -0.1041666668,
+        -0.020833333399999997
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.0166666667,
+       "interval": [
+        -0.0500000001,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 1
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.027489177599999998,
+       "interval": [
+        -0.050769601,
+        -0.0055555555999999996
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 458.6196940096364,
+       "interval": [
+        398.12602378436367,
+        527.7824171721818
+       ],
+       "n": 11
+      },
+      "seconds_summed": {
+       "difference": 458.6196940096364,
+       "interval": [
+        398.12602378436367,
+        527.7824171721818
+       ],
+       "n": 11
+      },
+      "tokens": {
+       "difference": 35388.66666666673,
+       "interval": [
+        30713.363636363727,
+        40880.72727272727
+       ],
+       "n": 11
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.020724999917099994,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 1,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0583333334,
+       "interval": [
+        -0.10000000010000001,
+        -0.020833333399999997
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.008333333299999999,
+       "interval": [
+        -0.024999999899999997,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 1
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.027489177599999998,
+       "interval": [
+        -0.050769601,
+        -0.0055555555999999996
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 438.97053928554544,
+       "interval": [
+        384.4805218378182,
+        500.19852501727274
+       ],
+       "n": 11
+      },
+      "seconds_summed": {
+       "difference": 438.97053928554544,
+       "interval": [
+        384.4805218378182,
+        500.19852501727274
+       ],
+       "n": 11
+      },
+      "tokens": {
+       "difference": 33481.51515151536,
+       "interval": [
+        29311.606060606366,
+        37864.51515151536
+       ],
+       "n": 11
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    }
+   },
+   "false_block": 0.0,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "no",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.9725108225108225,
+   "seats": [
+    "grok-4.7"
+   ],
+   "seconds": 527.5484780898797,
+   "seconds_summed": 527.5484780898797,
+   "tokens": 54388.78787878787,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 33
+  },
+  "haiku": {
+   "all_defect_recall": 0.9745370370370371,
+   "attempted": 36,
+   "blocking_recall": 0.9675925925925927,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 104.76868511301775,
+     "seconds_summed": 104.76868511301775,
+     "tokens": 36396.666666666664,
+     "tokens_known": true,
+     "usd": 0.014492153333333334,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S2": {
+     "attempted": 3,
+     "too_few": true,
+     "valid_runs": 1
+    },
+    "S3": {
+     "all_defect_recall": 0.9166666666666666,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 79.91098215601717,
+     "seconds_summed": 79.91098215601717,
+     "tokens": 29013.666666666668,
+     "tokens_known": true,
+     "usd": 0.011179533333333333,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 114.98579379768732,
+     "seconds_summed": 114.98579379768732,
+     "tokens": 38282.666666666664,
+     "tokens_known": true,
+     "usd": 0.01570686,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.825925925925926,
+     "seconds": 100.24906758537206,
+     "seconds_summed": 100.24906758537206,
+     "tokens": 34789.333333333336,
+     "tokens_known": true,
+     "usd": 0.013847933333333333,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 173.4074579589845,
+     "seconds_summed": 173.4074579589845,
+     "tokens": 52940.333333333336,
+     "tokens_known": true,
+     "usd": 0.02254583333333333,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9629629629629629,
+     "seconds": 131.16960033929595,
+     "seconds_summed": 131.16960033929595,
+     "tokens": 43580.333333333336,
+     "tokens_known": true,
+     "usd": 0.018048066666666668,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 118.3311911271109,
+     "seconds_summed": 118.3311911271109,
+     "tokens": 40706.333333333336,
+     "tokens_known": true,
+     "usd": 0.016438646666666668,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 0.9375,
+     "attempted": 3,
+     "blocking_recall": 0.875,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 155.74356754147448,
+     "seconds_summed": 155.74356754147448,
+     "tokens": 47910.0,
+     "tokens_known": true,
+     "usd": 0.020629145,
+     "usd_known": true,
+     "valid_runs": 2
+    },
+    "T4": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9107142857142857,
+     "seconds": 120.41997101305363,
+     "seconds_summed": 120.41997101305363,
+     "tokens": 41138.333333333336,
+     "tokens_known": true,
+     "usd": 0.0166872,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 246.1549991966846,
+     "seconds_summed": 246.1549991966846,
+     "tokens": 49226.0,
+     "tokens_known": true,
+     "usd": 0.019392986666666667,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.5,
+     "false_pass": null,
+     "precision": 0.5,
+     "seconds": 346.66821234242525,
+     "seconds_summed": 346.66821234242525,
+     "tokens": 64957.0,
+     "tokens_known": true,
+     "usd": 0.02551732,
+     "usd_known": true,
+     "valid_runs": 2
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 9,
+     "detectable_change": 0.041513916698629666,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 3,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.006944444444444444,
+       "interval": [
+        -0.03935185199999999,
+        0.027777777777777776
+       ],
+       "n": 9
+      },
+      "blocking_recall": {
+       "difference": -0.03240740733333333,
+       "interval": [
+        -0.06481481477777778,
+        -0.009259259222222222
+       ],
+       "n": 9
+      },
+      "false_block": {
+       "difference": 0.25,
+       "interval": [
+        0.0,
+        0.5
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 9
+      },
+      "precision": {
+       "difference": -0.047266314000000004,
+       "interval": [
+        -0.08594944155555556,
+        -0.018004115333333334
+       ],
+       "n": 9
+      },
+      "seconds": {
+       "difference": 85.14499754509092,
+       "interval": [
+        42.28101724254545,
+        136.40404649118182
+       ],
+       "n": 11
+      },
+      "seconds_summed": {
+       "difference": 85.14499754509092,
+       "interval": [
+        42.28101724254545,
+        136.40404649118182
+       ],
+       "n": 11
+      },
+      "tokens": {
+       "difference": 24575.212121212095,
+       "interval": [
+        19557.242424242457,
+        30427.03030303018
+       ],
+       "n": 11
+      },
+      "usd": {
+       "difference": -0.09740033845454545,
+       "interval": [
+        -0.10627578172727273,
+        -0.08829542027272727
+       ],
+       "n": 11
+      }
+     },
+     "p": 0.25,
+     "p_corrected": 1.0,
+     "smallest_p": 0.00390625,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 9,
+     "detectable_change": 0.039045496872603606,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.002314814777777777,
+       "interval": [
+        -0.037037037,
+        0.03703703711111111
+       ],
+       "n": 9
+      },
+      "blocking_recall": {
+       "difference": -0.023148148111111114,
+       "interval": [
+        -0.05555555555555555,
+        0.0
+       ],
+       "n": 9
+      },
+      "false_block": {
+       "difference": 0.25,
+       "interval": [
+        0.0,
+        0.5
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 9
+      },
+      "precision": {
+       "difference": -0.047266314000000004,
+       "interval": [
+        -0.08594944155555556,
+        -0.018004115333333334
+       ],
+       "n": 9
+      },
+      "seconds": {
+       "difference": 58.87488248781818,
+       "interval": [
+        35.441834959090905,
+        93.46208359790909
+       ],
+       "n": 11
+      },
+      "seconds_summed": {
+       "difference": 58.87488248781818,
+       "interval": [
+        35.441834959090905,
+        93.46208359790909
+       ],
+       "n": 11
+      },
+      "tokens": {
+       "difference": 21710.60606060618,
+       "interval": [
+        18110.212121212182,
+        25701.00000000009
+       ],
+       "n": 11
+      },
+      "usd": {
+       "difference": -0.1285987807272727,
+       "interval": [
+        -0.1472540378181818,
+        -0.11129361890909091
+       ],
+       "n": 11
+      }
+     },
+     "p": 0.5,
+     "p_corrected": 1.0,
+     "smallest_p": 0.00390625,
+     "verdict": "not resolved",
+     "wins": 0
+    }
+   },
+   "false_block": 0.25,
+   "false_pass": 0.0,
+   "invalid_tokens": 161545,
+   "no_valid_case": false,
+   "pareto": "no",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.9074603174603174,
+   "seats": [
+    "claude-haiku-5-5"
+   ],
+   "seconds": 153.8008661973749,
+   "seconds_summed": 153.8008661973749,
+   "tokens": 43540.06060606061,
+   "tokens_known": true,
+   "usd": 0.017680516212121213,
+   "usd_known": true,
+   "valid_runs": 32
+  },
+  "haiku-luna-luna": {
+   "all_defect_recall": 0.9861111111111112,
+   "attempted": 36,
+   "blocking_recall": 0.9907407407407407,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 187.8237505700284,
+     "seconds_summed": 301.8948387117125,
+     "tokens": 55580.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "attempted": 3,
+     "too_few": true,
+     "valid_runs": 1
+    },
+    "S3": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 79.91098215601717,
+     "seconds_summed": 181.17731674939083,
+     "tokens": 45080.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9259259259259259,
+     "seconds": 114.98579379768732,
+     "seconds_summed": 215.53970846479447,
+     "tokens": 54456.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8424242424242424,
+     "seconds": 100.24906758537206,
+     "seconds_summed": 180.81304030376486,
+     "tokens": 50452.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 173.4074579589845,
+     "seconds_summed": 240.24711018265225,
+     "tokens": 69535.66666666667,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9296296296296296,
+     "seconds": 131.16960033929595,
+     "seconds_summed": 228.03999387434064,
+     "tokens": 60767.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9333333333333332,
+     "seconds": 118.3311911271109,
+     "seconds_summed": 222.8372759044481,
+     "tokens": 58646.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.95,
+     "seconds": 155.74356754147448,
+     "seconds_summed": 248.21990693255793,
+     "tokens": 64359.5,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 2
+    },
+    "T4": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9107142857142857,
+     "seconds": 120.41997101305363,
+     "seconds_summed": 214.56938623109212,
+     "tokens": 58540.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 246.1549991966846,
+     "seconds_summed": 359.7684685846325,
+     "tokens": 66799.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.5,
+     "false_pass": null,
+     "precision": 0.5,
+     "seconds": 346.66821234242525,
+     "seconds_summed": 451.50106336537283,
+     "tokens": 83426.5,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 2
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 9,
+     "detectable_change": 0.023027777685666665,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 1,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.004629629555555555,
+       "interval": [
+        -0.02314814833333333,
+        0.032407407444444446
+       ],
+       "n": 9
+      },
+      "blocking_recall": {
+       "difference": -0.009259259222222222,
+       "interval": [
+        -0.027777777666666663,
+        0.0
+       ],
+       "n": 9
+      },
+      "false_block": {
+       "difference": 0.25,
+       "interval": [
+        0.0,
+        0.5
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 9
+      },
+      "precision": {
+       "difference": -0.06107102777777778,
+       "interval": [
+        -0.09210090322222222,
+        -0.03348030566666667
+       ],
+       "n": 9
+      },
+      "seconds": {
+       "difference": 92.69545804118182,
+       "interval": [
+        49.16944365309091,
+        143.25913612572728
+       ],
+       "n": 11
+      },
+      "seconds_summed": {
+       "difference": 189.94486855754548,
+       "interval": [
+        144.13398661127275,
+        243.52541323900002
+       ],
+       "n": 11
+      },
+      "tokens": {
+       "difference": 41730.030303030275,
+       "interval": [
+        36521.712121212,
+        47824.12121212127
+       ],
+       "n": 11
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.00390625,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 9,
+     "detectable_change": 0.0,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.009259259222222224,
+       "interval": [
+        -0.018518518666666664,
+        0.041666666666666664
+       ],
+       "n": 9
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 9
+      },
+      "false_block": {
+       "difference": 0.25,
+       "interval": [
+        0.0,
+        0.5
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 9
+      },
+      "precision": {
+       "difference": -0.06107102777777778,
+       "interval": [
+        -0.09210090322222222,
+        -0.03348030566666667
+       ],
+       "n": 9
+      },
+      "seconds": {
+       "difference": 66.42534298390909,
+       "interval": [
+        38.64280680790909,
+        101.79314924336363
+       ],
+       "n": 11
+      },
+      "seconds_summed": {
+       "difference": 163.67475349981817,
+       "interval": [
+        134.3797276180909,
+        201.44251044472728
+       ],
+       "n": 11
+      },
+      "tokens": {
+       "difference": 38865.42424242427,
+       "interval": [
+        35042.34848484863,
+        43038.333333333365
+       ],
+       "n": 11
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.00390625,
+     "verdict": "not resolved",
+     "wins": 0
+    }
+   },
+   "false_block": 0.25,
+   "false_pass": 0.0,
+   "invalid_tokens": 231128,
+   "no_valid_case": false,
+   "pareto": "no",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.895036075036075,
+   "seats": [
+    "claude-haiku-5-5",
+    "gpt-6-luna",
+    "gpt-6-luna"
+   ],
+   "seconds": 161.35132669346675,
+   "seconds_summed": 258.6007372095236,
+   "tokens": 60694.878787878784,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 32
+  },
+  "haiku-qwen": {
+   "all_defect_recall": 0.9907407407407407,
+   "attempted": 36,
+   "blocking_recall": 0.9907407407407407,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 108.81125755406295,
+     "seconds_summed": 203.5067675957301,
+     "tokens": 52148.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "attempted": 3,
+     "too_few": true,
+     "valid_runs": 1
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 83.64068565634079,
+     "seconds_summed": 162.4840038016749,
+     "tokens": 42037.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 114.98579379768732,
+     "seconds_summed": 198.3530642244344,
+     "tokens": 51620.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8257575757575758,
+     "seconds": 109.53192887369853,
+     "seconds_summed": 191.74188259337097,
+     "tokens": 49630.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 331.91053501834784,
+     "seconds_summed": 505.3179929773323,
+     "tokens": 95095.66666666667,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9393939393939394,
+     "seconds": 136.85815250532082,
+     "seconds_summed": 246.40838478032188,
+     "tokens": 61127.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9629629629629629,
+     "seconds": 122.1724608944108,
+     "seconds_summed": 222.5070008955275,
+     "tokens": 57158.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 329.5838508006418,
+     "seconds_summed": 452.5505855260417,
+     "tokens": 71787.5,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 2
+    },
+    "T4": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.825925925925926,
+     "seconds": 122.65487714561944,
+     "seconds_summed": 221.26882210498056,
+     "tokens": 57217.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 269.1545292126636,
+     "seconds_summed": 390.56679135506664,
+     "tokens": 67736.33333333333,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 1.0,
+     "false_pass": null,
+     "precision": 0.5,
+     "seconds": 352.20965657941997,
+     "seconds_summed": 536.309783674893,
+     "tokens": 92054.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 2
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 9,
+     "detectable_change": 0.023027777685666665,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 1,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.009259259222222222,
+       "interval": [
+        -0.013888889,
+        0.03703703688888889
+       ],
+       "n": 9
+      },
+      "blocking_recall": {
+       "difference": -0.009259259222222222,
+       "interval": [
+        -0.027777777666666663,
+        0.0
+       ],
+       "n": 9
+      },
+      "false_block": {
+       "difference": 0.5,
+       "interval": [
+        0.0,
+        1.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 9
+      },
+      "precision": {
+       "difference": -0.058810325555555557,
+       "interval": [
+        -0.10501309377777777,
+        -0.020108492444444445
+       ],
+       "n": 9
+      },
+      "seconds": {
+       "difference": 120.57265207863635,
+       "interval": [
+        69.20451939681817,
+        178.86397970409092
+       ],
+       "n": 11
+      },
+      "seconds_summed": {
+       "difference": 234.16368403227273,
+       "interval": [
+        165.5408340539091,
+        313.1274150524545
+       ],
+       "n": 11
+      },
+      "tokens": {
+       "difference": 44454.53030303036,
+       "interval": [
+        35699.712121212186,
+        54697.56060606073
+       ],
+       "n": 11
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.00390625,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 9,
+     "detectable_change": 0.0,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.013888888888888888,
+       "interval": [
+        -0.009259259333333332,
+        0.046296296333333334
+       ],
+       "n": 9
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 9
+      },
+      "false_block": {
+       "difference": 0.5,
+       "interval": [
+        0.0,
+        1.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 9
+      },
+      "precision": {
+       "difference": -0.058810325555555557,
+       "interval": [
+        -0.10501309377777777,
+        -0.020108492444444445
+       ],
+       "n": 9
+      },
+      "seconds": {
+       "difference": 94.3025370210909,
+       "interval": [
+        47.595579313818185,
+        146.00345161245454
+       ],
+       "n": 11
+      },
+      "seconds_summed": {
+       "difference": 207.89356897490907,
+       "interval": [
+        145.77558963390908,
+        278.2283395091818
+       ],
+       "n": 11
+      },
+      "tokens": {
+       "difference": 41589.92424242427,
+       "interval": [
+        34271.833333333365,
+        50025.72727272736
+       ],
+       "n": 11
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.00390625,
+     "verdict": "not resolved",
+     "wins": 0
+    }
+   },
+   "false_block": 0.5,
+   "false_pass": 0.0,
+   "invalid_tokens": 240964,
+   "no_valid_case": false,
+   "pareto": "no",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.8970707070707071,
+   "seats": [
+    "claude-haiku-5-5",
+    "qwen4-max"
+   ],
+   "seconds": 189.2285207307467,
+   "seconds_summed": 302.81955268448854,
+   "tokens": 63419.378787878784,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 32
+  },
+  "luna": {
+   "all_defect_recall": 0.7083333333333333,
+   "attempted": 36,
+   "blocking_recall": 0.8083333333333333,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.7916666666666666,
+     "attempted": 3,
+     "blocking_recall": 0.8333333333333334,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 148.07665688443618,
+     "seconds_summed": 148.07665688443618,
+     "tokens": 10710.333333333334,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 0.75,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 43.59926588196928,
+     "seconds_summed": 43.59926588196928,
+     "tokens": 8144.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 0.75,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 50.31786601330774,
+     "seconds_summed": 50.31786601330774,
+     "tokens": 8011.666666666667,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.625,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 53.05881491171507,
+     "seconds_summed": 53.05881491171507,
+     "tokens": 8236.333333333334,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 0.75,
+     "attempted": 3,
+     "blocking_recall": 0.8333333333333334,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 45.5663169856028,
+     "seconds_summed": 45.5663169856028,
+     "tokens": 8131.333333333333,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 35.06121428396242,
+     "seconds_summed": 35.06121428396242,
+     "tokens": 8399.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 0.7083333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9333333333333332,
+     "seconds": 48.30125780737338,
+     "seconds_summed": 48.30125780737338,
+     "tokens": 8590.333333333334,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 0.6666666666666666,
+     "attempted": 3,
+     "blocking_recall": 0.5833333333333334,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9444444444444445,
+     "seconds": 50.43058724227982,
+     "seconds_summed": 50.43058724227982,
+     "tokens": 8865.333333333334,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 0.75,
+     "attempted": 3,
+     "blocking_recall": 0.5833333333333334,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 43.02823621407151,
+     "seconds_summed": 43.02823621407151,
+     "tokens": 8045.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 0.7083333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 45.57923220175629,
+     "seconds_summed": 45.57923220175629,
+     "tokens": 8599.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 0.5833333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.5833333333333334,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 56.571445543939866,
+     "seconds_summed": 56.571445543939866,
+     "tokens": 8749.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 51.33903892990202,
+     "seconds_summed": 51.33903892990202,
+     "tokens": 9185.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.1275705637247254,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 9,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.275,
+       "interval": [
+        -0.3125000002,
+        -0.24166666660000002
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.1916666667,
+       "interval": [
+        -0.2916666668,
+        -0.1
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.012222222299999998,
+       "interval": [
+        -0.030000000199999998,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -11.695344727416668,
+       "interval": [
+        -38.78836378166667,
+        12.879904140999999
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": -11.695344727416668,
+       "interval": [
+        -38.78836378166667,
+        12.879904140999999
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": -10271.833333333334,
+       "interval": [
+        -11454.055555555498,
+        -9211.166666666582
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 0.00390625,
+     "p_corrected": 0.046875,
+     "smallest_p": 0.001953125,
+     "verdict": "worse",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.13395755355858052,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 8,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.27083333330000003,
+       "interval": [
+        -0.3,
+        -0.2458333333
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.1833333334,
+       "interval": [
+        -0.2833333336,
+        -0.0916666665
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.012222222299999998,
+       "interval": [
+        -0.030000000199999998,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -36.22217861825,
+       "interval": [
+        -67.5518622265,
+        -5.963775291583334
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": -36.22217861825,
+       "interval": [
+        -67.5518622265,
+        -5.963775291583334
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": -12896.833333333334,
+       "interval": [
+        -15186.583333333334,
+        -10760.555555555582
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 0.0078125,
+     "p_corrected": 0.1015625,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    }
+   },
+   "false_block": 0.0,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "yes",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.9877777777777779,
+   "seats": [
+    "gpt-6-luna"
+   ],
+   "seconds": 55.91082774169303,
+   "seconds_summed": 55.91082774169303,
+   "tokens": 8639.027777777777,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 36
+  },
+  "qwen": {
+   "all_defect_recall": 0.9458333333333334,
+   "attempted": 36,
+   "blocking_recall": 0.9666666666666666,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.9166666666666666,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 98.73808248271234,
+     "seconds_summed": 98.73808248271234,
+     "tokens": 15751.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 81.07347620290238,
+     "seconds_summed": 81.07347620290238,
+     "tokens": 13905.5,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 2
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 82.57302164565772,
+     "seconds_summed": 82.57302164565772,
+     "tokens": 13024.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 83.36727042674708,
+     "seconds_summed": 83.36727042674708,
+     "tokens": 13338.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9629629629629629,
+     "seconds": 91.49281500799891,
+     "seconds_summed": 91.49281500799891,
+     "tokens": 14840.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 331.91053501834784,
+     "seconds_summed": 331.91053501834784,
+     "tokens": 42155.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 115.23878444102593,
+     "seconds_summed": 115.23878444102593,
+     "tokens": 17547.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 104.17580976841661,
+     "seconds_summed": 104.17580976841661,
+     "tokens": 16452.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 228.18904489371926,
+     "seconds_summed": 228.18904489371926,
+     "tokens": 21084.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 0.8333333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.8333333333333334,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8611111111111112,
+     "seconds": 100.84885109192692,
+     "seconds_summed": 100.84885109192692,
+     "tokens": 16079.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 144.411792158382,
+     "seconds_summed": 144.411792158382,
+     "tokens": 18510.333333333332,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.3333333333333333,
+     "false_pass": null,
+     "precision": 0.5,
+     "seconds": 228.06328190226728,
+     "seconds_summed": 228.06328190226728,
+     "tokens": 30058.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.045824699203407294,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 3,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0375,
+       "interval": [
+        -0.07500000009999999,
+        -0.0041666666
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.033333333300000004,
+       "interval": [
+        -0.075,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.1666666665,
+       "interval": [
+        0.0,
+        0.333333333
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0217592593,
+       "interval": [
+        -0.0532407408,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 73.23405795083333,
+       "interval": [
+        38.77913645291667,
+        120.41312881466666
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 73.23405795083333,
+       "interval": [
+        38.77913645291667,
+        120.41312881466666
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 484.59722222233336,
+       "interval": [
+        -3375.222222222083,
+        5988.5
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 0.25,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.03165796029935475,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 3,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.033333333300000004,
+       "interval": [
+        -0.0708333333,
+        0.0
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.024999999899999997,
+       "interval": [
+        -0.04999999979999999,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.1666666665,
+       "interval": [
+        0.0,
+        0.333333333
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0217592593,
+       "interval": [
+        -0.0532407408,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 48.707224060250006,
+       "interval": [
+        9.27178725175,
+        92.99642515475
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 48.707224060250006,
+       "interval": [
+        9.27178725175,
+        92.99642515475
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": -2140.402777777667,
+       "interval": [
+        -5361.13888888875,
+        2010.8333333335834
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 0.25,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    }
+   },
+   "false_block": 0.16666666666666666,
+   "false_pass": 0.0,
+   "invalid_tokens": 14278,
+   "no_valid_case": false,
+   "pareto": "no",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.9347643097643098,
+   "seats": [
+    "qwen4-max"
+   ],
+   "seconds": 140.84023042000868,
+   "seconds_summed": 140.84023042000868,
+   "tokens": 19395.458333333332,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 35
+  },
+  "sol": {
+   "all_defect_recall": 0.9416666666666667,
+   "attempted": 36,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 268.180493209123,
+     "seconds_summed": 268.180493209123,
+     "tokens": 20716.666666666668,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 77.21787655128476,
+     "seconds_summed": 77.21787655128476,
+     "tokens": 9534.333333333334,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 69.52227368826668,
+     "seconds_summed": 69.52227368826668,
+     "tokens": 8676.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 82.90235321898945,
+     "seconds_summed": 82.90235321898945,
+     "tokens": 9422.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 96.80790475670558,
+     "seconds_summed": 96.80790475670558,
+     "tokens": 10419.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 25.74584268863934,
+     "seconds_summed": 25.74584268863934,
+     "tokens": 7607.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 113.80646431236528,
+     "seconds_summed": 113.80646431236528,
+     "tokens": 11580.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 118.65271269801694,
+     "seconds_summed": 118.65271269801694,
+     "tokens": 11977.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9696969696969697,
+     "seconds": 141.8765642369011,
+     "seconds_summed": 141.8765642369011,
+     "tokens": 12720.666666666666,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 91.09153481208098,
+     "seconds_summed": 91.09153481208098,
+     "tokens": 10633.333333333334,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 187.8215277690906,
+     "seconds_summed": 187.8215277690906,
+     "tokens": 12228.333333333334,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 60.52643981932973,
+     "seconds_summed": 60.52643981932973,
+     "tokens": 8887.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.0,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0416666667,
+       "interval": [
+        -0.0791666668,
+        -0.0041666666000000005
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0030303030000000002,
+       "interval": [
+        -0.009090909,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 43.573159844416665,
+       "interval": [
+        12.501331106916668,
+        81.3677484925
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 43.573159844416665,
+       "interval": [
+        12.501331106916668,
+        81.3677484925
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": -7710.527777777667,
+       "interval": [
+        -9014.8055555555,
+        -5824.8888888887495
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.020724999917099994,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0375,
+       "interval": [
+        -0.0708333333,
+        -0.008333333299999999
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": 0.008333333299999999,
+       "interval": [
+        0.0,
+        0.024999999899999997
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0030303030000000002,
+       "interval": [
+        -0.009090909,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 19.046325953666667,
+       "interval": [
+        -16.07525579675,
+        61.41031024766667
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 19.046325953666667,
+       "interval": [
+        -16.07525579675,
+        61.41031024766667
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": -10335.52777777775,
+       "interval": [
+        -13386.861111111168,
+        -7114.027777777749
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 1
+    }
+   },
+   "false_block": 0.0,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "yes",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.9969696969696968,
+   "seats": [
+    "gpt-6.1-sol"
+   ],
+   "seconds": 111.17933231339946,
+   "seconds_summed": 111.17933231339946,
+   "tokens": 11200.333333333334,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 36
+  },
+  "sonnet": {
+   "all_defect_recall": 0.9833333333333334,
+   "attempted": 36,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 65.48169420302536,
+     "seconds_summed": 65.48169420302536,
+     "tokens": 19460.0,
+     "tokens_known": true,
+     "usd": 0.12246820000000001,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 56.05951445604054,
+     "seconds_summed": 56.05951445604054,
+     "tokens": 18317.0,
+     "tokens_known": true,
+     "usd": 0.11080260000000001,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 44.79634429661868,
+     "seconds_summed": 44.79634429661868,
+     "tokens": 15622.0,
+     "tokens_known": true,
+     "usd": 0.09172100000000001,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.9166666666666666,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 46.58816887826348,
+     "seconds_summed": 46.58816887826348,
+     "tokens": 16099.0,
+     "tokens_known": true,
+     "usd": 0.09431260000000001,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 60.86611407009574,
+     "seconds_summed": 60.86611407009574,
+     "tokens": 18805.0,
+     "tokens_known": true,
+     "usd": 0.11912,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 50.865580656953775,
+     "seconds_summed": 50.865580656953775,
+     "tokens": 17452.0,
+     "tokens_known": true,
+     "usd": 0.097985,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 68.87836378269519,
+     "seconds_summed": 68.87836378269519,
+     "tokens": 20409.333333333332,
+     "tokens_known": true,
+     "usd": 0.13120733333333334,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 68.83761049729462,
+     "seconds_summed": 68.83761049729462,
+     "tokens": 21168.333333333332,
+     "tokens_known": true,
+     "usd": 0.1353461333333333,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 170.11145229102112,
+     "seconds_summed": 170.11145229102112,
+     "tokens": 22873.666666666668,
+     "tokens_known": true,
+     "usd": 0.13149053333333335,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 63.06934806564823,
+     "seconds_summed": 63.06934806564823,
+     "tokens": 19773.333333333332,
+     "tokens_known": true,
+     "usd": 0.12205833333333334,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 62.66243368526921,
+     "seconds_summed": 62.66243368526921,
+     "tokens": 19021.666666666668,
+     "tokens_known": true,
+     "usd": 0.11879526666666666,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 53.05744474660605,
+     "seconds_summed": 53.05744474660605,
+     "tokens": 17929.0,
+     "tokens_known": true,
+     "usd": 0.101385,
+     "usd_known": true,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.020724999917099994,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0041666667,
+       "interval": [
+        -0.0125000001,
+        0.0208333335
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": 0.008333333299999999,
+       "interval": [
+        0.0,
+        0.024999999899999997
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -24.526833890749998,
+       "interval": [
+        -56.55153548508333,
+        4.391214661916667
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": -24.526833890749998,
+       "interval": [
+        -56.55153548508333,
+        4.391214661916667
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": -2624.999999999833,
+       "interval": [
+        -5065.777777777584,
+        -446.69444444441666
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": -0.028799849833333335,
+       "interval": [
+        -0.05003341091666667,
+        -0.009659172
+       ],
+       "n": 12
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 1
+    }
+   },
+   "false_block": 0.0,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "yes",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 1.0,
+   "seats": [
+    "claude-sonnet-5-6"
+   ],
+   "seconds": 67.60617246912766,
+   "seconds_summed": 67.60617246912766,
+   "tokens": 18910.861111111113,
+   "tokens_known": true,
+   "usd": 0.11472433333333333,
+   "usd_known": true,
+   "valid_runs": 36
+  },
+  "sonnet55": {
+   "all_defect_recall": 0.9791666666666666,
+   "attempted": 36,
+   "blocking_recall": 0.9916666666666666,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 62.79121609055437,
+     "seconds_summed": 62.79121609055437,
+     "tokens": 18103.0,
+     "tokens_known": true,
+     "usd": 0.1114362,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 61.410255511756986,
+     "seconds_summed": 61.410255511756986,
+     "tokens": 18306.333333333332,
+     "tokens_known": true,
+     "usd": 0.11321793333333334,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 61.435436733920746,
+     "seconds_summed": 61.435436733920746,
+     "tokens": 17270.333333333332,
+     "tokens_known": true,
+     "usd": 0.11074033333333333,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 65.73348158039153,
+     "seconds_summed": 65.73348158039153,
+     "tokens": 18312.0,
+     "tokens_known": true,
+     "usd": 0.11896659999999999,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 64.5031112623401,
+     "seconds_summed": 64.5031112623401,
+     "tokens": 18353.333333333332,
+     "tokens_known": true,
+     "usd": 0.11713533333333333,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 105.90391509242666,
+     "seconds_summed": 105.90391509242666,
+     "tokens": 24920.333333333332,
+     "tokens_known": true,
+     "usd": 0.17518833333333336,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 79.54777256826249,
+     "seconds_summed": 79.54777256826249,
+     "tokens": 20854.666666666668,
+     "tokens_known": true,
+     "usd": 0.13819266666666666,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 100.35518589701194,
+     "seconds_summed": 100.35518589701194,
+     "tokens": 24568.333333333332,
+     "tokens_known": true,
+     "usd": 0.17187213333333332,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 89.39353176074412,
+     "seconds_summed": 89.39353176074412,
+     "tokens": 21669.333333333332,
+     "tokens_known": true,
+     "usd": 0.15081393333333334,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 63.430793352347486,
+     "seconds_summed": 63.430793352347486,
+     "tokens": 18585.333333333332,
+     "tokens_known": true,
+     "usd": 0.11270633333333334,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 219.85262699906403,
+     "seconds_summed": 219.85262699906403,
+     "tokens": 29037.0,
+     "tokens_known": true,
+     "usd": 0.19289006666666667,
+     "usd_known": true,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 131.23874946862148,
+     "seconds_summed": 131.23874946862148,
+     "tokens": 28450.333333333332,
+     "tokens_known": true,
+     "usd": 0.20913033333333333,
+     "usd_known": true,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.020724999917099994,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 1,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0041666667,
+       "interval": [
+        -0.0208333335,
+        0.0125000001
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.008333333299999999,
+       "interval": [
+        -0.024999999899999997,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 24.526833890749998,
+       "interval": [
+        -4.428925673666668,
+        56.41505176233333
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 24.526833890749998,
+       "interval": [
+        -4.428925673666668,
+        56.41505176233333
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 2624.999999999833,
+       "interval": [
+        443.5833333331666,
+        5047.44444444425
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": 0.028799849833333335,
+       "interval": [
+        0.009634283166666667,
+        0.05000935541666667
+       ],
+       "n": 12
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    }
+   },
+   "false_block": 0.0,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "no",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 1.0,
+   "seats": [
+    "claude-sonnet-5-5"
+   ],
+   "seconds": 92.13300635978682,
+   "seconds_summed": 92.13300635978682,
+   "tokens": 21535.86111111111,
+   "tokens_known": true,
+   "usd": 0.14352418333333333,
+   "usd_known": true,
+   "valid_runs": 36
+  },
+  "terra": {
+   "all_defect_recall": 0.9375,
+   "attempted": 36,
+   "blocking_recall": 0.9833333333333334,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.9166666666666666,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8393939393939394,
+     "seconds": 33.67484268033877,
+     "seconds_summed": 33.67484268033877,
+     "tokens": 7582.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9393939393939394,
+     "seconds": 31.242179848331336,
+     "seconds_summed": 31.242179848331336,
+     "tokens": 7448.666666666667,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 26.905757495590176,
+     "seconds_summed": 26.905757495590176,
+     "tokens": 6686.666666666667,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9444444444444445,
+     "seconds": 29.45505438023247,
+     "seconds_summed": 29.45505438023247,
+     "tokens": 6936.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9666666666666667,
+     "seconds": 34.02824976621196,
+     "seconds_summed": 34.02824976621196,
+     "tokens": 7479.666666666667,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 9.3746743570858,
+     "seconds_summed": 9.3746743570858,
+     "tokens": 6963.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9259259259259259,
+     "seconds": 31.521213647676632,
+     "seconds_summed": 31.521213647676632,
+     "tokens": 7647.333333333333,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8757575757575758,
+     "seconds": 35.253063790965825,
+     "seconds_summed": 35.253063790965825,
+     "tokens": 8020.333333333333,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 0.8333333333333334,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8962962962962964,
+     "seconds": 33.533648008403055,
+     "seconds_summed": 33.533648008403055,
+     "tokens": 7471.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 27.282619004991528,
+     "seconds_summed": 27.282619004991528,
+     "tokens": 7615.333333333333,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9220779220779222,
+     "seconds": 31.60607757760833,
+     "seconds_summed": 31.60607757760833,
+     "tokens": 7409.333333333333,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": 1.0,
+     "seconds": 22.077297603944317,
+     "seconds_summed": 22.077297603944317,
+     "tokens": 7526.333333333333,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.04145000008289999,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 1,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0458333333,
+       "interval": [
+        -0.0833333333,
+        -0.0083333333
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.0166666667,
+       "interval": [
+        -0.0500000001,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.06900432910000001,
+       "interval": [
+        -0.09986532000000001,
+        -0.0398316499
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -38.776615955833336,
+       "interval": [
+        -58.186702172666664,
+        -26.708057250249997
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": -38.776615955833336,
+       "interval": [
+        -58.186702172666664,
+        -26.708057250249997
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": -11512.055555555498,
+       "interval": [
+        -12513.888888888918,
+        -10587.194444444416
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.04835833336491428,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 1,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0416666666,
+       "interval": [
+        -0.0791666665,
+        -0.008333333299999999
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.0083333334,
+       "interval": [
+        -0.0500000001,
+        0.024999999899999997
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.06900432910000001,
+       "interval": [
+        -0.09986532000000001,
+        -0.0398316499
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -63.30344984616667,
+       "interval": [
+        -91.44633637058332,
+        -41.5649143285
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": -63.30344984616667,
+       "interval": [
+        -91.44633637058332,
+        -41.5649143285
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": -14137.055555555584,
+       "interval": [
+        -16424.36111111125,
+        -12067.972222222166
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 1
+    }
+   },
+   "false_block": 0.0,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "yes",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.9372687918142464,
+   "seats": [
+    "gpt-6.1-terra"
+   ],
+   "seconds": 28.82955651344835,
+   "seconds_summed": 28.82955651344835,
+   "tokens": 7398.805555555556,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 36
+  },
+  "wonder": {
+   "all_defect_recall": 0.9666666666666666,
+   "attempted": 36,
+   "blocking_recall": 0.9916666666666666,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 40.20634146306353,
+     "seconds_summed": 40.20634146306353,
+     "tokens": 15973.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 59.759358061555155,
+     "seconds_summed": 59.759358061555155,
+     "tokens": 14519.333333333334,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 57.15626713361902,
+     "seconds_summed": 57.15626713361902,
+     "tokens": 17287.666666666668,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 39.28947763959877,
+     "seconds_summed": 39.28947763959877,
+     "tokens": 14621.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9629629629629629,
+     "seconds": 38.81535270701473,
+     "seconds_summed": 38.81535270701473,
+     "tokens": 15460.333333333334,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 114.07540801671955,
+     "seconds_summed": 114.07540801671955,
+     "tokens": 30709.333333333332,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9629629629629629,
+     "seconds": 59.10755038758119,
+     "seconds_summed": 59.10755038758119,
+     "tokens": 20419.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8916666666666666,
+     "seconds": 83.18075192797308,
+     "seconds_summed": 83.18075192797308,
+     "tokens": 18900.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 67.11340121474738,
+     "seconds_summed": 67.11340121474738,
+     "tokens": 17396.333333333332,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 0.9166666666666666,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 79.24768536863849,
+     "seconds_summed": 79.24768536863849,
+     "tokens": 18600.666666666668,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 0.9583333333333334,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9583333333333334,
+     "seconds": 94.77030192726913,
+     "seconds_summed": 94.77030192726913,
+     "tokens": 20812.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 1.0,
+     "false_pass": null,
+     "precision": 0.0,
+     "seconds": 271.21134749768925,
+     "seconds_summed": 271.21134749768925,
+     "tokens": 38093.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.020724999917099994,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 1,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0166666667,
+       "interval": [
+        -0.045833333500000004,
+        0.008333333499999998
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": -0.008333333299999999,
+       "interval": [
+        -0.024999999899999997,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.5,
+       "interval": [
+        0.0,
+        1.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0307407408,
+       "interval": [
+        -0.05240740740000001,
+        -0.0120370371
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 16.054931143083333,
+       "interval": [
+        -20.7961207115,
+        58.832770525916665
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 16.054931143083333,
+       "interval": [
+        -20.7961207115,
+        58.832770525916665
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 1321.8055555555,
+       "interval": [
+        -2274.5277777778333,
+        5790.555555555334
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.0,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0125,
+       "interval": [
+        -0.0375,
+        0.0
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.5,
+       "interval": [
+        0.0,
+        1.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.0307407408,
+       "interval": [
+        -0.05240740740000001,
+        -0.0120370371
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": -8.471902747666666,
+       "interval": [
+        -38.90839053125,
+        24.690543628083336
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": -8.471902747666666,
+       "interval": [
+        -38.90839053125,
+        24.690543628083336
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": -1303.1944444445,
+       "interval": [
+        -3770.6388888889164,
+        1486.6666666666667
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    }
+   },
+   "false_block": 0.5,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "yes",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.8811447811447812,
+   "seats": [
+    "muse-wonder-1.0"
+   ],
+   "seconds": 83.66110361212243,
+   "seconds_summed": 83.66110361212243,
+   "tokens": 20232.666666666668,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 36
+  },
+  "wonder-sol-ember": {
+   "all_defect_recall": 0.975,
+   "attempted": 36,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9696969696969697,
+     "seconds": 268.180493209123,
+     "seconds_summed": 357.5676114188197,
+     "tokens": 58469.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 77.21787655128476,
+     "seconds_summed": 175.4200715951932,
+     "tokens": 42700.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 69.52227368826668,
+     "seconds_summed": 172.55322412393676,
+     "tokens": 46124.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S4": {
+     "all_defect_recall": 0.875,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 82.90235321898945,
+     "seconds_summed": 161.8106957025981,
+     "tokens": 42298.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9666666666666667,
+     "seconds": 96.80790475670558,
+     "seconds_summed": 165.29985890568545,
+     "tokens": 42157.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "S6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 0.0,
+     "false_pass": null,
+     "precision": null,
+     "seconds": 125.38453274569474,
+     "seconds_summed": 221.09402864837708,
+     "tokens": 69964.66666666667,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9393939393939394,
+     "seconds": 113.80646431236528,
+     "seconds_summed": 227.72557924571447,
+     "tokens": 55705.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T2": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9137529137529138,
+     "seconds": 121.6338637653583,
+     "seconds_summed": 262.11809395160526,
+     "tokens": 56393.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T3": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9777777777777779,
+     "seconds": 141.8765642369011,
+     "seconds_summed": 268.0356865752644,
+     "tokens": 54886.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T4": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9629629629629629,
+     "seconds": 93.4848529190446,
+     "seconds_summed": 228.10811893510012,
+     "tokens": 53504.333333333336,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T5": {
+     "all_defect_recall": 1.0,
+     "attempted": 3,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9259259259259259,
+     "seconds": 194.604014478003,
+     "seconds_summed": 352.09222535548423,
+     "tokens": 58260.666666666664,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    },
+    "T6": {
+     "all_defect_recall": null,
+     "attempted": 3,
+     "blocking_recall": null,
+     "false_block": 1.0,
+     "false_pass": null,
+     "precision": 0.0,
+     "seconds": 271.21134749768925,
+     "seconds_summed": 448.159027745404,
+     "tokens": 87008.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 3
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 10,
+     "detectable_change": 0.0,
+     "first_holm_threshold": 0.004166666666666667,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0083333333,
+       "interval": [
+        -0.0375,
+        0.0166666668
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.5,
+       "interval": [
+        0.0,
+        1.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.034382284299999996,
+       "interval": [
+        -0.0528774928,
+        -0.017104377
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 70.44653931258334,
+       "interval": [
+        32.66112386425,
+        113.74510317125
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 185.72584604766666,
+       "interval": [
+        139.90698351950002,
+        238.88571423366668
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 36711.86111111117,
+       "interval": [
+        30508.80555555575,
+        44198.444444444416
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 0
+    },
+    "sonnet55": {
+     "cases": 10,
+     "detectable_change": 0.020724999917099994,
+     "first_holm_threshold": 0.0038461538461538464,
+     "losses": 0,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0041666666000000005,
+       "interval": [
+        -0.033333333300000004,
+        0.0166666668
+       ],
+       "n": 10
+      },
+      "blocking_recall": {
+       "difference": 0.008333333299999999,
+       "interval": [
+        0.0,
+        0.024999999899999997
+       ],
+       "n": 10
+      },
+      "false_block": {
+       "difference": 0.5,
+       "interval": [
+        0.0,
+        1.0
+       ],
+       "n": 2
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 10
+      },
+      "precision": {
+       "difference": -0.034382284299999996,
+       "interval": [
+        -0.0528774928,
+        -0.017104377
+       ],
+       "n": 10
+      },
+      "seconds": {
+       "difference": 45.919705421833335,
+       "interval": [
+        16.14559195475,
+        83.33821757116668
+       ],
+       "n": 12
+      },
+      "seconds_summed": {
+       "difference": 161.19901215708333,
+       "interval": [
+        125.90842283658333,
+        203.13397771916667
+       ],
+       "n": 12
+      },
+      "tokens": {
+       "difference": 34086.86111111117,
+       "interval": [
+        29134.166666666748,
+        39813.083333333416
+       ],
+       "n": 12
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "p": 1.0,
+     "p_corrected": 1.0,
+     "smallest_p": 0.001953125,
+     "verdict": "not resolved",
+     "wins": 1
+    }
+   },
+   "false_block": 0.5,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "no",
+   "pareto_cases": 10,
+   "planned": 36,
+   "precision": 0.877834286925196,
+   "seats": [
+    "muse-wonder-1.0",
+    "gpt-6.1-sol",
+    "muse-ember-1.1"
+   ],
+   "seconds": 138.0527117816188,
+   "seconds_summed": 253.33201851693192,
+   "tokens": 55622.72222222222,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 36
+  }
+ },
+ "baselines": [
+  "sonnet",
+  "sonnet55"
+ ],
+ "first_lines": [
+  "No model was removed at preflight.",
+  "The case documents and keys were written by `claude-opus-5-6`."
+ ],
+ "limits": [
+  "A join of seat findings is not the full `/sc:spec-panel` or `/sc:reflect` pipeline: those add ledgers and debate, and `review caller-eval` measures them.",
+  "Arms that share a model are not independent of each other.",
+  "A wrong finding that two seats both report counts twice against precision, unless it matches a key item.",
+  "No repeated-Sonnet control was run, because the seating rule does not allow Sonnet twice, so no combination's gain is separated from the gain of extra calls.",
+  "The answer keys are model-written.",
+  "Cost is a client-side estimate from Claude Code, not a bill; it reads `not recorded` when a call has no list or managed price."
+ ],
+ "primary": "wonder-sol-ember",
+ "schema": "combo-eval-score/1"
+}

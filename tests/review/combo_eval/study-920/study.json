@@ -1,0 +1,29 @@
+{
+  "schema": "combo-eval-study/1",
+  "baselines": ["sonnet", "sonnet55"],
+  "primary": "wonder-sol-ember",
+  "arms": [
+    {"id": "sonnet", "seats": ["claude-sonnet-5-6"]},
+    {"id": "sonnet55", "seats": ["claude-sonnet-5-5"]},
+    {"id": "haiku", "seats": ["claude-haiku-5-5"]},
+    {"id": "sol", "seats": ["gpt-6.1-sol"]},
+    {"id": "terra", "seats": ["gpt-6.1-terra"]},
+    {"id": "luna", "seats": ["gpt-6-luna"]},
+    {"id": "ember", "seats": ["muse-ember-1.1"]},
+    {"id": "wonder", "seats": ["muse-wonder-1.0"]},
+    {"id": "qwen", "seats": ["qwen4-max"]},
+    {"id": "grok", "seats": ["grok-4.7"]},
+    {"id": "wonder-sol-ember", "seats": ["muse-wonder-1.0", "gpt-6.1-sol", "muse-ember-1.1"]},
+    {"id": "ember-sonnet", "seats": ["muse-ember-1.1", "claude-sonnet-5-6"]},
+    {"id": "haiku-luna-luna", "seats": ["claude-haiku-5-5", "gpt-6-luna", "gpt-6-luna"]},
+    {"id": "ember-luna-luna", "seats": ["muse-ember-1.1", "gpt-6-luna", "gpt-6-luna"]},
+    {"id": "haiku-qwen", "seats": ["claude-haiku-5-5", "qwen4-max"]}
+  ],
+  "families": {"claude-sonnet-5-5": "sonnet"},
+  "effort": "high",
+  "repeats": 3,
+  "judge": "claude-opus-5-6",
+  "second_judges": ["gpt-6.1-sol", "muse-wonder-1.0"],
+  "cases": ["S1", "S2", "S3", "S4", "S5", "T1", "T2", "T3", "T4", "T5"],
+  "clean": ["S6", "T6"]
+}

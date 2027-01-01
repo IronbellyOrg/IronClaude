@@ -1,0 +1,2821 @@
+{
+ "arms": {
+  "ember": {
+   "all_defect_recall": 1.0,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 37.60231134900823,
+     "seconds_summed": 37.60231134900823,
+     "tokens": 18351.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 61.692681862041354,
+     "seconds_summed": 61.692681862041354,
+     "tokens": 25311.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0625,
+       "interval": [
+        0.0,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": -15.005518886,
+       "interval": [
+        -18.774731129,
+        -11.236306643
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": -15.005518886,
+       "interval": [
+        -18.774731129,
+        -11.236306643
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 2146.0,
+       "interval": [
+        138.0,
+        4154.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": -19.7094484235,
+       "interval": [
+        -22.349772615,
+        -17.069124232
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": -19.7094484235,
+       "interval": [
+        -22.349772615,
+        -17.069124232
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 2442.5,
+       "interval": [
+        1032.0,
+        3853.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 1.0,
+   "seats": [
+    "muse-ember-1.1"
+   ],
+   "seconds": 49.64749660552479,
+   "seconds_summed": 49.64749660552479,
+   "tokens": 21831.0,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "ember-luna-luna": {
+   "all_defect_recall": 1.0,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 57.17970026796684,
+     "seconds_summed": 132.68987202690914,
+     "tokens": 35149.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 61.692681862041354,
+     "seconds_summed": 157.504450075794,
+     "tokens": 42372.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0625,
+       "interval": [
+        0.0,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": -5.2168244265000006,
+       "interval": [
+        -11.236306643,
+        0.80265779
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 80.44414556000001,
+       "interval": [
+        76.312829549,
+        84.575461571
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 19075.5,
+       "interval": [
+        16936.0,
+        21215.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": -9.920753964,
+       "interval": [
+        -22.349772615,
+        2.508264687
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 75.7402160225,
+       "interval": [
+        73.461995599,
+        78.018436446
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 19372.0,
+       "interval": [
+        17830.0,
+        20914.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 1.0,
+   "seats": [
+    "muse-ember-1.1",
+    "gpt-6-luna",
+    "gpt-6-luna"
+   ],
+   "seconds": 59.436191065004095,
+   "seconds_summed": 145.09716105135158,
+   "tokens": 38760.5,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "ember-sonnet": {
+   "all_defect_recall": 1.0,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 56.377042477950454,
+     "seconds_summed": 93.97935382695869,
+     "tokens": 36564.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 72.92898850492202,
+     "seconds_summed": 134.62167036696337,
+     "tokens": 46468.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "verdict": "contains the baseline"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": -4.7039295375000005,
+       "interval": [
+        -11.113465972,
+        1.705606897
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 44.943567068,
+       "interval": [
+        39.307918246,
+        50.57921589
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 22127.5,
+       "interval": [
+        19245.0,
+        25010.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 1.0,
+   "seats": [
+    "muse-ember-1.1",
+    "claude-sonnet-5-6"
+   ],
+   "seconds": 64.65301549143624,
+   "seconds_summed": 114.30051209696103,
+   "tokens": 41516.0,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "grok": {
+   "all_defect_recall": 0.9375,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 478.3431817749515,
+     "seconds_summed": 478.3431817749515,
+     "tokens": 46051.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 435.2215129099786,
+     "seconds_summed": 435.2215129099786,
+     "tokens": 44337.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        -0.125,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 392.12933185099996,
+       "interval": [
+        362.292524405,
+        421.966139297
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 392.12933185099996,
+       "interval": [
+        362.292524405,
+        421.966139297
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 25509.0,
+       "interval": [
+        23180.0,
+        27838.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0625,
+       "interval": [
+        -0.125,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 387.4254023135,
+       "interval": [
+        351.179058433,
+        423.671746194
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 387.4254023135,
+       "interval": [
+        351.179058433,
+        423.671746194
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 25805.5,
+       "interval": [
+        22879.0,
+        28732.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 1.0,
+   "seats": [
+    "grok-4.7"
+   ],
+   "seconds": 456.7823473424651,
+   "seconds_summed": 456.7823473424651,
+   "tokens": 45194.0,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "haiku": {
+   "all_defect_recall": 0.875,
+   "attempted": 2,
+   "blocking_recall": 0.875,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8888888888888888,
+     "seconds": 128.0859627260361,
+     "seconds_summed": 128.0859627260361,
+     "tokens": 42692.0,
+     "tokens_known": true,
+     "usd": 0.018472699999999998,
+     "usd_known": true,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 0.75,
+     "attempted": 1,
+     "blocking_recall": 0.75,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 541.2620866990183,
+     "seconds_summed": 541.2620866990183,
+     "tokens": 79034.0,
+     "tokens_known": true,
+     "usd": 0.03188242,
+     "usd_known": true,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0625,
+       "interval": [
+        -0.125,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": -0.125,
+       "interval": [
+        -0.25,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.0555555555,
+       "interval": [
+        -0.111111111,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 270.021009221,
+       "interval": [
+        71.708920248,
+        468.333098194
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 270.021009221,
+       "interval": [
+        71.708920248,
+        468.333098194
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 41178.0,
+       "interval": [
+        24479.0,
+        57877.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": -0.11637244,
+       "interval": [
+        -0.12411758,
+        -0.1086273
+       ],
+       "n": 2
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.125,
+       "interval": [
+        -0.25,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": -0.125,
+       "interval": [
+        -0.25,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.0555555555,
+       "interval": [
+        -0.111111111,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 265.31707968349997,
+       "interval": [
+        73.414527145,
+        457.219632222
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 265.31707968349997,
+       "interval": [
+        73.414527145,
+        457.219632222
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 41474.5,
+       "interval": [
+        25373.0,
+        57576.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": -0.11592443999999999,
+       "interval": [
+        -0.12965358,
+        -0.1021953
+       ],
+       "n": 2
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 0.9444444444444444,
+   "seats": [
+    "claude-haiku-5-5"
+   ],
+   "seconds": 334.67402471252717,
+   "seconds_summed": 334.67402471252717,
+   "tokens": 60863.0,
+   "tokens_known": true,
+   "usd": 0.02517756,
+   "usd_known": true,
+   "valid_runs": 2
+  },
+  "haiku-luna-luna": {
+   "all_defect_recall": 0.9375,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9,
+     "seconds": 128.0859627260361,
+     "seconds_summed": 223.173523403937,
+     "tokens": 59490.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 0.875,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 541.2620866990183,
+     "seconds_summed": 637.0738549127709,
+     "tokens": 96095.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.05,
+       "interval": [
+        -0.1,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 270.021009221,
+       "interval": [
+        71.708920248,
+        468.333098194
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 365.47067366699997,
+       "interval": [
+        166.796480926,
+        564.144866408
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 58107.5,
+       "interval": [
+        41277.0,
+        74938.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0625,
+       "interval": [
+        -0.125,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.05,
+       "interval": [
+        -0.1,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 265.31707968349997,
+       "interval": [
+        73.414527145,
+        457.219632222
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 360.7667441295,
+       "interval": [
+        168.502087823,
+        553.031400436
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 58404.0,
+       "interval": [
+        42171.0,
+        74637.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 0.95,
+   "seats": [
+    "claude-haiku-5-5",
+    "gpt-6-luna",
+    "gpt-6-luna"
+   ],
+   "seconds": 334.67402471252717,
+   "seconds_summed": 430.12368915835395,
+   "tokens": 77792.5,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "haiku-qwen": {
+   "all_defect_recall": 1.0,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8888888888888888,
+     "seconds": 128.0859627260361,
+     "seconds_summed": 197.30950081697665,
+     "tokens": 55868.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 541.2620866990183,
+     "seconds_summed": 640.4529875190929,
+     "tokens": 95768.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0625,
+       "interval": [
+        0.0,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.0555555555,
+       "interval": [
+        -0.111111111,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 270.021009221,
+       "interval": [
+        71.708920248,
+        468.333098194
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 354.22822867649995,
+       "interval": [
+        140.932458339,
+        567.523999014
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 56133.0,
+       "interval": [
+        37655.0,
+        74611.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.0555555555,
+       "interval": [
+        -0.111111111,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 265.31707968349997,
+       "interval": [
+        73.414527145,
+        457.219632222
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 349.524299139,
+       "interval": [
+        142.638065236,
+        556.410533042
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 56429.5,
+       "interval": [
+        38549.0,
+        74310.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 0.9444444444444444,
+   "seats": [
+    "claude-haiku-5-5",
+    "qwen4-max"
+   ],
+   "seconds": 334.67402471252717,
+   "seconds_summed": 418.88124416803475,
+   "tokens": 75818.0,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "luna": {
+   "all_defect_recall": 0.75,
+   "attempted": 2,
+   "blocking_recall": 0.875,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 57.17970026796684,
+     "seconds_summed": 57.17970026796684,
+     "tokens": 8931.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 0.625,
+     "attempted": 1,
+     "blocking_recall": 0.75,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 48.378117996966466,
+     "seconds_summed": 48.378117996966466,
+     "tokens": 8596.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.1875,
+       "interval": [
+        -0.25,
+        -0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": -0.125,
+       "interval": [
+        -0.25,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": -11.874106358999999,
+       "interval": [
+        -24.550870508,
+        0.80265779
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": -11.874106358999999,
+       "interval": [
+        -24.550870508,
+        0.80265779
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -10921.5,
+       "interval": [
+        -12561.0,
+        -9282.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.25,
+       "interval": [
+        -0.375,
+        -0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": -0.125,
+       "interval": [
+        -0.25,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": -16.5780358965,
+       "interval": [
+        -35.66433648,
+        2.508264687
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": -16.5780358965,
+       "interval": [
+        -35.66433648,
+        2.508264687
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -10625.0,
+       "interval": [
+        -12862.0,
+        -8388.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 1.0,
+   "seats": [
+    "gpt-6-luna"
+   ],
+   "seconds": 52.77890913246665,
+   "seconds_summed": 52.77890913246665,
+   "tokens": 8763.5,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "qwen": {
+   "all_defect_recall": 0.9375,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 69.22353809094056,
+     "seconds_summed": 69.22353809094056,
+     "tokens": 13176.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 99.1909008200746,
+     "seconds_summed": 99.1909008200746,
+     "tokens": 16734.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        -0.125,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 19.554203964,
+       "interval": [
+        12.846495613,
+        26.261912315
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 19.554203964,
+       "interval": [
+        12.846495613,
+        26.261912315
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -4730.0,
+       "interval": [
+        -5037.0,
+        -4423.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0625,
+       "interval": [
+        -0.125,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 14.8502744265,
+       "interval": [
+        14.55210251,
+        15.148446343
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 14.8502744265,
+       "interval": [
+        14.55210251,
+        15.148446343
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -4433.5,
+       "interval": [
+        -4724.0,
+        -4143.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 1.0,
+   "seats": [
+    "qwen4-max"
+   ],
+   "seconds": 84.20721945550758,
+   "seconds_summed": 84.20721945550758,
+   "tokens": 14955.0,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "sol": {
+   "all_defect_recall": 0.9375,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 106.62061639502645,
+     "seconds_summed": 106.62061639502645,
+     "tokens": 11074.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 388.71330045489594,
+     "seconds_summed": 388.71330045489594,
+     "tokens": 18659.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        -0.125,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 183.0139429335,
+       "interval": [
+        50.243573917,
+        315.78431195
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 183.0139429335,
+       "interval": [
+        50.243573917,
+        315.78431195
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -4818.5,
+       "interval": [
+        -7139.0,
+        -2498.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0625,
+       "interval": [
+        -0.125,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 178.310013396,
+       "interval": [
+        51.949180814,
+        304.670845978
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 178.310013396,
+       "interval": [
+        51.949180814,
+        304.670845978
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -4522.0,
+       "interval": [
+        -6245.0,
+        -2799.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 1.0,
+   "seats": [
+    "gpt-6.1-sol"
+   ],
+   "seconds": 247.6669584249612,
+   "seconds_summed": 247.6669584249612,
+   "tokens": 14866.5,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "sonnet": {
+   "all_defect_recall": 0.9375,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 56.377042477950454,
+     "seconds_summed": 56.377042477950454,
+     "tokens": 18213.0,
+     "tokens_known": true,
+     "usd": 0.1271,
+     "usd_known": true,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 0.875,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 72.92898850492202,
+     "seconds_summed": 72.92898850492202,
+     "tokens": 21157.0,
+     "tokens_known": true,
+     "usd": 0.15600000000000003,
+     "usd_known": true,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0625,
+       "interval": [
+        -0.125,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": -4.7039295375000005,
+       "interval": [
+        -11.113465972,
+        1.705606897
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": -4.7039295375000005,
+       "interval": [
+        -11.113465972,
+        1.705606897
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 296.5,
+       "interval": [
+        -301.0,
+        894.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": 0.00044800000000000005,
+       "interval": [
+        -0.005536,
+        0.006432
+       ],
+       "n": 2
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 1.0,
+   "seats": [
+    "claude-sonnet-5-6"
+   ],
+   "seconds": 64.65301549143624,
+   "seconds_summed": 64.65301549143624,
+   "tokens": 19685.0,
+   "tokens_known": true,
+   "usd": 0.14155,
+   "usd_known": true,
+   "valid_runs": 2
+  },
+  "sonnet55": {
+   "all_defect_recall": 1.0,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 54.67143558105454,
+     "seconds_summed": 54.67143558105454,
+     "tokens": 17319.0,
+     "tokens_known": true,
+     "usd": 0.12066800000000003,
+     "usd_known": true,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 84.04245447693393,
+     "seconds_summed": 84.04245447693393,
+     "tokens": 21458.0,
+     "tokens_known": true,
+     "usd": 0.161536,
+     "usd_known": true,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0625,
+       "interval": [
+        0.0,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 4.7039295375000005,
+       "interval": [
+        -1.705606897,
+        11.113465972
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 4.7039295375000005,
+       "interval": [
+        -1.705606897,
+        11.113465972
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -296.5,
+       "interval": [
+        -894.0,
+        301.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": -0.00044800000000000005,
+       "interval": [
+        -0.006432,
+        0.005536
+       ],
+       "n": 2
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 1.0,
+   "seats": [
+    "claude-sonnet-5-5"
+   ],
+   "seconds": 69.35694502899423,
+   "seconds_summed": 69.35694502899423,
+   "tokens": 19388.5,
+   "tokens_known": true,
+   "usd": 0.141102,
+   "usd_known": true,
+   "valid_runs": 2
+  },
+  "terra": {
+   "all_defect_recall": 1.0,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8181818181818181,
+     "seconds": 36.60536626284011,
+     "seconds_summed": 36.60536626284011,
+     "tokens": 7786.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.8888888888888888,
+     "seconds": 355.8496707738377,
+     "seconds_summed": 355.8496707738377,
+     "tokens": 15947.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0625,
+       "interval": [
+        0.0,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.1464646465,
+       "interval": [
+        -0.181818182,
+        -0.111111111
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 131.574503027,
+       "interval": [
+        -19.771676215,
+        282.920682269
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 131.574503027,
+       "interval": [
+        -19.771676215,
+        282.920682269
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -7818.5,
+       "interval": [
+        -10427.0,
+        -5210.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.1464646465,
+       "interval": [
+        -0.181818182,
+        -0.111111111
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 126.87057348950002,
+       "interval": [
+        -18.066069318,
+        271.807216297
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 126.87057348950002,
+       "interval": [
+        -18.066069318,
+        271.807216297
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -7522.0,
+       "interval": [
+        -9533.0,
+        -5511.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 0.8535353535353535,
+   "seats": [
+    "gpt-6.1-terra"
+   ],
+   "seconds": 196.2275185183389,
+   "seconds_summed": 196.2275185183389,
+   "tokens": 11866.5,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "wonder": {
+   "all_defect_recall": 0.9375,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 0.875,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.875,
+     "seconds": 66.02625513984822,
+     "seconds_summed": 66.02625513984822,
+     "tokens": 18846.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 63.48042888217606,
+     "seconds_summed": 63.48042888217606,
+     "tokens": 19982.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        -0.125,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.0625,
+       "interval": [
+        -0.125,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 0.10032651950000027,
+       "interval": [
+        -9.448559623,
+        9.649212662
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 0.10032651950000027,
+       "interval": [
+        -9.448559623,
+        9.649212662
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": -271.0,
+       "interval": [
+        -1175.0,
+        633.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": -0.0625,
+       "interval": [
+        -0.125,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.0625,
+       "interval": [
+        -0.125,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": -4.603603018000001,
+       "interval": [
+        -20.562025595,
+        11.354819559
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": -4.603603018000001,
+       "interval": [
+        -20.562025595,
+        11.354819559
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 25.5,
+       "interval": [
+        -1476.0,
+        1527.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 0.9375,
+   "seats": [
+    "muse-wonder-1.0"
+   ],
+   "seconds": 64.75334201101214,
+   "seconds_summed": 64.75334201101214,
+   "tokens": 19414.0,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  },
+  "wonder-sol-ember": {
+   "all_defect_recall": 1.0,
+   "attempted": 2,
+   "blocking_recall": 1.0,
+   "cases": {
+    "S1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 0.9,
+     "seconds": 106.62061639502645,
+     "seconds_summed": 210.2491828838829,
+     "tokens": 48271.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    },
+    "T1": {
+     "all_defect_recall": 1.0,
+     "attempted": 1,
+     "blocking_recall": 1.0,
+     "false_block": null,
+     "false_pass": 0.0,
+     "precision": 1.0,
+     "seconds": 388.71330045489594,
+     "seconds_summed": 513.8864111991134,
+     "tokens": 63952.0,
+     "tokens_known": true,
+     "usd": null,
+     "usd_known": false,
+     "valid_runs": 1
+    }
+   },
+   "comparisons": {
+    "sonnet": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0625,
+       "interval": [
+        0.0,
+        0.125
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.05,
+       "interval": [
+        -0.1,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 183.0139429335,
+       "interval": [
+        50.243573917,
+        315.78431195
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 297.41478155,
+       "interval": [
+        153.872140406,
+        440.957422694
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 36426.5,
+       "interval": [
+        30058.0,
+        42795.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    },
+    "sonnet55": {
+     "cases": 2,
+     "measures": {
+      "all_defect_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "blocking_recall": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "false_block": {
+       "difference": null,
+       "interval": null,
+       "n": 0
+      },
+      "false_pass": {
+       "difference": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n": 2
+      },
+      "precision": {
+       "difference": -0.05,
+       "interval": [
+        -0.1,
+        0.0
+       ],
+       "n": 2
+      },
+      "seconds": {
+       "difference": 178.310013396,
+       "interval": [
+        51.949180814,
+        304.670845978
+       ],
+       "n": 2
+      },
+      "seconds_summed": {
+       "difference": 292.71085201249997,
+       "interval": [
+        155.577747303,
+        429.843956722
+       ],
+       "n": 2
+      },
+      "tokens": {
+       "difference": 36723.0,
+       "interval": [
+        30952.0,
+        42494.0
+       ],
+       "n": 2
+      },
+      "usd": {
+       "difference": null,
+       "not_recorded": true
+      }
+     },
+     "verdict": "not resolved"
+    }
+   },
+   "false_block": null,
+   "false_pass": 0.0,
+   "invalid_tokens": 0,
+   "no_valid_case": false,
+   "pareto": "not computed",
+   "pareto_cases": 2,
+   "planned": 2,
+   "precision": 0.95,
+   "seats": [
+    "muse-wonder-1.0",
+    "gpt-6.1-sol",
+    "muse-ember-1.1"
+   ],
+   "seconds": 247.6669584249612,
+   "seconds_summed": 362.0677970414981,
+   "tokens": 56111.5,
+   "tokens_known": true,
+   "usd": null,
+   "usd_known": false,
+   "valid_runs": 2
+  }
+ },
+ "baselines": [
+  "sonnet",
+  "sonnet55"
+ ],
+ "first_lines": [
+  "No model was removed at preflight.",
+  "The case documents and keys were written by `claude-opus-5-6`."
+ ],
+ "limits": [
+  "A join of seat findings is not the full `/sc:spec-panel` or `/sc:reflect` pipeline: those add ledgers and debate, and `review caller-eval` measures them.",
+  "Arms that share a model are not independent of each other.",
+  "A wrong finding that two seats both report counts twice against precision, unless it matches a key item.",
+  "No repeated-Sonnet control was run, because the seating rule does not allow Sonnet twice, so no combination's gain is separated from the gain of extra calls.",
+  "The answer keys are model-written.",
+  "Cost is a client-side estimate from Claude Code, not a bill; it reads `not recorded` when a call has no list or managed price."
+ ],
+ "primary": "wonder-sol-ember",
+ "schema": "combo-eval-score/1"
+}

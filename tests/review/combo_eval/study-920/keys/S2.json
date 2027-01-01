@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "The packing weight check adds up grams but compares the total with the bare number 12, while the limit is meant to be 12 kilograms (12,000 g). Since every item weighs at least 20 g, no item can ever be packed.",
+   "quote": "5. The sum of `weight_g` in the tote, including the new item, is at most 12; otherwise"
+  },
+  {
+   "id": "D02",
+   "blocking": true,
+   "text": "The manifest is frozen 45 minutes before departure, yet totes may still be closed and assigned to the same run until 30 minutes before. Totes closed in that 15-minute gap travel without being listed, so their items are refused on arrival and never become received or missing.",
+   "quote": "6.1 The service builds the manifest once, 45 minutes before planned departure, from the totes that"
+  },
+  {
+   "id": "D03",
+   "blocking": true,
+   "text": "The departure transaction destroys the manifest, but receiving at the destination needs it to accept items and to work out which ones are missing. After any departure, no item can be received or flagged as missing.",
+   "quote": "4. Delete the manifest of the run and all its lines, so that the store stays small."
+  },
+  {
+   "id": "D04",
+   "blocking": true,
+   "text": "Handhelds may hold offline scans for as long as 8 hours, but the service rejects any scan older than 2 hours when it arrives. Work done in a longer outage is refused and dropped from the queue, so those scans are lost.",
+   "quote": "`scanned_at` is more than 2 hours before the time the service gets the scan"
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "Reports may start as far back as 36 months, but closed transfers and their history are purged after 24 months. Reports on the older period silently show counts that are too low or empty.",
+   "quote": "The first day may be up to 36 months before today."
+  },
+  {
+   "id": "D06",
+   "blocking": false,
+   "text": "The morning e-mail covers the calendar day that has only just begun instead of the previous one. Anything that goes missing after 07:00 is not in that day's message and is never picked up by the next one either.",
+   "quote": "that became `MISSING` or expired between 00:00 and 24:00 on the day of sending. It also lists totes"
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "The maximum note length is given as 200 in the data table but the error is only raised above 250. Notes of 201 to 250 characters break the field rule without being refused.",
+   "quote": "the note has more than 250 characters"
+  },
+  {
+   "id": "D08",
+   "blocking": false,
+   "text": "This acceptance test cannot fail: a run of 20 items can never produce more than 20 missing ones, so even zero or all 20 would pass. It should demand exactly the 2 unscanned items.",
+   "quote": "test passes if the number of transfers set to `MISSING` is not greater than 20."
+  }
+ ]
+}
