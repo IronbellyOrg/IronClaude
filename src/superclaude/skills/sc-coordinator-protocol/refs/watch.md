@@ -9,6 +9,7 @@ Do this for each `[ASK-RELAY] <ask id>` message of this wake:
 
 - Trigger: the trigger is a newly relayed ask, never the outstanding list or the old backlog.
 - Show the relay to the person first, word for word, as the worker contract already requires.
+- An ask whose first line starts `DECISION NEEDED: launch request`, and its `[ASK-RELAY]` copy, goes to `refs/launch-request.md`, never to Decide.
 - The class of the ask is its ledger category:
 
 | Class (category) | What you do |

@@ -9009,3 +9009,138 @@ def test_typed_send_check_fails_when_one_clause_is_removed(
     _patched_copy(tmp_path, monkeypatch, broken)
     with pytest.raises(AssertionError):
         _check_typed_send_rule(_contract())
+
+
+# --- A separate Claude process is asked for, never started (issue 1082) ------------------------
+
+WC24_PINS = (
+    "- **WC-24. A separate Claude process is asked for, never started.**",
+    "When a step would start a separate Claude process, directly or through a command that starts one",
+    "the worker does not start it, whether or not a guard would refuse it",
+    "`DECISION NEEDED: launch request v1; plan=<plan path>; task=<n>`",
+    "`DECISION NEEDED: launch request v1; plan=none; need=<one sentence>`",
+    "This is an intended wait like WC-17: it does not use up WC-3's one ask per Task, no blocked contract is written for it",
+    "the launched run ends before that task's `start` line and snapshot",
+    "waits inside the same turn for the file `exit` in the named run folder",
+    "The worker never kills, types into or restarts the run",
+    "`lost` (no `exit` file 5 minutes after `max`, counted from `started`)",
+    "Before it calls a run `lost`, the worker looks for the `exit` file once more.",
+    "**Launch unmet.** When a launch is refused, failed, timed out or lost before the task's `start` line",
+    "with a body starting `launch unmet: T<n> <reason>`",
+    "writes `artifacts/t<n>-launch.md` in the plan package",
+    "and lists that file and every tracked file the run changed in `files=`",
+    "One stop writes none: a launch unmet before a task starts (WC-24).",
+    "The result follows the same rule as every other path: inside the worktree once links are followed, no absolute path and no `..`.",
+    "A result file counts only when it did not exist before the start or is newer than this start, wherever it lies.",
+    "The worker reads the result only when this prints `ok`",
+    "A value with any character other than letters, digits and `_ . / -` is never put into that command.",
+    "with `<k>` a whole number and no part of it below `<worktree>` a link; with any other folder the worker reads nothing from it and reports the run `refused`.",
+    "Each other value from the reply or the run folder is used only in its one form:",
+    "`handle` is `term_` followed by letters, digits and `-`; `started` is `YYYY-MM-DDTHH:MM:SSZ`; `max` is a whole number from 1 to 240",
+    "`exit` holds one whole number from 0 to 255.",
+    "A value in any other form is never used",
+)
+
+# A duration or a wake-up written close to the coordinator or its reply, in one sentence.
+_WAIT_WORDS = (
+    r"(?:\b(?:\d+|one|two|three|four|five|ten|fifteen|thirty|an)[\s-]*"
+    r"(?:secs?|seconds?|mins?|minutes?|hrs?|hours?)\b|\bwakes?\b|\bwoken\b)"
+)
+_REPLIER_WORDS = r"\b(?:reply|replies|answers?|coordinator)\b"
+_REPLY_TIMING_RE = re.compile(
+    rf"{_REPLIER_WORDS}.{{0,40}}{_WAIT_WORDS}|{_WAIT_WORDS}.{{0,40}}{_REPLIER_WORDS}",
+    re.IGNORECASE,
+)
+_REPLY_TIMING_SAMPLES = (
+    "The coordinator replies within 5 minutes.",
+    "The reply comes within 5 min.",
+    "The coordinator replies within five minutes.",
+    "The reply arrives in an hour.",
+    "The coordinator has a 5-minute limit to reply.",
+    "An idle coordinator is woken by the ask.",
+)
+
+
+def _reply_timing_claims(block: str) -> list[str]:
+    return [c for c in re.split(r"[.;]", block) if _REPLY_TIMING_RE.search(c)]
+
+
+def _wc24() -> str:
+    return _contract().split("- **WC-24.", 1)[1].split("\n## 4.", 1)[0]
+
+
+def test_wc_24_is_pinned_and_is_the_last_bullet_of_section_3():
+    text = _contract()
+    _check_pins(text, WC24_PINS)
+    assert text.index("- **Messages carry no `--to`.**") < text.index("- **WC-24.")
+    assert "\n- **" not in _wc24()
+
+
+@pytest.mark.parametrize("phrase", WC24_PINS)
+def test_removing_a_wc_24_sentence_fails_its_pin(phrase):
+    text = _contract()
+    assert text.count(phrase) == 1, "a pin names one sentence of the contract"
+    with pytest.raises(AssertionError):
+        _check_pins(text.replace(phrase, ""), WC24_PINS)
+
+
+def test_wc_24_states_no_wait_time_for_the_coordinator_reply():
+    assert _reply_timing_claims(_wc24()) == []
+    for added in _REPLY_TIMING_SAMPLES:
+        assert _reply_timing_claims(f"{_wc24()} {added}"), added
+
+
+WC25_PINS = (
+    "### WC-25. Starting a Claude process for a worker",
+    "A launch for a worker is an exception that the coordinator judges and logs, one run at a time. It is never a retry past a refusal",
+    "A `launch request` ask is answered under this rule only. It never gets a Decide run, and its reply is a named exception to the reply kinds of the Decide rule above.",
+    "A relayed launch ask is still shown to the person first, word for word",
+    "the coordinator's launch reply is also a named exception to the rule that only the person's own answer settles a relayed question",
+    "The coordinator checks, in order: the sender is current; its own copy of the plan holds the task's `Launch request:` line",
+    "It writes a reservation before it starts, starts at most one run per plan task on its own, and never resends a start.",
+    "A value, plan id or path with a character outside the allowed set of the value forms is refused before any line is built.",
+    "`headless-prompt` is automatic only after its trial passed; until then it takes the person route.",
+    "It never states how long the worker will wait for this reply.",
+    "A `launch request` ask is not routed by Decide; it is answered under WC-25.",
+    "a `worker_done --outcome failed` body that starts `launch unmet:`: the coordinator does not retry plainly",
+)
+
+
+def _wc25() -> str:
+    text = _contract()
+    start = text.index("### WC-25.")
+    return text[start : text.index("### WC-16. Coordinator loop", start)]
+
+
+def test_wc_25_is_pinned_and_holds_the_only_two_launch_kinds():
+    _check_pins(_contract(), WC25_PINS)
+    rows = [ln for ln in _wc25().splitlines() if ln.startswith("| `")]
+    assert [ln.split("|")[1].strip() for ln in rows] == [
+        "`review-eval`",
+        "`headless-prompt`",
+    ]
+    assert (
+        "`~/.claude/skills/sc-coordinator-protocol/refs/launch-request.md`" in _wc25()
+    )
+    assert "src/superclaude" not in _wc25()
+
+
+def test_who_approves_a_launch_is_said_only_in_check_3_of_the_ref():
+    wc25 = _wc25()
+    assert "the plan is approved as check 3 of those steps says;" in wc25
+    for term in ("order O1", "WC-17", "person's confirmation", "once per plan"):
+        assert term not in wc25, term
+
+
+@pytest.mark.parametrize("phrase", WC25_PINS)
+def test_removing_a_wc_25_sentence_fails_its_pin(phrase):
+    text = _contract()
+    assert text.count(phrase) == 1, "a pin names one sentence of the contract"
+    with pytest.raises(AssertionError):
+        _check_pins(text.replace(phrase, ""), WC25_PINS)
+
+
+def test_wc_25_states_no_wait_time_for_the_coordinator_reply():
+    assert _reply_timing_claims(_wc25()) == []
+    for added in _REPLY_TIMING_SAMPLES:
+        assert _reply_timing_claims(f"{_wc25()} {added}"), added

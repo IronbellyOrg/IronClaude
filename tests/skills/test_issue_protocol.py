@@ -2862,7 +2862,9 @@ STAGE_TEXT_PINS = {
             # df335706ca1b67df024ad069b0644bed37a8f1ae2461ac041c43112c28adbd32.
             # Issue 1418 added the Branch name: paragraph to the common block; the card-moving
             # text (the stage.md clause) is unchanged. The previous digest was ba3185192ab3aeb288c43269e75c66524f336f9723d5870d4fc610b6fd362705.
-            "ead57039e5f8158887149c6d11b4a791fc1758121bd02ea3c1084b4774e91f91",
+            # Issue 1082 added the Separate Claude process: paragraph to the common block; the card-moving
+            # text (the stage.md clause) is unchanged. The previous digest was ead57039e5f8158887149c6d11b4a791fc1758121bd02ea3c1084b4774e91f91.
+            "ecf3ad492b76c77fbd2da54f3c694fa0b3b550a88ced1079bfc63440bb36416e",
         ),
     ],
 }

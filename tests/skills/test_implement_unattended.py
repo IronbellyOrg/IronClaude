@@ -323,6 +323,16 @@ REF_PINS = {
         "untracked files, the ledger introduction and the managed bullet.",
         "None of the three files is edited.",
     ),
+    # Issue 1082: a task that needs a separate Claude process.
+    "launch-request": (
+        "One stop writes no contract: a launch unmet before a task starts (WC-24 of "
+        "`~/.claude/WORKER-CONTRACT.md`).",
+        "A launch unmet before a task's `start` line also writes none.",
+        "The one launch request of WC-24 is sent by the worker session, not by this "
+        "command.",
+        "A task with a `Launch request:` line is settled under WC-24 before it "
+        "starts: the coordinator performs that run.",
+    ),
     # N1: the replacement for the inline-prompt bullet of Wave 0 step 3.
     "inline-prompt": (
         "**Replacement for the inline-prompt bullet of Wave 0 step 3.**",
@@ -390,6 +400,11 @@ STOP_CODES = {
 }  # fmt: skip
 
 SKILL_PINS = {
+    # Issue 1082: the launch is settled before the task starts.
+    "launch-request": (
+        "A task with a `Launch request:` line: settle it under WC-24 of "
+        "`~/.claude/WORKER-CONTRACT.md` before Q0; never batch it.",
+    ),
     "load-line": (
         "**Unattended runs.** If the invocation carries `--unattended`, also load "
         "`refs/unattended.md`: it replaces the clauses it names for that run only. "

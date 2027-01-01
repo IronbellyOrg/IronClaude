@@ -187,6 +187,46 @@ def test_template_00_authoring_contract():
         assert re.search(rf"^{key}", text, re.M), key
 
 
+def test_both_template_copies_hold_the_launch_task_rule():
+    refs_copy = _SKILL / "refs" / _TPL00.name
+    assert refs_copy.read_bytes() == _TPL00.read_bytes()
+    text = _TPL00.read_text(encoding="utf-8")
+    comment = re.search(r"<!--(.*?)-->", text, re.S).group(1)
+    for token in (
+        '"Do not start this process yourself. If you have a coordinator, send it the launch '
+        "request of WC-24 in `~/.claude/WORKER-CONTRACT.md`, wait for its start confirmation, "
+        "watch the run to its end and react to the result. If you have none, end your message "
+        'with a `DECISION NEEDED:` line that names this request."',
+        "Each id in `pins=` is one the gateway itself serves, such as `claude-opus-5-6`, "
+        "`claude-sonnet-5-6` or `claude-haiku-5-5`, never a tier or picker id of the local "
+        "alias proxy.",
+        "never write its start command as a step",
+        "its own task, never `independent`, with one `Launch request:` line",
+        "kinds: WC-25 of `~/.claude/WORKER-CONTRACT.md`",
+        "`~/.claude/skills/sc-coordinator-protocol/refs/launch-request.md`",
+        "the project copy `.claude/skills/sc-coordinator-protocol/refs/launch-request.md`",
+        "`kind=none; needs: <what>`",
+        "a criterion naming the result file",
+        "`./artifacts/t<N>-launch.md` in the plan package",
+        'its Constraints hold: "A worker never starts a separate Claude process, directly or '
+        'through a wrapper."',
+        "A second exception is a launch task (next rule), because it only runs a live "
+        "evaluation.",
+    ):
+        assert token in comment, token
+
+
+def test_the_gate_stops_a_plan_that_starts_a_claude_process():
+    gates = _ref("quality-gates.md")
+    schema_min = gates.split("## Schema-min (quick)", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "\n- A task that tells the implementer to start a separate Claude process, or a "
+        "launch task without its `Launch request:` line or its fixed sentence, is a STOP "
+        "`E-GATE`.\n"
+    ) in schema_min
+    assert "A second exception is the launch task of that comment" in gates
+
+
 def test_digit_prefix_precedes_final_subject_truncation():
     parse = _ref("input-parse.md")
     assert "Before concatenation or truncation" in parse

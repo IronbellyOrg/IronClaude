@@ -854,3 +854,41 @@ def test_a_send_whose_quoted_text_holds_the_first_names_send_words(tmp_path):
         "W",
         text=True,
     )
+
+
+# Issue 1082: a bound worker asks for a launch and waits for the run; it starts nothing.
+LAUNCH_ASK = (
+    "orca orchestration ask --from term_1d62 --question 'DECISION NEEDED: launch request"
+    " v1; plan=.dev/tasks/to-do/TASK-WF-x-20261230-000000/"
+    "TASK-WF-x-20261230-000000.md; task=3'"
+)
+RUN_FOLDER = ".dev/eval-runs/launch/TASK-WF-x-20261230-000000/T3-r1"
+LAUNCH_WAIT = (
+    f"n=0; until [ -e {RUN_FOLDER}/exit ] || [ $n -ge 46 ]; do sleep 5; "
+    "n=$((n+1)); done"
+)
+
+
+@pytest.mark.parametrize("command", [LAUNCH_ASK, LAUNCH_WAIT])
+def test_1082_a_bound_worker_may_ask_for_a_launch_and_wait_for_it(tmp_path, command):
+    _bind_worker(tmp_path)
+    assert _allowed(_run(_bash(command), tmp_path))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "claude -p 'review this'",
+        "claude --print --output-format json < prompt.md",
+        "orca terminal create --worktree path:/w --command 'echo hi'",
+        "orca agent launch --agent claude --worktree path:/w",
+        "tmux new-session -d -s run",
+        "ccsession review",
+        "orca orchestration ask --from term_1d62 --question 'may I run claude -p hi?'",
+    ],
+)
+def test_1082_a_bound_worker_is_refused_every_direct_launch(tmp_path, command):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(command), tmp_path), tmp_path, "LL-ESCAPE", "W", text=True
+    )

@@ -522,6 +522,37 @@ def test_wrapped_and_further_own_commands_are_allowed(world, command):
     assert_allowed(world.bash(command, env=env))
 
 
+def _launch_start_line(worktree: Path) -> str:
+    """The start line of the coordinator's launch steps (issue 1082), filled for one run."""
+    ref = ROOT / "src/superclaude/skills/sc-coordinator-protocol/refs/launch-request.md"
+    line = re.findall(r"^```bash\n(.*?)\n```$", ref.read_text("utf-8"), re.M | re.S)[0]
+    run = f"{worktree}/.dev/eval-runs/launch/plan/T1-r1"
+    for placeholder, value in (
+        ("<worktree>", str(worktree)),
+        ("<parent>", f"{worktree}/.dev/eval-runs/launch/plan"),
+        ("<run>", run),
+        ("<start id>", "1"),
+        ("<assignments> ", ""),
+        ("<max>", "5"),
+        ("<command>", "uv run superclaude review decide eval run --study study"),
+        ("<input>", "/dev/null"),
+    ):
+        line = line.replace(placeholder, value)
+    return line
+
+
+@pytest.mark.parametrize("name, allowed", [("own", True), ("foreign", False)])
+def test_the_launch_start_command_runs_only_in_the_projects_worktree(
+    world, name, allowed
+):
+    worktree = getattr(world, name)
+    command = (
+        f"orca terminal create --worktree path:{worktree} "
+        f"--command '{_launch_start_line(worktree)}' --json"
+    )
+    (assert_allowed if allowed else assert_refused)(world.bash(command))
+
+
 def test_repositories_are_listed_only_when_the_code_could_name_one(world):
     world.data["no_repos"] = True
     assert_allowed(world.bash("python3 -c 'print(1)'"))

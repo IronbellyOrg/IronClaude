@@ -27,6 +27,7 @@ The command (`~/.claude/commands/sc/coordinator.md`) holds the Activation sectio
 | `refs/plan-approval.md` | wave 3 only: the person's approval of the worker's plan |
 | `refs/chain.md` | wave 4 only: the chain of commands handed to the worker |
 | `refs/watch.md` | wave 5 only: answer worker questions by rule or escalate |
+| `refs/launch-request.md` | wave 5 only: a launch request |
 | `refs/pull-request.md` | wave 6 only: open the pull request through the person's session and watch it |
 | `refs/merge-gate.md` | wave 7 only: show the gate output and wait for the person's go (the waiting message ends with a `DECISION NEEDED:` line) |
 | `refs/closeout.md` | wave 8 only: settle the merged pull request, hand back work that is not done |
@@ -94,7 +95,8 @@ Every Orca command named anywhere in this skill folder (this file, `refs/`, `tem
 | `orca orchestration run-list` | coordinator | Run rule step | only after Wave 0 succeeded |
 | `orca orchestration run-use` | coordinator | Run rule step | only to bind the project's one existing Run |
 | `orca orchestration worker-start` | coordinator | Wave 2 and `refs/start-worker.md` | only after Wave 0 succeeded |
-| `orca orchestration reply` | coordinator | Wave 5 and `refs/watch.md` | only after `asks decide route --live` printed `answer` with `delivery` `reply`, or for a fact or owner reply built by `asks decide reply-text` |
+| `orca orchestration reply` | coordinator | Wave 5, `refs/watch.md` and `refs/launch-request.md` | only after `asks decide route --live` printed `answer` with `delivery` `reply`, or for a fact or owner reply built by `asks decide reply-text`, or for the WC-25 launch reply |
+| `orca terminal create` | coordinator | `refs/launch-request.md` | only after the launch checks passed |
 
 ## Stub-first output files
 

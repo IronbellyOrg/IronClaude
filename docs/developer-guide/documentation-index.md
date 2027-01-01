@@ -135,6 +135,7 @@ For IronClaude, the branch model has three roles named in `.github/branch-roles.
 - [Paid Real-Model Tests](paid-tests.md) - The `tests/paid` suite: its two switches and its cost caps (added after tag `v6.1.0`; in tag `v6.4.0`)
 - [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - How the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (added after tag `v6.1.0`; in tag `v6.4.0`)
 - [Coordinator Standing Session: Interface for the Coder Script](coordinator-standing-interface.md) - What `superclaude coordinator-standing` answers after a restart, its call line, output, reason codes and exit codes (interface version 1; added in 6.4.1)
+- [Which Parts Start a Claude Process](worker-launch-survey.md) - The survey of every command and skill, and why the worker-launch route lives in the worker contract and the coordinator skill (issue 1082)
 
 **Related user guides**: [Using codegraph](../user-guide/codegraph.md) and [Upgrading IronClaude](../getting-started/upgrading.md).
 

@@ -59,6 +59,8 @@ TIER_TEXT_ALLOWED = (
     "src/superclaude/cli/review/decide/eval/",
     # Issue 1115: the caller eval is eval code and reads the gateway ids of the models it measures.
     "src/superclaude/cli/review/caller_eval/",
+    # Issue 1082: the launch refusal has to name the local-proxy prefix it refuses.
+    "src/superclaude/skills/sc-coordinator-protocol/refs/launch-request.md",
 )
 
 # Curated gateway tiers in packaged order, not review seats, display metadata or
