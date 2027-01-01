@@ -171,3 +171,20 @@ def test_the_confirmation_names_an_already_linked_project(cli_world):
     result = confirm(cli_world, world, answer="no\n")
     assert "Project: demo (number 1, owner IronbellyOrg, 0 items)" in result.output
     assert result.exit_code == 1 and world.writes == []
+
+
+def test_the_digest_check_prints_for_a_complete_project_is_accepted(cli_world):
+    world = World()
+    seen = cli_world(world, "check")
+    digest = seen.output.split("digest: ")[1].split()[0]
+    done = cli_world(world, "apply", "--confirm", digest)
+    assert "Nothing to write" in done.output and "refused" not in done.output
+    assert done.exit_code == seen.exit_code and world.writes == []
+
+
+def test_a_full_collaborator_page_counts_only_when_it_shows_an_admin(cli_world):
+    for role, state in (("admin", "present"), ("write", "unreadable")):
+        world = World()
+        world.people = [{"login": f"u{i}", "role_name": role} for i in range(100)]
+        rows = json.loads(cli_world(world, "check", "--json").output)["rows"]
+        assert rows["R-4"]["state"] == state

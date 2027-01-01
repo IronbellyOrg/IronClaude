@@ -711,7 +711,15 @@ if [ "$LL_BRANCH" = tool ]; then
             case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue-pipeline*publish-ok* |*issue-pipeline*handoff-mark* | *issue-pipeline*handoff-create* | *issue-pipeline*start-mark*reserve* | *issue-pipeline*start-mark*confirm* | *issue-pipeline*start-mark*register* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue-pipeline[[:space:]]advance[[:space:]]* | *issue-pipeline[[:space:]]advance | *issue_pipeline*advance* | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
             # `project-setup apply` creates a GitHub Project, fields and labels, or writes starter
             # files (issue 1089); a bound worker must not run it. `check` stays allowed.
-            case $T in *project-setup[[:space:]]apply[[:space:]]* | *project-setup[[:space:]]apply) LL_CLASSES+='TAMPER ' ;; esac
+            # Continuations are joined first; any spacing, `--` and redirections may stand between the words.
+            if [[ $T == *project-setup* ]]; then
+                LL_PS=${cmd//$'\\\n'/}
+                LL_PS=${LL_PS//\$\'/} LL_PS=${LL_PS//\$\"/}
+                LL_PS=${LL_PS//[\"\'\\]/}
+                LL_RD='[0-9]*(&>>?|>>?[&|]?|<<<|<<?&?|<>)[[:blank:]]*[^[:space:]<>&|;()]+'
+                LL_RE="project-setup(([[:blank:]]+--)|([[:blank:]]*${LL_RD})){0,6}[[:blank:]]+apply(\$|[[:space:]<>&|;()\`])"
+                [[ $LL_PS =~ $LL_RE ]] && LL_CLASSES+='TAMPER '
+            fi
             LL_CL=0 LL_CF=0 LL_SA=0 LL_PN=orca-ide # a claude word; a claude launch flag word (whole command); an orca send or ask word
             LL_GLOB=0 # once per command: a glob character in the text
             case $T in *[\*\?\[\{]*) LL_GLOB=1 ;; esac

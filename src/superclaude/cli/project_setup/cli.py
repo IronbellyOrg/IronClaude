@@ -143,6 +143,7 @@ def _report(found: Findings, paths: Paths, made: writer.Plan) -> None:
         _say(f"digest: {made.digest}")
     else:
         _say("\nPlanned writes: none")
+        _say(f"digest: {made.digest}")
 
 
 _repo_dir = click.option(
@@ -180,7 +181,7 @@ def check_command(repo_dir: str, project: int | None, as_json: bool) -> None:
                         for r, f in found.rows.items()
                     },
                     "writes": [f"{w.kind} {w.target}" for w in made.writes],
-                    "digest": made.digest if made.writes else None,
+                    "digest": None if made.stop else made.digest,
                     "warning": writer.WARNING,
                 },
                 indent=2,

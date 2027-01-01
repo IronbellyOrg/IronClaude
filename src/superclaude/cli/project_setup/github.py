@@ -73,7 +73,7 @@ _PLACEHOLDERS = {
     "<fields-path>": rf"orgs/{_OWNER}/issue-fields",
     "<types-path>": rf"orgs/{_OWNER}/issue-types",
     "<org-path>": rf"orgs/{_OWNER}",
-    "<people-path>": rf"repos/{_REPO}/collaborators\?per_page=100",
+    "<people-path>": rf"repos/{_REPO}/collaborators\?permission=maintain&per_page=100",
     "<contents-path>": rf"repos/{_REPO}/contents/[A-Za-z0-9_./-]*(\?ref=[A-Za-z0-9_./-]+)?",
     "<superclaude>": r"(.*/)?superclaude",
 }
@@ -351,11 +351,13 @@ def label_names(runner: Runner, repo: str) -> list[str]:
     return [d["name"] for d in data]
 
 
-def api_list(runner: Runner, path: str, key: str, need: str = "name") -> list[dict]:
+def api_list(
+    runner: Runner, path: str, key: str, need: str = "name", full_page_ok: bool = False
+) -> list[dict]:
     data = read_json(runner, ["gh", "api", "--method", "GET", path])
     if isinstance(data, dict):
         data = data.get(key)
-    if not isinstance(data, list) or len(data) >= PAGE:
+    if not isinstance(data, list) or (len(data) >= PAGE and not full_page_ok):
         raise Unreadable(path)
     return named(data, need)
 

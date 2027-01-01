@@ -277,11 +277,15 @@ def inspect(target: Target, runner: Runner, paths: Paths) -> Findings:
     def read_people() -> None:
         people = github.api_list(
             runner,
-            f"repos/{repo}/collaborators?per_page=100",
+            f"repos/{repo}/collaborators?permission=maintain&per_page=100",
             "collaborators",
             need="role_name",
+            full_page_ok=True,
         )
         ok = any(p.get("role_name") in _ADMIN_ROLES for p in people)
+        # One match proves the row; a full page without one proves nothing.
+        if not ok and len(people) >= github.PAGE:
+            raise Unreadable("collaborators")
         put("R-4", State.PRESENT if ok else State.MISSING)
 
     _guard(rows, ("R-4",), read_people)
