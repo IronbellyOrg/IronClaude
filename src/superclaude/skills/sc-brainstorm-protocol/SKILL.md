@@ -352,7 +352,7 @@ enrichment_used:
     quality_tier: primary | fallback_1 | skipped
 handoff_action: none | design
 handoff_output_path: <path> | null
-unresolved_conflicts: [<list of strings>]
+unresolved_conflicts: <integer>
 ```
 
 ### Worker fields (only with `--unattended`)

@@ -86,6 +86,9 @@ logs/
 !.dev/tasks/**/*.log
 # The post-release record includes audit.log, so it is tracked for every release.
 !docs/testing/**/audit.log
+# Tracked troubleshoot fixtures that the *.log and MANIFEST rules would hide.
+!tests/troubleshoot/fixtures/**/*.log
+!tests/troubleshoot/fixtures/**/MANIFEST
 # Raw output spooled by `superclaude evidence capture`; only its summaries are committed.
 .dev/evidence/
 npm-debug.log*

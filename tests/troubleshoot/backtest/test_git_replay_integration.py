@@ -5,7 +5,7 @@ they require a full-depth clone. On CI, ``actions/checkout@v4`` defaults to a sh
 ``fetch-depth: 1`` clone where the 5 replay parents are absent, so the whole module SKIPS (not
 fails) via a module-level ``pytest.mark.skipif`` that probes ``git cat-file -e <sha>^{commit}``
 per escape, guarded first by ``git rev-parse --is-inside-work-tree``. G3: every real checkout
-runs inside ``checkout_worktree``'s try/finally (force-remove + prune), and the no-leak test
+runs inside ``checkout_worktree``'s try/finally (force-remove, twice), and the no-leak test
 passes a known ``scratch_root`` then asserts -- even when the replay body raises -- that the
 checkout dir is gone AND no ``git worktree list --porcelain`` stanza points under that
 scratch_root, proving teardown fired on the failure path. The scoped assertion (vs a global
@@ -135,6 +135,6 @@ def test_backtest_replay_leaves_no_leaked_worktree(tmp_path) -> None:
     ]
     assert not leaked, (
         "Leaked git worktree admin record under this replay's scratch_root -- teardown "
-        f"(remove --force + prune) did not fully fire.\nscratch_root: {scratch}\n"
+        f"(remove --force, twice) did not fully fire.\nscratch_root: {scratch}\n"
         f"leaked stanzas:\n{chr(10).join(leaked)}\nfull list:\n{after}"
     )

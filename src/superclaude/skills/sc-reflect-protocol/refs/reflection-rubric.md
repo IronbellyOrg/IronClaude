@@ -2,15 +2,13 @@
 
 Authoritative reference for the calibrated confidence score `C`, the three structural signals, and the calibrator-model selection algorithm. Consumed by **Wave 1D** (T1 self-card calibration) and **Wave 3C** (T2 per-reviewer-card calibration).
 
-Spec source: `.dev/brainstorms/sc-reflect-rebuild/merged-requirements.md` §5.2 (lines 327-338) and §11.3 (lines 882-904).
-
 ---
 
 ## 5-dimension scoring
 
-`C` is the **calibrated confidence** in the range `0.00-1.00`, computed as the **arithmetic mean across all five dimensions** below (spec §5.2 line 330). Each dimension is scored `0.00-1.00` on the criteria in this section, then averaged. The calibrator emits both the per-dimension scores and the mean `C` into `reflection-card.yaml`.
+`C` is the **calibrated confidence** in the range `0.00-1.00`, computed as the **arithmetic mean across all five dimensions** below. Each dimension is scored `0.00-1.00` on the criteria in this section, then averaged. The calibrator emits both the per-dimension scores and the mean `C` into `reflection-card.yaml`.
 
-The five dimensions (spec §5.2 line 331) are:
+The five dimensions are:
 
 ### 1. Citation grounding
 
@@ -36,7 +34,7 @@ The five dimensions (spec §5.2 line 331) are:
 
 ### 3. Deviation-classification clarity
 
-**Measures:** Whether each deviation from spec is classified unambiguously as one of `{Aligned, Refinement, Drift, Regression}` with a single defensible category — not split-categorized or hedged.
+**Measures:** Whether each deviation from spec is classified unambiguously as one of `{Authorized expansion, Necessary deviation, Drift, Regression}` with a single defensible category — not split-categorized or hedged.
 
 **Scoring guidance:**
 
@@ -77,13 +75,13 @@ The five dimensions (spec §5.2 line 331) are:
 
 Telemetry-only skips (`--no-reachability`, `spec-and-tasklist-absent`, `no-side-effect-requirements`) and advisory-only semantic fallback do NOT cap any dimension and never count against the score.
 
-**Threshold guidance.** Per spec §5.3, `C ≥ 0.90` is the strict T1 ceiling and `C ≥ 0.85` is the medium-confidence floor inherited from sc-troubleshoot. `C < 0.85` is an automatic ESCALATE.
+**Threshold guidance.** Per SKILL.md §5.3, `C ≥ 0.90` is the strict T1 ceiling and `C ≥ 0.85` is the medium-confidence floor inherited from sc-troubleshoot. `C < 0.85` is an automatic ESCALATE.
 
 ---
 
 ## 3 structural signals
 
-Structural signals come from **Wave 1B** (not the calibrator) and feed §5.3 alongside `C`. They are spec §5.2 lines 335-337.
+Structural signals come from **Wave 1B** (not the calibrator) and feed §5.3 alongside `C`.
 
 ### S_scope
 
@@ -95,7 +93,7 @@ Structural signals come from **Wave 1B** (not the calibrator) and feed §5.3 alo
 
 - `≤ 5` files — narrow scope, eligible for the strict T1 STOP rule when other conditions hold
 - `≤ 10` files — medium scope, eligible for the §5.3 rule-2 path with WARN on `S_dev_density > 0.05`
-- `> 10` files — exits the T1 STOP path
+- `> 10` files — outside rows 1 and 2; the §5.3 default row may still stop at T1, with its WARN naming the missed limit
 
 ### S_domains
 
@@ -130,9 +128,9 @@ Structural signals come from **Wave 1B** (not the calibrator) and feed §5.3 alo
 
 ## Calibrator selection
 
-The `confidence-calibrator` agent is **stripped of formation context** (spec §11.3 line 886). The card itself is its only input. The calibrator's **model class** is selected per the disjoint-set rule below, sourced from ICLR 2025 MAD evidence (spec §11.3 line 888).
+The `confidence-calibrator` agent is **stripped of formation context**. The card itself is its only input. The calibrator's **model class** is selected per the disjoint-set rule below, sourced from ICLR 2025 MAD evidence.
 
-### Pseudocode (verbatim from spec lines 889-898)
+### Pseudocode
 
 ```text
 LET reviewer_model_classes = union(reviewer 1..N model class)
@@ -144,21 +142,23 @@ IF disjoint set is empty (all available classes are reviewers):
     AND emit `calibrator_diversity: degraded`.
 ```
 
+**Capability order.** The listed order (`opus`, `sonnet`, `haiku`, `qwen`, `kimi`, `deepseek`) is the capability order: the highest-capability class is the first one in that order.
+
 ### Telemetry
 
-The field `calibrator_diversity: full | degraded` is emitted into `reflection-card.yaml`. The §12 eval rubric dimension "calibration discipline" asserts: `calibrator_model_class NOT IN reviewer_model_classes` (spec §11.3 line 900).
+The field `calibrator_diversity: full | degraded` is emitted into `reflection-card.yaml`. The §12 eval rubric dimension "calibration discipline" asserts: `calibrator_model_class NOT IN reviewer_model_classes`.
 
 ### Worked examples (disjoint-set resolution)
 
 **Example A — full diversity.** Reviewers are `{sonnet, haiku}`. The disjoint set is `{opus, qwen, kimi, deepseek}`. Pick `opus` (highest capability in the disjoint set). Emit `calibrator_diversity: full`.
 
-**Example B — full diversity, mixed-vendor.** Reviewers are `{opus, sonnet, haiku}`. The disjoint set is `{qwen, kimi, deepseek}`. Pick the highest-capability available among those three (resolved by deployment tier table; see Open Question below). Emit `calibrator_diversity: full`.
+**Example B — full diversity, mixed-vendor.** Reviewers are `{opus, sonnet, haiku}`. The disjoint set is `{qwen, kimi, deepseek}`. Pick `qwen`, the first of the three in the listed order. Emit `calibrator_diversity: full`.
 
 **Example C — degraded.** Only Anthropic aliases available and reviewers are `{opus, sonnet, haiku}`. Disjoint set is empty. Apply the fallback: pick the class with the highest capability tier **not used by the most reviewers**. If each class has exactly one reviewer, fall back to highest capability available (`opus`). Emit `calibrator_diversity: degraded`.
 
 ### Three-way partition (executor / reviewers / calibrator)
 
-Per spec §11.3 line 902, the disjoint-set principle extends from "calibrator ≠ reviewers" to a **three-way partition**:
+The disjoint-set principle extends from "calibrator ≠ reviewers" to a **three-way partition**:
 
 - `executor_class`, `reviewer_classes`, and `calibrator_class` SHOULD be **pairwise disjoint**.
 - §7.1's executor-class exclusion rule enforces `executor_class ∉ reviewer_classes` at Wave 3A reviewer composition.
@@ -168,10 +168,4 @@ Per spec §11.3 line 902, the disjoint-set principle extends from "calibrator �
 
 **Grader assertion.** The grader assertion is extended: `executor_model_class NOT IN reviewer_model_classes` is asserted whenever `executor_class_resolved == true`.
 
-**Wave 3C parallelism.** For Tier 2, *every* reviewer card is calibrated by an **independent calibrator instance in parallel** (spec §11.3 line 904). Calibrated scores — not self-reported — feed the §5.3 rubric and the sc-adversarial-protocol debate weighting in Wave 4.
-
----
-
-## Open Question
-
-The spec specifies "highest-capability calibrator class from the disjoint set" but does not publish the **capability ordering** across the six classes `{opus, sonnet, haiku, qwen, kimi, deepseek}`. For deterministic resolution of Example B and similar mixed-vendor cases, an explicit capability-tier table is required. This is under-specified in the spec sections cited (§5.2, §11.3) and should be resolved either by a separate `refs/model-capability-tiers.md` reference or by an explicit ordering line added to §11.3 of the merged requirements.
+**Wave 3C parallelism.** For Tier 2, *every* reviewer card is calibrated by an **independent calibrator instance in parallel**. Calibrated scores — not self-reported — feed the §5.3 rubric and the sc-adversarial-protocol debate weighting in Wave 4.

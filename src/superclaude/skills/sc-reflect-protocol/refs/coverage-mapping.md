@@ -155,7 +155,7 @@ With fuzzy disabled, `R-002` would be unmapped and `coverage_pct = 0.6667`.
 
 ## S_dev_density calculation
 
-Per §5.2 of the merged requirements, `S_dev_density` is the **ratio of
+Per SKILL.md §5.2, `S_dev_density` is the **ratio of
 unmapped artifacts to total artifacts**, computed per mode:
 
 - **UC-1 (tasklist scope):**
@@ -177,10 +177,7 @@ like an unmapped requirement. The clamp to `[0.0, 1.0]` and the
 `null`-when-`total_requirements_count == 0` rule are unchanged. When the kind-guard
 never fires (no eligible abstract symbol), `implementation_coverage_pct` is `null`
 (C5) and `missing_implementations_count` contributes `0` — no numerator change.
-(OQ for a future iteration: whether `implementation_coverage_pct` should instead
-feed S_dev_density as a *parallel* weight rather than a numerator addend; this task
-defaults to the numerator-addend form per the BUILD_REQUEST and keeps it consistent
-with the `reflection-rubric.md` sub-term.)
+The numerator-addend form matches the `reflection-rubric.md` sub-term.
 
 **FR-4 verification-failure weight (lint/type channel — parallel weight).** Keyed on
 `verification_failures` from the §6.1 step 5 / 5.5 verification run, **restricted to the
@@ -233,7 +230,7 @@ quote-pinned rows), the algorithm sets:
 - `coverage_pct: null`
 - `S_dev_density: null`
 - Routes the contract directly to T2 (the 0.90 T1 floor cannot pass
-  vacuously, per §4 line 269)
+  vacuously, per SKILL.md §5.3, Pre-filter precedence)
 
 This route is **loud, never silent**: `coverage_undefined: true` appears
 in the report header and in `tier_decision.yaml`. It is distinct from
@@ -241,13 +238,7 @@ the zero-task guard (Step 1B.1), which fires only in UC-1 when
 `total_tasks == 0` and STOPs with `status: partial` before tier routing
 runs.
 
-## Open Question
+## Dev-density definition
 
 §5.2 defines `S_dev_density` in terms of **unmapped artifacts** (hunks or
-requirements). The brainstorm spec also references — but does not formalize —
-a `changed_files / total_files_in_scope` variant for early-pipeline use
-before hunk classification completes. This ref treats the §5.2 unmapped-ratio
-definition as authoritative; the changed-files variant is left as a future
-enrichment if Wave 1B telemetry shows the hunk count is unreliable on very
-small diffs. Resolution should land in a follow-up to merged-requirements
-§5.2 before this ref is amended.
+requirements). This unmapped-ratio definition is authoritative.

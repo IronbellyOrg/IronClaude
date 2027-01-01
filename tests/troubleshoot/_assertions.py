@@ -1,4 +1,8 @@
-"""R-19 assertion engine (harness §1). FLAGS written by hand from reconcile §X-3."""
+"""R-19 assertion engine (harness §1). FLAGS written by hand from reconcile §X-3.
+
+These rules are models of the troubleshoot skill, not shipped code. The flag table
+has its parity test in ``test_inline_fallback_parity.py``.
+"""
 
 from __future__ import annotations
 

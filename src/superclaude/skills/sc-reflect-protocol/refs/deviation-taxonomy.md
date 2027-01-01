@@ -51,7 +51,7 @@ When the diff under audit contains **more than 100 hunks**, taxonomy classificat
 
 **Gold-standard reference.** Inline documentation (comment, commit body, task log) + spec acceptance-criteria check (no contradictions).
 
-**Default remediation.** Surface in report with `Documentation note` recommendation — propose updating the spec/tasklist so future runs match reality. No Tier 3 task unless `--remediate-docs` is set.
+**Default remediation.** Surface in report with `Documentation note` recommendation — propose updating the spec/tasklist so future runs match reality. No Tier 3 task.
 
 ## Drift
 
@@ -134,7 +134,7 @@ When a hunk **cannot be classified due to insufficient evidence** (distinct from
 
 Runtime-surface UNREACHED-by-evidence (SKILL.md §10.9 / FR-RSR) follows the same structural separation: degraded, comment-ambiguous, oracle-routed, or rootwalk-incomplete reachability findings have no decided `UNREACHED` verdict to classify, so they route here as Grounding Gaps and remain outside `deviation-ledger.yaml`. Decided UNREACHED findings are not a 5th class; they map to Regression or Drift by evidence.
 
-**Required fields (byte-exact schema from spec §10.6):**
+**Required fields (byte-exact schema of SKILL.md §10.6):**
 
 ```yaml
 - hunk_ref: <file:line-range>

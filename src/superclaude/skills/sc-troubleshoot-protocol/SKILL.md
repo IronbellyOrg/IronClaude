@@ -148,7 +148,7 @@ Each wave has explicit entry/exit criteria. Refs are loaded per-wave, never pre-
 
 **Steps**:
 
-1. Parse flags. Required: issue description OR `--scope`. Optional: `--type`, `--depth`, `--fix`, `--no-escalate`, `--models`, `--output-dir`, `--no-mcp`, `--no-diagnosability-audit`, `--diagnosability-handoff`, `--reset-diagnosability-rounds`, `--context`, `--caller`.
+1. Parse flags. Required: issue description OR `--scope`. Optional: `--type`, `--depth`, `--fix`, `--no-escalate`, `--models`, `--output-dir`, `--no-mcp`, `--no-doc-discovery`, `--unattended`, `--report-dir`, `--diagnosability-handoff`, `--context`, `--caller`, and the skill-only flags `--no-diagnosability-audit` and `--reset-diagnosability-rounds`, which the command file does not declare.
 2. Apply the keyword list to the issue description, also when a user `--type` or a preflight line will decide the type. Keep the result as `list_type`, and note `security_words: yes` when the list's `security` row matched at all. The keyword list uses keyword + structural cues from the issue description:
    - Stack trace, exception name, `undefined`/`null`/`NameError` → `bug`
    - "tsc", "ts(", "compiled", "lint", "build", `make`, CI log fragments → `build`
@@ -496,7 +496,7 @@ Verification command: run one initial on-disk completeness check per tier over t
    - Use `--depth standard` otherwise.
    - Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) pass `--unattended --output <report-dir>/nested/adversarial-<n>/` in place of `--output <output-dir>/adversarial/` (`<n>` counts from 1 and is never reused), read the six artifacts of step 3 from the `artifacts_dir` its contract returns, and list the nested contract in `artifacts`, also when the call failed.
 3. **Collect adversarial output** — `<output-dir>/adversarial/` will contain the standard 6 artifacts (`diff-analysis.md`, `debate-transcript.md`, `base-selection.md`, `refactor-plan.md`, `merge-log.md`, `merged-output.md`). The merged output is the **chosen fix proposal**. If the debate flagged that the winning proposal requires a doc update to remove or rewrite a documented constraint (surfaced via the embedded `## Documented constraints to honor` section in the source fix-<N>.md), the merged output is structured as a **doc-update + fix bundle**: the bundle lists the doc file(s) to update alongside the code change(s), and Wave 5's Proposed Fix section renders both atoms.
-4. **Sanity-check the merge**: spawn `subagent_type=troubleshoot-analyst` via `Task` with `lens_name=self-review` against the merged fix proposal and the four standard questions (tests? edge cases? requirements? follow-up?). The orchestrator writes the returned review to `self-review.md` on receipt, before reading it or recording its verdict in the audit log. If self-review flags a blocker, surface it and STOP — do not proceed to Wave 5 with a known-broken proposal.
+4. **Sanity-check the merge**: spawn `subagent_type=troubleshoot-analyst` via `Task` with `lens_name=self-review` against the merged fix proposal and the four standard questions (tests? edge cases? requirements? follow-up?). The orchestrator writes the returned review to `self-review.md` on receipt, before reading it or recording its verdict in the audit log. If self-review flags a blocker, the run goes to Wave 5 and ends there with status `partial`: the report includes the blocker and no remediation is offered.
 
 **Exit criteria**: `adversarial/merged-output.md` exists, `self-review` produced an OK or a documented blocker.
 
@@ -688,7 +688,7 @@ The table describes orchestrator capabilities. Bash execution, metadata capture 
 | root-cause-analyst agent fails in Tier 1 | Skill produces a degraded Tier 1 (Claude inline) and recommends `--depth deep` | None |
 | All Tier 2 agents fail | Downgrade to Tier 1 result; report `partial`; recommend rerun | None |
 | `sc:adversarial-protocol` fails in Wave 4 | Pick the highest-confidence Tier 2 fix proposal as the chosen fix; note in audit and report header | None |
-| `self-review` flags blocker on adversarial merge | STOP at Wave 5 with `partial` status; report includes the blocker; recommend rerun with `--depth deep` or different focus | None |
+| `self-review` flags blocker on adversarial merge | STOP at Wave 5 with `partial` status; report includes the blocker; no remediation offer; recommend rerun with `--depth deep` or different focus | None |
 | `sc:workflow-protocol` unavailable or STOPs in Wave 6 (plan route) | Surface the fix proposal path and the STOP code; recommend manual planning; don't fail the whole skill | None |
 | User declines remediation offer | Return success; report stands | None |
 | `--depth deep` requested on under-specified input | STOP at Wave 0; ask user to add detail | None |

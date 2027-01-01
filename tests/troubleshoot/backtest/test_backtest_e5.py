@@ -16,10 +16,11 @@ RELEASE-SPEC §8.3 "E5 backtest".
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from tests.troubleshoot.backtest._impl_guard import HARDENING_REFS, requires_impl_ref
-from tests.troubleshoot.backtest.catch_rate import VERDICT_MISS, EscapeResult
 from tests.troubleshoot.backtest.git_replay import (
     checkout_worktree,
     escape_by_id,
@@ -40,9 +41,9 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_backtest_e5_old_protocol_misses_wrong_diff_surface() -> None:
+def test_backtest_e5_old_protocol_misses_wrong_diff_surface(tmp_path: Path) -> None:
     """Pre-fix SKILL.md POST-reflect item uses the `<BASE>..HEAD` range selector -- the OLD=MISS witness."""
-    with checkout_worktree(_E5.prefix_parent_sha) as wt:
+    with checkout_worktree(_E5.prefix_parent_sha, scratch_root=tmp_path) as wt:
         text = read_source_from_worktree(wt, _SKILL_RELPATH)
 
     assert "--diff <BASE>..HEAD" in text, (
@@ -56,25 +57,11 @@ def test_backtest_e5_old_protocol_misses_wrong_diff_surface() -> None:
     assert "Do NOT use `start_commit..HEAD`" not in text, (
         "the fix's `start_commit..HEAD` prohibition must be absent at the pre-fix parent"
     )
-    result = EscapeResult(
-        escape_id="E5",
-        wave="H4",
-        verdict=VERDICT_MISS,
-        negative_witness=True,
-        card_path=None,
-        detail="pre-fix SKILL.md POST-reflect uses `<BASE>..HEAD` (vacuous PASS over wrong surface)",
-    )
-    assert result.verdict == VERDICT_MISS and result.negative_witness is True
 
 
 @requires_impl_ref("effective-input-proof.md")
 def test_backtest_e5_new_gate_catches_via_effective_input_ref() -> None:
     """NEW=CATCH proxy: the H4 ref documents wrong-surface fail-closed + intersection proof."""
     text = (HARDENING_REFS / "effective-input-proof.md").read_text(encoding="utf-8")
-    low = text.lower()
-    assert "fail-closed" in low or "fail closed" in low, (
-        "H4 ref must document wrong-surface fail-closed behavior"
-    )
-    assert "intersection" in low or "∩" in text or "effective input" in low, (
-        "H4 ref must require the effective-input intersection proof (E>0 insufficient)"
-    )
+    assert "`E > 0` is **not** sufficient." in text
+    assert "The correctness of `|E ∩ true_runtime_surface|`" in text

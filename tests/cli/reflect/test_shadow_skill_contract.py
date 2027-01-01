@@ -65,6 +65,38 @@ ALLOWED_SECTIONS = (
     "### 9.1 ",
     "### 9.2 ",
     "## 17.6 ",
+    # issue 1780: audit fixes to budget rows, fallbacks, citations, the contract
+    # field name, promotion rules and the write and boundary lists
+    "### 4.0 ",
+    "## 8. ",
+    "### 9.3 ",
+    "### 11.2 ",
+    "## 14. ",
+    "### 14.5.2 ",
+    "### 14.5.4 ",
+    "### 14.5.7 ",
+    "### Will Not",
+    "## 4. ",
+    "### 5.3 ",
+    "## 14.5 ",
+    "### 14.5.3 ",
+    "### 14.5.5 ",
+    "### 14.5.6 ",
+    "### 7.1 ",
+    "### 10.2 ",
+    "### 11.3 ",
+    "## 15. ",
+    "## 16. ",
+    "### 10.9 ",
+    # sections Task 7 may trim of build-folder pointers and build history
+    "### 6.4 ",
+    "## 12. ",
+    "### 12.3 ",
+    "### 12.4 ",
+    "### 12.5 ",
+    "## 13. ",
+    "## 17.5 ",
+    "## 18. ",
 )
 # ``src/superclaude`` lines in the skill folder today; raise only with a reason.
 PATH_HITS = 25
@@ -83,7 +115,9 @@ def outside_allowed(diff: str, lines: list[str]) -> list[tuple[int, str]]:
             sec = above[-1] if above else ""
             if not sec.startswith(ALLOWED_SECTIONS):
                 bad.append((n, sec))
-            elif sec.startswith("### 3.1 ") and "--t2-engine" not in lines[n - 1]:
+            elif sec.startswith("### 3.1 ") and not any(
+                flag in lines[n - 1] for flag in ("--t2-engine", "--promote-anyway")
+            ):
                 bad.append((n, sec))
     return bad
 
@@ -109,10 +143,13 @@ def test_allowed_sections_exist_in_the_real_skill():
     [
         ("@@ -2 +2 @@", []),
         ("@@ -4 +4 @@", [(4, "## 1. Other")]),
+        ("@@ -6 +6 @@", []),
+        ("@@ -7 +7 @@", [(7, "### 3.1 Inputs")]),
     ],
 )
 def test_section_judgement_accepts_and_rejects(hunk, bad):
     lines = ["## 9. Allowed", "text", "## 1. Other", "text"]
+    lines += ["### 3.1 Inputs", "- `--promote-anyway` edit", "another flag"]
     assert outside_allowed(hunk, lines) == bad
 
 
