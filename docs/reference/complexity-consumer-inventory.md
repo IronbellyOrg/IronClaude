@@ -2,6 +2,8 @@
 
 Status: research only, re-read at `origin/integration` commit `64258630bdf82e1471287e451b379d141ffb5f04` on 2026-12-23 (issue 1546). Proposal, not built. Changed later in issue 1781: the brainstorm token figures in row D4 and note 3.
 
+Note: issue 1767 removed the modules under `src/superclaude/cli/audit/` that this page cites, all but the secret scanner `credential_scanner.py`. The rows that cite them describe the pinned commit named above.
+
 This page lists, in 61 rows, the places found that rate, take or pass a complexity, depth, tier or size word; for each row it says what the place would need from a shared rating, gives a recommendation and keeps the owner's answer open. The list is not complete: two more candidate places have no row and are named under `## Unknowns`, and no coverage search looked for `size`. [complexity-framework.md](./complexity-framework.md) owns the explanation of the factor and band definitions, and this page links to it and never restates them. [review-panel-callers.md](./review-panel-callers.md) stays the panel caller map. The framework page's "Consumers" table (6 rows) and its rule "read the band and never score again" (`docs/reference/complexity-framework.md:343`) predate this inventory and disagree with its `leave` recommendations. This page names that disagreement here and raises it as owner choice O7; it does not edit the neighbour.
 
 ## In plain words

@@ -218,7 +218,7 @@ text_refused() {
     done <<'TOKEN_PATTERNS'
 aws_access_key - AKIA[0-9A-Z]{16}
 aws_secret_key - (aws_secret_access_key|AWS_SECRET)[[:space:]]*[=:][[:space:]]*[A-Za-z0-9/+=]{40}
-github_token - gh[ps]_[A-Za-z0-9_]{36,}
+github_token - (gh[pousr]_|github_pat_)[A-Za-z0-9_]{36,}
 generic_api_key i (api[_-]?key|apikey|api[_-]?secret)[[:space:]]*[=:"'][[:space:]]*[A-Za-z0-9_-]{20,}
 generic_token i (token|bearer|auth[_-]?token)[[:space:]]*[=:"'][[:space:]]*[A-Za-z0-9_.-]{20,}
 generic_password i (password|passwd|pwd)[[:space:]]*[=:][[:space:]]*["']?[^[:space:]"']{8,}

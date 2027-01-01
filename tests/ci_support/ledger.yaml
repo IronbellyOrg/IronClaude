@@ -2311,3 +2311,755 @@
     measured_worker_seconds: 0.01
     run_links:
     - https://github.com/IronbellyOrg/IronClaude/actions/runs/52618576721
+- files:
+  - tests/audit/test_ac_validation.py
+  action: drop
+  protection_lost: 'it checked anti_lazy, auto_config, batch_decomposer, budget, budget_caveat, checkpoint, classification, consolidation, coverage, dependency_graph, dir_assessment, docs_audit, dry_run, escalation, gitignore_checker, known_issues, report_completeness, report_depth, resume, scanner_schema, spot_check, validation of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'the two credential tests moved to tests/audit/test_credential_scanner.py; nothing for the rest: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_ac_validation.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.101
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_already_tracked.py
+  action: drop
+  protection_lost: 'it checked already_tracked, known_issues of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_already_tracked.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.007
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_anti_lazy.py
+  action: drop
+  protection_lost: 'it checked anti_lazy, classification, consolidation of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_anti_lazy.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.009
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_artifact_emitter.py
+  action: drop
+  protection_lost: 'it checked artifact_emitter, coverage, spot_check of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_artifact_emitter.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.011
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_auto_config.py
+  action: drop
+  protection_lost: 'it checked auto_config, profiler of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_auto_config.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.018
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_batch_decomposer.py
+  action: drop
+  protection_lost: 'it checked batch_decomposer of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_batch_decomposer.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.015
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_batch_retry.py
+  action: drop
+  protection_lost: 'it checked batch_retry, checkpoint of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_batch_retry.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.017
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_benchmark.py
+  action: drop
+  protection_lost: 'it checked batch_decomposer, classification, consolidation, coverage, dead_code, dependency_graph, dry_run, profiler, report_depth, tool_orchestrator of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_benchmark.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.022
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_budget.py
+  action: drop
+  protection_lost: 'it checked budget of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_budget.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.033
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_budget_caveat.py
+  action: drop
+  protection_lost: 'it checked budget_caveat of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_budget_caveat.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.006
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_checkpoint.py
+  action: drop
+  protection_lost: 'it checked checkpoint of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_checkpoint.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.01
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_classification.py
+  action: drop
+  protection_lost: 'it checked classification of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_classification.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.012
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_concurrent_isolation.py
+  action: drop
+  protection_lost: 'it checked batch_decomposer, checkpoint, known_issues, tool_orchestrator of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_concurrent_isolation.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.013
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_consolidation.py
+  action: drop
+  protection_lost: 'it checked classification, consolidation of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_consolidation.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.014
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_coverage.py
+  action: drop
+  protection_lost: 'it checked classification, coverage of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_coverage.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.008
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_dead_code.py
+  action: drop
+  protection_lost: 'it checked dead_code, dependency_graph, tool_orchestrator of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_dead_code.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.008
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_dependency_graph.py
+  action: drop
+  protection_lost: 'it checked dependency_graph, tool_orchestrator of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_dependency_graph.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.01
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_dir_assessment.py
+  action: drop
+  protection_lost: 'it checked classification, consolidation, dir_assessment of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_dir_assessment.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.013
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_docs_audit.py
+  action: drop
+  protection_lost: 'it checked docs_audit of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_docs_audit.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.018
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_dry_run.py
+  action: drop
+  protection_lost: 'it checked dry_run of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_dry_run.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.015
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_duplication.py
+  action: drop
+  protection_lost: 'it checked duplication, tool_orchestrator of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_duplication.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.011
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_dynamic_imports.py
+  action: drop
+  protection_lost: 'it checked classification, dynamic_imports of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_dynamic_imports.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.014
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_env_matrix.py
+  action: drop
+  protection_lost: 'it checked env_matrix of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_env_matrix.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.015
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_escalation.py
+  action: drop
+  protection_lost: 'it checked classification, escalation of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_escalation.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.014
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_eval_wiring_multifile.py
+  action: drop
+  protection_lost: 'it checked wiring_config, wiring_gate of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_eval_wiring_multifile.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.043
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_filetype_rules.py
+  action: drop
+  protection_lost: 'it checked classification, filetype_rules of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_filetype_rules.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.028
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_full_docs_audit.py
+  action: drop
+  protection_lost: 'it checked docs_audit of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_full_docs_audit.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.019
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_gitignore_checker.py
+  action: drop
+  protection_lost: 'it checked gitignore_checker of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_gitignore_checker.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.009
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_known_issues.py
+  action: drop
+  protection_lost: 'it checked known_issues of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_known_issues.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.016
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_known_issues_lifecycle.py
+  action: drop
+  protection_lost: 'it checked known_issues of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_known_issues_lifecycle.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.012
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_profile_generator.py
+  action: drop
+  protection_lost: 'it checked profile_generator, scanner_schema of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_profile_generator.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.05
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_profiler.py
+  action: drop
+  protection_lost: 'it checked profiler of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_profiler.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.039
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_report_completeness.py
+  action: drop
+  protection_lost: 'it checked report_completeness of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_report_completeness.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.015
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_report_depth.py
+  action: drop
+  protection_lost: 'it checked classification, consolidation, report_depth of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_report_depth.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.016
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_report_limitations.py
+  action: drop
+  protection_lost: 'it checked report_limitations of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_report_limitations.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.007
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_resume.py
+  action: drop
+  protection_lost: 'it checked checkpoint, classification, consolidation, resume of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_resume.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.008
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_scanner_schema.py
+  action: drop
+  protection_lost: 'it checked scanner_schema of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_scanner_schema.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.012
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_spot_check.py
+  action: drop
+  protection_lost: 'it checked classification, consolidation, spot_check of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_spot_check.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.013
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_tiered_keep.py
+  action: drop
+  protection_lost: 'it checked classification, tiered_keep of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_tiered_keep.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.019
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_tool_orchestrator.py
+  action: drop
+  protection_lost: 'it checked tool_orchestrator of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_tool_orchestrator.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.019
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_validation.py
+  action: drop
+  protection_lost: 'it checked classification, validation of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_validation.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.016
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_validation_output.py
+  action: drop
+  protection_lost: 'it checked spot_check, validation_output of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_validation_output.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.011
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_wiring_analyzer.py
+  action: drop
+  protection_lost: 'it checked tool_orchestrator, wiring_analyzer, wiring_config, wiring_gate of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_wiring_analyzer.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.029
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_wiring_gate.py
+  action: drop
+  protection_lost: 'it checked wiring_config, wiring_gate of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_wiring_gate.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.276
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit/test_wiring_integration.py
+  action: drop
+  protection_lost: 'it checked wiring_config, wiring_gate of the unused audit package'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit/test_wiring_integration.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.01
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- node_ids:
+  - tests/engine/test_atomic_write.py::test_audit_checkpoint_flushes
+  action: drop
+  protection_lost: 'it checked that the audit checkpoint writer flushes before it replaces the file'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/engine/test_atomic_write.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval.")'
+  time_saved:
+    measured_worker_seconds: 0.0
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814
+- files:
+  - tests/audit-trail/test_audit_writer.py
+  action: drop
+  protection_lost: 'it checked the test-only audit writer helper in the same folder'
+  why_roi_too_low: 'not a speed saving: the tested code is deleted with it'
+  still_covered_by: 'nothing: the tested code no longer exists'
+  revert_path: 'restore it from 92b1c49fa3 (git show 92b1c49fa3:tests/audit-trail/test_audit_writer.py), with the code it tests'
+  approver: 'owner: ironbelly, 2027-01-01'
+  owner_words: '"1767 remove" (the owner, in chat on 2027-01-01, to the coordinator; the option answered was: "1767 remove: the agent starts now, deletes those files, repairs the secret finder and opens a pull request. It also adds up to 47 entries to the repository''s list of removed tests, quoting your answer as the approval."; the folder was named to the owner as the unused test helper ("4 files of an unused test helper"), and the owner did not type the folder name)'
+  time_saved:
+    measured_worker_seconds: 0.087
+    run_links:
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51368717961
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51369937879
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51371070382
+    - https://github.com/IronbellyOrg/IronClaude/actions/runs/51378122814

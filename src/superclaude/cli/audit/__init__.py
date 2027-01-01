@@ -1,1 +1,1 @@
-"""Cleanup-audit v2 module -- classification, coverage, checkpointing, validation, and profiling."""
+"""Cleanup-audit package: what remains of it is the secret scanner."""

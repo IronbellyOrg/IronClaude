@@ -1,9 +1,8 @@
 """Secret safety wrapper for /sc:handoff (design section 5.7, MR section 6.2).
 
 Reuses the pattern lists of ``superclaude.cli.audit.credential_scanner`` but
-not its scan function: that one reports only the first match of a pattern per
-line and drops a match when a placeholder occurs anywhere on the line, which
-hides real secrets in a one-line JSON record.
+not its scan function: this gate also covers decoded JSON keys and values, extra
+patterns and multi-line private key blocks, and prefers over-redaction.
 
 ``redact_text`` and ``scan_json_line`` are the only functions here that produce
 a model-visible or file-visible string. Reports carry a pattern name, a label
