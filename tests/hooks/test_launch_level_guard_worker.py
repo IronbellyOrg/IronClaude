@@ -723,6 +723,7 @@ def test_an_unbound_session_may_run_every_start_mark_verb(tmp_path, command):
         "superclaude project-setup -- apply --confirm abc",
         "superclaude project-setup >log apply --confirm abc",
         "superclaude project-setup 2>&1 apply --confirm abc",
+        "superclaude project-setup " + "3>/dev/null " * 7 + "apply --confirm abc",
         "superclaude project-setup apply;true",
         "superclaude project-setup apply|tee log",
         "superclaude project-setup apply&&true",

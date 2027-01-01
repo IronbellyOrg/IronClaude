@@ -717,7 +717,7 @@ if [ "$LL_BRANCH" = tool ]; then
                 LL_PS=${LL_PS//\$\'/} LL_PS=${LL_PS//\$\"/}
                 LL_PS=${LL_PS//[\"\'\\]/}
                 LL_RD='[0-9]*(&>>?|>>?[&|]?|<<<|<<?&?|<>)[[:blank:]]*[^[:space:]<>&|;()]+'
-                LL_RE="project-setup(([[:blank:]]+--)|([[:blank:]]*${LL_RD})){0,6}[[:blank:]]+apply(\$|[[:space:]<>&|;()\`])"
+                LL_RE="project-setup(([[:blank:]]+--)|([[:blank:]]*${LL_RD}))*[[:blank:]]+apply(\$|[[:space:]<>&|;()\`])"
                 [[ $LL_PS =~ $LL_RE ]] && LL_CLASSES+='TAMPER '
             fi
             LL_CL=0 LL_CF=0 LL_SA=0 LL_PN=orca-ide # a claude word; a claude launch flag word (whole command); an orca send or ask word

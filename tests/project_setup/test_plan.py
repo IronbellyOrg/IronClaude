@@ -126,3 +126,19 @@ def test_the_digest_follows_what_was_observed(inspect_world):
     assert apply.plan(inspect_world(world)).digest == first
     world.field("PVT_1", "Status")["options"][0]["id"] = "changed"
     assert apply.plan(inspect_world(world)).digest != first
+
+
+@pytest.mark.parametrize("trigger", ["bug", "Enhancement"])
+def test_a_standard_label_that_is_the_trigger_label_is_written_once_and_last(
+    inspect_world, paths, trigger
+):
+    paths.config_dir.mkdir(parents=True)
+    defaults = paths.config_dir / "issue-watch-defaults.json"
+    defaults.write_text('{"trigger_label": "%s"}' % trigger, "utf-8")
+    world = World()
+    world.labels = []
+    labels = [
+        w for w in kinds(apply.plan(inspect_world(world))) if w.startswith("label")
+    ]
+    assert [w.casefold() for w in labels].count(f"label {trigger.casefold()}") == 1
+    assert labels[-1] == f"label {trigger}" and len(labels) == 2

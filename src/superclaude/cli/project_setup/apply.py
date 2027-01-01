@@ -122,8 +122,10 @@ def plan(findings: Findings) -> Plan:
 
     notes: list[str] = []
     writes: list[Write] = []
+    trigger = obs.defaults.trigger_label.casefold()
     for rid, name in (("R-2", "bug"), ("R-3", "enhancement")):
-        if state(rid) is State.MISSING:
+        # A label that is also the trigger label is written only as the trigger label, below.
+        if state(rid) is State.MISSING and name != trigger:
             writes.append(_label_write(name, *_LABELS[name]))
 
     tail: list[Write] = []  # trigger label, then the link, always last
