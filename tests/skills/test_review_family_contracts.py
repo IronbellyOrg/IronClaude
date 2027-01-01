@@ -807,8 +807,13 @@ def test_troubleshoot_fixtures_are_not_ignored_and_other_logs_are():
 
 def test_a_resumed_manifest_source_path_is_confined():
     skill = flat(read(ADVERSARIAL))
-    assert "The manifest is untrusted for the path" in skill
-    assert "one git tracks in the current checkout, or this run's --source" in skill
+    assert (
+        "The manifest is untrusted for the path: before reading it, resolve the "
+        "manifest's source path (follow symlinks). Read it only when the resolved "
+        "file is one git tracks in the current checkout, or this run's --source "
+        "resolves to the same file; otherwise STOP: 'Pipeline manifest source is "
+        "not a tracked file, pass --source to confirm: <path>'."
+    ) in skill
     assert "is read only when `--source` names the same file" in read(
         "commands/adversarial.md"
     )
