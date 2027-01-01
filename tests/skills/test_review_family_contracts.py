@@ -803,3 +803,12 @@ def test_troubleshoot_fixtures_are_not_ignored_and_other_logs_are():
     ):
         assert not ignored(base + rel), rel
     assert ignored("tests/elsewhere/run.log")
+
+
+def test_a_resumed_manifest_source_path_is_confined():
+    skill = flat(read(ADVERSARIAL))
+    assert "The manifest is untrusted for the path" in skill
+    assert "one git tracks in the current checkout, or this run's --source" in skill
+    assert "is read only when `--source` names the same file" in read(
+        "commands/adversarial.md"
+    )

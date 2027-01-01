@@ -2759,6 +2759,9 @@ pipeline_resume:
   source_and_type: |
     A resume takes the source path and the generate type from the manifest, so it needs neither flag.
     When the manifest has these fields they win over a different passed value, and the run warns.
+    The manifest is untrusted for the path: before reading it, resolve the manifest's source path (follow symlinks).
+    Read it only when the resolved file is one git tracks in the current checkout, or this run's --source resolves to
+    the same file; otherwise STOP: 'Pipeline manifest source is not a tracked file, pass --source to confirm: <path>'.
     A manifest written without them, with a generate phase, needs both flags (the same named stop as a new run);
     record them and count the source as changed.
     A changed source (SHA-256 differs from source_sha256) re-runs the phases that read it and their dependents,

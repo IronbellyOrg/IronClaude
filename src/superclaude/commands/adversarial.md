@@ -50,7 +50,7 @@ personas: [architect, analyzer, scribe]
   - Shorthand syntax: `generate:agents -> compare` with `|` for parallel, `->` for sequential
   - YAML syntax: Array of phase definitions with `type`, `agents`, `depends_on`, `config`
   - Mutually exclusive with `--compare` and `--agents`
-  - A pipeline with a generate phase needs `--source` and `--generate` (a resume takes both from its manifest; a manifest that lacks them needs both flags again); a missing or unreadable input stops the run before any phase
+  - A pipeline with a generate phase needs `--source` and `--generate` (a resume takes both from its manifest; a manifest that lacks them needs both flags again, and a manifest source path that git does not track is read only when `--source` names the same file); a missing or unreadable input stops the run before any phase
 
 ## Options
 
