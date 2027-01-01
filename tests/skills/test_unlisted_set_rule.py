@@ -76,6 +76,7 @@ def test_plan_reviewer_derives_the_members_first(needle: str) -> None:
     [
         "as it applies the Unbounded set rule of that severity rule for every plan",
         "Those two depths pass `--tier 2` instead, attended or unattended",
+        "the coordinator also reads the Unbounded set bullet of `.claude/agents/reflect-reviewer.md`",
     ],
 )
 def test_wave_4_names_the_rule_and_forces_the_second_tier(needle: str) -> None:
@@ -88,7 +89,9 @@ _QA = _IMPLEMENT / "refs/qa.md"
 
 
 def _slot_entry() -> str:
-    return " ".join(_QA.read_text(encoding="utf-8").split("\nSlot sources:\n")[1].split())
+    return " ".join(
+        _QA.read_text(encoding="utf-8").split("\nSlot sources:\n")[1].split()
+    )
 
 
 @pytest.mark.parametrize(
@@ -122,12 +125,30 @@ def test_set_check_text_sits_outside_the_closed_prompt() -> None:
 @pytest.mark.parametrize(
     ("path", "needle"),
     [
-        (_QA, "a mark with no citation, or a review with neither a `SET` line nor `SET none: <reason>`"),
-        (_QA, "a missing or unparseable checklist answer, or neither a `SET` line nor `SET none: <reason>`"),
-        (_QA, "A saved prompt whose task brief holds no \"Set check.\" text is never sent again"),
-        (_QA, "and no criterion or instruction of the task depends on the members of a group. Else one Task."),
-        (_IMPLEMENT / "SKILL.md", "and no criterion or instruction of the task depends on the members of a group."),
-        (_IMPLEMENT / "SKILL.md", "unless its pass rests on a group: then the reviewer is a fresh subagent"),
+        (
+            _QA,
+            "a mark with no citation, or a review with neither a `SET` line nor `SET none: <reason>`",
+        ),
+        (
+            _QA,
+            "a missing or unparseable checklist answer, or neither a `SET` line nor `SET none: <reason>`",
+        ),
+        (
+            _QA,
+            'A saved prompt whose task brief holds no "Set check." text is never sent again',
+        ),
+        (
+            _QA,
+            "and no criterion or instruction of the task depends on the members of a group. Else one Task.",
+        ),
+        (
+            _IMPLEMENT / "SKILL.md",
+            "and no criterion or instruction of the task depends on the members of a group.",
+        ),
+        (
+            _IMPLEMENT / "SKILL.md",
+            "unless its pass rests on a group: then the reviewer is a fresh subagent",
+        ),
     ],
 )
 def test_inline_and_redo_conditions_agree(path: Path, needle: str) -> None:
