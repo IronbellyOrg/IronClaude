@@ -1,0 +1,1 @@
+Reconstructed report: twice, release notes written by following docs/release-runbook.md did not warn readers about a change that then broke their scripts; the captured output is in incident/observed-output.txt

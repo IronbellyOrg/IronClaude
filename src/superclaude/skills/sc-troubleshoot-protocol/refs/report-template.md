@@ -11,7 +11,7 @@ The final deliverable of every `/sc:troubleshoot` invocation, regardless of tier
 **Type**: <bug|performance|security|build|deployment|test|auto>
 **Tier reached**: <1|2|3>
 **Confidence**: <0.0–1.0>
-**Status**: <success|partial|blocked|failed> <!-- Same final merged status as audit footer and TFEP: failed > blocked > partial > success. -->
+**Status**: <success|partial|blocked|failed> <!-- Diagnosis status, the same as the audit footer: failed > blocked > partial > success. The result files carry the result status (see TFEP Consumer). -->
 **Escalation reason**: <none|low_confidence|multi_domain|forced_by_depth_deep|intermittent|not_reproducible|security_caution|source_only_dynamic_claim|split_pending>
 **Test is wrong**: <true|false> <!-- See "Test-is-wrong rule" below. When true, surface `Test file to update` on its own line and DO NOT recommend code changes as the primary fix. -->
 **Test file to update**: <absolute or repo-relative path when test_is_wrong=true, otherwise omit this line>
@@ -32,7 +32,7 @@ The final deliverable of every `/sc:troubleshoot` invocation, regardless of tier
 ## In plain words
 
 Background: <one or two plain sentences: what broke and what was found>
-What each answer does: <one line per decision the report leaves to a person, saying what each answer would do; write "No answer needed." when none is open>
+What each answer does: <one line per decision the report leaves to a person, saying what each answer would do; write "No answer needed." when none is open. When the fix-layer row asks a question, give its yes line and its no line>
 Risks: <what could go wrong if the proposed fix is applied, in plain words>
 
 ## Summary
@@ -94,17 +94,35 @@ Only relevant unresolved core evidence contributes partial, never lowering block
 
 ## Evidence
 
-A numbered list of evidence items, each a `file:line` citation with a quoted snippet OR a command + actual output. **Every item in this list will be validated in the Wave 5 file:line check** — unfounded items are dropped before the report ships.
+A list of evidence items, each a `file:line` citation with a quoted snippet OR a command + actual output. Each item starts with a literal label `E<n>` that is never renumbered or reused; a dropped item keeps its number out of use. **Every item in this list will be validated in the Wave 5 file:line check** — unfounded items are dropped before the report ships.
 
-1. `path/to/file.py:142` — `result = Path(scratch_root) / "foo"` (no `pathlib.Path` import in the file)
-2. Command: `uv run pytest tests/path/to/test_eval_run.py::test_basic -x` → output shows `NameError: name 'Path' is not defined`
-3. ...
+- E1 `path/to/file.py:142` — `result = Path(scratch_root) / "foo"` (no `pathlib.Path` import in the file)
+- E2 Command: `uv run pytest tests/path/to/test_eval_run.py::test_basic -x` → output shows `NameError: name 'Path' is not defined`
+- E3 ...
 
 If a citation in a hypothesis card could not be validated, it does not appear here — it appears in **Grounding Gaps** below.
 
+## Fix Layer
+
+| Control | Kind | Location | Enforced? | Defect |
+|---|---|---|---|---|
+| <name> | <code, command, script, hook, setting or env-var> | <path without a line number> | <yes, partly: bypass, no or unknown> | <the defect, or none> |
+
+| Option | Layer | Covers observed case | Compatibility | Effects | Needs |
+|---|---|---|---|---|---|
+| F1: <change> | enforced | <yes (E<n>), partly (E<n>): what it misses, no or unknown> | <compatible, or incompatible and why> | <what it changes> | <none, approval (new control), approval (added by the plan) or owner (outside scope)> |
+| F2: <change> | instruction | <same> | <same> | <same> | <same> |
+
+Fix layer pick: <enforced | instruction-only | not-established | not-assessed>
+Fix layer reason: <free text; instruction-only holds `no deterministic option fits because <reason>` or, after a refusal, `deterministic option declined by the user: <option>`>
+Defective existing control: <a name from the controls table | none found | not-assessed: <reason>>
+New control proposed: <yes | no | not-applicable>
+Approval: <not-needed | requested | granted | declined | not-applicable>
+Fallback without approval: <a change with `(E<n>)` coverage, in rows S05-S07 starting with its option's `F<n>:` | none | not-applicable>
+
 ## Proposed Fix
 
-For an established diagnosis, describe the proposed change concretely (files and diff). For UNDETERMINED/inconclusive diagnosis, write `No causal fix established`, identify the next discriminating observation, and optionally describe a clearly conditional proposal with its validation prerequisite; omit causal Files to change/Test to verify/Apply with recommendations. Do not promote that proposal into TFEP's solution_summary; use the missing-observation/next-action description there, or empty when blocked/failed.
+For an established diagnosis, describe the proposed change concretely (files and diff). With an established cause, Proposed Fix opens with the change itself; any other sentence comes after it. For UNDETERMINED/inconclusive diagnosis, write `No causal fix established`, identify the next discriminating observation on a line that starts with the literal label `Next observation:`, and optionally describe a clearly conditional proposal, on a line that starts with the literal label `Conditional proposal:`, with its validation prerequisite; omit causal Files to change/Test to verify/Apply with recommendations. Do not promote that proposal into TFEP's solution_summary, which stays empty here: an undetermined report is on row S03 of `refs/fix-layer.md`, whose Status says `halt`. The next action stays in Proposed Fix and Next Steps.
 
 **Files to change**:
 - `path/to/file.py` — <one-line summary of change>
@@ -116,7 +134,7 @@ For an established diagnosis, describe the proposed change concretely (files and
 - `path/to/test_file.py::test_name` should pass after the fix
 - (or, "add new test: ...")
 
-**Apply with**: `/sc:troubleshoot --fix ...` (re-run with `--fix` to authorize the Tier 3 plan chain via `sc:workflow` → `sc:implement`), or apply manually.
+**Apply with**: `/sc:troubleshoot --fix ...` (re-run with `--fix` to authorize the Tier 3 plan chain via `sc:workflow` → `sc:implement`), or apply manually. Omit this line when the Command cell of the fix-layer row is none.
 
 ## Alternative Fixes Considered
 
@@ -165,6 +183,8 @@ If there are no gaps, write "None."
 
 ## Next Steps
 
+Next Steps and Proposed Fix carry what the Command and "The person is told" cells of the report's row in `refs/fix-layer.md` say. When the row asks a question, show the question with what yes and no do. When the row's Command is none, show none of the lines its wording under the table lists.
+
 Pick the line(s) that apply:
 
 - Hard-stop (`diagnosability_hard_stop=true`), one line per unexecuted `## Discriminator rows` row of `diagnosability-tasklist.md`: "The report stays `partial` until `<row>=<value-if-true>` (then `<claim>` holds) or `<row>=<value-if-false>` (then it is refuted)." — Wave 5 renders every unexecuted row here; validator A2 checks the line is present.
@@ -180,6 +200,8 @@ Pick the line(s) that apply:
 ## TFEP Consumer
 
 Emitted ONLY when `caller=task-unified`. This block is the report-rendered echo of the `return-contract.yaml` adapter fields the task-protocol TFEP consumer reads (see `sc:troubleshoot-protocol` Wave 5 step 4.5 and the Output Contract adapter rows). Omit this section entirely for non-TFEP callers.
+
+`status` here is the result status, which can differ from the header's diagnosis status.
 
 ```yaml
 status: <success|partial|blocked|failed>
@@ -284,6 +306,31 @@ Write the single word `none` here instead when no item is open.
 - **No reuse of the original error message in the Summary.** Summarise it in the user's own framing if possible — a verbatim stack trace at the top adds noise without information.
 - **Status `partial` is honest.** Marking `partial` with a clear "Grounding Gaps" section is far better than marking `success` and being wrong.
 - **Timestamps come from command output only.** Every timestamp written into the report or any artifact is copied from a `date -u +%Y-%m-%dT%H:%M:%SZ` Bash result in the same turn or from `git log --format=%cI`; no other source. Any `Timestamp`/`Date`/`pushed_at` later than the artifact's mtime + 5 min, or equal to `T00:00:00Z`, is dropped by the validator (A3) / calibrator (C5) with reason `timestamp_invalid`.
+
+## Fix Layer rule
+
+`## Fix Layer` appears in every tier and outcome, directly before `## Proposed Fix`. Its values come from the settle rules and the approval table of `refs/fix-layer.md` (Wave 5 step 1b); this template adds no rule of its own.
+
+- **No `file:line` inside the section.** `Location` is a path without a line number; every line citation lives in `## Evidence` and is referred to as `E<n>`.
+- The `F<n>` labels of the options table are the `Id` values of `## Named fixes` in `<output-dir>/fix-layer.md`.
+- **Order of naming:** in `In plain words`, Summary, the options table and Proposed Fix, a compatible covering enforced option is named before any instruction change, except in the no-control case and as the notes under the approval table say. A companion instruction text is noted after the enforced pick.
+
+**Short form**, for row S01 only (one source-visible defect with an established cause, in one existing control or line, fixed in one file). It replaces both tables:
+
+```markdown
+## Fix Layer
+
+Control: <name> · <path> · defect: <one line>
+F1 (enforced): <change> · covers: yes (E<n>)
+F2 (instruction): <change> · covers: <yes (E<n>), partly (E<n>), no or unknown>
+
+Fix layer pick: enforced
+Fix layer reason: <free text>
+Defective existing control: <name>
+New control proposed: no
+Approval: not-needed
+Fallback without approval: not-applicable
+```
 
 ## Test-is-wrong rule
 

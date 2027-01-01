@@ -118,6 +118,12 @@ FLAGS: tuple[Flag, ...] = (
         "capability-verdict is blocked without an Emitter search block establishing usable-capture-routes: 0 with searched channels, truthful raw emitters-found/already-read-files counts and candidate exclusions; a viable permitted-site route must capture the actual datum, not merely name a sink or annotate expected data. Refused/unknown permission is separate from capability",
     ),
     Flag(
+        "A11",
+        "fix_layer_incomplete",
+        "partial",
+        "fix-layer.md is named but missing; the Fix Layer section is missing or not directly before Proposed Fix; one of the six fix-layer lines is missing, repeated or out of range; the pick, New, Approval, Reason and Fallback values match no row of the refs/fix-layer.md approval table; in rows S05-S07 a fallback that is a change does not start with F<n>: or that option row is not an instruction option, does not cover yes or partly, or needs approval; a short form holds other values than row S01; instruction-only lacks the phrase no deterministic option fits because (the reason deterministic option declined by the user: <option> stands in its place only when the Approval record holds a declined entry for that option); a yes or partly coverage lacks E<n> or cites a label not in Evidence; in a report that is not failed, a fix id in Named fixes has no F<n> option row or line; an instruction option is named before a compatible covering enforced option (not when no control was found, and not counting a control the plan added or a declined option); granted or declined is not the latest Approval record answer of any option; granted while the latest answer for a picked fix is declined, or while a picked new control (New control yes in Named fixes, or its option needs approval (new control)) does not have granted as its latest answer; declined while the latest answer for a picked fix is granted, or while a picked new control does not have declined as its latest answer; the cause is established, a picked fix is such a new control and New control proposed is not yes; or the cause is established, the picked change is instructions only and the pick is not instruction-only",
+    ),
+    Flag(
         "C1",
         "headline_definite_low_confidence",
         "verdict",
@@ -168,7 +174,7 @@ FLAGS: tuple[Flag, ...] = (
     ),
 )
 FLAG_BY_ID: dict[str, Flag] = {f.id: f for f in FLAGS}
-VALIDATOR_IDS = ("A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10")
+VALIDATOR_IDS = ("A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11")
 CALIBRATOR_IDS = ("C1", "C2", "C3", "C3b", "C4", "C5", "C6", "C7", "C8")
 
 
@@ -190,6 +196,8 @@ class ValidatorInputs:
     artifact_texts: list[str] | None = None
     # Probe ID -> {"value": bool | None, "provenance": "file:line"}.
     first_instrumented_run: dict[str, dict[str, object]] = field(default_factory=dict)
+    # <output-dir>/fix-layer.md: None is omitted (A11 skipped); "" is named but missing.
+    fix_layer_text: str | None = None
 
 
 @dataclass
@@ -571,6 +579,331 @@ def _pred_c8(inp: CalibratorInputs) -> bool:
     return row is None or not row[-1].strip()
 
 
+_A11_VALUES = {
+    "Fix layer pick": {
+        "enforced",
+        "instruction-only",
+        "not-established",
+        "not-assessed",
+    },
+    "New control proposed": {"yes", "no", "not-applicable"},
+    "Approval": {
+        "not-needed",
+        "requested",
+        "granted",
+        "declined",
+        "not-applicable",
+    },
+}
+_A11_LINES = (
+    "Fix layer pick",
+    "Fix layer reason",
+    "Defective existing control",
+    "New control proposed",
+    "Approval",
+    "Fallback without approval",
+)
+_A11_PHRASE_TEXT = "no deterministic option fits because"
+_A11_PHRASE = re.compile(_A11_PHRASE_TEXT + r"\s+\"?[^\s\"]")
+# The reason after a refusal; it names the refused option.
+_A11_DECLINED_TEXT = "deterministic option declined by the user: "
+# Fixed values of the lines that also take free text.
+_A11_NO_CONTROL = "none found"
+_A11_UNSEARCHED = "not-assessed: "
+_A11_NO_FALLBACK = ("none", "not-applicable")
+_A11_LABEL = re.compile(r"\(E(\d+)\)")
+_A11_ADDED = "approval (added by the plan)"
+
+
+@dataclass(frozen=True)
+class _Option:
+    ident: str
+    change: str
+    layer: str
+    covers: str
+    compat: str
+    needs: str
+
+
+def _md_tables(text: str) -> list[list[list[str]]]:
+    """Every pipe table as rows of cells, header first, separator dropped."""
+    tables: list[list[list[str]]] = []
+    inside = False
+    for line in text.splitlines():
+        s = line.strip()
+        if not (s.startswith("|") and s.endswith("|")):
+            inside = False
+            continue
+        cells = [c.strip() for c in s[1:-1].split("|")]
+        if not inside:
+            tables.append([])
+            inside = True
+        if not all(re.fullmatch(r":?-+:?", c) for c in cells):
+            tables[-1].append(cells)
+    return tables
+
+
+def _rows_under(text: str, first_header: str) -> list[list[str]]:
+    for table in _md_tables(text):
+        if table and table[0][0] == first_header:
+            return table[1:]
+    return []
+
+
+def _a11_options(section: str) -> list[_Option]:
+    out: list[_Option] = []
+    for row in _rows_under(section, "Option"):
+        m = re.match(r"(F\d+):\s*(.*)", row[0])
+        if m and len(row) >= 6:
+            out.append(_Option(m[1], m[2].strip(), row[1], row[2], row[3], row[5]))
+    short = r"(?m)^(F\d+) \((enforced|instruction)\): (.*?) · covers: (.*)$"
+    for m in re.finditer(short, section):
+        out.append(_Option(m[1], m[3].strip(), m[2], m[4].strip(), "", ""))
+    return out
+
+
+def _a11_record(layer_text: str) -> list[tuple[str, str]]:
+    """(option, answer) per `## Approval record` entry, oldest first."""
+    entries: list[tuple[str, str]] = []
+    option = ""
+    for line in _section(layer_text, "Approval record").splitlines():
+        if line.startswith("proposal:"):
+            option = line.partition(":")[2].split("|")[0].strip()
+        elif line.startswith("answer:"):
+            entries.append((option, line.partition(":")[2].strip()))
+    return entries
+
+
+def _a11_row_matches(
+    pick: str,
+    new: str,
+    approval: str,
+    fallback: str,
+    *,
+    established: bool,
+    halted: bool,
+    incomplete: bool,
+    added: bool,
+    last_declined: bool,
+) -> bool:
+    """Whether the values are those of a row of refs/fix-layer.md. Reason text is
+    checked by the phrase condition; S16 is not a row to match."""
+    if not established:  # S03, and no other row
+        want = "not-assessed" if halted else "not-established"
+        return (pick, new, approval, fallback) == (
+            want,
+            "not-applicable",
+            "not-applicable",
+            "not-applicable",
+        )
+    if approval == "not-needed":
+        if new != "no" or fallback != "not-applicable" or last_declined:
+            return False
+        if pick == "not-assessed":  # S04, S18
+            return incomplete
+        return pick in {"enforced", "instruction-only"}  # S01, S02
+    if new != "yes" or approval not in {"requested", "granted", "declined"}:
+        return False
+    kept = {"enforced", "instruction-only", "not-assessed"}
+    if added and pick in kept and fallback == "change":  # S12-S15, S17
+        return True
+    if pick == "instruction-only":  # S09-S11
+        return fallback == "change"
+    if pick != "enforced":
+        return False
+    if approval == "declined":  # S08
+        return fallback == "none"
+    return fallback in {"change", "none"}  # S05, S06
+
+
+def a11_reasons(inp: ValidatorInputs) -> set[str]:
+    """Which A11 conditions fire; empty when A11 passes or is skipped."""
+    layer = inp.fix_layer_text
+    if layer is None:
+        return set()
+    if not layer.strip():
+        return {"file-missing"}
+    report = inp.report
+    headings = [h.strip() for h in re.findall(r"(?m)^## (.+)$", report)]
+    if headings.count("Fix Layer") != 1:
+        return {"section"}
+    reasons: set[str] = set()
+    at = headings.index("Fix Layer")
+    if headings[at + 1 : at + 2] != ["Proposed Fix"]:
+        reasons.add("section")
+    section = _section(report, "Fix Layer")
+    options = _a11_options(section)
+    entries = _a11_record(layer)
+
+    failed = bool(re.search(r"(?m)^\**Status\**:\**\s*failed\b", report))
+    halted = failed or bool(
+        re.search(r"diagnosability_hard_stop=true|Diagnosability Audit — HALT", report)
+    )
+    established = not (
+        halted or re.search(r"(?m)^\**Root cause\**:\**\s*UNDETERMINED", report)
+    )
+
+    values: dict[str, str] = {}
+    for name in _A11_LINES:
+        found = re.findall(rf"(?m)^{name}:[ \t]*(.*)$", section)
+        if len(found) != 1 or not found[0].strip():
+            reasons.add("line")
+            continue
+        values[name] = found[0].strip()
+    for name, allowed in _A11_VALUES.items():
+        if name in values and values[name] not in allowed:
+            reasons.add("line")
+    short = re.search(r"(?m)^Control: (.+?) · ", section)
+    controls = {row[0] for row in _rows_under(section, "Control")}
+    if short:
+        controls.add(short[1].strip())
+    defective = values.get("Defective existing control")
+    if defective and not (
+        defective == _A11_NO_CONTROL
+        or re.match(_A11_UNSEARCHED + r"\S", defective)
+        or defective in controls
+    ):
+        reasons.add("line")
+    fallback_text = values.get("Fallback without approval", "")
+    fallback = fallback_text
+    if fallback_text not in {"", *_A11_NO_FALLBACK}:
+        fallback = "change" if _A11_LABEL.search(fallback_text) else "invalid"
+    if fallback == "invalid":
+        reasons.add("line")
+
+    evidence = set(
+        re.findall(
+            r"(?m)^\s*(?:(?:[-*]|\d+\.)\s+)?\**E(\d+)\b", _section(report, "Evidence")
+        )
+    )
+    for option in options:
+        if not re.match(r"(yes|partly)\b", option.covers):
+            continue
+        labels = _A11_LABEL.findall(option.covers)
+        if not labels or not set(labels) <= evidence:
+            reasons.add("coverage")
+    if not set(_A11_LABEL.findall(fallback_text)) <= evidence:
+        reasons.add("coverage")
+
+    named = _rows_under(_section(layer, "Named fixes"), "Id")
+    picked = [row for row in named if len(row) >= 6 and row[4] == "yes"]
+    picked_ids = {row[0] for row in picked}
+    # The latest answer about a control is the one in force.
+    latest = dict(entries)
+    if not failed:
+        listed = {o.ident for o in options}
+        if any(row[0] not in listed for row in named if row[0]):
+            reasons.add("named-fix")
+
+    found_controls = _rows_under(_section(layer, "Controls"), "Control")
+    no_control = bool(found_controls) and all(
+        row[0] == "none found" for row in found_controls
+    )
+    if not no_control:
+        refused = {o for o, answer in latest.items() if answer == "declined"}
+        instruction_seen = False
+        for option in options:
+            if _A11_ADDED in option.needs or option.change in refused:
+                continue
+            if option.layer == "instruction":
+                instruction_seen = True
+            elif (
+                instruction_seen
+                and option.covers.startswith("yes")
+                # Short-form lines have no compatibility column.
+                and (not option.compat or option.compat.startswith("compatible"))
+            ):
+                reasons.add("order")
+
+    new_picks = {row[0] for row in picked if row[3] == "yes"} | {
+        o.ident
+        for o in options
+        if o.ident in picked_ids and "approval (new control)" in o.needs
+    }
+    approval = values.get("Approval")
+    if approval in {"granted", "declined"}:
+        picked_answers = {
+            latest.get(o.change) for o in options if o.ident in picked_ids
+        }
+        # Only a new control is asked about: each picked one needs the same answer.
+        new_answers = {latest.get(o.change) for o in options if o.ident in new_picks}
+        opposite = "declined" if approval == "granted" else "granted"
+        if (
+            approval not in {latest.get(o.change) for o in options}
+            or opposite in picked_answers
+            or new_answers - {approval}
+        ):
+            reasons.add("approval-record")
+
+    if established and new_picks and values.get("New control proposed") != "yes":
+        reasons.add("new-control")
+
+    pick = values.get("Fix layer pick")
+    if (
+        established
+        and picked
+        and all(row[2] == "instruction" for row in picked)
+        and pick != "instruction-only"
+    ):
+        reasons.add("instruction-pick")
+
+    if "line" in reasons:
+        return reasons
+    if pick == "instruction-only":
+        reason = values["Fix layer reason"]
+        # Whatever the Approval line says now, the record must show that refusal.
+        refusals = {_A11_DECLINED_TEXT + o for o, a in entries if a == "declined"}
+        if not (_A11_PHRASE.search(reason) or reason in refusals):
+            reasons.add("phrase")
+    new = values["New control proposed"]
+    if short and (pick, new, approval, fallback) != (
+        "enforced",
+        "no",
+        "not-needed",
+        "not-applicable",
+    ):
+        reasons.add("short-form")
+    added = any(_A11_ADDED in o.needs for o in options)
+    # S05-S07: a fallback that is a change names the instruction option it takes.
+    asked = pick == "enforced" and approval in {"requested", "granted"}  # S05, S06
+    refused_row = (  # S07
+        pick == "instruction-only"
+        and approval == "declined"
+        and values["Fix layer reason"].startswith(_A11_DECLINED_TEXT)
+    )
+    if new == "yes" and fallback == "change" and not added and (asked or refused_row):
+        label = re.match(r"(F\d+):", fallback_text)
+        if not any(
+            label
+            and o.ident == label[1]
+            and o.layer == "instruction"
+            and re.match(r"(yes|partly)\b", o.covers)
+            and "approval" not in o.needs
+            for o in options
+        ):
+            reasons.add("fallback")
+    incomplete = bool(
+        re.search(r"(?m)^[\w-]+:\s*not-assessed", _section(layer, "Search status"))
+    )
+    if not _a11_row_matches(
+        pick,
+        new,
+        approval,
+        fallback,
+        established=established,
+        halted=halted,
+        incomplete=incomplete,
+        added=added,
+        last_declined=bool(entries) and entries[-1][1] == "declined",
+    ):
+        reasons.add("row")
+    return reasons
+
+
+def _pred_a11(inp: ValidatorInputs) -> bool:
+    return bool(a11_reasons(inp))
+
+
 def evaluate_validator(inp: ValidatorInputs) -> ValidatorResult:
     ids: set[str] = set()
     flags: set[str] = set()
@@ -586,6 +919,7 @@ def evaluate_validator(inp: ValidatorInputs) -> ValidatorResult:
         "A8": _pred_a8,
         "A9": _pred_a9,
         "A10": _pred_a10,
+        "A11": _pred_a11,
     }
     if dropped:
         ids.add("A3")
@@ -601,7 +935,7 @@ def evaluate_validator(inp: ValidatorInputs) -> ValidatorResult:
         status = "FAIL"
     elif "A8" in ids:
         status = "blocked"
-    elif ids & {"A1", "A2", "A4", "A5", "A10"}:
+    elif ids & {"A1", "A2", "A4", "A5", "A10", "A11"}:
         status = "partial"
     return ValidatorResult(
         flags=flags,
@@ -724,6 +1058,7 @@ def validator_inputs(fx: Fixture) -> ValidatorInputs:
         first_instrumented_run=json.loads(
             files.get("first-instrumented-run.json", "{}")
         ),
+        fix_layer_text=files.get("fix-layer.md"),
     )
 
 

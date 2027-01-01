@@ -1,0 +1,1 @@
+Reconstructed report: a scripted headless review run (scripts/scripted-review-run.sh) often exits 0 and leaves no REPORT.md; the captured output is in incident/observed-output.txt

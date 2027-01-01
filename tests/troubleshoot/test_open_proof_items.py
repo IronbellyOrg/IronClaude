@@ -315,9 +315,12 @@ def test_skill_exit_criteria_carry_items_without_changing_status() -> None:
         "never changes report status by itself and never withholds the `--fix` "
         "offer; `blocked-on-authorization` keeps its existing rule" in exit_line
     )
+    # Owed proof is no precondition of the fix offer: the line names none.
     assert (
-        "**Preconditions**: `--fix` is set AND `REPORT.md` is `success` (not "
-        "`partial`) AND user explicitly accepts the remediation offer." in SKILL
+        "**Preconditions**, all of them: `--fix` is set; the diagnosis status is "
+        "`success` (not `partial`) with an established cause; the result status is "
+        "not `blocked`; Proposed Fix holds no new control unless `Approval: granted`; "
+        "and the user explicitly accepts the remediation offer." in SKILL
     )
 
 

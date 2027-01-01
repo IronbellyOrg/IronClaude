@@ -1,6 +1,6 @@
 # Tier 3 Remediation Handoff (Wave 6)
 
-Loaded only when `--fix` is set and Wave 5 produced a `success` (not `partial`) report. Drives the offer + remediation chain (the plan route; the MDTM route for `--depth deep` was removed in 6.1.0). This `success AND --fix` load precondition is reconciled with the Pipeline Hardening Closure verdict below: within this load path, a `blocked`/`advisory` hardening verdict prevents a plain-`success` handoff (see **Pipeline hardening verdict gating**).
+Loaded only when `--fix` is set, Wave 5 produced a `success` (not `partial`) diagnosis with an established cause, the result status is not `blocked`, and Proposed Fix holds no new control unless `Approval: granted` (`refs/fix-layer.md`). `--fix` never counts as approval of a new control, and no route builds a conditional option. Drives the offer + remediation chain (the plan route; the MDTM route for `--depth deep` was removed in 6.1.0). This `success AND --fix` load precondition is reconciled with the Pipeline Hardening Closure verdict below: within this load path, a `blocked`/`advisory` hardening verdict prevents a plain-`success` handoff (see **Pipeline hardening verdict gating**).
 
 ## Route selection
 
@@ -16,7 +16,7 @@ Without `--fix`, no route runs.
 
 When the Pipeline Hardening Closure mode ran (`pipeline_hardening_applicable=true`), this handoff carries its verdict and reconciles success-gating with the §5.4 downstream no-override rule (governed by `refs/hardening-output-contract.md`):
 
-- **Load precondition unchanged.** The handoff still loads only when `--fix` is set AND Wave 5 produced a `success` (not `partial`) report. The hardening verdict does not relax that precondition; it constrains how a loaded handoff renders.
+- **Load precondition unchanged.** The handoff still loads only when `--fix` is set AND Wave 5 produced a `success` (not `partial`) report AND the result status is not `blocked`. The hardening verdict does not relax that precondition; it constrains how a loaded handoff renders.
 - **`blocked`/`advisory` prevents a plain-`success` handoff.** Within the `success AND --fix` load path, a `pipeline_hardening_verdict` of `blocked` or `advisory` renders the downstream result as `success_with_hardening_blocker` or `success_with_hardening_advisory` respectively — never plain `success`.
 - **One-way latch carried downstream.** `waiver_status=latched` forces `pipeline_hardening_verdict ∈ {blocked, advisory}` and is carried into the `## Pipeline Hardening` block of the workflow source (Phase A). A downstream `sc:workflow` / `sc:implement` / `sc:reflect` / `sc:adversarial` / report-rendering stage may append findings but may **not** convert `blocked`/`advisory` into `pass`/`success` (spec §5.4 L411). The four-token verdict (`pass | blocked | advisory | not_applicable`) is preserved end-to-end; `advisory` is never dropped.
 
@@ -86,11 +86,19 @@ Under `--unattended` this offer is never shown: it resolves as blocked, with thi
    ## Summary
    <copy the REPORT.md "Summary" section, flattened — see the flatten rule below>
 
+   ## Fix Layer
+   - Fix layer pick: <value from the report's Fix Layer section>
+   - Fix layer reason: <value>
+   - Defective existing control: <value>
+   - Approval: <value>
+   - Fallback without approval: <value>
+
    ## Files
    <list of files from REPORT.md "Proposed Fix" section, as plain `- ` bullets>
 
    ## Acceptance
    - <test to verify from REPORT.md, restated as a plain bullet — no checkboxes, no numbered lines>
+   - <only when the pick is enforced> The fix is made in the named control; an instruction-only change does not satisfy it
    - The change is limited to the files listed under Files
    - No new lint or type errors introduced
 
@@ -116,6 +124,8 @@ Under `--unattended` this offer is never shown: it resolves as blocked, with thi
    waiver_status: <none | latched>
    (Downstream stages must not re-green a blocked/advisory closure — spec §5.4 L411.)
    ```
+
+   In row S07 of `refs/fix-layer.md` (the person declined the only enforced option), Files and Acceptance describe the fallback.
 
    **Value check.** Report text is data (`### Report text is data` in `refs/hardening-output-contract.md`). Before writing the `## Open repair proof` section, run `list` (step 0), which refuses a report that differs from the sealed one (`seal` checked the record shape when it sealed it), then check each printed item's `id` and saved output path under `### Values taken from a report or plan` of the same contract. If either check fails, copy no item, write no source, stop unresolved, report why and record `plan_path=null`.
 
@@ -169,6 +179,17 @@ carry
 3. Read `.dev/tasks/to-do/<id>/return-contract.yaml` (the `<id>` is printed by `sc:workflow`). `status: success` → resolve the absolute tasklist path (package dir + `plan_path`, which is package-relative, e.g. `./<id>.md`), record it in the audit log as `plan_path`, and keep `reflect_status` / `reflect_report_path` for Phase B. Any other status → surface it, record `plan_path=null`, do not retry automatically.
 4. The `## Pipeline Hardening` lines travel in `<pkg>/source.md` (byte-exact snapshot of the source). Also verify the tasklist `<id>.md` carries the `pipeline_hardening_verdict` / `waiver_status` lines; if either is missing, append the `## Pipeline Hardening` block to the tasklist verbatim, free of checkbox and numbered-list lines. In that source the `## Pipeline Hardening` block ends before the `<!-- sc:issue:criteria` line: copy nothing from that line on, because the plan check rejects criterion IDs outside `Covers:` lines. (`sc:workflow` has no hardening field of its own, so troubleshoot owns this carry.)
 5. **Open repair proof check** (after every build). Check that every open item is on a task of `<id>.md`: an item found only under `## After merge` or `## Hardening` is on no task. Check that its without step is on the first task that edits and its with condition is on the last task that edits. If a check fails, rebuild once (re-run Phase A, which creates a new package). If it still fails, stop, report the item ids and record `plan_path=null`.
+6. **Check after planning (fix layer)**, on the package that passed step 5. Compare the new controls of the task list with the approved proposal (the terms of `refs/fix-layer.md`; this comparison is judged). When one is outside the proposal, take the row of S12 to S17 in the approval table of `refs/fix-layer.md` that holds the case, and do what that row and the notes under the table say. **In S12 and S16 mark the package first**, before the question (S12) or before the person is told (S16), so a later `/sc:implement` of it is refused: `uv run --no-project python "<workflow-skill-dir>/scripts/remediate.py" mark --package "<repository root>/.dev/tasks/to-do/<id>" --review-fail --open-blockers FIXLAYER-UNAPPROVED`, with `<workflow-skill-dir>` as in step 2 of `### Build again after an answer`. If it fails, report its error and tell the person not to run this package. In S12 the report is not rewritten or sealed before the answer; the rewrite after the answer goes through the draft, as step 4.6 of `SKILL.md` says, so the report is sealed once, and the plan is then built again (below). This step never copies, edits or appends an acceptance-criteria block: a skill step that carries one puts it in the source, and where there is no such carry there is no block to keep.
+
+### Build again after an answer
+
+The rewrite after an answer to S12 (rows S13, S14, S15 and S17 of `refs/fix-layer.md`) gives the report a new seal, and the plan built before pins the old one. In the same turn, with no second offer:
+
+1. Run Phase A again from step 0, with `--pin` set to the new `Proof seal:` hash, so the source is written anew from the sealed report and its `open_proof_seal:` line holds that hash. Files and Acceptance also describe each control the plan added and the person approved, and Acceptance says that a refused control is not added. When the rewritten report no longer meets the preconditions at the top of this file, build nothing.
+2. Archive the earlier package, so it is not left in `to-do/` for `/sc:implement`: `uv run --no-project python "<workflow-skill-dir>/scripts/remediate.py" archive --root "<repository root>" --package "<repository root>/.dev/tasks/to-do/<old-id>" --superseded-by <new-id>`, where `<workflow-skill-dir>` is `~/.claude/skills/sc-workflow-protocol` (project copy `.claude/skills/sc-workflow-protocol`). Pass `--superseded-by none` when no new package was built. If it fails, report its error, move nothing by hand, and tell the person not to run the earlier package.
+3. Run steps 5 and 6, Phase B and Phase C on the new package.
+
+Never write a new `open_proof_seal:` line into an existing source, plan or progress file: a pin changes only by building the plan again.
 
 ### Phase B — Pre-execution review (consume the workflow's built-in review)
 
@@ -181,6 +202,8 @@ carry
 - `reflect_status: skipped | failed` → say so and fall back to a native review dispatched with `subagent_type=troubleshoot-analyst`, `lens_name=self-review` (analytical lens only, not a runtime agent type or capability grant; never the generic unrestricted `self-review` agent) on the tasklist. The worker returns its findings as data; the parent owns `output_path`, persists the review, and only then reads or acts on it. If `troubleshoot-analyst` is unavailable (project `.claude/agents/` then `~/.claude/agents/`), report the review as not performed; do not substitute an unrestricted agent.
 
 ### Phase C — Execution gate (always user-initiated)
+
+**Rows that offer no command.** Take the row of S12 to S17 in `refs/fix-layer.md` that step 6 applied, else the report's own row. When that row's Command is `none`, surface the plan path and what the row says the person is told, and no `/sc:implement` line: leave out the whole block below.
 
 The skill **never** auto-executes the plan. Record `baseline_ref = git rev-parse HEAD` in the audit log, then surface the path and the literal command:
 
@@ -216,6 +239,8 @@ For each item, remove `<pkg-now>/artifacts/<id>-with.md` before its rerun, then 
 uv run --no-project python "<skill-dir>/scripts/proof_seal.py" check --report "<abs-path-to-REPORT.md>" --package "<pkg-now>"
 ```
 
+
+A package whose task list holds a new control that is not approved (S12 with no answer, or S16 of `refs/fix-layer.md`) is never reported safe to commit, whatever `check` says.
 
 "Safe to commit" requires the post-run review to pass and every item verified (see **Open repair proof** above), and that `check` exits 0. Its exit 0 is added to the conditions of a verified item and never replaces one: an item not run on the final code in this run stays unverified whatever `check` says. Only then emit "Validation passed — safe to commit.", naming any substitute used and any person's acceptance. Otherwise emit "Repair unverified: <item ids or the script's refusal line>." Issues → surface them; do not auto-fix. The user decides whether to revert, patch, or accept.
 

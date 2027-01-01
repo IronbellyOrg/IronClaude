@@ -60,6 +60,24 @@ Include a test that would prove the fix:
 - Existing: `tests/path/to/test_file.py::test_eval_run` should pass once the import is added
 - New (if needed): describe the new test
 
+## Fix Layer
+
+`## Proposed Fix` above holds one fix, the pick. This section compares it with the other layer (terms and rules: `refs/fix-layer.md`). Name an enforced option even when it is only conditional or one sentence.
+
+Controls checked: <each control by name with its location, from `<output-dir>/fix-layer.md` plus any you found; or "none found" and where you looked>
+
+| Option | Layer | Covers observed case | Compatibility | Effects | Needs |
+|---|---|---|---|---|---|
+| F1: <change> | enforced | <yes, partly, no or unknown, with its evidence> | <compatible, or incompatible and why> | <what it changes> | <none, approval (new control), or owner (outside scope)> |
+| F2: <change> | instruction | <same> | <same> | <same> | <same> |
+
+Fix layer pick: <enforced | instruction-only | not-established | not-assessed>
+Fix layer reason: <free text; instruction-only holds `no deterministic option fits because <reason>`>
+Defective existing control: <a name from the controls table | none found | not-assessed: <reason>>
+New control proposed: <yes | no | not-applicable>
+Approval: <not-needed | requested | not-applicable>
+Fallback without approval: <a change with `(E<n>)` coverage, in rows S05-S07 starting with its option's `F<n>:` | none | not-applicable>
+
 ## Confidence
 
 Self-reported confidence: <0.0–1.0>

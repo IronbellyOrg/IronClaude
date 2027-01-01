@@ -264,6 +264,7 @@ sc-troubleshoot-protocol/refs/doc-discovery.md
 sc-troubleshoot-protocol/refs/effective-input-proof.md
 sc-troubleshoot-protocol/refs/environment-deltas.md
 sc-troubleshoot-protocol/refs/escalation-rubric.md
+sc-troubleshoot-protocol/refs/fix-layer.md
 sc-troubleshoot-protocol/refs/hardening-output-contract.md
 sc-troubleshoot-protocol/refs/hypothesis-card-template.md
 sc-troubleshoot-protocol/refs/pipeline-hardening-closure.md

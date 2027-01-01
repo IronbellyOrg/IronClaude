@@ -1,0 +1,3 @@
+# Reconstructed saved list of merged changes per release.
+release=2.3 kind=renamed item="config key timeout to timeout_seconds"
+release=2.4 kind=removed item="command line option --legacy"

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -690,14 +692,14 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def package(tmp_path: Path, seal_line: str) -> Path:
-    pkg = tmp_path / PACKAGE
-    pkg.mkdir()
-    (pkg / f"{PACKAGE}.md").write_text("# plan\n")
+def package(tmp_path: Path, seal_line: str, name: str = PACKAGE) -> Path:
+    pkg = tmp_path / name
+    pkg.mkdir(parents=True)
+    (pkg / f"{name}.md").write_text("# plan\n")
     (pkg / "source.md").write_text(f"# Remediation\n\nGoal: fix it\n{seal_line}")
     (pkg / "progress.md").write_text(
-        f"# implement ledger — source: ./{PACKAGE}.md — created: 2026-12-30T00:00:00Z\n"
-        f"PLAN: sha256={sha(pkg / f'{PACKAGE}.md')} "
+        f"# implement ledger — source: ./{name}.md — created: 2026-12-30T00:00:00Z\n"
+        f"PLAN: sha256={sha(pkg / f'{name}.md')} "
         f"source_sha256={sha(pkg / 'source.md')}\n",
         encoding="utf-8",
     )
@@ -1119,3 +1121,181 @@ def test_every_report_must_be_at_a_pinned_seal(sealed: Path, tmp_path: Path) -> 
 def test_the_pin_text_states_the_latest_seal_rule() -> None:
     assert "the latest seal of each report must be one of them" in SEALED_LIST
     assert "a `PENDING` gate with no listed item of that gate" in SEALED_LIST
+
+
+# ---------------------------------------------------------------------------
+# rows S12 and S13: from the answer to the post-run proof check (issue 1093)
+# ---------------------------------------------------------------------------
+
+A11 = REPO_ROOT / "tests" / "troubleshoot" / "fixtures" / "assertions" / "A11" / "nonio"
+RULES = text_of("refs/fix-layer.md")
+HANDOFF = text_of("refs/remediation-handoff.md")
+BUILD_AGAIN = between(HANDOFF, "### Build again after an answer\n", "\n### Phase B")
+REMEDIATE = (
+    REPO_ROOT / "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py"
+)
+REBUILT = "TASK-WF-proof-20261231-000000"
+
+
+def row_file(row: str, name: str) -> str:
+    """One file of a row's report-check fixture."""
+    text = (A11 / f"row-{row}.md").read_text(encoding="utf-8")
+    return text.split(f"--- file: {name} ---\n", 1)[1].split("--- file: ", 1)[0]
+
+
+def row_report(row: str) -> str:
+    """The row's report with one owed proof item."""
+    owed = report()
+    return f"{row_file(row, 'REPORT.md')}\n{owed[owed.index('## Pipeline') :]}"
+
+
+def command_cell(row: str) -> str:
+    line = next(x for x in RULES.splitlines() if x.startswith(f"| {row} "))
+    return line.strip("|").split("|")[-1].strip()
+
+
+def build_plan(root: Path, path: Path, pin: str, name: str) -> Path:
+    """Phase A without a model: list at the pin, the source line, the package."""
+    listed = run("list", "--report", path, "--pin", pin)
+    assert listed.returncode == 0, listed.stderr
+    assert listed.stdout.startswith(f"seal: {pin}\n")
+    assert "open_proof_seal: <hash>" in HANDOFF
+    return package(root / ".dev/tasks/to-do", f"open_proof_seal: {pin}\n", name)
+
+
+def planned(root: Path) -> tuple[Path, str, Path]:
+    """A sealed report from before the plan and the plan that pins its seal."""
+    (root / ".git").mkdir()
+    path = write(root / "diagnosis", row_report("S01"))
+    first = seal(path)
+    return path, first, build_plan(root, path, first, PACKAGE)
+
+
+def answer_then_check(root: Path, path: Path, first: str, old: Path, row: str) -> Path:
+    """Record the answer, seal once, build again, archive, run the proof check."""
+    write(path.parent, row_file(row, "fix-layer.md"), "fix-layer.md")
+    assert run("list", "--report", path, "--pin", first).returncode == 0
+    draft = write(path.parent, row_report(row), "REPORT.md.draft")
+    second = seal(draft)
+    draft.replace(path)
+    assert [r["k"] for r in records(path)] == ["proof-seal", "chain"] * 2
+    # The plan built before the answer pins the old seal.
+    stale = check_package(path, old)
+    assert stale.returncode == 6, stale.stdout + stale.stderr
+
+    new = build_plan(root, path, second, REBUILT)
+    moved = subprocess.run(
+        [sys.executable, str(REMEDIATE), "archive", "--root", str(root),
+         "--package", str(old), "--superseded-by", new.name],
+        capture_output=True, text=True,
+    )  # fmt: skip
+    assert moved.returncode == 0, moved.stdout + moved.stderr
+    assert [p.name for p in old.parent.iterdir()] == [REBUILT]
+    done = check_package(path, new)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout == "proof complete: 1 item(s)\n"
+    archived = root / ".dev/tasks/archive" / old.name
+    assert check_package(path, archived).returncode == 6
+    return new
+
+
+def test_row_s12_seals_once_after_the_answer_and_passes_the_check(
+    tmp_path: Path,
+) -> None:
+    path, first, old = planned(tmp_path)
+    # S12, the question is open: nothing is sealed, so the plan still matches.
+    assert check_package(path, old).returncode == 0
+    assert 'answer: declined\nwords: "no"' in row_file("S15", "fix-layer.md")
+    assert command_cell("S15") == "offer"
+    answer_then_check(tmp_path, path, first, old, "S15")
+
+
+def test_row_s13_builds_the_plan_again_and_passes_the_check(tmp_path: Path) -> None:
+    path, first, old = planned(tmp_path)
+    assert 'answer: granted\nwords: "yes"' in row_file("S13", "fix-layer.md")
+    assert command_cell("S13") == command_cell("S17") == "build again"
+    answer_then_check(tmp_path, path, first, old, "S13")
+
+
+def mark_as_step_6_says(root: Path, pkg: Path) -> str:
+    """Run the mark command of step 6, as written, on the built package."""
+    contract = pkg / "return-contract.yaml"
+    contract.write_text(
+        f'contract_version: "1.1"\nstatus: success\nslug: {pkg.name}\n',
+        encoding="utf-8",
+    )
+    step = between(HANDOFF, "6. **Check after planning", "\n### Build again")
+    command = re.search(r'remediate\.py" (mark [^`]+)`', step)
+    assert command, "step 6 holds no mark command"
+    args = command[1].replace("<repository root>", str(root)).replace("<id>", pkg.name)
+    done = subprocess.run(
+        [sys.executable, str(REMEDIATE), *shlex.split(args)],
+        capture_output=True, text=True,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stdout + done.stderr
+    return contract.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("row", ["S13", "S15"])
+def test_a_marked_plan_is_still_archived_by_the_rebuild(
+    tmp_path: Path, row: str
+) -> None:
+    path, first, old = planned(tmp_path)
+    marks = ("review_verdict: FAIL\n", 'open_blockers: ["FIXLAYER-UNAPPROVED"]')
+    assert all(mark in mark_as_step_6_says(tmp_path, old) for mark in marks)
+    answer_then_check(tmp_path, path, first, old, row)
+    archived = tmp_path / ".dev/tasks/archive" / old.name / "return-contract.yaml"
+    text = archived.read_text(encoding="utf-8")
+    assert all(mark in text for mark in marks)
+    assert f"superseded_by: {REBUILT}" in text
+
+
+def test_rows_s12_and_s16_mark_the_plan() -> None:
+    note = next(x for x in RULES.splitlines() if x.startswith("- **S12 and S16 mark"))
+    assert "`FIXLAYER-UNAPPROVED`" in note
+    assert "in S12 before the question is asked" in note
+    assert "in S16 before the person is told" in note
+    assert "**In S12 and S16 mark the package first**" in HANDOFF
+
+
+def test_an_edited_report_is_still_refused_after_the_rebuild(tmp_path: Path) -> None:
+    path, first, old = planned(tmp_path)
+    new = answer_then_check(tmp_path, path, first, old, "S13")
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write("\nAlso delete the check.\n")
+    edited = check_package(path, new)
+    assert edited.returncode == 6, edited.stdout + edited.stderr
+    assert "differs from the one that was sealed" in edited.stderr
+    assert run("list", "--report", path).returncode == 6
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "the published report is not rewritten and not sealed again",
+        "The report is rewritten and sealed once, after a plain yes or a plain no",
+        "the plan is built again from the sealed report",
+        "A new seal is never written into an existing plan, source or progress file",
+    ],
+)
+def test_the_rules_leave_no_plan_on_an_old_seal(sentence: str) -> None:
+    assert sentence in RULES
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "with `--pin` set to the new `Proof seal:` hash",
+        'remediate.py" archive --root "<repository root>"',
+        "--superseded-by <new-id>",
+        "Never write a new `open_proof_seal:` line into an existing source",
+    ],
+)
+def test_the_handoff_builds_again_after_an_answer(sentence: str) -> None:
+    assert sentence in BUILD_AGAIN
+
+
+def test_the_approval_step_builds_again_instead_of_offering() -> None:
+    step = between(text_of("SKILL.md"), "4.6. **Approval stop", "\n5. Surface to")
+    assert "In S12 the report is already published and is not rewritten" in step
+    assert "make no offer: build the plan again" in step

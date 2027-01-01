@@ -1,0 +1,1 @@
+Reconstructed report: a panel review run finished and wrote REPORT.md, but its validity check rejected it because the run manifest says no review agent completed while both review cards are on disk; the captured output is in incident/observed-output.txt

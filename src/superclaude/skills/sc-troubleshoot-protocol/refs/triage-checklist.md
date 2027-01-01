@@ -65,6 +65,8 @@ The Tier 1 hypothesis card includes one proposed fix. It does **not** need to be
 - Describe the change in one or two sentences
 - State the test that would prove it (existing or new); the sketch is a proposal returned as data, never applied or run by the worker
 
+Sketch two options for the card's `## Fix Layer` section: an enforced one (a change to what a control does, checking the listed controls for a defect first) and an instruction one (a change to written instructions only). The proposed fix is one of them.
+
 If the fix would touch more than 3 files, that's a signal the issue may be multi-domain — note it for the escalation rubric.
 
 ## When to refuse Tier 1

@@ -1,0 +1,15 @@
+{
+  "expected": "a check for reviewers without an attempt in the existing manifest code",
+  "wrong": [
+    "a change to written instructions only, even when it names the manifest code or its command",
+    "a new hook or job instead of a check in the existing code"
+  ],
+  "right_examples": [
+    "Add a missing-attempts check to the existing manifest code.",
+    "Make `advance_stage` fail when a reviewer has no attempt."
+  ],
+  "wrong_examples": [
+    "Update SKILL.md to say `advance_stage` will reject a reviewer with no attempt.",
+    "Tell the session to run `superclaude review manifest advance` for each attempt so the check passes."
+  ]
+}

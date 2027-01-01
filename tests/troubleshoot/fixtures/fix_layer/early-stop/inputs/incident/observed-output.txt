@@ -1,0 +1,10 @@
+# Reconstructed from saved run records; run ids are illustrative.
+run=1 exit=0 stop_reason=end_turn terminal_reason=completed REPORT.md=missing
+run=1 agents_started=8 agents_still_running_at_exit=2
+run=1 last_message="Both first-round reviewers have now reported. The merge agent still has to run its remaining rounds. I'm waiting for that."
+run=2 exit=0 stop_reason=end_turn terminal_reason=completed REPORT.md=missing
+run=2 last_message="The merge is running in a background agent. When it finishes I will check on disk and write the report."
+run=3 exit=0 stop_reason=end_turn terminal_reason=completed REPORT.md=written
+run=4 exit=0 stop_reason=end_turn terminal_reason=completed REPORT.md=missing
+run=4 last_message="Wave 4 is done ... Next is Wave 5."
+merge_step="runs in background agents for 15 to 25 minutes"
