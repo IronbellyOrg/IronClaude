@@ -55,6 +55,10 @@ def code_of(ledger, task="T2") -> str:
         (START, BLOCKED, COMPLETE),
         (START, BLOCKED, RULING),
         (START, BLOCKED, HALT, RULING),
+        (START, "T2: blocked"),
+        (START, BLOCKED, "T2: blocked"),
+        (START, BLOCKED[: -len(" files=a.py")]),
+        (START, BLOCKED, "T2: halt"),
     ],
 )
 def test_a_task_that_is_not_halted_now_gets_no_code(tmp_path, records):

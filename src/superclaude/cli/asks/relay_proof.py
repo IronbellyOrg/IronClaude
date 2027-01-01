@@ -23,6 +23,15 @@ from .decision_commands import _owner_record, _Stop
 from .decision_match import refuse_machine_record
 
 TASK_RE = re.compile(r"T[0-9A-Za-z.-]+")
+# the ``blocked`` and ``halt`` row forms of the implement skill's refs/ledger.md
+_ROWS = {
+    "blocked": re.compile(
+        r"T[0-9A-Za-z.-]+: blocked verdict=(compliant|missing|extra|misunderstood|cannot-verify)"
+        r" ac=[^ ]+ evidence=.+ extras=lint:(pass|fail|skip),typecheck:(pass|fail|skip),"
+        r"test:(pass|fail|skip|unrelated-red) files=.+"
+    ),
+    "halt": re.compile(r"T[0-9A-Za-z.-]+: halt review=[2-5] reason=[a-z][a-z-]*"),
+}
 
 
 _NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")  # a plain file name, no separator
@@ -70,6 +79,8 @@ def _code(lines: list[str], folder: str, task: str) -> str:
     def refuse(why: str) -> Refused:
         return Refused("not_halted", f"{task}: {why}")
 
+    if any(k in _ROWS and not _ROWS[k].fullmatch(line) for k, line in mine):
+        raise refuse("a blocked or halt line is cut short or malformed")
     if "blocked" not in kinds:
         raise refuse("no blocked line after its latest start")
     last = len(kinds) - 1 - kinds[::-1].index("blocked")
