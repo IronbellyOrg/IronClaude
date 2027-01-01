@@ -7,7 +7,7 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 12
+# launch-level-guard-version: 13
 
 # 1. Settings
 export LC_ALL=C
@@ -709,6 +709,9 @@ if [ "$LL_BRANCH" = tool ]; then
             # a bound worker must not run it. The read-only plan gate (`remediate.py gate`) stays allowed.
             # Not matched: names built from strings (getattr, importlib with a split name).
             case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue-pipeline*publish-ok* |*issue-pipeline*handoff-mark* | *issue-pipeline*handoff-create* | *issue-pipeline*start-mark*reserve* | *issue-pipeline*start-mark*confirm* | *issue-pipeline*start-mark*register* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue-pipeline[[:space:]]advance[[:space:]]* | *issue-pipeline[[:space:]]advance | *issue_pipeline*advance* | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
+            # `project-setup apply` creates a GitHub Project, fields and labels, or writes starter
+            # files (issue 1089); a bound worker must not run it. `check` stays allowed.
+            case $T in *project-setup[[:space:]]apply[[:space:]]* | *project-setup[[:space:]]apply) LL_CLASSES+='TAMPER ' ;; esac
             LL_CL=0 LL_CF=0 LL_SA=0 LL_PN=orca-ide # a claude word; a claude launch flag word (whole command); an orca send or ask word
             LL_GLOB=0 # once per command: a glob character in the text
             case $T in *[\*\?\[\{]*) LL_GLOB=1 ;; esac

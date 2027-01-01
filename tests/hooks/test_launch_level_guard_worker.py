@@ -708,6 +708,29 @@ def test_an_unbound_session_may_run_every_start_mark_verb(tmp_path, command):
     assert _allowed(_run(_bash(command), tmp_path))
 
 
+# --- issue 1089: `project-setup apply` writes to GitHub ----------------------------
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "superclaude project-setup apply --confirm abc",
+        "uv run superclaude project-setup apply --files --development main",
+        "cd /tmp && superclaude project-setup apply",
+    ],
+)
+def test_a_bound_worker_cannot_run_project_setup_apply(tmp_path, command):
+    _bind_worker(tmp_path)
+    _assert_decision(
+        _run(_bash(command), tmp_path), tmp_path, "LL-TAMPER", "W", text=True
+    )
+
+
+def test_a_bound_worker_may_run_project_setup_check(tmp_path):
+    _bind_worker(tmp_path)
+    assert _allowed(_run(_bash("superclaude project-setup check"), tmp_path))
+
+
 # --- issue 1147: `issue-pipeline publish-ok` is the coordinator's alone ------------
 PUBLISH_OK = (
     "superclaude issue-pipeline publish-ok --issue 9 --head "

@@ -1,0 +1,24 @@
+name: Bug report
+description: Something does not work as expected
+labels: ["bug"]
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: Editing an issue after it was approved cancels the approval.
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce

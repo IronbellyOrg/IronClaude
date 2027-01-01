@@ -1,6 +1,6 @@
 # Issue pipeline
 
-covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, agent:issue-allowed-files, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
+covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, agent:issue-allowed-files, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate, cli:project-setup
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here writes to a real repository: a Tier C entry never types a real issue number, and the one entry that reaches GitHub is the usage smoke, which stops before any call.
 
@@ -54,6 +54,25 @@ find "$T/home" -type f | wc -l
 **Expected result:** no `FAIL` line and `help exit=0` (7 leaves on 12 Dec); each of the three read-only calls prints a count of at least `1` for `config_invalid` and ends `exit=2`, because the throwaway HOME has no configuration file; the last line is `0`.
 
 With no configuration the watcher refuses before it reads GitHub or touches Orca, and it creates no state. A call that exits 0, or that leaves a file under `$T/home`, is a FAIL. The polling itself (`once` with a real configuration) is covered by C1 and is never run here.
+
+**Result:** (the runner fills this in)
+
+#### cli: project-setup
+
+**Do:**
+
+```bash
+T=$(mktemp -d /tmp/rt-g07e.XXXXXXXX); echo "T=$T"; mkdir -p "$T/home" "$T/work"
+fail=0
+for c in check apply finish; do superclaude project-setup "$c" --help >/dev/null 2>&1 || { echo "FAIL $c"; fail=1; }; done
+echo "help exit=$fail"
+env HOME="$T/home" PATH="$PATH" superclaude project-setup check --repo-dir "$T/work"; echo "check exit=$?"
+find "$T/home" "$T/work" -type f | wc -l
+```
+
+**Expected result:** no `FAIL` line and `help exit=0`; `check` prints `refused: the checkout has no GitHub origin address` with `check exit=1`; the last line is `0`.
+
+The folder is not a git checkout, so the command refuses before any GitHub call. `apply` and `finish` are never run against a real repository in a release test; their behaviour with a stand-in GitHub is covered by C1 in `tests/project_setup/`.
 
 **Result:** (the runner fills this in)
 

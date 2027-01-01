@@ -967,6 +967,23 @@ An unknown flag, a flag with no value (`--fast` is the one flag that takes none)
 
 ---
 
+### `superclaude project-setup` - Set Up a New GitHub Project
+
+**When to use:** a repository is new to the agent workflows and you want to see, and create, what it still lacks. It is a terminal command, not a slash command.
+
+**Syntax:**
+
+```
+superclaude project-setup check [--repo-dir PATH] [--project N] [--json]
+superclaude project-setup apply --confirm DIGEST [--repo-dir PATH] [--project N]
+superclaude project-setup apply --files --development B [--staging B] [--release B] [--repo-dir PATH]
+superclaude project-setup finish [--repo-dir PATH] [--project N]
+```
+
+`check` writes nothing. `apply --confirm` writes to GitHub after a typed confirmation, `apply --files` writes absent starter files into the checkout (no issue form when the form folder already holds files, or the owner supplies default forms or they cannot be read), and `finish` records a local sign-off. Rows, manual steps and limits: `docs/designs/project-setup.md`.
+
+---
+
 ### `/sc:worktrees` - Remove Merged Worktrees
 
 **When to use:** Git worktrees pile up after their pull requests merge. This command lists every worktree of our repos with the reason it is kept or removable, saves the untracked and ignored `.dev/` files of a finished worktree to the evidence repo, and removes the worktrees whose work is safe. A worktree with no merged pull request can be saved and removed with a reason a person states (`--as <label>` on `archive` or `retire`). `list`, `retire` and `prune` are dry runs unless you type `--apply`. Plain `archive` writes to the evidence repository without `--apply` and removes nothing; `archive --as` does not (it is a dry run without `--apply`); and `prune` without `--apply` writes only its local report files. Use it after a pull request merges; the answer to "when do I remove a worktree after its pull request merges" is: after the pull request merges and every rule below holds.
