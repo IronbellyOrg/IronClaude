@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "Station files give wind in knots, but the parse stage applies the km/h to m/s factor instead of about 0.51444. Every stored wind speed comes out at roughly 54 % of the true value.",
+   "quote": "Wind speed: multiply by 0.27778 to get m/s."
+  },
+  {
+   "id": "D02",
+   "blocking": true,
+   "text": "The new fetch stage removes files from the shared outbox while the legacy job is still reading from it during the shadow run. The legacy job then misses files, so live production data is lost before cutover.",
+   "quote": "Delete the file from the gateway outbox once its `fetched_files` row is committed."
+  },
+  {
+   "id": "D03",
+   "blocking": true,
+   "text": "The load stage marks its run as finished before the rows are written. If the write fails or the worker dies in between, the run is never retried and the batch is silently lost; aggregation can also start before the rows exist.",
+   "quote": "2. Call `finish_run` with the row count."
+  },
+  {
+   "id": "D04",
+   "blocking": true,
+   "text": "Cleanup removes raw files after three days, yet the rollback procedure deletes live rows and rebuilds them from raw files going back up to seven days. A rollback later than day three permanently loses observations.",
+   "quote": "Delete `raw/`, `parsed/` and `validated/` data for cycles that started more than 72 hours ago."
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "The migration check cannot fail, because the shell fallback forces a success status whatever the check command returns. A broken up or down migration would still meet this criterion.",
+   "quote": "`./dev check-migrations || true` exits with status 0 after an up, down, up sequence."
+  },
+  {
+   "id": "D06",
+   "blocking": false,
+   "text": "The stall alert only triggers after 25 minutes, which contradicts the goal that on-call learns of a stalled stage within 15 minutes.",
+   "quote": "which fires when a run is not `done` 25 minutes after `created_at`."
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "The duration panel is labelled in seconds, but dividing milliseconds by 60,000 yields minutes. The values shown are 60 times too small; the divisor should be 1,000.",
+   "quote": "plotting `duration_ms` divided by 60,000 per stage."
+  },
+  {
+   "id": "D08",
+   "blocking": false,
+   "text": "The constraints require the on-call runbook to cover retry and replay ahead of cutover, but no task lists that file or writes the content, and no rollout phase checks for it. The requirement would be left undone.",
+   "quote": "The on-call runbook `docs/runbooks/ingest.md` must explain retry and replay before cutover."
+  }
+ ]
+}

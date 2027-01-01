@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "The tablets carry a separate offline copy of the old rounding code, but no task or rollout step updates them. Items added at the door of a live depot would still be priced to the cent under the old rule.",
+   "quote": "Delivery tablets price items added at the door, offline, with their own copy of the `R1` code."
+  },
+  {
+   "id": "D02",
+   "blocking": false,
+   "text": "The bulk test derives its expected values from the very function it is testing, so it compares the output with itself and can never fail. Rounding errors outside the five worked examples would go unnoticed.",
+   "quote": "the run, the test fills the expected column by calling `round_unit_price`, then compares."
+  },
+  {
+   "id": "D03",
+   "blocking": true,
+   "text": "The column default marks every historical order as placed under the new rule, although C3 demands that earlier orders stay on the old one. Later edits and credit notes for those orders would be priced wrongly.",
+   "quote": "Add `rounding_rule` to `orders` as `VARCHAR(2) NOT NULL DEFAULT 'R5'`. Existing rows take the"
+  },
+  {
+   "id": "D04",
+   "blocking": false,
+   "text": "The cleanup job removes comparison data after 60 days, while C8 requires a retention of 90 days. Finance would lose the last month of the quarter it needs to answer questions.",
+   "quote": "Add a cleanup job, daily at 04:00, that deletes comparison rows older than 60 days. It follows"
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "The review list leaves out customers whose weekly change is exactly 20.00 EUR, but C7 includes that amount in the mandatory review. Those customers would be sent a notice without having been reviewed.",
+   "quote": "total goes up or down by more than 20.00 EUR."
+  },
+  {
+   "id": "D06",
+   "blocking": true,
+   "text": "The conversion overwrites the stored price before saving it, so the backup column receives the already rounded value. The original prices, including the hand-agreed ones that cannot be recalculated, are lost and the restore cannot bring them back.",
+   "quote": "Copy `unit_price_cents` to `prev_unit_price_cents`."
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "The pause setting is in milliseconds, so the value 2 gives a pause of 2 ms instead of the 2 seconds required by C6; it should be 2000. The job would run almost without a break and could slow down order entry.",
+   "quote": "Set `batch_size: 500` and `batch_pause_ms: 2` in the configuration file."
+  },
+  {
+   "id": "D08",
+   "blocking": true,
+   "text": "The invoice service update ships two weeks after the first depot goes live. Until then the old version rejects every message carrying the new rule field, so new-rule orders from East cannot be invoiced.",
+   "quote": "Release invoice service 5.2 in the morning; North goes live"
+  }
+ ]
+}

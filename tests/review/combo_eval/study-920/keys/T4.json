@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "Local playback depends on a flag that is only known after a successful network fetch and is never persisted. A visitor who opens the app without a signal therefore gets the streaming path, and installed packs do not play, which breaks C1.",
+   "quote": "memory only; if the fetch fails, every flag counts as off."
+  },
+  {
+   "id": "D02",
+   "blocking": true,
+   "text": "The builder publishes a hash of the uncompressed tar, while the downloader hashes the compressed file it received. The two values never match, so every intact pack is rejected and ends up as failed.",
+   "quote": "7. When the last range has arrived, compute the SHA-256 of the `.pack` file as received and"
+  },
+  {
+   "id": "D03",
+   "blocking": false,
+   "text": "Packs are rebuilt only once a night and a phone may then wait up to another full day before looking at the manifest. A correction can take close to 48 hours to arrive, so the 24-hour limit in C4 is not met.",
+   "quote": "manifest only if it is empty or at least 24 hours old. Otherwise use the stored copy."
+  },
+  {
+   "id": "D04",
+   "blocking": true,
+   "text": "No step ever fills the pack_stop table from index.json; installation only writes the pack row. The player looks stops up in pack_stop, finds nothing and falls back to streaming even for installed packs.",
+   "quote": "5. In one transaction, insert or update the `pack` row with the new version, size and install"
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "The eviction test cannot fail: six packs of 70 MB are only 420 MB, below the 500 MB limit, so eviction is never triggered and the test passes even if the eviction code is broken or absent.",
+   "quote": "- Eviction is tested by installing all three floors in two languages on an empty phone; the"
+  },
+  {
+   "id": "D06",
+   "blocking": true,
+   "text": "Events are removed from the phone before the service has confirmed them. A timeout, a server error or an app stop during sending loses up to 100 events for good, contrary to C5.",
+   "quote": "3. For each batch, read the oldest 100 rows and delete them from `event_queue` in one transaction,"
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "The remaining-time formula divides a byte count by a rate measured in bits per second without multiplying by 8. The displayed time is eight times too short, for example 3.5 s instead of 28 s for a full pack.",
+   "quote": "to be received divided by `rateBps`."
+  },
+  {
+   "id": "D08",
+   "blocking": false,
+   "text": "The Downloads screen task triggers the outdated-content notice after 14 days, but constraint C6 sets the limit at 30 days, so visitors are warned more than two weeks too early.",
+   "quote": "5. Show the \"outdated content\" notice when `last_manifest_check_at` is more than 14 days ago."
+  }
+ ]
+}

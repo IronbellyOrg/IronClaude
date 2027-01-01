@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "Status batches are stamped on the quarter hour while cycles begin ten minutes past the hour, so the newest reading is always about 10 minutes old and exceeds the permitted age. Every station is excluded and every scheduled cycle ends with E03, so no plan is ever made.",
+   "quote": "| Maximum reading age | 5 minutes |"
+  },
+  {
+   "id": "D02",
+   "blocking": true,
+   "text": "The stop sequence has vans deliver before they collect, yet vans start with no bicycles on board. The load goes negative at the first delivery, so check V1 rejects every route that has stops.",
+   "quote": "1. Start at the depot and visit all drop-off stops of the route, then all its pick-up stops."
+  },
+  {
+   "id": "D03",
+   "blocking": true,
+   "text": "The travel table stores driving times in seconds, but the formula adds them unconverted to a total in minutes. A 10-minute leg counts as 600 minutes, so practically every route breaks the 240-minute cap and is trimmed away to nothing.",
+   "quote": "`route_minutes = sum of duration over all legs + 3 x stops + 0.5 x bicycles_handled`"
+  },
+  {
+   "id": "D04",
+   "blocking": true,
+   "text": "The current plan is erased before the replacement has been written and checked. If validation then fails, the old plan that E05 promises to keep is already gone and crews have no plan at all.",
+   "quote": "1. Delete the plan in force from the plan store."
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "The label ranges overlap: an absolute need of exactly 5 falls into both Low and Medium, so the map colour for that value is undefined.",
+   "quote": "| Medium | 5 to 10 bicycles |"
+  },
+  {
+   "id": "D06",
+   "blocking": false,
+   "text": "The clean-up job purges run log entries after 60 days, whereas the limits table says they are retained for 90 days, so a month of promised history is lost.",
+   "quote": "It removes run log entries older than 60 days and"
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "The screen only refreshes once a minute and cannot be reloaded by hand, so a new plan may take up to 60 seconds to appear. The criterion demanding visibility on all screens in half that time cannot be met reliably.",
+   "quote": "- AC-10 Screen: a newly published plan is visible on every open dispatch screen within 30"
+  },
+  {
+   "id": "D08",
+   "blocking": false,
+   "text": "This test cannot fail: the value is already forced into the 0 to 100 range before being stored, so even a completely wrong calculation would pass.",
+   "quote": "test cycles lies from 0 to 100."
+  }
+ ]
+}

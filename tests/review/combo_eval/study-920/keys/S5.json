@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "The payment request is filled with an integer count of pence, but the payment service interprets that field as pounds. A \u00a335.00 booking would be sent as 3500 and charged as \u00a33,500.",
+   "quote": "6. The system places the total, as the whole number of pence described in 7.1, in the `amount`"
+  },
+  {
+   "id": "D02",
+   "blocking": true,
+   "text": "Cancellation removes the seat rows before the refund is calculated, yet the total exists only as the sum of those rows. The refund therefore always comes out as zero and the price data is lost.",
+   "quote": "3. The booking's `booking_seat` rows are deleted and its seats are set to `FREE`."
+  },
+  {
+   "id": "D03",
+   "blocking": true,
+   "text": "Data removal is counted from when the booking was made, although sales open 90 days ahead. Anyone who books more than 30 days early has their paid booking erased before the show, so it is missing from the door list and cannot be cancelled or refunded.",
+   "quote": "- each `booking`, with its `booking_seat` rows, 30 days after its `created_at`;"
+  },
+  {
+   "id": "D04",
+   "blocking": true,
+   "text": "This acceptance test needs a single booking of 12 seats, but the rules cap a booking at 10 and refuse more with E-03. A system built to the rules can never pass acceptance.",
+   "quote": "booking reference covering all 12 seats."
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "A cancellation made exactly 48 hours before the start falls into two refund bands at once, so both a full and a half refund apply and the result is undetermined.",
+   "quote": "| 24 to 48 hours, both ends included | 50%    |"
+  },
+  {
+   "id": "D06",
+   "blocking": false,
+   "text": "The nightly seat check cannot fail: the seats-sold figure is itself defined as a count of the SOLD seat rows, so the job compares a number with itself. Lost or doubled sales are never detected because booking_seat rows are not consulted.",
+   "quote": "2. 03:30: seat check. For each future performance the job compares the seats-sold figure with the"
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "Open maps only pick up changes by polling every 10 seconds, so a change can take about 10 seconds to appear. The 5-second limit on that delay cannot be met with the prescribed refresh.",
+   "quote": "| Delay until a seat change shows on all open maps | 5 seconds or less                  |"
+  },
+  {
+   "id": "D08",
+   "blocking": false,
+   "text": "A full waiting list is refused with code E-11, but the error table ends at E-10 and forbids showing unlisted codes. The refusal has no defined text and cannot be displayed as the rules require.",
+   "quote": "A further entry is refused with E-11."
+  }
+ ]
+}

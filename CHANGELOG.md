@@ -4,6 +4,11 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Added: `superclaude review combo-eval` compares models and model combinations (issue 920)
+
+- `freeze`, `preflight`, `run`, `check-keys` and `score` run a repeatable study of single models and parallel model combinations at reviewing specifications and task plans, with a blind judge and a second judge on a sample.
+- One study of 10 models and 5 combinations is in `tests/review/combo_eval/study-920/`, and its table in `docs/reference/model-combination-results.md`. It is a screen on 12 model-written cases, not grounds to replace Sonnet.
+
 ### Breaking: `superclaude sweep run` prints a short object by default (issue 939)
 
 - Standard output is now a compact JSON object with `schema_version` (2), `report_path` and `summary`. The new option `--json-version 1` prints the full object. A script that reads any other key from standard output must pass it. Saved files, `latest.json` included, keep the full version 1 object.

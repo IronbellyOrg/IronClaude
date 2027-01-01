@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "The uniqueness rule allows only one departure per route and minute, but relief vessels depart at the same minute as the scheduled one. The import overwrites one of the two sailings and the publish insert fails; the vessel code must be part of the constraint.",
+   "quote": "Add a unique constraint on `sailings (route_code, departs_at)`."
+  },
+  {
+   "id": "D02",
+   "blocking": true,
+   "text": "Wrong order: the reference tables are only filled in Task 5, yet the sailings import in Task 3 needs route and vessel codes to exist already. Every sailing is refused, so Task 3 cannot be accepted, and stage 0 repeats the same order in production.",
+   "quote": "Write `jobs/load_reference.py` to fill the empty `ports`, `routes` and `vessels` tables from"
+  },
+  {
+   "id": "D03",
+   "blocking": true,
+   "text": "The database query cuts the day at UTC midnight although request dates are local (UTC+1 or UTC+2). Departures shortly after local midnight, such as 00:50, are returned under the previous date and missing from their own.",
+   "quote": "In the database store, select the sailings of the route with `departs_at` from 00:00 UTC on the"
+  },
+  {
+   "id": "D04",
+   "blocking": true,
+   "text": "The publish job stops refreshing the CSV files as soon as all reads come from the database, so they go stale during the 14 days of stage 3. A rollback in that stage would serve an outdated timetable, which breaks constraint C5.",
+   "quote": "Once `TIMETABLE_DB_READ_PERCENT` is 100, skip the replacement of files in `data/timetables/`."
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "The mismatch alert can never fire, because the metric is a fraction whose maximum is 1 and the threshold demands a value above that. The threshold should be a small fraction, in line with the 0.001 stage limit.",
+   "quote": "`shadow_mismatch_ratio` is greater than 1 for 10 minutes;"
+  },
+  {
+   "id": "D06",
+   "blocking": false,
+   "text": "Mismatch log entries are deleted after one week, but the stage 1 exit review needs a report over 14 days. Mismatches from the first week are gone by then and cannot be explained.",
+   "quote": "Set the retention of this stream to 7 days."
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "The rollback procedure points to a document that no task creates; the runbook written in Task 8 is at docs/runbooks/timetable-database.md. The person rolling back will not find the instructions at the given path.",
+   "quote": "Follow the detailed steps and checks in `docs/ops/timetable-rollback.md`."
+  },
+  {
+   "id": "D08",
+   "blocking": false,
+   "text": "The prescribed time for changing settings lies inside the morning peak window of 06:00 to 09:00, in which constraint C6 forbids such changes. Following the rollout breaks the constraint at every stage change.",
+   "quote": "Make each setting change at 08:30 local time, and watch the dashboards for 60 minutes afterwards."
+  }
+ ]
+}

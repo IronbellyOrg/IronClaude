@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "The controller needs periodic HOLD messages to keep a valve open, but no step in run execution ever tells the service to send them. Any run longer than a minute and a half is cut off by the safety timer and then marked as failed.",
+   "quote": "The controller closes a valve on its own when its safety timer reaches 90 s."
+  },
+  {
+   "id": "D02",
+   "blocking": true,
+   "text": "The volume formula multiplies a per-minute flow by seconds without dividing by 60, so every volume is 60 times too large. Nearly all runs would hit the daily cap, and the 60 L figure in A3 cannot be obtained.",
+   "quote": "planned volume (L) = nominal_flow_lpm * duration_s"
+  },
+  {
+   "id": "D03",
+   "blocking": true,
+   "text": "Handling of an outdated moisture reading is contradictory: the pre-start checks let the run proceed without the moisture test, while the fault table says the run is not performed. Implementers cannot know whether to water when a sensor is broken.",
+   "quote": "Latest reading older than 15 min: run is SKIPPED; warning alert"
+  },
+  {
+   "id": "D04",
+   "blocking": true,
+   "text": "Start-up wipes the old journal before its entries are replayed, so all run changes since the last ten-minute table write are lost. After a crash, active runs are forgotten and their valves handled wrongly.",
+   "quote": "Create an empty journal file, replacing the one left by the previous process."
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "The history view promises all runs for up to 120 days back, but the daily clean-up removes runs once they are over 90 days old. The oldest 30 days of a selectable period will always be empty.",
+   "quote": "the operator may choose any period within the last 120 days"
+  },
+  {
+   "id": "D06",
+   "blocking": false,
+   "text": "The error rule refuses a duration of exactly 3600 s, although the schedule data definition allows that value as the inclusive upper end. A valid one-hour schedule would be rejected.",
+   "quote": "`duration_s` is missing, is less than 30, or is 3600 or more"
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "The test of the concurrent valve limit uses only three zones, so the count can never go above four even if the limit is not implemented. The check cannot fail and proves nothing; it needs at least five zones due together.",
+   "quote": "A4. Valve limit: three zones of 10 L/min each are due at 06:00."
+  },
+  {
+   "id": "D08",
+   "blocking": false,
+   "text": "The criterion demands that every state change shows on the console in 5 s, but the console's only source is a feed published once every 15 s. Changes spread over an hour will often take longer, so the test cannot pass.",
+   "quote": "A9. Every change of a zone's state is visible on the console within 5 s of the change"
+  }
+ ]
+}

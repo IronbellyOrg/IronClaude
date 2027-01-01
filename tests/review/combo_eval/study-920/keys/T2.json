@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "id": "D01",
+   "blocking": true,
+   "text": "The first migration removes the old weighing table, but the history import two tasks later has to read from it. Because deployment follows the task numbers, about 290,000 weighed records are lost and the import has no source.",
+   "quote": "Drop the table `pickup_rounds`, which the new tables replace."
+  },
+  {
+   "id": "D02",
+   "blocking": true,
+   "text": "The solver compares a load in kilograms with a vehicle limit held in tonnes (9.0) and never converts. Any 40 kg stop is over the limit, so practically every stop ends up unassigned.",
+   "quote": "reject it when the sum of `estimated_weight_kg` on the route would exceed `vehicles.payload`;"
+  },
+  {
+   "id": "D03",
+   "blocking": true,
+   "text": "The crew endpoint only serves plans in the released state, yet no endpoint, job or button ever moves a plan from approved to that state. Crews therefore always get a 404 and can never see a route.",
+   "quote": "if the plan is `published`. For any other state it returns 404 with"
+  },
+  {
+   "id": "D04",
+   "blocking": true,
+   "text": "Re-planning during a shift wipes every stop row of the plan, including those already marked by crews with a time and weight. The day's completed work is lost before the evening copy to history, and served stops are scheduled again.",
+   "quote": "delete all `route_stops` and `unassigned_stops` rows of the plan;"
+  },
+  {
+   "id": "D05",
+   "blocking": false,
+   "text": "The operating rules permit a route of exactly 435 minutes, but the solver refuses a route at exactly that length. The boundary is off, so permitted routes are turned down.",
+   "quote": "reject it when the route duration would be 26,100 s or more."
+  },
+  {
+   "id": "D06",
+   "blocking": false,
+   "text": "The dispatcher panel polls progress only every two minutes, while the quality target allows a lag of at most one minute. The displayed figure will regularly be older than permitted.",
+   "quote": "request the progress endpoint every 120 s and update the progress bar."
+  },
+  {
+   "id": "D07",
+   "blocking": false,
+   "text": "The marker check accepts any count from none up to the full total, so a map with missing or no markers still passes. It should demand exactly 960 markers.",
+   "quote": "For the reference day, the number of markers drawn is between 0 and 960."
+  },
+  {
+   "id": "D08",
+   "blocking": false,
+   "text": "Rollback is required above 2 % missed stops and depends solely on the alert, but the alert only fires above 5 %. Days with between 2 % and 5 % missed go unnoticed and no rollback happens.",
+   "quote": "missed-stop alert when more than 5 % of the stops on routes have no `collected_at`."
+  }
+ ]
+}
