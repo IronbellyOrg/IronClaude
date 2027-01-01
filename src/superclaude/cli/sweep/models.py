@@ -22,6 +22,7 @@ if TYPE_CHECKING:  # annotation only: the data model imports no type at run time
     from superclaude.contracts.progress import WorktreeFacts
 
 JSON_SCHEMA_VERSION = 1
+COMPACT_SCHEMA_VERSION = 2  # the short object ``sweep run`` prints (issue 939)
 
 # The repositories (lower-cased ``owner/name``) whose open pull requests are read and whose rows
 # get links. ``SUPERCLAUDE_SWEEP_REPOS`` (comma separated) replaces the default.

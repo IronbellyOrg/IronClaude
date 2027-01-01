@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from superclaude.cli.issue_pipeline import approval_record as ar
+from superclaude.cli.issue_pipeline import start_mark
 
 H = "0123456789abcdef" * 4
 T = "2026-11-16T10:00:00Z"
@@ -21,7 +22,11 @@ def _killed_after(code: str, directory: Path) -> None:
     """Run ``code`` (with ``ar`` and ``d`` bound) in a child that then SIGKILLs itself."""
     script = (
         "import os, signal\n"
+        "from pathlib import Path\n"
         "from superclaude.cli.issue_pipeline import approval_record as ar\n"
+        "from superclaude.cli.issue_pipeline import start_mark\n"
+        # the child keeps its start marks in the test's temporary account home
+        f"start_mark._account_home = lambda: Path({str(start_mark._account_home())!r})\n"
         f"d = {str(directory)!r}\n"
         f"{code}\n"
         "os.kill(os.getpid(), signal.SIGKILL)\n"
@@ -35,7 +40,7 @@ def _killed_after(code: str, directory: Path) -> None:
 def test_a_killed_record_create_is_on_disk_as_recorded(tmp_path: Path) -> None:
     d = tmp_path / "a"
     ar.init_dir(d)
-    ar.adopt_create(d, 9, "plan", T)
+    ar.adopt_create(d, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(d, 9, "plan", "started", "ctx_1", T)
     _killed_after(
         f"ar.record_create(d, 9, 'plan', {H!r}, 'label', 'e1', 'u1', {T!r})", d
@@ -49,11 +54,11 @@ def test_a_kill_between_worker_start_and_adopt_mark_blocks_a_second_start(
     d = tmp_path / "b"
     ar.init_dir(d)
     _killed_after(
-        f"ar.adopt_create(d, 9, 'plan', {T!r})", d
+        f"ar.adopt_create(d, 9, 'plan', {T!r}, repo='IronbellyOrg/IronClaude')", d
     )  # worker-start ran, adopt-mark never did
     assert ar.adopt_show(d, 9, "plan")["state"] == "reserved"
     try:
-        ar.adopt_create(d, 9, "plan", T)
+        ar.adopt_create(d, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     except ar.ApprovalError as exc:
         assert exc.reason == "uncertain-launch"
     else:
@@ -66,16 +71,16 @@ def test_a_kill_after_the_round_2_reserve_blocks_a_second_start_and_makes_no_rou
     """Issue 1626 Task 8 (green-only: the settle step and the round helpers exist)."""
     d = tmp_path / "e"
     ar.init_dir(d)
-    ar.adopt_create(d, 9, "plan", T)
+    ar.adopt_create(d, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(d, 9, "plan", "started", "ctx_1", T)
     ar.adopt_mark(d, 9, "plan", "settled", "ctx_1", T)
     _killed_after(
-        f"ar.adopt_create(d, 9, 'plan', {T!r})", d
+        f"ar.adopt_create(d, 9, 'plan', {T!r}, repo='IronbellyOrg/IronClaude')", d
     )  # round 2 reserved, worker-start ran, adopt-mark never did
     row = ar.adopt_show(d, 9, "plan")
     assert (row["round"], row["state"]) == (2, "reserved")
     try:
-        ar.adopt_create(d, 9, "plan", T)
+        ar.adopt_create(d, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     except ar.ApprovalError as exc:
         assert exc.reason == "uncertain-launch"
     else:
@@ -94,7 +99,7 @@ def test_duplicate_approval_and_a_crash_before_the_reply_give_at_most_one_instru
 ) -> None:
     d = tmp_path / "c"
     ar.init_dir(d)
-    ar.adopt_create(d, 9, "plan", T)
+    ar.adopt_create(d, 9, "plan", T, repo="IronbellyOrg/IronClaude")
     ar.adopt_mark(d, 9, "plan", "started", "ctx_1", T)
     ar.record_create(d, 9, "plan", H, "label", "e1", "u1", T)
     ar.record_create(

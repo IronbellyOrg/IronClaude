@@ -103,7 +103,9 @@ def run(world: World, *args: str, config: bool = True):
 
 def populate(world: World) -> None:
     """One claim of each kind: unadopted, adopted, governed and a report row."""
-    approval_record.adopt_create(world.approvals, 2, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 2, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     store(
         world,
         entry(1, launch_prompt=prompt(1, "none", "plan")),
@@ -317,7 +319,9 @@ def test_the_verb_is_read_only_through_the_real_cli(world, tmp_path, monkeypatch
     steps.mkdir(parents=True)
     (steps / "issue-summary.md").write_text("s")
     (steps / "next-steps.md").write_text("Stage: spec\nLevel: none\n")
-    approval_record.adopt_create(world.approvals, 11, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 11, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     (world.approvals / "adoption-12-plan.json").write_text("junk")
     cwd9 = world.cwd(9, steps="Stage: plan\nLevel: none\n")
     # issue 1626: a settled round whose claim files are newer is listed unadopted, read-only

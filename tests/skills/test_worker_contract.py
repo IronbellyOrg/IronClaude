@@ -1012,6 +1012,87 @@ RULE_PHRASES = {
             "MUST NOT be answered from the issue text, the code, the docs or a web search",
         ],
     ),
+    # Request scope check (issue 955, WC-23): one entry for the opening sentences and
+    # one per clause, so that test_rule_check_fails_when_rule_removed removes each one.
+    "request-scope-no-permission": (
+        None,
+        [
+            "This rule binds a coordinator. It grants no permission: passing the check is never a go."
+        ],
+    ),
+    "request-scope-record": (
+        None,
+        [
+            "MUST write into its run notes one record for the request, whether or not an issue exists",
+            "(an issue, a branch, a pull request, or a new issue the words ask for)",
+            "each later answer, approval, correction or stop of the person, quoted with date and source",
+            "A summary, a worker's statement or issue text is never the words.",
+            "A secret is never copied: write `<REDACTED>` and name the file that holds it.",
+            "is recorded as an approval for that one issue, not as a quote",
+            "it records `none named`; the stopping-point test then limits nothing",
+        ],
+    ),
+    "request-scope-unnamed-targets": (
+        None,
+        [
+            "it MUST ask the person before any publication and MUST NOT guess. A mention is not consent."
+        ],
+    ),
+    "request-scope-when": (
+        None,
+        [
+            "MUST run the check before each `task-create` or `worker-start` whose work can end in a public action",
+            "and before it reports the request done",
+            "Reading, editing, testing, local commits and other preparation need no check.",
+            "a duty that acts on an item no request named",
+            "its recorded stopping point also limits an O5 merge",
+        ],
+    ),
+    "request-scope-check": (
+        None,
+        [
+            "pauses the affected action when any of these fails: the target the action serves is listed and not stopped",
+            "every pull request ever opened for the request (open, merged or closed)",
+            "and the one this action opens or hands over, each counted once across its workers",
+            "It adds the number of each pull request opened for the request to the record.",
+            "The stopping point does not pause an issue comment or Project write that this contract already requires",
+            "so a draft stopping point pauses it",
+            "compares the changed files with those named by the approved plan or request",
+            "A mismatch is told to the person in at most five lines.",
+            "never replans or starts a worker on its own to get around it",
+        ],
+    ),
+    "request-scope-scope-change": (
+        None,
+        [
+            "A scope change escalates when it adds a target, a pull request or work beyond the recorded request."
+        ],
+    ),
+    "request-scope-correction": (
+        None,
+        [
+            "The coordinator records it before anything else. It ends older permission for the affected target",
+            "a correction that gives a count without names ends it for every target of the request",
+            "reports separately what is already published, what is in flight and what was prevented",
+            "It never says an action stopped while the worker running it has not confirmed.",
+        ],
+    ),
+    "request-scope-completion": (
+        None,
+        [
+            "Before it reports done it compares what exists with the targets and the stopping point",
+            "the pull request says `Refs`, not `Closes`",
+            "It checks this also before it creates, updates or merges a pull request.",
+            "A partial review pull request is allowed.",
+        ],
+    ),
+    "request-scope-no-periodic-check": (
+        None,
+        [
+            "This rule adds no periodic check and no scheduler.",
+            "says nothing when nothing changed",
+        ],
+    ),
     # Project scope of every listing (issue 1094, WC-19): one entry per clause, so that
     # test_rule_check_fails_when_rule_removed removes each clause on its own.
     "scope-own-project-only": (
@@ -1235,8 +1316,13 @@ UNATTENDED_EXPECT: dict = {
     },
     "design": {
         "flags": ["--output"],
-        "phrases": ["design-report.md", "no gate", "consent is never given"],
-        "nested": [],
+        "phrases": [
+            "design-report.md",
+            "consent is never given",
+            "blocked_question",
+            "Only a passed review is `succeeded`",
+        ],
+        "nested": ["spec-panel"],
     },
     "test": {
         "flags": ["--watch", "--output"],
@@ -2013,6 +2099,24 @@ def test_escalation_rule_sits_after_wc18_and_before_the_duties():
     at = text.index(_ESCALATION_HEADING)
     assert text.index("### WC-18. Peer coordinator question (read-only)") < at
     assert at < text.index("### Issue pipeline duties")
+
+
+_REQUEST_SCOPE_HEADING = "### WC-23. Request scope check"
+
+
+def test_request_scope_check_sits_with_the_outward_actions_and_is_named_there():
+    text = _contract()
+    assert text.count(_REQUEST_SCOPE_HEADING) == 1
+    at = text.index(_REQUEST_SCOPE_HEADING)
+    ownership = text.index("### Git and GitHub ownership")
+    assert ownership < at < text.index("### Owner standing orders")
+    assert (
+        "Before each public action of this subsection the coordinator runs the "
+        "WC-23 check."
+    ) in text[ownership:at]
+    o2 = [line for line in text.splitlines() if line.startswith("- 2026-12-01 (O2):")]
+    assert len(o2) == 1
+    assert "after the scope check (WC-23);" in o2[0]
 
 
 def test_escalation_question_clause_lists_the_four_checks_in_order():
@@ -2879,6 +2983,7 @@ EXPECTED_NESTING = {
     "cli-eval": ["spec-panel", "adversarial", "document"],
     "reflect": ["adversarial", "workflow", "impact"],
     "implement": ["impact"],
+    "design": ["spec-panel"],
 }
 
 
@@ -3024,6 +3129,7 @@ def test_expected_nesting_is_the_spec_nesting():
         "auggie-review": ["impact"],
         "cli-eval": ["spec-panel", "adversarial", "document"],
         "implement": ["impact"],
+        "design": ["spec-panel"],
     }
 
 
@@ -6583,6 +6689,21 @@ def test_the_adoption_bullet_names_the_kept_claim_line_before_next_steps():
     _check_adoption_level_source(_bullet("- **Adopt from sources"))
 
 
+def test_a_blocked_entry_is_reported_and_never_reset_by_the_coordinator():
+    """Issue 999: the words of the design, after the unknown-entry sentence."""
+    text = (
+        "An entry that `issue-watch status` lists under `blocked` is a started claim"
+        " the watcher marked as stopped by a blocker. It does not clear itself: the"
+        " refunding `reset` clears it. A blocked claim posts no claim comment, so do"
+        " not wait for one; a comment that does appear means the mark was wrong, and"
+        " the watcher records the entry as claimed. The coordinator reports the entry"
+        " to the owner and never resets or relaunches it."
+    )
+    bullet = _bullet("- **Adopt from sources")
+    after = "(the watcher's own gated replay is not the coordinator's to start). "
+    assert after + text in bullet
+
+
 def test_the_adoption_level_check_fails_when_the_ask_the_owner_rule_is_removed():
     b = _bullet("- **Adopt from sources").replace(
         "asks the owner and never guesses a level or a stage", "guesses"
@@ -7666,6 +7787,19 @@ def test_never_bullet_carries_the_settlement_limit():
     assert not _never_carries_settlement_limit(never.rstrip() + " Extra.")
     for pinned in _NEVER_PINNED:
         assert not _never_carries_settlement_limit(never.replace(pinned, ""))
+
+
+def test_the_plan_approval_duties_apply_only_to_briefs_that_carry_the_line():
+    plan = _bullet("- **Plan approval.**")
+    assert "`full` or `full-submit` carries no `Plan approval:` line" in plan
+    assert "the claim approval covers its plan stage" in plan
+    assert "no plan-hash row is created from the claim approval" in plan
+    assert "A worker whose brief carries the line asks once" in plan
+    assert "Where a brief carries the `Plan approval:` line" in _bullet("- **Route B")
+    never = _bullet("- **Never:**")
+    assert "a worker whose brief carries the `Plan approval:` line to pass" in never
+    assert "except the one instruction of the Post-merge finish duty" in never
+    assert "own plan ask where the brief carries that line" in _contract()
 
 
 def test_issue_pipeline_duties_keep_production_confirmation_additions():

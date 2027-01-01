@@ -45,6 +45,16 @@ def test_sweep_run_help_exits_zero():
     assert "--window" in result.output
 
 
+def test_sweep_run_help_shows_the_json_version_option_and_its_default():
+    result = CliRunner().invoke(main, ["sweep", "run", "--help"])
+
+    assert result.exit_code == 0, result.output
+    text = " ".join(result.output.split())  # click wraps the help lines
+    assert "--json-version [1|2]" in text
+    assert "[default: 2]" in text
+    assert "Standard output only" in text
+
+
 def test_import_is_lazy_and_runs_no_seam(monkeypatch, patch_orca, patch_git):
     # Register restores for everything the re-import touches, then drop the loaded entries.
     monkeypatch.setattr(cli_package, "sweep", cli_package.sweep)

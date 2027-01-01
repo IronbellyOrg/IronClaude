@@ -556,6 +556,12 @@ mkdir -p .superclaude/memory && cp -Rn .serena/memories/. .superclaude/memory/
 | `/sc:post-release` writing the user and system-operator hand-test guides (since 6.4.0) | It no longer writes them and the two guide templates are gone; guide folders written by earlier runs stay as history. |
 | `superclaude review merge` with its earlier review cap (since 6.4.0) | `--cap` now defaults to 4 reviews (3 fix cycles) when round 1 creates the ledger; a round past the cap is refused. |
 
+### After 6.5.0 (not yet released)
+
+| Old usage | Now |
+|-----------|-----|
+| (new) `superclaude review merge --files LIST` and `review ledger revise --old-files LIST --new-files LIST` | Review several files in one ledger, format `review-ledger/2`. `--doc`, `--old`, `--new` and `review-ledger/1` ledgers work as before; an older `superclaude` cannot read a `/2` ledger. See [review ledger for several files](../reference/review-panel-callers.md#review-ledger-for-several-files). |
+
 ### From 6.4.1 to 6.5.0
 
 | Old usage | In 6.5.0 |

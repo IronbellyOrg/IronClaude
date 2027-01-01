@@ -648,9 +648,14 @@ _RETRY_OUTCOME_REASONS = frozenset(
     }
 )
 
+RETRY_SENT_REASONS = frozenset({"retry_started", "retry_launched", "retry_unknown"})
+"""A replay was sent, or may have been: ``retry_at`` is then a launch time."""
+
 _FAIL_REASONS = frozenset({"prompt_invalid", "revalidation_transient"})
 _CLAIMABLE = frozenset({"launched", "unknown", "abandoned"})  # T-10
 _RESETTABLE = frozenset({"abandoned", "unknown"})  # T-13
+BLOCKED_REASON = "blocked"
+"""``last_reason`` of a started claim marked as stopped by a blocker (issue 999)."""
 
 
 def _refuse(n: int, state: str | None, trigger: str) -> TransitionError:
@@ -1002,11 +1007,49 @@ def mark_claimed(
             "approved_at": approval.approved_at,
         }
     entry = doc.entries.get(n) or _new_entry(n, "claimed", now)
+    # What says whether a launch was sent survives the claim: who claimed depends on it.
+    keep = RETRY_SENT_REASONS | {"spawn_error"}
+    reason = entry.last_reason if entry.last_reason in keep else "claimed"
     return _with_entry(
         doc,
-        replace(
-            entry, state="claimed", updated_at=now, last_reason="claimed", **fields
-        ),
+        replace(entry, state="claimed", updated_at=now, last_reason=reason, **fields),
+    )
+
+
+def is_blocked_entry(entry: Entry) -> bool:
+    """True for a started claim marked as stopped by a blocker (issue 999)."""
+    return entry.state == "abandoned" and entry.last_reason == BLOCKED_REASON
+
+
+def blocked_mark_due(entry: Entry, now: datetime) -> bool:
+    """True when a started claim is old enough to be marked as stopped by a blocker.
+
+    The entry is ``unknown``, or ``abandoned`` ``claim_not_observed``, and
+    ``LEASE`` has passed since the later of ``pending_at`` and ``retry_at``.
+    """
+    if not (
+        entry.state == "unknown"
+        or (entry.state == "abandoned" and entry.last_reason == "claim_not_observed")
+    ):
+        return False
+    if entry.pending_at is None:
+        return False
+    started = max(entry.pending_at, entry.retry_at or entry.pending_at)
+    return now - started >= LEASE
+
+
+def mark_blocked(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
+    """T-19: a due started claim to ``abandoned`` ``blocked``; every other field kept.
+
+    Its start then leaves the day-cap count. A missing or not due entry raises
+    ``TransitionError``.
+    """
+    entry = doc.entries.get(n)
+    if entry is None or not blocked_mark_due(entry, now):
+        raise _refuse(n, _state_of(doc, n), "blocked")
+    return _with_entry(
+        doc,
+        replace(entry, state="abandoned", updated_at=now, last_reason=BLOCKED_REASON),
     )
 
 
@@ -1021,8 +1064,15 @@ def prune_consumed_log(doc: StoreDoc, now: datetime) -> StoreDoc:
 
 
 def day_cap_count(doc: StoreDoc, now: datetime) -> int:
-    """Count ``consumed_at`` and ``consumed_log`` times in ``(now - 24 h, now]``."""
-    times = [e.consumed_at for e in doc.entries.values() if e.consumed_at]
+    """Count ``consumed_at`` and ``consumed_log`` times in ``(now - 24 h, now]``.
+
+    The ``consumed_at`` of a blocked entry is left out (issue 999).
+    """
+    times = [
+        e.consumed_at
+        for e in doc.entries.values()
+        if e.consumed_at and not is_blocked_entry(e)
+    ]
     times.extend(doc.consumed_log)
     return sum(1 for t in times if _in_window(t, now))
 
@@ -1214,7 +1264,8 @@ def reset_entry(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
     """T-13: remove an ``abandoned`` or ``unknown`` entry (``reset N``).
 
     A non-null ``consumed_at`` moves to ``consumed_log`` so the day-cap count
-    is unchanged, then ``consumed_log`` is pruned. A missing entry or any other
+    is unchanged, then ``consumed_log`` is pruned. A blocked entry's start is not
+    logged, so it stays given back (issue 999). A missing entry or any other
     state raises ``TransitionError`` (the CLI maps it to ``reset_refused``). A
     compact ``exhausted`` row (a tombstone with no entry) is removed the same way;
     a ``claimed`` row is refused as a ``claimed`` entry is.
@@ -1228,7 +1279,7 @@ def reset_entry(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
         raise _refuse(n, _state_of(doc, n), "reset")
     entries = {k: v for k, v in doc.entries.items() if k != n}
     log = doc.consumed_log
-    if entry.consumed_at is not None:
+    if entry.consumed_at is not None and not is_blocked_entry(entry):
         log = (*log, entry.consumed_at)
     return prune_consumed_log(replace(doc, entries=entries, consumed_log=log), now)
 

@@ -1463,6 +1463,7 @@ def test_status_json_has_exactly_the_design_fields(
         "counts",
         "day_cap_used",
         "stale",
+        "blocked",
         "retry",
         "cycle_streak",
         "approver_roles_warning",
@@ -1490,6 +1491,7 @@ def test_status_json_has_exactly_the_design_fields(
                 "updated_at": "2026-11-06T12:00:00Z",
             },
         ],
+        "blocked": [],
         "retry": [
             {
                 "issue": 5,
@@ -1531,6 +1533,41 @@ def test_status_json_has_exactly_the_design_fields(
     assert runner_calls == []
 
 
+def test_status_lists_a_blocked_entry_and_how_to_clear_it__i999(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    """Issue 999: the list, the count, the warning; ``reset --help`` says the same."""
+    started = NOW - timedelta(hours=3)
+    seed_store(
+        config,
+        entries=(
+            entry(
+                9,
+                "abandoned",
+                NOW - timedelta(hours=1),
+                last_reason="blocked",
+                launches=1,
+                consumed_at=started,
+                pending_at=started,
+            ),
+        ),
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    args = ("--config", str(config_file))
+    report = json.loads(run_readonly(tmp_path, "status", "--json", *args).output)
+    assert report["blocked"] == [{"issue": 9, "updated_at": "2026-11-07T12:00:00Z"}]
+    assert report["counts"] == {"abandoned": 1}
+    text = run_readonly(tmp_path, "status", *args).output
+    assert (
+        "blocked: 1\n"
+        "  issue 9: marked blocked 2026-11-07T12:00:00Z; the cause is not proven."
+        " Confirm that no claim session runs, then reset 9 --forfeit-guarantee\n"
+    ) in text
+    helped = " ".join(run("reset", "--help").output.split())
+    assert "the cause is not proven: confirm that no claim session runs" in helped
+    assert "Resetting a blocked entry gives its start back." in helped
+
+
 def test_status_text_lists_stale_entries_and_the_retry_commands(
     tmp_path, config, config_file, fixed_clock, monkeypatch
 ):
@@ -1552,6 +1589,7 @@ def test_status_text_lists_stale_entries_and_the_retry_commands(
         "stale: 2\n"
         "  issue 5 unknown launch_unknown updated 2026-11-06T12:00:00Z\n"
         "  issue 6 abandoned pending_orphan updated 2026-11-06T12:00:00Z\n"
+        "blocked: 0\n"
         "retry: 2\n"
         f"  issue 5: run from {_CWD}\n"
         "    retry not_possible (retry_id_unusable)\n"
