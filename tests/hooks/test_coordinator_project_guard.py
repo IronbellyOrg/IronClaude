@@ -753,3 +753,57 @@ def test_github_com_is_another_host_for_an_enterprise_origin(world):
     )
     assert_refused(world.bash("gh issue close 1 --repo github.com/acme/Alpha"))
     assert_allowed(world.bash("gh issue close 1 --repo ghe.example.com/acme/Alpha"))
+
+
+def ironclaude_origin(world):
+    (world.main / ".git" / "config").write_text(
+        '[remote "origin"]\n\turl = git@github.com:IronbellyOrg/IronClaude.git\n'
+    )
+
+
+DEV = "IronbellyOrg/IronClaude-dev"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"gh pr create --repo {DEV} --head x --title t --body b",
+        f"gh pr merge 1 --repo {DEV} --merge",
+        f"gh issue comment 1 --repo {DEV} --body x",
+        f"gh pr comment https://github.com/{DEV}/pull/1 --body x",
+        f"GH_REPO={DEV} gh pr close 1",
+        f"gh api repos/{DEV}/pulls/1/comments/2/replies -f body=x",
+        f"gh api -X PUT repos/{DEV}/pulls/1/merge",
+        f"gh api repos/{DEV}/issues/1/comments -f body=x",
+    ],
+)
+def test_records_repository_is_own(world, command):
+    ironclaude_origin(world)
+    assert_allowed(world.bash(command))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "gh pr merge 1 --repo IronbellyOrg/Other-dev",
+        "gh pr merge 1 --repo IronbellyOrg/IronClaude-dev2",
+        "gh pr merge 1 --repo IronbellyOrg/IronClaude-dev-dev",
+        "gh pr merge 1 --repo Someone/IronClaude-dev",
+        "gh pr merge 1 --repo ghe.example.com/IronbellyOrg/IronClaude-dev",
+        "gh api repos/IronbellyOrg/Other-dev/issues -f title=x",
+        f"gh api -X DELETE repos/{DEV}",
+        f"gh api -X DELETE repos/{DEV}/git/refs/heads/main",
+        f"gh api repos/{DEV}/contents/a -f message=x",
+        f"gh api -X DELETE repos/{DEV}/issues/..",
+        f"GH_REPO={DEV} gh api -X DELETE 'repos/{{owner}}/{{repo}}'",
+        "gh api graphql -f query='mutation { resolveReviewThread }'",
+    ],
+)
+def test_only_the_records_repository_is_added(world, command):
+    ironclaude_origin(world)
+    assert_refused(world.bash(command))
+
+
+def test_records_repository_belongs_to_ironclaude_only(world):
+    assert_refused(world.bash(f"gh pr merge 1 --repo {DEV}"))
+    assert_refused(world.bash("gh pr merge 1 --repo acme/Alpha-dev"))
