@@ -63,6 +63,8 @@ def code_of(ledger, task="T2") -> str:
         (START, BLOCKED, "T2: halt\treview=2 reason=budget"),
         (START, BLOCKED, " " + BLOCKED),
         (START, BLOCKED, HALT, RULING, HALT),
+        ("T2: start sha=", BLOCKED),
+        (START, BLOCKED, "T2: start sha=abc", BLOCKED),
     ],
 )
 def test_a_task_that_is_not_halted_now_gets_no_code(tmp_path, records):

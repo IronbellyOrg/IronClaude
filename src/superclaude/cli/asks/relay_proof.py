@@ -23,8 +23,9 @@ from .decision_commands import _owner_record, _Stop
 from .decision_match import refuse_machine_record
 
 TASK_RE = re.compile(r"T[0-9A-Za-z.-]+")
-# the ``blocked`` and ``halt`` row forms of the implement skill's refs/ledger.md
+# the ``start``, ``blocked`` and ``halt`` row forms of the implement skill's refs/ledger.md
 _ROWS = {
+    "start": re.compile(r"T[0-9A-Za-z.-]+: start sha=([0-9a-f]{40}|nogit)"),
     "blocked": re.compile(
         r"T[0-9A-Za-z.-]+: blocked verdict=(compliant|missing|extra|misunderstood|cannot-verify)"
         r" ac=[^ ]+ evidence=.+ extras=lint:(pass|fail|skip),typecheck:(pass|fail|skip),"
@@ -75,7 +76,7 @@ def _code(lines: list[str], folder: str, task: str) -> str:
         known = row.match(line)
         # a tab, an indent or an unknown word is a row nobody else can read either
         kind = known[1].rstrip(":") if known else "malformed"
-        if kind == "start":
+        if kind == "start" and _ROWS["start"].fullmatch(line):
             mine = []  # only the records after the latest start count
         else:
             mine.append((kind, line))
