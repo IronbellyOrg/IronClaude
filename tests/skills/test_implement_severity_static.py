@@ -304,6 +304,7 @@ _ALLOW = [
     ("SKILL.md", "Q8 NEXT    Only if c", "definition"),
     ("SKILL.md", "Every enumerable tas", "definition"),
     ("refs/ledger.md", "`complete` on the ve", "definition"),
+    ("refs/ledger.md", "Em dashes as shown. ", "definition"),
     ("refs/ledger.md", "## Ruling line (user", "definition"),
     ("refs/ledger.md", "T<id>: Ruling: <what", "definition"),
     ("refs/ledger.md", "^T([0-9A-Za-z.-]+): Rulin", "definition"),

@@ -17,7 +17,7 @@ from superclaude.cli.sweep import ask_format, probes
 from superclaude.cli.sweep import ledger as run_ledger
 
 from . import module as ask_module
-from . import net, relay, store
+from . import net, relay, relay_proof, store
 from .decide_commands import decide_group
 from .decision_commands import (
     answer_command,
@@ -305,5 +305,80 @@ asks_group.add_command(create_ledger_command)
 asks_group.add_command(decided_command)
 asks_group.add_command(repair_command)
 asks_group.add_command(retire_copy_command)
+
+
+def _report(run) -> None:
+    """Print the one JSON line of a relay check and exit with its code (0, 2 refused, 3 could not tell)."""
+    try:
+        payload, code = {"status": "ok", "reason": None, **run()}, 0
+    except relay_proof.Refused as exc:
+        status = "refused" if exc.code == 2 else "failed"
+        payload = {"status": status, "reason": exc.reason, "detail": exc.detail}
+        code = exc.code
+    except Exception as exc:  # never a traceback, and never a pass
+        payload = {
+            "status": "failed",
+            "reason": "exception",
+            "detail": type(exc).__name__,
+        }
+        code = 3
+    click.echo(json.dumps(payload))
+    sys.exit(code)
+
+
+_LEDGER_OPTION = click.option(
+    "--ledger",
+    required=True,
+    type=click.Path(
+        path_type=Path, readable=False
+    ),  # an unreadable ledger is exit 3, not 2
+    help="The halted run's progress.md.",
+)
+_TASK_OPTION = click.option(
+    "--task",
+    "tasks",
+    required=True,
+    multiple=True,
+    help="Halted task id, such as T2 (repeatable).",
+)
+
+
+@asks_group.command("halt-code")
+@_LEDGER_OPTION
+@_TASK_OPTION
+def halt_code_command(ledger: Path, tasks: tuple[str, ...]) -> None:
+    """Print the code of each halted task's current stop, for the question that asks for a Ruling."""
+    _report(lambda: {"codes": relay_proof.halt_codes(ledger, tasks)})
+
+
+@asks_group.command("verify-relay")
+@click.option("--session", required=True, help="The coordinator's session id.")
+@click.option(
+    "--record", "record_id", required=True, help="The id of the owner's message."
+)
+@_LEDGER_OPTION
+@_TASK_OPTION
+@click.option(
+    "--quote-file",
+    required=True,
+    type=click.Path(path_type=Path, readable=False),
+    help="File holding the relayed quote.",
+)
+def verify_relay_command(
+    session: str, record_id: str, ledger: Path, tasks: tuple[str, ...], quote_file: Path
+) -> None:
+    """Check that the owner's own message accepts these stops. Exit 0 proven, 2 refused, 3 unknown.
+
+    It does not authenticate a person, and does not stop a program of the same system user.
+    """
+    _report(
+        lambda: {
+            "what": relay_proof.verify(
+                session, record_id, ledger, tasks, quote_file, Path.cwd()
+            )
+        }
+    )
+
+
 # Decide on a relayed Dispatch question and the written escalation rule (issue 1623).
 asks_group.add_command(decide_group)

@@ -75,7 +75,9 @@ RELAY_LIMIT = (
     "never counts",
     "a Ruling recorded earlier that was eligible stays valid",
     "A WC-17 plan approval keeps its reply route.",
-    "no mechanism authenticates the sender",
+    "the worker runs it after every other check and before it appends",
+    "It does not authenticate a person, does not tie that conversation to the Run, "
+    "and does not stop a program of the same system user.",
 )
 UNATTENDED = "An `--unattended` run never writes a Ruling line itself."
 # the "Ruling relayed" freeze state; the first two are counted (they occur twice)
@@ -625,3 +627,45 @@ def test_the_existing_pinned_pieces_keep_their_start_counts():
         assert piece in repeated_pieces(doubled), piece
         # and one where it is written once less
         assert piece in repeated_pieces(_without(text, piece)), piece
+
+
+# --- The relay proof (issue 1323) ---------------------------------------------
+# Both relay routes send the worker through `asks verify-relay`; removing the
+# sentence from either route must be reported.
+PROOF_PINS = (
+    (
+        "freeze",
+        "`superclaude asks verify-relay` for only the tasks that still need a line",
+    ),
+    ("recording", "it runs `superclaude asks verify-relay` (the relay proof above)"),
+    ("section 4", "before it replies it runs `superclaude asks verify-relay`"),
+    ("ruling halt", "run `superclaude asks verify-relay --session <id>"),
+    ("ruling halt", "or whose `verify-relay` does not exit 0, is not a Ruling either"),
+    (
+        "section 4",
+        "runs `superclaude asks halt-code` and shows each halted task's `reply:` line",
+    ),
+    ("freeze", "the code `superclaude asks halt-code` printed"),
+)
+
+
+def proof_gaps(texts: dict) -> list:
+    return [
+        (scope, piece)
+        for scope, piece in PROOF_PINS
+        if piece
+        not in GOVERNED_SCOPES[scope](
+            texts["launch" if scope == "ruling halt" else "contract"]
+        )
+    ]
+
+
+def test_both_relay_routes_require_the_proof_check():
+    texts = _governed_texts()
+    assert proof_gaps(texts) == []
+    assert "no mechanism authenticates the sender" not in texts["contract"]
+    assert "cannot tell two coordinators on one Run apart" in texts["contract"]
+    for scope, piece in PROOF_PINS:
+        file = "launch" if scope == "ruling halt" else "contract"
+        changed = {**texts, file: texts[file].replace(piece, "x")}
+        assert (scope, piece) in proof_gaps(changed), piece

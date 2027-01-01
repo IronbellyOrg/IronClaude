@@ -1568,6 +1568,8 @@ def test_the_asks_group_has_the_relay_retire_status_check_repair_retire_copy_out
         "check",
         "repair",
         "retire-copy",
+        "halt-code",
+        "verify-relay",
         "outstanding",
         "answer",
         "create-ledger",
@@ -1592,12 +1594,14 @@ def test_superclaude_asks_help_lists_exactly_the_commands_the_user_guide_names()
         "create-ledger",
         "decide",
         "decided",
+        "halt-code",
         "net-status",
         "outstanding",
         "relay",
         "repair",
         "retire-copy",
         "retire-net",
+        "verify-relay",
     ]
 
 
