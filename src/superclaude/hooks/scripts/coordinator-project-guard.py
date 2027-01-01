@@ -111,9 +111,11 @@ UNTOLD = "?"  # a repository that cannot be told
 WILD = re.compile(r"[*?\[{]")
 # The one extra repository a coordinator writes to: its private records (owner, 2027-01-01).
 RECORDS = {"ironbellyorg/ironclaude": "ironbellyorg/ironclaude-dev"}
-# ``gh api`` writes there reach pull requests, issues and their threads, not the repository.
+# ``gh api`` writes there reach pull requests, issues and their threads, not the repository,
+# and no ``transfer``: its destination is a field that is never checked.
 RECORDS_API = re.compile(
-    r"(?:^|/)repos/[^/]+/[^/]+/(?:pulls|issues)(?:/[\w-]+)*/?(?:\?[^#]*)?$", re.ASCII
+    r"(?:^|/)repos/[^/]+/[^/]+/(?:pulls|issues)(?:/(?!transfer(?:[/?]|$))[\w-]+)*/?(?:\?[^#]*)?$",
+    re.ASCII,
 )
 
 
