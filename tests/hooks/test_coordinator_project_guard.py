@@ -792,6 +792,8 @@ def test_records_repository_is_own(world, command):
         "gh pr merge 1 --repo ghe.example.com/IronbellyOrg/IronClaude-dev",
         "gh api repos/IronbellyOrg/Other-dev/issues -f title=x",
         f"gh api repos/{DEV}/issues/1/transfer -f new_repository=Other",
+        f"gh api -X PUT repos/{DEV}/contents/a?p=/repos/x/y/issues/1",
+        f"gh api -X DELETE repos/{DEV}?p=/repos/x/y/pulls",
         f"gh api -X DELETE repos/{DEV}",
         f"gh api -X DELETE repos/{DEV}/git/refs/heads/main",
         f"gh api repos/{DEV}/contents/a -f message=x",

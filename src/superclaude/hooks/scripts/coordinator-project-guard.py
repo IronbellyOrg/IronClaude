@@ -114,7 +114,9 @@ RECORDS = {"ironbellyorg/ironclaude": "ironbellyorg/ironclaude-dev"}
 # ``gh api`` writes there reach pull requests, issues and their threads, not the repository,
 # and no ``transfer``: its destination is a field that is never checked.
 RECORDS_API = re.compile(
-    r"(?:^|/)repos/[^/]+/[^/]+/(?:pulls|issues)(?:/(?!transfer(?:[/?]|$))[\w-]+)*/?(?:\?[^#]*)?$",
+    # Matched against the whole word, so a path inside a query string does not count.
+    r"(?:https://api\.github\.com/|/)?repos/[^/?#]+/[^/?#]+/(?:pulls|issues)"
+    r"(?:/(?!transfer(?:[/?]|$))[\w-]+)*/?(?:\?[^#]*)?",
     re.ASCII,
 )
 
@@ -1082,7 +1084,7 @@ class Guard:
             if host is not None and host.lower() not in self.project.hosts():
                 raise Refuse(f"a write on host {host!r} is outside this project")
         records = all(
-            RECORDS_API.search(word)
+            RECORDS_API.fullmatch(word)
             for word in args
             if re.search(r"(?:^|/)repos/[^/]+/[^/]+", word)
         )
