@@ -66,10 +66,15 @@ def halt_codes(ledger: Path, tasks: tuple[str, ...]) -> dict[str, str]:
 
 def _code(lines: list[str], folder: str, task: str) -> str:
     mine: list[tuple[str, str]] = []
+    row = re.compile(
+        rf"{re.escape(task)}: (start|blocked|complete|Ruling:|retry|halt) "
+    )
     for line in lines:
-        if not line.startswith(f"{task}: "):
+        if not line.lstrip().startswith(f"{task}:"):
             continue
-        kind = line[len(task) + 2 :].split(" ", 1)[0].rstrip(":")
+        known = row.match(line)
+        # a tab, an indent or an unknown word is a row nobody else can read either
+        kind = known[1].rstrip(":") if known else "malformed"
         if kind == "start":
             mine = []  # only the records after the latest start count
         else:
@@ -79,13 +84,20 @@ def _code(lines: list[str], folder: str, task: str) -> str:
     def refuse(why: str) -> Refused:
         return Refused("not_halted", f"{task}: {why}")
 
-    if any(k in _ROWS and not _ROWS[k].fullmatch(line) for k, line in mine):
-        raise refuse("a blocked or halt line is cut short or malformed")
+    if "malformed" in kinds or any(
+        k in _ROWS and not _ROWS[k].fullmatch(line) for k, line in mine
+    ):
+        raise refuse("a line of this task is cut short or malformed")
     if "blocked" not in kinds:
         raise refuse("no blocked line after its latest start")
     last = len(kinds) - 1 - kinds[::-1].index("blocked")
     after = mine[last + 1 :]
-    if any(kind in ("complete", "Ruling") for kind, _ in after):
+    # a Ruling counts only after the halt, when the task has one (eligible_rulings)
+    halted = next((i for i, (kind, _) in enumerate(after) if kind == "halt"), None)
+    ruled_from = after if halted is None else after[halted:]
+    if any(k == "complete" for k, _ in after) or any(
+        k == "Ruling" for k, _ in ruled_from
+    ):
         raise refuse("completed or ruled after the latest blocked line")
     halts = [line for kind, line in after if kind == "halt"]
     if not halts and ("retry" in kinds or "halt" in kinds):

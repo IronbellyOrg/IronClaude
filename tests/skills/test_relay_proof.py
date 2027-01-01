@@ -59,6 +59,10 @@ def code_of(ledger, task="T2") -> str:
         (START, BLOCKED, "T2: blocked"),
         (START, BLOCKED[: -len(" files=a.py")]),
         (START, BLOCKED, "T2: halt"),
+        (START, BLOCKED, "T2: blocked\tverdict=missing"),
+        (START, BLOCKED, "T2: halt\treview=2 reason=budget"),
+        (START, BLOCKED, " " + BLOCKED),
+        (START, BLOCKED, HALT, RULING, HALT),
     ],
 )
 def test_a_task_that_is_not_halted_now_gets_no_code(tmp_path, records):
@@ -419,3 +423,8 @@ def test_what_cannot_be_read_exits_3(relay, monkeypatch):
     )
     status, out = relay.verify()
     assert (status, out["reason"]) == (3, "coordinator_checkout_ambiguous")
+
+
+def test_a_ruling_written_before_the_halt_does_not_count(tmp_path):
+    ledger = write_ledger(tmp_path / "pkg", START, BLOCKED, RULING, HALT)
+    assert code_of(ledger).startswith("h-")
