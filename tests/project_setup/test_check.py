@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.project_setup import check
+from superclaude.cli.issue_watch.runner import CommandResult
+from superclaude.cli.project_setup import check, github
 from superclaude.cli.project_setup.requirements import REQUIREMENTS, State
 
 from .conftest import REPO, World, select
@@ -328,3 +329,22 @@ def test_a_foreign_owner_makes_no_github_call(origin):
     with pytest.raises(check.SetupRefused):
         check.target_repo(world, Path("/work/demo"))
     assert [c[0] for c in world.calls] == ["git"]
+
+
+def test_a_closed_linked_project_counts_as_the_watcher_counts_it(inspect_world):
+    world = World()
+    world.add_project("PVT_2", 2, linked=True)
+    world.projects["PVT_2"]["closed"] = True
+    assert inspect_world(world).state("C-8") is State.MISSING
+
+
+def test_an_unusual_default_branch_name_is_encoded_not_a_crash():
+    seen = []
+
+    class Seen:
+        def run(self, argv, timeout):
+            seen.append(argv[-1])
+            return CommandResult((), 1, "", "HTTP 404", False, None, 0.0)
+
+    assert github.contents(Seen(), "o/r", ".github/x", "a+b#c@d") is None
+    assert seen == ["repos/o/r/contents/.github/x?ref=a%2Bb%23c%40d"]

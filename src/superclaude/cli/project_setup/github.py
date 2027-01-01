@@ -14,6 +14,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+from urllib.parse import quote
 
 from superclaude.cli.engine import allowlist
 from superclaude.cli.issue_watch.dispatch import LOOP_CAP_S
@@ -74,7 +75,7 @@ _PLACEHOLDERS = {
     "<types-path>": rf"orgs/{_OWNER}/issue-types",
     "<org-path>": rf"orgs/{_OWNER}",
     "<people-path>": rf"repos/{_REPO}/collaborators\?permission=maintain&per_page=100",
-    "<contents-path>": rf"repos/{_REPO}/contents/[A-Za-z0-9_./-]*(\?ref=[A-Za-z0-9_./-]+)?",
+    "<contents-path>": rf"repos/{_REPO}/contents/[A-Za-z0-9_./-]*(\?ref=[A-Za-z0-9_./%-]+)?",
     "<superclaude>": r"(.*/)?superclaude",
 }
 _API = ("gh", "api", "--method", "GET")
@@ -366,7 +367,7 @@ def contents(
     runner: Runner, repo: str, path: str, ref: str | None = None
 ) -> object | None:
     """The parsed contents reply, or None when GitHub answers 404 (not there)."""
-    target = f"repos/{repo}/contents/{path}" + (f"?ref={ref}" if ref else "")
+    target = f"repos/{repo}/contents/{path}" + (f"?ref={quote(ref)}" if ref else "")
     result = read(runner, ["gh", "api", "--method", "GET", target])
     if not _ok(result):
         if "HTTP 404" in result.stderr:

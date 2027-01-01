@@ -613,7 +613,8 @@ def _computer_rows(
         put("C-3", State.MISSING if lacking else State.PRESENT, ", ".join(lacking))
     open_linked = [p for p in obs.linked if not p.get("closed")]
     mapped = obs.defaults.projects.get(obs.repo)
-    needed = len(open_linked) > 1 and mapped not in {p["id"] for p in open_linked}
+    # The watcher counts closed Projects too; the entry it needs must name an open one.
+    needed = len(obs.linked) > 1 and mapped not in {p["id"] for p in open_linked}
     if obs.project_refusal == "the Project list could not be read":
         put("C-8", State.UNREADABLE, obs.project_refusal)
     elif "invalid" in defaults_note:
