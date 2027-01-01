@@ -412,7 +412,7 @@ def reentry(out: Path, patch: pytest.MonkeyPatch) -> None:
 FORTY = [f"d{n}" for n in range(1, 41)]
 
 
-@group("40-card partial pack", without(claims, "_block_dependents", lambda *a: None))
+@group("40-card partial pack", without(claims, "block_dependents", lambda *a: None))
 def forty_cards(out: Path, patch: pytest.MonkeyPatch) -> None:
     build(out, cards_of(*FORTY))
     chain(out, ("d2", "d1"))

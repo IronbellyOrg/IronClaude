@@ -146,7 +146,7 @@ class FakeProcess:
             fakes.events.append(("start", len(fakes.calls) - 1))
             fakes.active += 1
             fakes.max_active = max(fakes.max_active, fakes.active)
-        self.index = len(fakes.calls) - 1
+            self.index = len(fakes.calls) - 1
         self.reply = fakes.script(call)
         if fakes.on_start:
             fakes.on_start(call)

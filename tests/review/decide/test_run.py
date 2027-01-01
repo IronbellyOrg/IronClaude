@@ -655,3 +655,75 @@ def test_a_request_with_no_options_needs_no_pick_id(tmp_path):
     assert contract_cli("--run", str(out), "--finish") == 0
     row = read(out, "result.json")["decisions"][0]
     assert row["pick_option_id"] is None and row["pick_text"] == "Paint it green"
+
+
+# ---- an answer whose reset was cut short (issue 1770) ----
+
+
+def cut_short(out: Path, monkeypatch, *rows: dict[str, Any]) -> None:
+    """`answer` stopped after `answers.json`, before the check state."""
+
+    def boom(*_: Any) -> None:
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(record, "_write_plan", boom)
+        with pytest.raises(KeyboardInterrupt):
+            answer(out, *rows)
+
+
+def test_a_cut_short_answer_is_redone_when_given_again(delivered, monkeypatch, capsys):
+    cut_short(delivered, monkeypatch, said("d1"))
+    with pytest.raises(record.RecordError, match="E-PLAN-NOT-PASSED"):
+        record.record_plan(delivered, {"edits": [edit("d1")]})
+    assert answer(delivered, said("d1")) == ["d1", "d2"]
+    assert answer(delivered, said("d1")) == []
+    held = read(delivered, "checks.json")["cards"]["d1"]
+    assert held["answer"] == said("d1")["reference"]
+    assert held["owner_regenerations"] == 1
+
+
+def test_finish_refuses_while_a_reset_is_unfinished(tmp_path, monkeypatch, capsys):
+    out = stubbed(tmp_path, "d1")
+    passed(out)
+    assert contract_cli("--run", str(out), "--finish") == 0
+    cut_short(out, monkeypatch, said("d1"))
+    assert contract_cli("--run", str(out), "--finish") == 2
+    assert "E-ANSWER-UNFINISHED" in capsys.readouterr().err
+
+
+def test_one_card_answered_twice_writes_a_result_each_time(tmp_path):
+    out = stubbed(tmp_path, "d1")
+    passed(out)
+    assert contract_cli("--run", str(out), "--finish") == 0
+    for revision, reference in ((1, "first"), (2, "second")):
+        answer(out, said("d1", revision=revision, reference=reference))
+        write(out, card("d1", aliases=["d1"], revision=revision + 1))
+        passed(out)
+        assert contract_cli("--run", str(out), "--finish") == 0
+    assert len(list(out.glob("result.2*.json"))) == 2
+
+
+def test_the_user_panel_copy_wins_and_changes_the_digests(tmp_path, monkeypatch):
+    from superclaude.cli.review.decide.pipeline import resolve as rs
+
+    home, project = tmp_path / "home", tmp_path / "project"
+    monkeypatch.setenv("HOME", str(home))
+    project.mkdir()
+    monkeypatch.chdir(project)
+    before = run.steering_files()
+    for root, text in ((project, "{}"), (home, '{"user": true}')):
+        folder = root / ".claude" / rs.SKILL
+        folder.mkdir(parents=True)
+        (folder / "decide-deep.json").write_text(text)
+    assert rs.find_panel_file("decide-deep").is_relative_to(home)
+    after = run.steering_files()
+    assert after["panel:decide-deep"] != before["panel:decide-deep"]
+    assert set(after) >= {"panel:decide-standard", "panel:decide-deep"}
+
+
+def test_a_boolean_stage_limit_is_refused():
+    assert any(
+        "stage_limit" in p
+        for p in contract.validate_result_extras({"stage_limit": True}, "v0")
+    )

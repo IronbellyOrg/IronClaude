@@ -100,3 +100,16 @@ def test_the_checklist_records_both_mechanisms(tmp_path, capsys):
     lines = out.read_text().splitlines()
     assert lines[-2].endswith("Bash reads of the private root: pass")
     assert lines[-1].endswith("from a private HOME: fail")
+
+
+def test_the_eval_command_group_runs_the_canary(tmp_path):
+    from click.testing import CliRunner
+
+    from superclaude.cli.main import main
+
+    args = ["review", "decide", "eval", "canary", "plant", "--root", str(tmp_path)]
+    out = CliRunner().invoke(main, args)
+    assert out.exit_code == 0, out.output
+    assert (tmp_path / "keys" / "canary.key.json").is_file()
+    helped = CliRunner().invoke(main, [*args[:5], "--", "--help"])
+    assert "--root" in helped.output

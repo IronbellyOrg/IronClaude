@@ -48,9 +48,9 @@ def view(
     held, entries = held or {}, entries or {}
     quoted = cards.quotations(card, entries)
     card = cards.cleaned(card, entries)
-    options = cards._rows(card, "options")
+    options = cards.card_rows(card, "options")
     names = {o.get("id"): o.get("name") for o in options}
-    premises = cards._rows(card, "premises")
+    premises = cards.card_rows(card, "premises")
     words = {p.get("id"): p.get("text") for p in premises}
     get = card.get
     out = [f"# {get('title')}", "", f"Question: {get('question')}"]
@@ -66,7 +66,7 @@ def view(
         "",
     ]
     said = []
-    for i, p in enumerate(cards._list(card, "premises")):
+    for i, p in enumerate(cards.as_rows(card, "premises")):
         if not isinstance(p, dict):
             continue
         line = f"{p.get('label')}: {p.get('text')}"
@@ -105,7 +105,7 @@ def view(
         out.append(f"Recommended: {names.get(pick.get('option_id'), NO_OPTION)}")
         out += [
             f"- Over {names.get(r.get('over'), NO_OPTION)}: {r.get('why')}"
-            for r in cards._rows(pick, "beats_each_rival")
+            for r in cards.card_rows(pick, "beats_each_rival")
         ]
         out += [
             f"Confidence: {pick.get('confidence_level')}. {pick.get('confidence_basis')}",
@@ -164,7 +164,7 @@ def _cell(value: Any) -> str:
 
 
 def _write(path: Path, text: str) -> None:
-    claims._refuse_links(path.parent, path)
+    claims.refuse_symlinks(path.parent, path)
     path.parent.mkdir(exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
@@ -241,7 +241,7 @@ def render(run_dir: Path) -> Path:
         _write(run_dir / VIEWS / f"{card_id}.md", shown_text)
         out += ["", "---", "", shown_text]
     pack = run_dir / "pack.md"
-    claims._refuse_links(pack)
+    claims.refuse_symlinks(pack)
     pack.write_text("\n".join(out) + "\n", encoding="utf-8")
     return pack
 

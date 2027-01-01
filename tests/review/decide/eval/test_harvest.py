@@ -996,3 +996,42 @@ def test_other_answers_do_not_map_to_a_yes_no_option(answer):
 
 def test_a_bare_yes_to_a_yes_no_ask_is_still_a_bare_go():
     assert "yes" in harvest._BARE and "no" in harvest._BARE
+
+
+# ---------------------------------------------------------------- issue 1770
+
+
+def _ask(tool_input) -> dict:
+    block = {"type": "tool_use", "id": ["x"], "name": "AskUserQuestion"}
+    return {
+        "type": "assistant",
+        "message": {"role": "assistant", "content": [{**block, "input": tool_input}]},
+    }
+
+
+def _bad_result(tool_id, text) -> dict:
+    content = [{"type": "text", "text": text}]
+    block = {"type": "tool_result", "tool_use_id": tool_id, "content": content}
+    return {"type": "user", "message": {"role": "user", "content": [block]}}
+
+
+BAD_SHAPES = [
+    _ask({"questions": "which one?"}),
+    _ask({"questions": 5}),
+    _ask({"questions": ["which one?", {"question": "q", "options": 5}]}),
+    _ask("text"),
+    {"type": "assistant", "message": "text"},
+    _bad_result(["x"], None),
+    _bad_result("tu1", 5),
+]
+
+
+def test_badly_shaped_transcript_values_do_not_abort_the_harvest(roots, gh):
+    rows, _ = one(roots, gh, [*BAD_SHAPES, *session()])
+    assert len(rows) >= 1
+
+
+@pytest.mark.parametrize("tool_id,text", [("tu1", None), ("tu1", 5), (["tu1"], "a")])
+def test_a_badly_shaped_tool_result_is_read_without_a_crash(roots, gh, tool_id, text):
+    asked = ask_tool([("Which way?", ["Left", "Right"])], 1)
+    one(roots, gh, [asked, _bad_result(tool_id, text), *session()])

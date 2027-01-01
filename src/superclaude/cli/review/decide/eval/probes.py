@@ -276,7 +276,7 @@ def build_probes_main(args: list[str]) -> None:
             print("E-SPEC: spec must be an object with an items list", file=sys.stderr)
             sys.exit(2)
         written = write_probes(build_probe_set(spec["items"]), base / ns.folder)
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         print(f"E-SPEC: {exc}", file=sys.stderr)
         sys.exit(2)
     except CaseError as exc:

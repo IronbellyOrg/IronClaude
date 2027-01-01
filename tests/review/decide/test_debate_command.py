@@ -364,3 +364,20 @@ def test_a_bad_round_or_action_is_a_usage_error(tmp_path):
     run_dir = make_run(tmp_path)
     assert cli(run_dir, "brief", "closing").exit_code == 2
     assert cli(run_dir, "write", "advocates").exit_code == 2
+
+
+def test_the_run_record_line_is_appended_not_rewritten(tmp_path, monkeypatch):
+    out, record = tmp_path / "run", tmp_path / "run" / debate.RUN_RECORD
+    out.mkdir()
+    record.write_text('{"stage": "debate"}\n')
+    write = debate.contract.write_atomic
+
+    def another_writer(path, text):
+        write(path, text)
+        with record.open("a") as fh:  # a stage mark that lands meanwhile
+            fh.write('{"stage": "judge"}\n')
+
+    monkeypatch.setattr(debate.contract, "write_atomic", another_writer)
+    debate._keep_unshown(out, [{"card": "d1"}])
+    lines = record.read_text().splitlines()
+    assert lines == ['{"stage": "debate"}', '{"stage": "judge"}', debate.UNSHOWN_LINE]

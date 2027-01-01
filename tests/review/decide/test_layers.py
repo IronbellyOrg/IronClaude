@@ -32,6 +32,7 @@ LIVE = (
     "runner_env",
     "runner_judge",
     "runner_supervisor",
+    "runner_decide",
     "evidence",
     "proxy",
     "case_audit",
@@ -43,6 +44,7 @@ FORBIDDEN_MODULES = {f"{PKG}.{m}" for m in LIVE} | {
 EVAL_SUBCOMMANDS = (
     "harvest",
     "select",
+    "canary",
     "fetch-comments",
     "build-case",
     "build-probes",
@@ -187,7 +189,7 @@ def test_decide_help_lists_the_subcommands():
         assert name in out.output
 
 
-def test_eval_help_lists_all_sixteen_subcommands():
+def test_eval_help_lists_all_seventeen_subcommands():
     out = CliRunner().invoke(main, ["review", "decide", "eval", "--help"])
     assert out.exit_code == 0
     listed = [
@@ -196,7 +198,7 @@ def test_eval_help_lists_all_sixteen_subcommands():
         if ln.strip()
     ]
     assert sorted(listed) == sorted(EVAL_SUBCOMMANDS)
-    assert len(EVAL_SUBCOMMANDS) == 16
+    assert len(EVAL_SUBCOMMANDS) == 17
 
 
 def test_unknown_eval_subcommand_exits_2_with_a_usage_error():

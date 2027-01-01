@@ -798,6 +798,7 @@ def test_report_module_names_no_key_folder_and_imports_no_live_module():
             "runner",
             "runner_env",
             "runner_supervisor",
+            "runner_decide",
             "runner_judge",
             "evidence",
             "proxy",

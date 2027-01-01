@@ -170,23 +170,42 @@ def find_remap_hooks(settings_files: list[Path]) -> list[str]:
     found = []
     for path in settings_files:
         try:
-            hooks = json.loads(Path(path).read_text(encoding="utf-8")).get("hooks", {})
-        except (OSError, ValueError, AttributeError):
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        hooks = data.get("hooks") if isinstance(data, dict) else None
+        if not isinstance(hooks, dict):
             continue
         for event in _HOOK_EVENTS:
-            for entry in hooks.get(event, []) or []:
-                matcher = entry.get("matcher") or "*"
+            for command in _spawn_commands(hooks.get(event)):
+                body = _hook_text(command)
+                if "updatedInput" in body and re.search(r"model", body, re.I):
+                    found.append(f"{path.name}: {event} hook {command!r}")
+    return found
+
+
+def _spawn_commands(entries: Any) -> list[str]:
+    """The commands of the entries that can match a spawn; a part of the wrong type is skipped,
+    and a matcher that is no text or no valid pattern counts as one that may match."""
+    found = []
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        matcher = entry.get("matcher") or "*"
+        if isinstance(matcher, str):
+            try:
                 if not (
                     matcher == "*"
                     or any(re.search(matcher, tool) for tool in ("Agent", "Task"))
                 ):
                     continue
-                for hook in entry.get("hooks", []) or []:
-                    text = _hook_text(str(hook.get("command", "")))
-                    if "updatedInput" in text and re.search(r"model", text, re.I):
-                        found.append(
-                            f"{path.name}: {event} hook {hook.get('command')!r}"
-                        )
+            except (re.error, OverflowError, RecursionError):
+                pass
+        hooks = entry.get("hooks")
+        for hook in hooks if isinstance(hooks, list) else []:
+            command = hook.get("command") if isinstance(hook, dict) else None
+            if isinstance(command, str):
+                found.append(command)
     return found
 
 
@@ -470,7 +489,7 @@ def run_preflight(
         "created_at": datetime.now(timezone.utc).strftime(_TIME_FORMAT),
     }
     path = out / "preflight-record.json"
-    contract._write_atomic(path, json.dumps(record, indent=2) + "\n")
+    contract.write_atomic(path, json.dumps(record, indent=2) + "\n")
     outcome.record_path = str(path)
     outcome.preflight_calls = len(plan)
     outcome.state = "ready"
@@ -537,9 +556,9 @@ def preflight_main(args: list[str]) -> None:
     transcript with a time stamp that is no time exit 2."""
     ns = _parser().parse_args(args)
     try:
-        # `contract._load` refuses a repeated key, which could hide an `unknown`.
+        # `contract.parse_strict` refuses a repeated key, which could hide an `unknown`.
         request, frozen, smoke = (
-            contract._load(Path(p).read_text(encoding="utf-8")) if p else None
+            contract.parse_strict(Path(p).read_text(encoding="utf-8")) if p else None
             for p in (ns.request, ns.frozen, ns.smoke_results)
         )
     except (OSError, ValueError) as exc:

@@ -59,7 +59,6 @@ import math
 import os
 import re
 import sys
-import tempfile
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from fractions import Fraction
@@ -145,20 +144,8 @@ def _frac(value: Any) -> Fraction:
 
 
 def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(
-                json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-            )
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        raise
+    text = json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    cases.write_text(path, text, mode=0o600)
 
 
 def _read_json(path: Path, code: str) -> Any:
@@ -244,6 +231,9 @@ def _score_files(
     return public, private
 
 
+SCORING_MARKER = "scoring-in-progress"
+
+
 def assert_not_scored(
     study_dir: str | os.PathLike[str], public_dir: str | os.PathLike[str] | None = None
 ) -> None:
@@ -253,9 +243,14 @@ def assert_not_scored(
     """
     study = Path(study_dir)
     pub = Path(public_dir) if public_dir is not None else None
+    marker = study / SCORING_MARKER
+    # the marker outlives only a stop between the two writes: then the private file may be
+    # written again, but never a public one
+    stopped = marker.is_file() and not Path(marker.read_text(encoding="utf-8")).exists()
     for pilot in (False, True):
-        for path in _score_files(study, pub, pilot):
-            if path.exists():
+        public, private = _score_files(study, pub, pilot)
+        for path in (public, private):
+            if path.exists() and not (stopped and path == private):
                 _die(
                     "E-ALREADY-SCORED",
                     f"{path.name} already exists; a change needs a new study id",
@@ -492,6 +487,11 @@ def read_cell(
         ]
     )
     cell["seconds"] = _sum([r["seconds"] for r in used])
+    helpers = base / "out" / "helpers.json"  # the calls of no seat of a decide arm
+    if helpers.is_file():
+        cost = _read_json(helpers, "E-RESULT")
+        for name in ("tokens", "seconds"):
+            cell[name] = _sum([cell[name], cost.get(name)])
     return cell
 
 
@@ -1156,6 +1156,9 @@ def score_study(
         "comparison_detail": details,
     }
     public_path, private_path = _score_files(study, pub_dir, pilot)
+    marker = study / SCORING_MARKER
+    cases.write_text(marker, str(public_path.resolve()), mode=0o600)
     _write_json(private_path, private)
     _write_json(public_path, public)
+    marker.unlink()
     return public

@@ -289,3 +289,54 @@ def test_the_score_module_registers_its_key_openers():
     assert f"{score.__name__}.load_inputs" in registered
     assert f"{score.__name__}.score_study" in registered
     assert not registered & set(cases.MODEL_INPUT_PATH)
+
+
+# ---------------------------------------------------------------- a stop between the writes
+
+
+def stop_after(monkeypatch, writes: int) -> None:
+    """Stop the run after the first `writes` scores files."""
+    real, count = score._write_json, []
+
+    def write(path, obj):
+        if len(count) == writes:
+            raise KeyboardInterrupt
+        count.append(path)
+        real(path, obj)
+
+    monkeypatch.setattr(score, "_write_json", write)
+
+
+def test_scoring_can_be_rerun_after_a_stop_between_the_two_writes(
+    tmp_path, capsys, monkeypatch
+):
+    root = study(tmp_path)
+    with monkeypatch.context() as patch:
+        stop_after(patch, 1)
+        with pytest.raises(KeyboardInterrupt):
+            run_score(root)
+    other = tmp_path / "other"
+    (other / "scores").mkdir(parents=True)
+    (other / "scores" / "scores.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(SystemExit):  # another public folder that already holds a score
+        run_score(root, public_dir=other)
+    assert (other / "scores" / "scores.json").read_text() == "{}"
+    run_score(root)
+    capsys.readouterr()
+    with pytest.raises(SystemExit):
+        run_score(root)
+    assert "E-ALREADY-SCORED" in capsys.readouterr().err
+
+
+def test_a_marker_left_after_both_writes_does_not_allow_a_second_score(
+    tmp_path, capsys
+):
+    root = study(tmp_path)
+    run_score(root)
+    public = root / "scores" / "scores.json"
+    (root / score.SCORING_MARKER).write_text(str(public), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run_score(root)
+    with pytest.raises(SystemExit):  # nor with another public folder
+        run_score(root, public_dir=tmp_path / "elsewhere")
+    assert capsys.readouterr().err.count("E-ALREADY-SCORED") == 2

@@ -346,7 +346,7 @@ def test_patched_writer_failure_exits_1(tmp_path, monkeypatch):
     def boom(path, text):
         raise OSError("no write")
 
-    monkeypatch.setattr(contract, "_write_atomic", boom)
+    monkeypatch.setattr(contract, "write_atomic", boom)
     assert write(tmp_path, make_request(tmp_path), [row()]) == 1
     assert not (tmp_path / "result.json").exists()
 

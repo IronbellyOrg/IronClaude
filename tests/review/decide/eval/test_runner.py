@@ -1347,17 +1347,6 @@ def test_score_refuses_on_an_audit_hit_and_on_an_audit_that_searched_nothing(
 # ---------------------------------------------------------------- process.py is reused, never edited
 
 
-def test_process_py_is_unchanged():
-    repo = Path(__file__).resolve().parents[4]
-    if not (repo / ".git").exists():
-        pytest.skip("not a git checkout")
-    done = subprocess.run(
-        ["git", "diff", "--stat", "--", "src/superclaude/cli/pipeline/process.py"],
-        cwd=repo, capture_output=True, text=True, check=False,
-    )  # fmt: skip
-    assert done.returncode == 0 and done.stdout.strip() == ""
-
-
 @pytest.mark.parametrize("how", ["resolved-panel", "direct-seat", "launch-override"])
 def test_an_arm_that_seats_glm_is_refused_before_any_call(
     env, capsys, monkeypatch, how

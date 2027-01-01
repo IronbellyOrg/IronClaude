@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -216,6 +217,8 @@ def test_memory_rule_file_needs_a_date_and_must_not_hold_the_answer(tmp_path, re
     spec = make_spec(
         tmp_path, repo, files=[], standing_rules=[{"path": str(rule), "from": "file"}]
     )
+    before = datetime(2026, 1, 20, tzinfo=timezone.utc).timestamp()
+    os.utime(rule, (before, before))
     # the rule counts as used only if the transcript names it
     transcript_text = (tmp_path / "session.jsonl").read_text(encoding="utf-8")
     (tmp_path / "session.jsonl").write_text(
@@ -230,6 +233,7 @@ def test_memory_rule_file_needs_a_date_and_must_not_hold_the_answer(tmp_path, re
         "Note: Go with the fixed time to live, it is simpler for the sample cache.\n",
         encoding="utf-8",
     )
+    os.utime(rule, (before, before))
     with pytest.raises(CaseError) as err:
         cases.build_case(spec, tmp_path / "c")
     assert err.value.code == "E-LEAK"
@@ -1329,8 +1333,8 @@ def test_selection_ask_index_counts_asks_as_harvest_does(tmp_path):
 def test_harvest_reads_clicked_answers_through_the_moved_helpers():
     from superclaude.cli.review.decide.eval import harvest
 
-    assert harvest._result_text is cases._result_text
-    assert harvest._PAIR_RE is cases._PAIR_RE and harvest._DN_RE is cases._DN_RE
+    assert harvest._result_text is cases.result_text
+    assert harvest._PAIR_RE is cases.PAIR_RE and harvest._DN_RE is cases.DECISION_RE
 
 
 def test_a_click_whose_label_is_option_text_passes_the_leak_check_and_a_note_run_fails_it(
@@ -1466,3 +1470,106 @@ def test_a_question_that_is_one_keyword_sentence_is_still_refused_with_e_spec(
     with pytest.raises(CaseError) as err:
         cases.build_case(spec, tmp_path / "x")
     assert err.value.code == "E-SPEC" and "question is empty" in str(err.value)
+
+
+# ---------------------------------------------------------------- issue 1770
+
+
+def test_a_rule_file_changed_after_the_cutoff_is_refused(tmp_path, repo):
+    rule = tmp_path / "memory-rule.md"
+    rule.write_text("Memory rule: caches stay simple.\n", encoding="utf-8")
+    spec = make_spec(tmp_path, repo, files=[])
+    spec["standing_rules"] = [
+        {"path": str(rule), "from": "file", "dated": "2026-01-20T00:00:00Z"}
+    ]
+    log = tmp_path / "session.jsonl"
+    log.write_text(log.read_text().replace("CLAUDE.md", str(rule)), encoding="utf-8")
+    with pytest.raises(CaseError) as err:
+        cases.build_case(spec, tmp_path / "a")
+    assert err.value.code == "E-LEAK" and "changed at or after" in str(err.value)
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["I am recommending the second one.", "Suggesting the first option here."],
+)
+def test_ing_forms_of_a_recommendation_are_stripped(line):
+    assert cases.strip_recommendation(f"Which one?\n{line}") == "Which one?"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"transcript_ranges": "1-2"},
+        {"transcript_ranges": [[1]]},
+        {"issues": {"kind": "issue"}},
+        {"standing_rules": ["CLAUDE.md"]},
+        {"files": "README.md"},
+        {"question": 5},
+        {"branch": ["main"]},
+        {"commit": 1},
+    ],
+)
+def test_a_badly_shaped_spec_field_is_e_spec(tmp_path, repo, bad):
+    with pytest.raises(CaseError) as err:
+        cases.build_case(make_spec(tmp_path, repo, **bad), tmp_path / "a")
+    assert err.value.code == "E-SPEC" and next(iter(bad)) in str(err.value)
+
+
+def test_a_build_that_fails_part_way_can_be_run_again(tmp_path, repo, monkeypatch):
+    spec, root = make_spec(tmp_path, repo), tmp_path / "a"
+    real = cases.build_request
+
+    def boom(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(cases, "build_request", boom)
+    with pytest.raises(OSError):
+        cases.build_case(spec, root)
+    assert not [p for p in root.rglob("*") if p.is_file()]
+    monkeypatch.setattr(cases, "build_request", real)
+    assert cases.build_case(spec, root)["case_id"] == "c07"
+
+
+def test_write_text_leaves_a_leftover_tmp_file_alone(tmp_path):
+    (tmp_path / "a.json.tmp").write_text("left over")
+    cases.write_text(tmp_path / "a.json", "new")
+    assert (tmp_path / "a.json.tmp").read_text() == "left over"
+    assert (tmp_path / "a.json").read_text() == "new"
+
+
+@pytest.mark.parametrize("value", ["text", 5])
+def test_a_message_that_is_not_an_object_reads_as_empty(value):
+    entry = {"type": "assistant", "message": value}
+    assert cases.entry_role(entry) == "assistant" and cases.entry_text(entry) == ""
+
+
+def _asked(tool_input, tool_id="tu1") -> dict:
+    block = {"type": "tool_use", "name": "AskUserQuestion", "id": tool_id}
+    return {"message": {"content": [{**block, "input": tool_input}]}}
+
+
+def _clicked(tool_id, *texts) -> dict:
+    content = [{"type": "text", "text": t} for t in texts]
+    block = {"type": "tool_result", "tool_use_id": tool_id, "content": content}
+    return {"message": {"content": [block]}}
+
+
+@pytest.mark.parametrize(
+    "tool_input,tool_id",
+    [
+        ({"questions": "which one?"}, "tu1"),
+        ({"questions": 5}, "tu1"),
+        ("text", "tu1"),
+        ({"questions": [{"question": "q"}]}, ["tu1"]),
+    ],
+)
+def test_a_badly_shaped_ask_matches_no_answer(tool_input, tool_id):
+    answer = _clicked(tool_id, '"q"="x"')
+    assert cases._selection_answer(_asked(tool_input, tool_id), answer, 0) is None
+
+
+def test_number_options_and_non_text_results_do_not_crash_case_building():
+    asked = _asked({"questions": [{"question": "q", "options": 5}]})
+    answer = _clicked("tu1", None, 5, '"q"="x"')
+    assert cases._selection_answer(asked, answer, 0) == ("x", "", False)
