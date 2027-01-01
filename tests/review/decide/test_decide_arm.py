@@ -690,6 +690,9 @@ BAD = {
     "lone-surrogate": lambda out: _result(out, pick_text="\ud800"),
     "huge-number": lambda out: _rows(out, tokens_in=10**30),
     "not-an-option": lambda out: _result(out, pick_option_id="zz", pick_text=" "),
+    "null-status": lambda out: _result(out, status=None),
+    "unknown-status": lambda out: _result(out, status="banana"),
+    "blocked-with-pick": lambda out: _result(out, status="BLOCKED"),
 }
 
 

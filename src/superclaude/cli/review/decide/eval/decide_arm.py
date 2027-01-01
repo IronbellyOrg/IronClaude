@@ -700,6 +700,9 @@ def _take_result(
     if not all(_text(v) for v in row.values()):
         return None, "result.json has a field that is not text"
     pick = row.get("pick_option_id")
+    status = row.get("status", "ok")
+    if status not in contract.STATUSES or (status != "ok" and pick is not None):
+        return None, "result.json has a status that does not fit its pick"
     if (
         pick is not None
         and pick not in options
