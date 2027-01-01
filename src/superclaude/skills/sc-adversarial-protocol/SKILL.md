@@ -335,7 +335,7 @@ merge_execution:
 | Interactive | `--interactive` | `false` | true/false | User approval at decision points |
 | Output dir | `--output` | Auto-derived | Any path | Where artifacts are written |
 | Focus areas | `--focus` | All | Comma-separated | Debate focus areas |
-| Pipeline | `--pipeline` | (none) | Inline shorthand or @path.yaml | Routes to Meta-Orchestrator; mutually exclusive with --compare/--source |
+| Pipeline | `--pipeline` | (none) | Inline shorthand or @path.yaml | Routes to Meta-Orchestrator; mutually exclusive with --compare/--agents. Generate phases need --source and --generate |
 | Pipeline Parallel | `--pipeline-parallel` | 3 | 1-10 | Max concurrent phases per level |
 | Pipeline Resume | `--pipeline-resume` | false | flag | Resume from manifest checkpoint |
 | Pipeline Error | `--pipeline-on-error` | halt | halt, continue | Error policy for failed phases |
@@ -371,7 +371,7 @@ Default (non-interactive): All decisions auto-resolved with rationale documented
 
 ```
 <output-dir>/
-├── <merged-output>.md              # Final unified artifact
+├── <merged-output>.md              # Final unified artifact (named merged-output.md in a pipeline phase)
 └── adversarial/
     ├── variant-1-<agent>.md        # Variant 1
     ├── variant-2-<agent>.md        # Variant 2
@@ -547,8 +547,9 @@ input_mode_parsing:
         1. Set pipeline_mode = false
         2. Proceed to step_1_detect_mode (existing Mode A/B behavior unchanged)
     conflict_with_modes: |
-      If --pipeline is present alongside --compare or --source/--generate/--agents:
-        STOP with error: 'Cannot use --pipeline with --compare or --source/--generate/--agents. Pipeline mode defines its own phases.'
+      If --pipeline is present alongside --compare or --agents:
+        STOP with error: 'Cannot use --pipeline with --compare or --agents. Pipeline mode defines its own phases.'
+      --source and --generate are allowed with --pipeline: they give generate phases their input and artifact type.
     validation: "Flag value must be either an inline shorthand string or a @-prefixed YAML file path"
 
   step_1_detect_mode:
@@ -640,11 +641,10 @@ variant_loading:
       - "Preserve original heading structure exactly"
 
   mode_b_loading:
-    action: "Placeholder — variant generation handled in Phase 6 (T06.02)"
+    action: "Generate one variant per agent spec"
     naming: "variant-N-<model>-<persona>.md"
-    stub_behavior: |
-      Mode B variant generation is wired in Phase 6.
-      When reached, dispatch Task agents per --agents spec.
+    behavior: |
+      Dispatch Task agents per --agents spec.
       Each agent generates an artifact from --source using --generate type.
       Results written to adversarial/ with naming convention above.
 
@@ -1307,7 +1307,7 @@ invariant_probe_assembly:
         format: "INV-NNN (sequential, starting from INV-001)"
         example: "INV-001"
       - name: "Category"
-        format: "One of: state_variables, guard_conditions, count_divergence, collection_boundaries, interaction_effects"
+        format: "One of: state_variables, guard_conditions, count_divergence, collection_boundaries, interaction_effects, sufficiency_challenge"
         example: "state_variables"
       - name: "Assumption"
         format: "Free-text description of the probed invariant"
@@ -2083,9 +2083,9 @@ return_contract:
         failed: "Pipeline aborted — check artifacts for recovery"
 
     unresolved_conflicts:
-      type: "list[string]"
-      content: "List of diff point IDs where no resolution was reached"
-      empty_when: "status == 'success' and convergence ≥ threshold"
+      type: "integer"
+      content: "Count of diff points where no resolution was reached"
+      empty_when: "0 when status == 'success' and convergence ≥ threshold"
 
   status_determination:
     success: "All steps complete AND post-merge validation passes AND no critical errors"
@@ -2093,25 +2093,6 @@ return_contract:
     failed: "Pipeline aborted (insufficient variants, agent failures, merge failure)"
 
   integration_pattern:
-    sc_roadmap_v2:
-      multi_spec: |
-        Multiple spec documents → generate one roadmap per spec via different agents → adversarial merge.
-        Invocation: /sc:adversarial --compare roadmap-from-spec1.md,roadmap-from-spec2.md --depth standard
-        Use case: Compare roadmaps derived from different source specifications.
-        Return: merged_output_path contains the best-of-breed roadmap.
-
-      multi_roadmap: |
-        One spec → generate multiple roadmap variants via different agent configurations → adversarial merge.
-        Invocation: /sc:adversarial --source spec.md --generate roadmap --agents opus:architect,sonnet:security,haiku:analyzer
-        Use case: Get diverse perspectives on a single spec, merge the strongest elements.
-        Return: merged_output_path contains the consensus roadmap; convergence_score indicates agreement level.
-
-      combined: |
-        Multiple specs + multiple agents → full adversarial pipeline.
-        Workflow: For each spec, generate variants via --agents. Then adversarial-merge all variants.
-        Invocation: Run Mode B for each spec, collect outputs, then run Mode A on all outputs.
-        Return: Final merged_output_path is the comprehensive, multi-perspective roadmap.
-
     generic_integration: |
       Any command can invoke Skill sc:adversarial-protocol and consume the return contract:
       1. Invoke Skill sc:adversarial-protocol with appropriate flags
@@ -2542,8 +2523,8 @@ phase_executor:
     generate_phase:
       maps_to: "Mode B invocation"
       parameters:
-        source: "Inherited from --source or upstream phase merged_output"
-        generate: "Inherited from pipeline config or phase-level override"
+        source: "A phase with no dependency reads --source. A phase with dependencies reads their merged outputs, joined in depends_on order into <pipeline_output>/<phase_id>/source.md as its one source"
+        generate: "--generate, for every generate phase"
         agents: "From phase definition agents field"
         depth: "From phase config.depth or global --depth"
         convergence: "From phase config.convergence or global --convergence"
@@ -2557,6 +2538,13 @@ phase_executor:
         convergence: "From phase config.convergence or global --convergence"
       invocation: "--compare <variant_1>,<variant_2>[,...<variant_N>]"
 
+  required_inputs: |
+    After parsing the definition, and before any phase or dry run, when the pipeline has a generate phase
+    (pipeline mode skips the Mode A and B checks):
+      - New run: --source or --generate is missing →
+        STOP: 'Pipeline generate phases need --source and --generate. Missing: <list>'
+      - New run or resume: the source is unreadable → STOP: 'Pipeline source is not readable: <path>'
+
   output_isolation:
     directory_structure: "<pipeline_output>/<phase_id>/"
     creation: "Directory created before phase execution begins"
@@ -2564,17 +2552,22 @@ phase_executor:
     example: |
       pipeline_output/
         phase_1/
-          variant-opus-architect.md
-          variant-haiku-architect.md
-          diff-analysis.md
-          debate-transcript.md
           merged-output.md
+          adversarial/
+            variant-1-opus-architect.md
+            variant-2-haiku-architect.md
+            diff-analysis.md
+            debate-transcript.md
         phase_2/
-          variant-opus-security.md
-          variant-haiku-security.md
-          ...
+          merged-output.md
+          adversarial/
+            variant-1-opus-security.md
+            variant-2-haiku-security.md
+            ...
         phase_3/
           merged-output.md
+          adversarial/
+            ...
 
   execution_flow:
     step_1: "Read phase config (type, agents, dependencies, overrides)"
@@ -2586,7 +2579,7 @@ phase_executor:
     step_7: "Update pipeline manifest with phase results"
 
   acceptance_test:
-    scenario: '--pipeline "generate:opus:architect" produces identical output to direct Mode B'
+    scenario: '--pipeline "generate:opus:architect" --source spec.md --generate roadmap produces identical output to direct Mode B'
     verification: "Single-phase pipeline output matches direct Mode B invocation"
 ```
 
@@ -2606,7 +2599,7 @@ artifact_routing:
 
     all_variants:
       produced_by: ["generate"]
-      path_pattern: "<pipeline_output>/<phase_id>/variant-*.md"
+      path_pattern: "<pipeline_output>/<phase_id>/adversarial/variant-*.md"
       description: "All variant files produced by a generate phase"
 
   path_resolution:
@@ -2616,7 +2609,7 @@ artifact_routing:
       2. If artifact_type == "merged_output":
          return base_path / "merged-output.md"
       3. If artifact_type == "all_variants":
-         return glob(base_path / "variant-*.md")
+         return glob(base_path / "adversarial" / "variant-*.md")
 
   routing_logic:
     before_execution: |
@@ -2699,6 +2692,9 @@ pipeline_manifest:
     pipeline_id: "UUID generated at pipeline start"
     created_at: "ISO 8601 timestamp"
     pipeline_definition: "Original --pipeline value (inline or @path)"
+    source_path: "--source value | null"
+    source_sha256: "SHA-256 of the source file | null"
+    generate_type: "--generate value | null"
     global_config:
       depth: "string"
       convergence_threshold: "number"
@@ -2729,7 +2725,7 @@ pipeline_manifest:
     creation: |
       At pipeline start:
       1. Generate pipeline_id (UUID)
-      2. Record global_config
+      2. Record global_config, source_path, source_sha256 and generate_type
       3. List all phases with status: pending
       4. Write pipeline-manifest.yaml
 
@@ -2760,6 +2756,18 @@ pipeline_resume:
   purpose: "Avoid redundant re-execution of completed phases"
   trigger: "--pipeline-resume flag present (in combination with --pipeline)"
 
+  source_and_type: |
+    A resume takes the source path and the generate type from the manifest, so it needs neither flag.
+    When the manifest has these fields they win over a different passed value, and the run warns.
+    The manifest is untrusted for the path: before reading it, resolve the manifest's source path (follow symlinks).
+    Read it only when the resolved file is one git tracks in the current checkout, or this run's --source resolves to
+    the same file; otherwise STOP: 'Pipeline manifest source is not a tracked file, pass --source to confirm: <path>'.
+    A manifest written without them, with a generate phase, needs both flags (the same named stop as a new run);
+    record them and count the source as changed.
+    A changed source (SHA-256 differs from source_sha256) re-runs the phases that read it and their dependents,
+    as a changed artifact does. Compare first, then mark the affected phases pending in the same manifest write
+    that stores the new source_sha256.
+
   algorithm:
     step_1: "Read pipeline-manifest.yaml from <pipeline_output>/"
     step_2: "For each phase with status: completed"
@@ -2772,7 +2780,7 @@ pipeline_resume:
     step_5: "All downstream phases of invalidated phases: also re-execute"
 
   checksum_validation:
-    scope: "Artifact files only (merged-output.md, variant-*.md)"
+    scope: "Artifact files (merged-output.md, variant-*.md) and the --source file"
     algorithm: "SHA-256"
     mismatch_behavior: "Re-execute the affected phase AND all downstream dependents"
 
@@ -2801,10 +2809,11 @@ blind_evaluation:
       patterns: ["opus", "haiku", "sonnet", "claude", "gpt", "gemini"]
       replacement: "variant-{N}"
       case_insensitive: true
+      applies_to: "Only places that attribute a variant: headers, file names and provenance labels. A model name in the artifact's own content is not rewritten"
 
     file_content:
       scan_targets:
-        - "Model name references in prose text"
+        - "Model names in prose that attributes a variant (for example 'the opus variant proposes')"
         - "Attribution comments (e.g., '<!-- Generated by opus -->')"
         - "Metadata headers containing model identifiers"
       action: "Replace with anonymized identifier (variant-A, variant-B, ...)"
@@ -2825,8 +2834,8 @@ blind_evaluation:
     Model names and attribution preserved.
 
   acceptance_test:
-    scenario: "SC-003: merged output after --blind pipeline contains zero model-name references"
-    verification: "grep for known model names in merged output returns 0 matches"
+    scenario: "SC-003: merged output after --blind pipeline attributes no variant to a model"
+    verification: "No header, file name or provenance label names a model; model names in the artifact's own content stay"
 ```
 
 #### Convergence Plateau Detection (D-0026)

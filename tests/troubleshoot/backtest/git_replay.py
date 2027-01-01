@@ -121,8 +121,8 @@ def _repo_anchor() -> str | None:
     """Resolve the repo worktree root once so all ``git worktree`` calls target the SAME repo.
 
     Returns the absolute ``git rev-parse --show-toplevel`` path to pass as ``cwd=`` to every
-    ``worktree add/remove/prune`` + ``worktree list`` invocation, so ``add`` and its matching
-    ``remove``/``prune`` never resolve a *different* repo when the process CWD differs (P2-2
+    ``worktree add/remove`` + ``worktree list`` invocation, so ``add`` and its matching
+    ``remove`` never resolve a *different* repo when the process CWD differs (P2-2
     isolation hazard). Anchoring goes through ``_subprocess.run`` (NOT ``-C``) so it stays under
     the unit-test mock seam and does not alter the argv shape the tests assert on. Returns
     ``None`` -- meaning "inherit process CWD", the prior behavior -- if the anchor cannot be
@@ -162,9 +162,9 @@ def checkout_worktree(
 
     ``commitish`` is passed through UNCHANGED -- callers pass the bare ``prefix_parent_sha``
     (no ``^``). The teardown runs in a ``finally`` block with ``check=False`` so a failed
-    ``remove`` never masks a real exception raised inside the ``with`` body, and ``prune`` is
-    ALWAYS called (G3): the ``.git/worktrees/<name>/`` admin record lives in the common-dir and
-    is NOT reaped by deleting the checkout dir -- only ``git worktree prune`` reaps it.
+    ``remove`` never masks a real exception raised inside the ``with`` body. The checkout is
+    removed again after its folder is deleted (G3), which drops only its own admin record.
+    ``git worktree prune`` is never run: it acts on every worktree of the shared repository.
 
     Args:
         commitish: The bare checkout target (a ``prefix_parent_sha``), passed through verbatim.
@@ -184,7 +184,7 @@ def checkout_worktree(
         base = Path(tempfile.mkdtemp(prefix="backtest-replay-"))
     wt = base / "wt"
     # Anchor add + teardown to the SAME repo (P2-2): resolve once so the matching
-    # remove/prune can never target a different repo than the add when CWD differs.
+    # remove can never target a different repo than the add when CWD differs.
     anchor = _repo_anchor()
     try:
         _subprocess.run(
@@ -201,10 +201,10 @@ def checkout_worktree(
         # subprocess.run raises TimeoutExpired/FileNotFoundError/OSError REGARDLESS of
         # check=False (which only suppresses CalledProcessError). Without per-call guards a
         # raise here would propagate out of `finally` -- masking any body exception AND
-        # skipping the rmtree + the MANDATORY prune (leaking the .git/worktrees/<name>/ admin
+        # skipping the rmtree + the MANDATORY second remove (leaking the .git/worktrees/<name>/ admin
         # record). The guards mirror the process.py seam, which catches exactly these.
         # Best-effort UNLOCK first: if THIS process's own worktree somehow ended up locked,
-        # `remove --force` + `prune` cannot reap a locked worktree, so clear our own lock
+        # `remove --force` cannot reap a locked worktree, so clear our own lock
         # before removing. Targets only OUR wt -- never touches other processes' worktrees.
         try:
             _subprocess.run(
@@ -229,10 +229,11 @@ def checkout_worktree(
         except (_subprocess.TimeoutExpired, FileNotFoundError, OSError):
             pass
         shutil.rmtree(base, ignore_errors=True)
-        # MANDATORY: reap the .git/worktrees/<name>/ admin record in the common-dir.
+        # MANDATORY: drop the .git/worktrees/<name>/ admin record of THIS checkout only, in
+        # case the first remove failed. Never prune: it drops other sessions' records too.
         try:
             _subprocess.run(
-                ["git", "worktree", "prune"],
+                ["git", "worktree", "remove", "--force", str(wt)],
                 check=False,
                 capture_output=True,
                 text=True,

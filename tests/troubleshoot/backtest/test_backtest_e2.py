@@ -19,10 +19,11 @@ both proxy `unmask-and-sweep.md` but assert DISTINCT facets: E2 = word-boundary 
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from tests.troubleshoot.backtest._impl_guard import HARDENING_REFS, requires_impl_ref
-from tests.troubleshoot.backtest.catch_rate import VERDICT_MISS, EscapeResult
 from tests.troubleshoot.backtest.git_replay import (
     escape_by_id,
     is_git_worktree,
@@ -66,9 +67,15 @@ print(json.dumps({
 """
 
 
-def test_backtest_e2_old_protocol_misses_final_phase_false_positive() -> None:
+def test_backtest_e2_old_protocol_misses_final_phase_false_positive(
+    tmp_path: Path,
+) -> None:
     """Pre-fix gate HALTs on a sequential completion final phase -- the OLD=MISS negative witness."""
-    observed = run_prefix_replay_snippet(_E2.prefix_parent_sha, _E2_SNIPPET)
+    observed = run_prefix_replay_snippet(
+        _E2.prefix_parent_sha,
+        _E2_SNIPPET,
+        scratch_root=tmp_path,
+    )
     assert observed["halted"] is True, (
         "expected the pre-fix _check_parallel_instructions to false-positive HALT on the sequential "
         f"'Phase 5: Present Results' bookend; got result={observed['result']!r}"
@@ -76,25 +83,11 @@ def test_backtest_e2_old_protocol_misses_final_phase_false_positive() -> None:
     assert "Phase 5 missing parallel" in observed["result"], (
         f"unexpected halt reason -- got {observed['result']!r}"
     )
-    result = EscapeResult(
-        escape_id="E2",
-        wave="H3",
-        verdict=VERDICT_MISS,
-        negative_witness=True,
-        card_path=None,
-        detail=f"pre-fix gate over-halted: {observed['result']!r}",
-    )
-    assert result.verdict == VERDICT_MISS and result.negative_witness is True
 
 
 @requires_impl_ref("unmask-and-sweep.md")
 def test_backtest_e2_new_gate_catches_via_unmask_and_sweep_ref() -> None:
     """NEW=CATCH proxy: the H3 ref documents the word-boundary `complete` !=> `incomplete` rule."""
     text = (HARDENING_REFS / "unmask-and-sweep.md").read_text(encoding="utf-8")
-    low = text.lower()
-    assert "incomplete" in low and "complete" in low, (
-        "H3 ref must document the complete-vs-incomplete word-boundary discrimination"
-    )
-    assert "word-boundary" in low or "word boundary" in low or "\\b" in text, (
-        "H3 ref must document the word-boundary grammar (complete must not exempt incomplete)"
-    )
+    assert "- `incomplete` (must not match `complete`)" in text
+    assert "uses **word-boundary-anchored matching**" in text

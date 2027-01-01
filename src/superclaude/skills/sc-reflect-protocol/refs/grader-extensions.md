@@ -206,7 +206,7 @@ The §6.1 step-5.6 contracted-sink reachability gate (contract `1.7.0`, UC-2) in
 | FR-RH1 check | Assertion type(s) | Example |
 |---|---|---|
 | R7 field presence (UC-2 1.7.0) | `yaml_field` | `return-contract.yaml reachability_gate_ran`, `reachability_skip_reason` present |
-| Real-boot-only Regression | `yaml_field` | `reachability_unreachable > 0` ⟹ `reachability_real_boot_ran == true` AND `regression_present == true` AND `verification_regressions_detected >= reachability_unreachable` |
+| Unreachable → Regression (real-boot or static route) | `yaml_field` | `reachability_unreachable > 0` ⟹ `regression_present == true` AND `verification_regressions_detected >= reachability_unreachable` |
 | `unproven` → Grounding Gap | `file_exists` + `yaml_field` | `grounding-gaps.yaml` row AND `reachability_unproven > 0` AND `needs_human_decision == true` |
 | `--no-reachability` telemetry-only | `yaml_field` + `regex_absent` | `reachability_skip_reason == "--no-reachability"`, `reachability_gate_ran == false`; `regex_absent` on any reachability Grounding-Gap row |
 | `spec-and-tasklist-absent` telemetry-only | `yaml_field` | `reachability_skip_reason == "spec-and-tasklist-absent"`, `reachability_gate_ran == false`, `status != partial` |
@@ -432,7 +432,7 @@ Each new type is registered in the dispatcher by appending an `elif a_type == "<
 
 ## D13 coverage-hardening fixtures (Step 1B.0 / 1B.2b)
 
-Three eval fixtures pin the D13 two-pass extraction + parse-density guard (upstream change-spec: rf-harness D13; see the PR that introduced this section). They belong in `.dev/eval-workspaces/sc-reflect/cases/` alongside the existing case set; this section is the authoritative contract for authoring them:
+Three eval fixtures pin the D13 two-pass extraction + parse-density guard. They belong in `.dev/eval-workspaces/sc-reflect/cases/` alongside the existing case set; this section is the authoritative contract for authoring them:
 
 1. **`sparse-labeled-spec`**: a spec fixture with 3 labeled requirements (`REQ-1..3`) and 8+ unlabeled requirement-bearing statements (MUST/SHALL imperatives, acceptance bullets). Assertions: `yaml_field` on return-contract.yaml proves `coverage_degraded: parsed-sparse`, `tier_reached: 2` (even at `--depth standard`), `coverage_pct_union` non-null, and `unmapped_requirements_union` present; `matrix_covers_items` over the union source fixture at threshold 0.85+; `section_present` on REPORT.md for `## Inferred requirements (Pass 2)`; every INF row passes `citation_resolves` against REPORT.md (the verbatim quote matches its cited spec lines); `regex_present` on the qa reviewer brief file (reviewer-briefs/reviewer-N.md for the qa persona) proving the spec-body grounding hunk header is present.
 2. **`fabricated-inference`**: a doctored run whose matrix contains one INF row citing lines that do NOT contain its quote. Assertions (per-file targets named because regex assertions are file-scoped): `citation_resolves` against the doctored matrix YAML FAILS on the doctored row; `regex_absent` for the doctored INF id targeting the FINAL coverage-matrix artifact (post-validator); `regex_present` for the same id targeting REPORT.md (the drop postscript inside the Inferred-requirements section); `yaml_field` on return-contract.yaml proves `coverage_pct_union` reflects the post-drop recompute and `status: partial` per the dropped-citation rule.

@@ -1229,7 +1229,7 @@ def test_command_bash_bullet_only_points_at_the_skill_list():
 
 RUBRIC = _read(SKILL_DIR / "refs" / "severity-rubric.md")
 HANDOFF = _read(SKILL_DIR / "refs" / "remediation-handoff.md")
-EVALS_TEXT = _read(SKILL_DIR / "evals" / "evals.json")
+EVALS_TEXT = _read(Path(__file__).parent / "fixtures" / "auggie_review_evals.json")
 # FR-1.24: the line count and every table row of RUBRIC as they were before the
 # wording change, copied from that version of the file.
 RUBRIC_LINES_BEFORE = 172

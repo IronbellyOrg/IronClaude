@@ -2,8 +2,8 @@
 
 DESIGN NOTE (a reviewer MUST read this single-test module as COMPLETE, not partial): unlike E1-E5,
 this module intentionally has NO unguarded OLD=MISS counterpart. It asserts a FORWARD
-verdict-state-machine invariant of the impl's verdict aggregator (which exists ONLY on the impl
-surface), not a pre-fix-parent regression -- so there is no commit to replay and a single
+verdict-state-machine invariant of the impl's verdict aggregator (written in the
+hardening refs), not a pre-fix-parent regression -- so there is no commit to replay and a single
 `requires_impl_ref`-guarded test is the correct and complete shape. This scenario backs NFR-4
 (no-re-greening durability), NOT NFR-1, so it is EXCLUDED from the E1-E5 `catch_rate` /
 `backtest_status` arithmetic and is NOT fed into the `CatchRateReport` (whose `total_escapes == 5`
@@ -26,8 +26,7 @@ from tests.troubleshoot.backtest._impl_guard import HARDENING_REFS, requires_imp
 def test_waiver_latch_one_way_blocks_downstream_regreen() -> None:
     """NFR-4 proxy: the output-contract ref documents the one-way waiver latch + no-re-green rule.
 
-    Skip-guarded until the impl verdict-aggregation contract lands (NOT importorskip / xfail /
-    try-except-ImportError). Distinct function name avoids nodeid collision with the impl's
+    Skip-guarded on the ref file. Distinct function name avoids nodeid collision with the impl's
     `tests/troubleshoot/test_hardening_verdict.py::test_waiver_latch_one_way`.
     """
     text = (HARDENING_REFS / "hardening-output-contract.md").read_text(encoding="utf-8")

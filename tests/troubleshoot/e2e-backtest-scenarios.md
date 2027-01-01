@@ -1,11 +1,10 @@
 # E2E Backtest Scenarios
 
-Documented executable-intent backtests for the Pipeline Hardening Closure mode, derived
-verbatim from RELEASE-SPEC v1.1.0 §8.3. These are **documented** scenarios (not
-pytest-collected); the NFR-1 replay suite that executes them is deferred to milestone M5.
-Each scenario maps 1:1 to a pipeline escape (E1–E5) or the cross-cutting no-re-greening
-invariant. The 13 unit + 5 integration tests in this directory are the executable Phase 7
-validation; these scenarios document the end-to-end replays that M5 will automate.
+Scenario descriptions for the Pipeline Hardening Closure mode, taken from RELEASE-SPEC v1.1.0 §8.3.
+This file is not collected by pytest. The tests are in `backtest/`: for E1 to E5 they check the old
+behaviour against the pre-fix commit and that the hardening reference file states the catch rule;
+the waiver test only checks the reference text. None of them runs the hardening gates themselves. Each scenario
+maps to a pipeline escape (E1 to E5) or the cross-cutting no-re-greening invariant.
 
 ## E1 backtest
 
@@ -29,6 +28,8 @@ validation; these scenarios document the end-to-end replays that M5 will automat
 - **Mapped escape / FR coverage:** E3; FR-7 + FR-8 + FR-9 (unmask-and-sweep regression).
 
 ## E4 backtest
+
+PRD `_evaluate_gate` is the code of the pre-fix commit; `src/superclaude/cli/prd/` has since been removed.
 
 - **Scenario:** Run an `advisory` semantic check through PRD `_evaluate_gate` with the H2 ledger.
 - **Steps:** Run an advisory check through PRD `_evaluate_gate` with the H2 ledger.

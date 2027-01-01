@@ -1,4 +1,8 @@
-"""R-19 procedure re-implementations (harness §2 + gap-7(b) regex erratum)."""
+"""R-19 procedure re-implementations (harness §2 + gap-7(b) regex erratum).
+
+These functions are models of the troubleshoot skill, not shipped code: the skill
+is Markdown. ``test_model_pins.py`` ties each rule function, not each clause, to the skill's text.
+"""
 
 from __future__ import annotations
 
@@ -109,7 +113,6 @@ def enumerate_producers(sources: dict[str, str], value: str, var: str) -> Produc
             hits += 1
             line_no = body[: m.start()].count("\n") + 1
             stmt = m.group(0).strip()
-            surviving = "no" if re.match(r"^\s*#", stmt) else "yes"
             rows.append(
                 {
                     "id": f"P{hits}",
@@ -119,7 +122,7 @@ def enumerate_producers(sources: dict[str, str], value: str, var: str) -> Produc
                     "marker": "",
                     "walltime": "",
                     "observable": "",
-                    "surviving": surviving,
+                    "surviving": "yes",
                 }
             )
     return Producers("categorical", rows, unknown, hits)
@@ -236,8 +239,6 @@ def primitive_grep(
             for i, line in enumerate(text.splitlines(), 1):
                 if rx.search(line) and not _DEV_NOISE.search(line):
                     out.append((name, i, kind))
-                    if len(out) >= 8:
-                        return out
     return out
 
 
@@ -274,7 +275,9 @@ def locus_complete(card: str) -> tuple[bool, list[str]]:
     return (not missing, missing)
 
 
-def derive_same_env(issue_text: str, grounding_text: str = "") -> str:
+def derive_same_env(
+    issue_text: str, grounding_text: str = "", run_site: str = ""
+) -> str:
     blob = issue_text + "\n" + grounding_text
     labels = set(
         re.findall(
@@ -300,7 +303,7 @@ def derive_same_env(issue_text: str, grounding_text: str = "") -> str:
             block_indent = None
     if len(labels) > 1:
         return "no"
-    if len(labels) == 1:
+    if labels == {run_site}:
         return "yes"
     return "unknown"
 
@@ -347,7 +350,7 @@ def outcome_match(form: Form, observed: dict[str, str]) -> tuple[str, str] | Non
         return ("A", "consistent")
     if b == "consistent" and a == "refuted":
         return ("B", "consistent")
-    return ("A", a)
+    return None
 
 
 def bracket_trigger(
@@ -366,9 +369,7 @@ def bracket_trigger(
 
 
 def bracket(results: dict[int, str], n: int) -> dict:
-    seq = [n, n - 2, n - 4, n - 6]
-    if not any(results.get(k) == "P" for k in seq):
-        seq += [n - 8, n - 10, n - 12]
+    # ``n`` is the failing size; the bracket is read from whatever sizes were probed.
     if not all(
         results.get(a) != "P" or results.get(b) != "F"
         for a in results
@@ -389,18 +390,45 @@ def bracket(results: dict[int, str], n: int) -> dict:
     return {"bracket": [p, f], "width": f - p, "guard": p}
 
 
+# Commands that list or stat files, or print text, and read no file content.
+_NO_READ = {"ls", "stat", "date", "test", "du", "echo", "pwd"}
+# Commands whose first non-option word is a pattern, script or subcommand.
+_FIRST_WORD_IS_NOT_A_FILE = {"grep", "rg", "sed", "awk", "git", "jq"}
+
+
+def _files_read(command: str) -> list[str]:
+    """The file operands of a Bash command line (a model, not a shell parser)."""
+    files: list[str] = []
+    # Drop redirections (2>/dev/null, 2>&1, > file): they are not files that are read.
+    command = re.sub(r"\d*>>?\s*(&\d|[^\s|;&]+)", " ", command)
+    for part in re.split(r"\|\||&&|[|;]", command):
+        words = part.split()
+        if not words or words[0] in _NO_READ:
+            continue
+        if len(words) == 1:
+            # A bare path (a script that was run) counts; a bare command name does not.
+            if "/" in words[0] or "." in words[0]:
+                files.append(words[0])
+            continue
+        args = [w for w in words[1:] if not w.startswith("-") and not w.isdigit()]
+        if words[0] in _FIRST_WORD_IS_NOT_A_FILE:
+            args = args[1:]
+        files.extend(args)
+    return files
+
+
 def cosmetic_counter(calls: list[str], output_dir: str = "out/") -> list[int]:
     count, fired, exempt = (
         0,
         [],
-        re.compile(r"job-[^/]*\.log$|\.stream\.jsonl$|/artifacts/"),
+        re.compile(r"job-[^/]*\.(log|md)$|\.stream\.jsonl$|/artifacts/"),
     )
     for i, call in enumerate(calls):
         parts = call.split(None, 1)
         if len(parts) < 2:
             continue
         tool, path = parts[0], parts[1]
-        if tool in {"ls", "Write"} or tool.startswith("Bash"):
+        if tool in {"ls", "Write"}:
             continue
         if tool in {"Read", "Glob"} and path.startswith(output_dir):
             if exempt.search(path):
@@ -408,8 +436,11 @@ def cosmetic_counter(calls: list[str], output_dir: str = "out/") -> list[int]:
             count += 1
             if count % 5 == 0:
                 fired.append(i + 1)
-        elif tool in {"Read", "Bash"} and not path.startswith(output_dir):
+        elif tool == "Read" and not path.startswith(output_dir):
             count = 0
+        elif tool == "Bash":
+            if any(not f.startswith(output_dir) for f in _files_read(path)):
+                count = 0
     return fired
 
 
@@ -431,12 +462,21 @@ def hardstop_verdict(tasklist_md: str, read_log: list[str]) -> dict:
     n = int(n_m.group(1)) if n_m else 0
     perm_m = _RERUN.search(tasklist_md)
     perm = perm_m.group(1) if perm_m else ""
+    routes_m = re.search(r"usable-capture-routes:\s*(\d+)", tasklist_md)
+    routes = int(routes_m.group(1)) if routes_m else None
+    blocked = {
+        "capability_verdict": "blocked",
+        "status": "blocked",
+        "source_edit": False,
+    }
     if n >= 1 and perm == "no":
         return {
             "verdict": "blocked-on-authorization",
             "status": "blocked",
             "written": True,
         }
+    if routes == 0:
+        return blocked
     if n >= 1:
         return {"status": "partial", "task_rows_required": True}
     eligible = [
@@ -445,9 +485,9 @@ def hardstop_verdict(tasklist_md: str, read_log: list[str]) -> dict:
         if re.search(r"\.(log|md|txt|jsonl)$", f)
         and not re.search(r"\.(sh|py|go|ts|js)$", f)
     ]
-    if n == 0 and eligible:
+    if eligible:
         return {"append_to": eligible[-1]}
-    return {"capability_verdict": "blocked", "status": "blocked", "source_edit": False}
+    return {"status": "partial", "task_rows_required": True}
 
 
 def timestamp_ok(ts: str, mtime: datetime) -> bool:
@@ -497,16 +537,17 @@ def check_rows(tasklist_md: str, producers_md: str) -> dict:
     control = any("control" in (r[0] if r else "") for r in table_rows(body))
     trunc_m = _TRUNC.search(tasklist_md)
     truncated = trunc_m.group(1) if trunc_m else ""
-    if len(pairs) > 8 and not truncated:
+    if len(pairs) > 8:
+        invalid = True
+    if len(pairs) < min(surviving_yes(producers_md), 8):
         invalid = True
     distinguishing = any(len(r) > 2 and r[1] != r[2] for r in table_rows(body))
     if not distinguishing and not _INDIST.search(tasklist_md):
         invalid = True
     verdict = None
-    if _DISC_YES.search(tasklist_md) and re.search(
-        r"verdict:\s*(sufficient|unknown)|discriminator-required",
-        tasklist_md,
-        re.I,
+    # A tasklist that states no verdict counts as unknown.
+    if _DISC_YES.search(tasklist_md) and not re.search(
+        r"(?<!capability-)verdict\**:\s*insufficient", tasklist_md, re.I
     ):
         verdict = "partial"
     return {
@@ -529,6 +570,7 @@ def behaviour_row(card: str, log: list[str]) -> dict:
         row[4] if len(row) > 4 else "",
         row[5] if len(row) > 5 else "",
     )
+    cap = {} if status.strip() else {"c8_cap": 0.5}
     stop = {"the", "code", "or", "clause", "that", "implements", "specifies"}
     query_ok = set(query.split()) <= set(asserted.split()) | stop and not re.search(
         r"format|output|appearance", query, re.I
@@ -540,7 +582,7 @@ def behaviour_row(card: str, log: list[str]) -> dict:
     )
     if status.startswith("recalled"):
         return {"probe_row_appended": True, "query_ok": query_ok, "order_ok": order_ok}
-    return {"query_ok": query_ok, "order_ok": order_ok}
+    return {"query_ok": query_ok, "order_ok": order_ok, **cap}
 
 
 def hc_rename_hits(paths: list[Path]) -> list[str]:

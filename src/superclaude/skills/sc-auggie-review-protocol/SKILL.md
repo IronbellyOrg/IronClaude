@@ -176,7 +176,7 @@ revagent: <opus|sonnet|haiku|fable|default>
    - PR: `git diff --output=<evidence>/diff.patch --no-ext-diff --no-textconv <merge base> <head>`
    - Diff: `git diff --output=<evidence>/diff.patch --no-ext-diff --no-textconv --merge-base <base>`. This holds committed, staged and unstaged work: local or unpushed content is read from the working tree, never from a pushed copy.
    - Record at collection, for the comparison of Wave 3: for a pull request, write the head commit, the base side and the merge base to `audit.log`; for a local diff, save `HEAD` (`git rev-parse HEAD`).
-2. Collect the **changed-file list** (skip if `--snapshot`) from the diff, never from a file list reported by GitHub: `git diff --name-status -z <range>` and `git diff --numstat <range>`. Mark each file added, changed, renamed, deleted or binary.
+2. Collect the **changed-file list** (skip if `--snapshot`) from the diff, never from a file list reported by GitHub: `git diff --name-status -z <range>` and `git diff --numstat <range>`. Mark each file added, changed, renamed, deleted or binary. Write the list to `<output-dir>/inputs/files.txt`.
    - PR: after collecting, read `headRefOid` again. If it moved, restart Wave 1 once with the new head; if it moves again, stop with status `failed`.
    - PR: count the changed files with rename detection off (`git diff --no-renames --name-only <merge base> <head>`) and compare with GitHub's `changedFiles`. `audit.log` records both counts.
 
@@ -189,7 +189,7 @@ revagent: <opus|sonnet|haiku|fable|default>
 
    - An empty diff writes a `REVIEW.md` that says `No changes to review`, with status `success` and no agent run, unless GitHub reports changed files (then the `failed` row above applies).
 3. For snapshot mode, build the file list via `find <path> -type f` (excluding obvious binaries: `.png`, `.jpg`, `.pdf`; a lock file stays in scope). Write the list to `<output-dir>/inputs/files.txt`, then take one content hash per file with one `git hash-object --stdin-paths` call that reads that list on standard input, and save the hashes for the comparison of Wave 3.
-4. Collect PR metadata if PR mode (`title`, `body`, `baseRefName`, `headRefName`, `url`).
+4. Save `<output-dir>/inputs/metadata.json`: in PR mode the pull request metadata (`title`, `body`, `baseRefName`, `headRefName`, `url`; under the secret scan without title or body), in diff mode the saved `HEAD`.
 5. **Size.** Count everything first, in counted lines: the added and removed lines of the diff, or for a snapshot the lines of the listed files (`wc -l`). Patch headers and context lines are not counted. The same unit is used for 1500 and 5000. Then, at every `--depth` and in every mode:
 
    | Counted lines | Without `--force` | With `--force` |

@@ -108,7 +108,7 @@ Expected response fields (from sc-adversarial-protocol):
 - `merged_output_path`: string path
 - `convergence_score`: float 0.0-1.0
 - `artifacts_dir`: string path
-- `unresolved_conflicts`: list[string]
+- `unresolved_conflicts`: integer
 
 ### Guard sequence (apply in order — ALL must pass before status routing)
 

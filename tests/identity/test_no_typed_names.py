@@ -22,7 +22,6 @@ _ROOTS = [
 _ROOTS += [_S + "output-styles", _S + "cli/issue_pipeline/templates"]
 ALLOWED = {
     **dict.fromkeys(_FLOORS, "safety floor: the hooks never read the roles file"),
-    _S + "skills/sc-auggie-review-protocol/evals/evals.json": "fixture, old default",
     _S + "commands/validate-tests.md": "names this repository's test branches",
     _S + "skills/sc-validate-tests-protocol/SKILL.md": "same as validate-tests.md",
     _S + "skills/sc-closeout-protocol/PROVENANCE.md": "dated provenance record",

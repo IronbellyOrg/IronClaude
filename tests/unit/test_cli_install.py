@@ -166,12 +166,12 @@ ccsession-tag/local-gateway-alias-proxy.py ccsession-tag/models.py
 ccsession-tag/unseed-env.py confidence-check/SKILL.md
 confidence-check/confidence.ts
 sc-adversarial-protocol/SKILL.md
-sc-adversarial-protocol/__init__.py sc-adversarial-protocol/refs/agent-specs.md
+sc-adversarial-protocol/refs/agent-specs.md
 sc-adversarial-protocol/refs/artifact-templates.md
 sc-adversarial-protocol/refs/debate-protocol.md
 sc-adversarial-protocol/refs/scoring-protocol.md
 sc-adversarial-protocol/scripts/validate_scoring.py
-sc-auggie-review-protocol/SKILL.md sc-auggie-review-protocol/evals/evals.json
+sc-auggie-review-protocol/SKILL.md
 sc-auggie-review-protocol/refs/auggie-prompts.md
 sc-auggie-review-protocol/refs/remediation-handoff.md
 sc-auggie-review-protocol/refs/severity-rubric.md sc-bare-review/SKILL.md
@@ -236,7 +236,7 @@ sc-pr-submit-protocol/scripts/retrigger-review.sh sc-recommend/SKILL.md
 sc-recommend/refs/delegation-vs-native-heuristics.md
 sc-recommend/refs/plugin-ecosystem-sources.md
 sc-recommend/refs/surface-enumeration.md sc-reflect-protocol/SKILL.md
-sc-reflect-protocol/__init__.py sc-reflect-protocol/refs/cost-profile.yaml
+sc-reflect-protocol/refs/cost-profile.yaml
 sc-reflect-protocol/refs/coverage-mapping.md
 sc-reflect-protocol/refs/deviation-taxonomy.md
 sc-reflect-protocol/refs/grader-extensions.md

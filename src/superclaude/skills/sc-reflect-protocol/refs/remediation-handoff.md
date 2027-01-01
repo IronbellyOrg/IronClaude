@@ -173,7 +173,7 @@ Drives whether Wave 6 even reaches the opt-in prompt for a given register row.
 | Deviation class | Default (no flag) | With `--remediate` | Notes |
 |---|---|---|---|
 | §10.1 Authorized | No remediation task | No remediation task | Document only; appears in report's "Authorized changes" section |
-| §10.2 Necessary | No remediation task | `--remediate-docs` may propose a spec-update task (docs-only) | Default still no-op; spec update is the only remediation venue |
+| §10.2 Necessary | No remediation task | No remediation task | The report's `Documentation note` proposes the spec or tasklist update |
 | §10.3 Drift | Surface "Authorize-or-revert decision required" in report | Offer the Tier 3 plan with a **backfill-or-revert prompt** in its first phase | User picks per item: (a) backfill spec to authorize, or (b) revert the drift |
 | §10.4 Regression | Surface as STOP-class finding in report | **Unconditionally** offer the Tier 3 plan; regression repair is the primary objective | Also unconditionally forces Wave 3A T2 escalation per §5.3 rule 3 (debated by ≥2 reviewers before report ships) |
 

@@ -7,14 +7,14 @@ from pathlib import Path
 import pytest
 
 from tests.troubleshoot._assertions import ValidatorInputs, evaluate_validator
-from tests.troubleshoot._procedures import outcome_match, parse_discriminator_form
+from tests.troubleshoot._procedures import Form, outcome_match, parse_discriminator_form
 
 FIX = Path(__file__).parent / "fixtures" / "procedures" / "discriminator"
 
 
 @pytest.mark.parametrize(
     "form,vector,winner",
-    [("io", "false", "A"), ("nonio", "true", "A")],
+    [("io", "true", "B"), ("nonio", "true", "A")],
     ids=["io", "nonio"],
 )
 def test_form_parses_and_exactly_one_row_matches(
@@ -31,3 +31,10 @@ def test_form_parses_and_exactly_one_row_matches(
     obs = f"reference arm: {parsed.observable}={other}\n"
     result = evaluate_validator(ValidatorInputs(report=text, observation_text=obs))
     assert "probe_suspect" in result.flags, result.flags
+
+
+def test_both_consistent_selects_no_cause() -> None:
+    io = parse_discriminator_form((FIX / "io.md").read_text())
+    assert outcome_match(io, {io.observable: "false"}) is None
+    form = Form("a", "b", "x", "p", "true", {"true": ("consistent", "consistent")})
+    assert outcome_match(form, {"x": "true"}) is None

@@ -4,16 +4,17 @@ OLD=MISS (real-git replay at pre-fix parent 94d5baa0, CI-skip-guarded): the pre-
 `PrdClaudeProcess._build_file_args` (a `@staticmethod(config, step_id)` at the parent, REMOVED by
 fix 7601ad25) emits `--file <local_path>` argv for `scope-discovery` -- a local filesystem path
 handed to the cloud-only `claude --file` flag, which the pre-fix argv-only review accepted as clean.
-NEW=CATCH (skip-guarded until impl lands): the H1 `runtime-entrypoint-verification.md` ref documents
+NEW=CATCH (skip-guarded on the ref): the H1 `runtime-entrypoint-verification.md` ref documents
 the negative-witness (fix-reverted -> FAIL) catch. Maps 1:1 to RELEASE-SPEC §8.3 "E1 backtest".
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from tests.troubleshoot.backtest._impl_guard import HARDENING_REFS, requires_impl_ref
-from tests.troubleshoot.backtest.catch_rate import VERDICT_MISS, EscapeResult
 from tests.troubleshoot.backtest.git_replay import (
     escape_by_id,
     is_git_worktree,
@@ -35,11 +36,11 @@ pytestmark = pytest.mark.skipif(
 # Replayed in a fresh subprocess whose sys.path is rooted at the parent tree's src/ (see
 # run_prefix_replay_snippet). Invokes the pre-fix _build_file_args after reading its real signature.
 _E1_SNIPPET = """
-import inspect, tempfile, os
+import inspect, os
 from types import SimpleNamespace
 from pathlib import Path
 from superclaude.cli.prd import process as P
-_tmp = tempfile.mkdtemp()
+_tmp = __TMP__
 _spec = os.path.join(_tmp, "local-spec.md")
 with open(_spec, "w") as _fh:
     _fh.write("# local spec")
@@ -55,24 +56,18 @@ print(json.dumps({
 """
 
 
-def test_backtest_e1_old_protocol_misses_local_path_file() -> None:
+def test_backtest_e1_old_protocol_misses_local_path_file(tmp_path: Path) -> None:
     """Pre-fix `_build_file_args` emits `--file <local_path>` -- a genuine OLD=MISS negative witness."""
-    observed = run_prefix_replay_snippet(_E1.prefix_parent_sha, _E1_SNIPPET)
+    observed = run_prefix_replay_snippet(
+        _E1.prefix_parent_sha,
+        _E1_SNIPPET.replace("__TMP__", repr(str(tmp_path))),
+        scratch_root=tmp_path,
+    )
     argv = observed["argv"]
     assert observed["emits_local_file"] is True, (
         f"expected pre-fix _build_file_args to emit a local-path --file (the escape), got argv={argv}"
     )
     assert "--file" in argv, f"OLD=MISS negative witness absent -- argv={argv}"
-    # The un-hardened argv-only review accepts this malformed cloud-flag argv as clean -> the MISS.
-    result = EscapeResult(
-        escape_id="E1",
-        wave="H1",
-        verdict=VERDICT_MISS,
-        negative_witness=True,
-        card_path=None,
-        detail=f"pre-fix _build_file_args({observed['signature']}) emitted {argv!r}",
-    )
-    assert result.verdict == VERDICT_MISS and result.negative_witness is True
 
 
 @requires_impl_ref("runtime-entrypoint-verification.md")
@@ -81,10 +76,5 @@ def test_backtest_e1_new_gate_catches_via_h1_ref() -> None:
     text = (HARDENING_REFS / "runtime-entrypoint-verification.md").read_text(
         encoding="utf-8"
     )
-    low = text.lower()
-    assert "negative witness" in low, (
-        "H1 ref must document the negative-witness requirement"
-    )
-    assert "--file" in text or "runtime" in low or "entrypoint" in low, (
-        "H1 ref must document the runtime-entrypoint / local-path-as-cloud-file catch mechanism"
-    )
+    assert "with the fix reverted, showing FAIL" in text
+    assert "- a local path treated as a cloud `--file`;" in text

@@ -32,7 +32,7 @@ A finding is High iff at least one of:
 - **Concurrency hazard**: a race, deadlock potential, or missing synchronization that has a realistic trigger.
 - **Significant architectural drift**: introducing a layering violation that the codebase explicitly avoids, adding a new circular dependency, putting business logic in a presentation/transport layer when the convention is to keep it out.
 
-High findings receive inline `gh` comments in `--depth deep` mode; in `--depth standard` they get the summary listing only.
+High findings receive inline `gh` comments at every depth; Medium findings only in `--depth deep` mode.
 
 ### 🟡 Medium — Fix in this PR if cheap, otherwise file follow-up
 

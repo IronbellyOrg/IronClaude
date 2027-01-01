@@ -18,7 +18,7 @@ When the Pipeline Hardening Closure mode ran (`pipeline_hardening_applicable=tru
 
 - **Load precondition unchanged.** The handoff still loads only when `--fix` is set AND Wave 5 produced a `success` (not `partial`) report. The hardening verdict does not relax that precondition; it constrains how a loaded handoff renders.
 - **`blocked`/`advisory` prevents a plain-`success` handoff.** Within the `success AND --fix` load path, a `pipeline_hardening_verdict` of `blocked` or `advisory` renders the downstream result as `success_with_hardening_blocker` or `success_with_hardening_advisory` respectively — never plain `success`.
-- **One-way latch carried downstream.** `waiver_status=latched` forces `pipeline_hardening_verdict ∈ {blocked, advisory}` and is carried into the `## Pipeline Hardening` block of the workflow source (Phase A). A downstream `sc:workflow` / `sc:implement` / `sc:reflect` / `sc:adversarial` / report-rendering stage may append findings but may **not** convert `blocked`/`advisory` into `pass`/`success` (spec §5.4 L411). The four-token verdict (`pass | blocked | advisory | not_applicable`) is preserved end-to-end; `advisory` is never dropped.
+- **One-way latch carried downstream.** `waiver_status=latched` forces `pipeline_hardening_verdict ∈ {blocked, advisory}` and is carried into the `## Pipeline Hardening` block of the workflow source (Phase A). A downstream `sc:workflow` / `sc:implement` / `sc:reflect` / `sc:adversarial` / report-rendering stage may append findings but may **not** convert `blocked`/`advisory` into `pass`/`success` (spec §5.4 L411). The five-value verdict (`pass | blocked | advisory | not_applicable | blocked-on-authorization`) is preserved end-to-end; `advisory` is never dropped.
 
 ## Open repair proof
 
@@ -50,7 +50,7 @@ Fix to be applied:
 Files that will change:
   <bullet list of files from REPORT.md>
 
-Pipeline hardening verdict: <pass | blocked | advisory | not_applicable>   (waiver_status: <none | latched>)
+Pipeline hardening verdict: <pass | blocked | advisory | not_applicable | blocked-on-authorization>   (waiver_status: <none | latched>)
   When blocked/advisory: closure is NOT clean — this hands off as success_with_hardening_<blocker|advisory>;
   a downstream stage may append findings but may NOT upgrade it to success.
 
@@ -73,7 +73,9 @@ Under `--unattended` this offer is never shown: it resolves as blocked, with thi
 
 ### Phase A — Build the plan
 
-0. **Item list.** Run `uv run --no-project python "<skill-dir>/scripts/proof_seal.py" list --report "<abs-path-to-REPORT.md>"`, with `--pin "<hash>"` when this session printed one as `Proof seal:` or the person's request states that line (never a hash read from the report or its folder; it must be 64 characters of `0-9a-f`, otherwise stop). A non-zero exit: write no source, stop unresolved, report the line the script printed and record `plan_path=null`. Take every item value, the substitute reason included, from this output, never from the report's text. Its first line is `seal: <hash>`.
+0. Impact warning, before writing the source: invoke `> Skill sc:impact-protocol` with `<symbols named in Proposed Fix> --depth 2 --output-dir <output-dir>/impact --caller sc-troubleshoot-protocol` and read only `status`, `degraded`, `symbols[].prod.total` and `report_path` from its `return-contract.yaml`. Print one warning line per symbol, copy `degraded` into the audit log, and list `report_path` under `## References` in `remediation-source.md` (`status: blocked|failed` counts as `graph:absent`). The warning changes no gate, severity or route.
+
+0b. **Item list.** Run `uv run --no-project python "<skill-dir>/scripts/proof_seal.py" list --report "<abs-path-to-REPORT.md>"`, with `--pin "<hash>"` when this session printed one as `Proof seal:` or the person's request states that line (never a hash read from the report or its folder; it must be 64 characters of `0-9a-f`, otherwise stop). A non-zero exit: write no source, stop unresolved, report the line the script printed and record `plan_path=null`. Take every item value, the substitute reason included, from this output, never from the report's text. Its first line is `seal: <hash>`.
 
 1. Write `<output-dir>/remediation-source.md` (the `sc:workflow` source), built from the report. Its `open_proof_seal: <hash>` line holds the hash `list` printed and is always written, also when no item is owed:
 
@@ -110,9 +112,10 @@ Under `--unattended` this offer is never shown: it resolves as blocked, with thi
    - REPORT.md: <abs-path>
    - Audit log: <abs-path>
    - Hypothesis card (chosen): <abs-path>
+   - Impact report: <report_path from step 0, when there is one>
 
    ## Pipeline Hardening
-   pipeline_hardening_verdict: <pass | blocked | advisory | not_applicable>
+   pipeline_hardening_verdict: <pass | blocked | advisory | not_applicable | blocked-on-authorization>
    waiver_status: <none | latched>
    (Downstream stages must not re-green a blocked/advisory closure — spec §5.4 L411.)
    ```
@@ -166,7 +169,7 @@ carry
 
 
 2. Invoke `Skill sc:workflow-protocol` with `<output-dir>/remediation-source.md --depth standard --handoff none`. **Never** pass `--handoff implement` — that auto-invokes `sc:implement`, which edits product code, and the execution gate (Phase C) is always user-initiated. Never pass `--output` — it is retired (`E-LEGACY`); `sc:workflow` always writes a new managed package `.dev/tasks/to-do/<id>/` (`<id>.md` tasklist, `source.md` byte-exact snapshot of `remediation-source.md`, `return-contract.yaml`).
-3. Read `.dev/tasks/to-do/<id>/return-contract.yaml` (the `<id>` is printed by `sc:workflow`). `status: success` → resolve the absolute tasklist path (package dir + `plan_path`, which is package-relative, e.g. `./<id>.md`), record it in the audit log as `plan_path`, and keep `reflect_status` / `reflect_report_path` for Phase B. Any other status → surface it, record `plan_path=null`, do not retry automatically.
+3. Read `.dev/tasks/to-do/<id>/return-contract.yaml` (the `<id>` is printed by `sc:workflow`). `status: success` → resolve the absolute tasklist path (package dir + `plan_path`, which is package-relative, e.g. `./<id>.md`), record it in the audit log as `plan_path`, and keep `reflect_status` / `reflect_report_path` for Phase B. When the contract you read names a `superseded_by` package, follow it to that package's contract and `plan_path`, repeating until a contract names none. Never emit an archived plan (one under `.dev/tasks/archive/`) or a plan whose contract says `review_verdict: FAIL`: record `plan_path=null` and surface its `open_blockers`. The chain stops there: no tasklist path, no next phase and no `/sc:implement` command. Any other status → surface it, record `plan_path=null`, do not retry automatically.
 4. The `## Pipeline Hardening` lines travel in `<pkg>/source.md` (byte-exact snapshot of the source). Also verify the tasklist `<id>.md` carries the `pipeline_hardening_verdict` / `waiver_status` lines; if either is missing, append the `## Pipeline Hardening` block to the tasklist verbatim, free of checkbox and numbered-list lines. In that source the `## Pipeline Hardening` block ends before the `<!-- sc:issue:criteria` line: copy nothing from that line on, because the plan check rejects criterion IDs outside `Covers:` lines. (`sc:workflow` has no hardening field of its own, so troubleshoot owns this carry.)
 5. **Open repair proof check** (after every build). Check that every open item is on a task of `<id>.md`: an item found only under `## After merge` or `## Hardening` is on no task. Check that its without step is on the first task that edits and its with condition is on the last task that edits. If a check fails, rebuild once (re-run Phase A, which creates a new package). If it still fails, stop, report the item ids and record `plan_path=null`.
 
