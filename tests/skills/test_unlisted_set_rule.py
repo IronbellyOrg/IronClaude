@@ -76,7 +76,7 @@ def test_plan_reviewer_derives_the_members_first(needle: str) -> None:
     [
         "as it applies the Unbounded set rule of that severity rule for every plan",
         "Those two depths pass `--tier 2` instead, attended or unattended",
-        "the coordinator also reads the Unbounded set bullet of `.claude/agents/reflect-reviewer.md`",
+        "the coordinator also reads the Unbounded set bullet of `~/.claude/agents/reflect-reviewer.md`",
     ],
 )
 def test_wave_4_names_the_rule_and_forces_the_second_tier(needle: str) -> None:
