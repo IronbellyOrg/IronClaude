@@ -12,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,7 @@ from superclaude.cli.review.decide.eval import (  # noqa: E402
     cases,
     decide_arm,
     freeze,
+    leak,
     proxy,
     runner,
     score,
@@ -46,7 +48,7 @@ PACKAGE = freeze.PACKAGE_ROOT
 def _sample_models_may_sit(monkeypatch):
     """These runs stand in every session and call no model, so the real panels, GLM included,
     are sample data here; a real eval run refuses them (test_runner.py)."""
-    monkeypatch.setattr(runner, "OUT_OF_TESTING", ())
+    monkeypatch.setattr(freeze, "OUT_OF_TESTING", ())
 
 
 def arm(arm_id: str, config: str) -> dict[str, Any]:
@@ -63,9 +65,49 @@ class Session:
     status = "served"
     drift = False
     probe: Any = None  # run inside a decide session, with its environment
+    tamper: Any = None  # run over the run folder after the pipeline wrote it
 
     def __init__(self, **kw: Any) -> None:
         self.kw = kw
+
+    @staticmethod
+    def seat_models(
+        request: dict[str, Any], kw: dict[str, Any]
+    ) -> list[tuple[str, str]]:
+        """`(picker id, model)` of each seat the run's arm launches."""
+        config, _ = contract.resolve_config_depth(request)
+        if decide_arm.rs.is_direct(config):
+            seat = decide_arm.rs.DIRECT_SEATS[config]
+            picker = decide_arm.pf.picker_of(PACKAGE / "agents" / f"{seat}.md")
+            return [(picker, picker.split("-", 2)[-1])]
+        panels = (
+            Path(kw["env_vars"]["HOME"]) / ".claude/skills/sc-decide-protocol/panels"
+        )
+        resolution, _ = decide_arm.rs.resolve_panel(
+            config,
+            run_id=request["run_id"],
+            panel_dir=panels,
+            tiers_path=kw["env_vars"]["SUPERCLAUDE_REVIEW_TIERS"],
+        )
+        agents = PACKAGE / "agents"
+        out = []
+        for r in resolution["reviewers"]:
+            name = f"{decide_arm.rs.seat_agent(r['model'])}.md"
+            picker = (
+                decide_arm.pf.picker_of(agents / name)
+                if (agents / name).is_file()
+                else r["model"]
+            )
+            out.append((picker, r["model"]))
+        return out
+
+    @staticmethod
+    def log(kw: dict[str, Any], asked: str, agent: str, served: str) -> None:
+        with Path(kw["env_vars"]["GW_PROXY_LOGFILE"]).open("a") as fh:
+            fh.write(
+                f"{fk.STAMP} AGENT asked={asked.removesuffix('[1m]')} "
+                f"agent={agent} served={served}\n"
+            )
 
     def build_command(self) -> list[str]:
         return ["claude", "--print", "--no-session-persistence"]
@@ -102,6 +144,8 @@ class Session:
         if Session.probe:
             Session.probe(env, Path(kw["cwd"]), path)
         self.pipeline(request)
+        if Session.tamper:
+            Session.tamper(Path(request["output_dir"]))
         kw["output_file"].write_text(
             fk.stream(decide_arm.ORCHESTRATOR, fk.Reply("done"))
         )
@@ -124,7 +168,9 @@ class Session:
             if Session.drift:
                 resolution["reviewers"][0]["model"] = "another-model"
             decide_arm.rs.write_resolution(out, resolution)
+        ids = Session.seat_models(request, self.kw)
         for i, slot in enumerate(slots):
+            picker, model = ids[i]
             record = models.reserve(
                 out,
                 run_id=request["run_id"],
@@ -134,8 +180,8 @@ class Session:
                 panel_role=slot,
                 card_ids=["d1"],
                 input_digest=f"digest-{i}",
-                requested_model=f"seat-model-{i}",
-                picker_id=f"picker-{i}",
+                requested_model=model,
+                picker_id=picker,
                 call_cap=9,
             )
             models.finish(
@@ -145,11 +191,13 @@ class Session:
                 tokens={"tokens_in": 100 + i, "tokens_out": 10 + i},
                 wall_s=2.0 + i,
                 call_evidence={
-                    "served_model": f"seat-model-{i}",
+                    "served_model": model,
                     "proof": "gateway",
-                    "status": Session.status,
+                    "status": "served",
                 },
             )
+            logged = "unknown" if Session.status == "unknown" else model
+            Session.log(self.kw, picker, f"agent{i}", logged)
         row = json.loads(fk.arm_reply("o1", request["decisions"][0]["id"]))
         contract.write_result(
             out / "result.json",
@@ -191,6 +239,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "make_deps", lambda: deps)
     Session.served, Session.started, Session.listings = {}, [], []
     Session.status, Session.drift, Session.probe = "served", False, None
+    Session.tamper = None
     return tmp_path / "study", fakes, deps
 
 
@@ -329,7 +378,7 @@ def test_a_run_plans_units_from_the_configuration_and_scores_the_cell(
     assert run(root) == 0
     assert states(root) == dict.fromkeys(units, "complete-valid")
     base = root / "runs" / "x" / "c01" / "run-1"
-    pipeline = calls.read_calls(base / "out" / "models.jsonl")
+    pipeline = calls.read_calls(base / "eval" / "attempt-1" / "session-models.jsonl")
     assert [r["form"] for r in pipeline] == ["decide-models/1"] * len(units)
     assert pipeline[0]["seconds"] == 2.0 and pipeline[0]["role"] == "seat"
     state = calls.read_run_state(root / calls.RUN_STATE_FILE)
@@ -384,15 +433,32 @@ def test_the_profile_keeps_keys_out_and_sets_its_environment_by_override(world):
     assert record["session_group"] == "synthetic-s1-x-r1"
 
 
-def test_a_failed_smoke_call_makes_the_cell_invalid_and_starts_no_session(world):
+def test_a_failed_smoke_call_makes_the_cell_invalid_and_starts_no_session(
+    world, capsys
+):
     root = build(world[0], [arm("x", "direct-t3")])
     picker = decide_arm.pf.picker_of(
         PACKAGE / "agents" / f"{decide_arm.rs.DIRECT_SEATS['direct-t3']}.md"
     )
     Session.served = {picker: "another-model"}
-    assert run(root) == 1  # the arm is stopped INVALID
-    assert states(root) == {"seat-1": "complete-invalid"}
-    assert not Session.listings
+    assert run(root) == 1
+    assert "E-UNITS-PENDING" in capsys.readouterr().err
+    assert states(root) == {"seat-1": "pending"} and not Session.listings
+    assert not (root / "runs/x/c01/run-1/eval/complete.json").exists()
+    assert world[1].sleeps == [60, 300]  # a failed smoke call is tried three times
+    with pytest.raises(SystemExit):  # the scorer refuses the whole study meanwhile
+        score.score_study(
+            root,
+            fk.ROOT,
+            calibration_passed=True,
+            isolation_ok=True,
+            public_dir=root.parent / "public",
+            now="2026-12-18T12:00:00Z",
+        )
+    assert "E-CALLS-OPEN" in capsys.readouterr().err
+    Session.served = {}
+    assert run(root) == 0
+    assert states(root) == {"seat-1": "complete-valid"} and len(Session.listings) == 1
 
 
 def test_a_seat_not_proven_served_makes_its_cell_invalid(world):
@@ -576,11 +642,11 @@ def test_a_refused_smoke_call_does_not_crash_the_next_case(world):
     Session.served = {picker: "another-model"}
     assert run(root) == 1
     for cid in ("c01", "c02"):
-        record = json.loads(
-            (root / f"runs/x/{cid}/run-1/eval/complete.json").read_text()
-        )
-        assert record["valid"] is False and "preflight refused" in record["reason"]
-    assert len(list((root / "preflight/x/run-1").glob("try-*/smoke-1/proxy.log"))) == 2
+        assert not (root / f"runs/x/{cid}/run-1/eval/complete.json").exists()
+    assert "preflight refused" in (root / "departures.md").read_text()
+    # three tries for the first case; the second remembers the refusal and does not wait
+    assert len(list((root / "preflight/x/run-1").glob("try-*/smoke-1/proxy.log"))) == 3
+    assert world[1].sleeps == [60, 300]
     assert not Session.listings
 
 
@@ -590,3 +656,401 @@ def test_a_log_left_by_a_stopped_run_does_not_block_the_next_one(world):
     left.parent.mkdir(parents=True)
     left.write_text("")
     assert run(root) == 0
+
+
+# ---- what the tested session may write (issue 1770) ----
+
+
+def _result(out: Path, **row: Any) -> None:
+    path = out / "result.json"
+    result = json.loads(path.read_text())
+    result["decisions"][0].update(row)
+    path.write_text(json.dumps(result))
+
+
+def _rows(out: Path, **fields: Any) -> None:
+    path = out / "models.jsonl"
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    path.write_text("".join(json.dumps({**r, **fields}) + "\n" for r in rows))
+
+
+BAD = {
+    "models-line": lambda out: (out / "models.jsonl").open("a").write("{not json\n"),
+    "list-result": lambda out: (out / "result.json").write_text("[]"),
+    "panel": lambda out: (out / "panel-resolution.json").write_text("[]"),
+    "wall_s": lambda out: _rows(out, wall_s="soon"),
+    "panel_role": lambda out: _rows(out, panel_role=["quick"]),
+    "no-evidence": lambda out: _rows(out, call_evidence=[]),
+    "no-served-model": lambda out: _rows(
+        out, call_evidence={"status": "served", "proof": "gateway"}
+    ),
+    "bad-status": lambda out: _rows(
+        out, call_evidence={"status": "bogus", "proof": "gateway", "served_model": "m"}
+    ),
+    "lone-surrogate": lambda out: _result(out, pick_text="\ud800"),
+    "huge-number": lambda out: _rows(out, tokens_in=10**30),
+    "not-an-option": lambda out: _result(out, pick_option_id="zz", pick_text=" "),
+}
+
+
+def _judge_and_score(world, root: Path) -> None:
+    """The judge command twice, then every scorer read of the study."""
+    world[2].process_cls = world[1].process_cls
+    where = ["--study", str(root), "--private", str(root), "--upstream", fk.UPSTREAM]
+    assert fk.invoke(runner.judge_main, where) == 0
+    assert fk.invoke(runner.judge_main, where) == 0
+    score.check_freeze_roots(root, fk.ROOT)
+    leak.audit_study(root)
+    score.score_study(
+        root,
+        fk.ROOT,
+        calibration_passed=True,
+        isolation_ok=True,
+        public_dir=root.parent / "public",
+        now="2026-12-18T12:00:00Z",
+    )
+
+
+@pytest.mark.parametrize("fault", sorted(BAD))
+def test_a_bad_session_file_is_retried_and_never_stops_the_scorer(world, fault):
+    root = build(world[0], [arm("x", "quick-t3")])
+    Session.tamper = BAD[fault]
+    assert run(root) == 1  # the arm is stopped INVALID
+    assert states(root) == {"seat-1": "complete-invalid"}
+    assert world[1].sleeps == [60, 300] and len(Session.listings) == 3
+    state = calls.read_run_state(root / calls.RUN_STATE_FILE)
+    cell = score.read_cell(
+        root, "x", "c01", 1, calls.effective_units(state)[("x", "c01", 1)]
+    )
+    assert not cell["valid"]
+    _judge_and_score(world, root)
+
+
+def test_a_link_in_the_run_folder_makes_the_cell_invalid(world):
+    root = build(world[0], [arm("x", "quick-t3")])
+    Session.tamper = lambda out: (out / "x").symlink_to(out / "request.json")
+    assert run(root) == 1
+    record = json.loads((root / "runs/x/c01/run-1/eval/complete.json").read_text())
+    assert "symbolic link" in record["reason"] and len(Session.listings) == 1
+
+
+def test_a_folder_that_cannot_be_listed_is_not_clean(tmp_path):
+    hidden = tmp_path / "hidden"
+    hidden.mkdir(mode=0o000)
+    try:
+        if os.access(hidden, os.R_OK):
+            pytest.skip("this user lists every folder")
+        assert not decide_arm._walk_clean(tmp_path)
+    finally:
+        hidden.chmod(0o700)
+
+
+def test_an_unfinished_leak_check_is_never_retried(world, monkeypatch):
+    root = build(world[0], [arm("x", "quick-t3")])
+    Session.status = "unknown"  # alone, this is retried twice
+
+    def too_deep(*_: Any) -> list[str]:
+        raise RecursionError
+
+    monkeypatch.setattr(decide_arm.evidence, "leak_hits", too_deep)
+    assert run(root) == 1
+    assert len(Session.listings) == 1 and not world[1].sleeps
+
+
+@pytest.mark.parametrize("when", ["in the session", "in the wait"])
+def test_a_stopping_run_starts_no_retry_and_leaves_the_cell_open(
+    world, monkeypatch, when
+):
+    root = build(world[0], [arm("x", "quick-t3")])
+    Session.status = "unknown"  # alone, this is retried twice
+    seen: list[Any] = []
+    attempt = decide_arm._attempt
+
+    def watched(run: Any, *args: Any):
+        seen.append(run.sup)
+        out = attempt(run, *args)
+        if when == "in the session":
+            run.sup.abort.set()
+        return out
+
+    record = root / "runs/x/c01/run-1/eval/complete.json"
+    with monkeypatch.context() as patch:
+        patch.setattr(decide_arm, "_attempt", watched)
+        if when == "in the wait":
+            world[2].sleep = lambda seconds: seen[0].abort.set()
+        assert run(root) == 1
+    assert len(Session.listings) == 1 and not record.exists()
+    assert states(root) == {"seat-1": "pending"}  # still open: it blocks scoring
+    Session.status = "served"
+    assert run(root) == 0
+    assert len(Session.listings) == 2 and states(root) == {"seat-1": "complete-valid"}
+    assert json.loads(record.read_text())["valid"] is True
+
+
+def test_units_left_open_after_the_completion_record_are_closed(world):
+    root = build(world[0], [arm("x", "quick-t3")])
+    assert run(root) == 0
+    path = root / calls.RUN_STATE_FILE
+    state = json.loads(path.read_text())
+    for entry in state["calls"]:
+        entry["state"] = "running"  # stopped between the record and the states
+    path.write_text(json.dumps(state))
+    assert run(root) == 0
+    assert states(root) == {"seat-1": "complete-valid"} and len(Session.listings) == 1
+
+
+def test_extra_session_files_and_a_carriage_return_do_not_stop_judge_or_score(world):
+    root = build(world[0], [arm("x", "quick-t3")])
+
+    def messy(out: Path) -> None:
+        (out / "x" / "eval").mkdir(parents=True)
+        (out / "x" / "eval" / "complete.json").write_text("{}")
+        (out / "prompt.md").write_bytes(b"\xff\xfe")
+        (out / ("n" * 200)).write_text("long")
+        _result(out, pick_option_id="zz", pick_text="one\r\ntwo\rthree")
+
+    Session.tamper = messy
+    assert run(root) == 0
+    saved = json.loads((root / "runs/x/c01/run-1/out/result.json").read_text())
+    assert saved["decisions"][0]["pick_text"] == "one\ntwo\nthree"
+    _judge_and_score(world, root)
+
+
+def test_a_seat_that_is_the_orchestrator_model_is_refused(world, monkeypatch):
+    root = build(world[0], [arm("x", "quick-t3")])
+    seats = json.loads((root / "resolved" / "x.json").read_text())["reviewers"]
+    monkeypatch.setattr(decide_arm, "ORCHESTRATOR", seats[0]["model"])
+    with pytest.raises(ValueError, match="orchestrator model"):
+        decide_arm.resolve("quick-t3", "synthetic-s1", root / freeze.FROZEN)
+
+
+# ---- served models come from the runner's log (issue 1770) ----
+
+
+def _proxy_log() -> Path:
+    return Path(Session.listings[-1]["env"]["GW_PROXY_LOGFILE"])
+
+
+def _relog(change) -> None:
+    path = _proxy_log()
+    path.write_text(change(path.read_text()))
+
+
+def _agent_line(asked: str, agent: str, served: str) -> str:
+    return f"{fk.STAMP} AGENT asked={asked} agent={agent} served={served}\n"
+
+
+def _add_row(out: Path, role: str, agent: str, **evidence: Any) -> None:
+    path = out / "models.jsonl"
+    first = json.loads(path.read_text().splitlines()[0])
+    row = {**first, "panel_role": role, "launched": {"agent": agent, "picker_id": "p"}}
+    row["call_evidence"] = {**first["call_evidence"], **evidence}
+    with path.open("a") as fh:
+        fh.write(json.dumps(row) + "\n")
+
+
+def _asked_names() -> list[str]:
+    return [
+        line.split("asked=")[1].split()[0]
+        for line in _proxy_log().read_text().splitlines()
+        if " AGENT " in line
+    ]
+
+
+FORGED = {
+    "no-line": lambda out: _relog(lambda text: ""),
+    "other-model": lambda out: _relog(
+        lambda text: text.replace("served=", "served=other-")
+    ),
+    "more-rows-than-agents": lambda out: _add_row(out, "quick", "decide-reader"),
+    "unnamed-substitute": lambda out: _relog(
+        lambda text: text + _agent_line(_asked_names()[0], "stray", "another-model")
+    ),
+}
+
+
+@pytest.mark.parametrize("forgery", sorted(FORGED))
+def test_a_forged_models_file_is_not_proof(world, forgery):
+    root = build(world[0], [arm("x", "quick-t3")])
+    Session.tamper = FORGED[forgery]
+    assert run(root) == 1
+    assert states(root) == {"seat-1": "complete-invalid"}
+    assert len(Session.listings) == 3  # an unproven seat is an infrastructure fault
+    row = json.loads(
+        (root / "runs/x/c01/run-1/seats/seat-1/out/models.jsonl").read_text()
+    )
+    assert row["status"] != "served"
+
+
+def test_a_reader_row_and_a_row_that_says_unknown_stay_valid(world):
+    root = build(world[0], [arm("x", "quick-t3")])
+    reader = decide_arm.case_audit.READER_MODEL
+
+    def honest(out: Path) -> None:
+        _add_row(out, "reader", "decide-reader", served_model=reader)
+        _relog(lambda text: text + _agent_line(reader, "r1", reader))
+        _rows_of_seat(out)
+
+    def _rows_of_seat(out: Path) -> None:
+        path = out / "models.jsonl"
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        rows[0]["call_evidence"] = {
+            "served_model": None,
+            "proof": "none",
+            "status": "unknown",
+        }
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+    Session.tamper = honest
+    assert run(root) == 0
+    assert states(root) == {"seat-1": "complete-valid"}
+
+
+def test_two_grader_calls_answered_by_two_models_stay_valid(world):
+    root = build(world[0], [arm("x", "quick-t3")])
+    picker = decide_arm.pf.picker_of(PACKAGE / "agents" / "decide-grader.md")
+
+    def honest(out: Path) -> None:
+        for agent, model in (("g1", "model-one"), ("g2", "model-two")):
+            _add_row(out, "grader", "decide-grader", served_model=model)
+            _relog(lambda text: text + _agent_line(picker, agent, model))
+
+    Session.tamper = honest
+    assert run(root) == 0
+    assert states(root) == {"seat-1": "complete-valid"}
+
+
+def test_a_row_of_an_unknown_constant_agent_is_retried(world):
+    root = build(world[0], [arm("x", "quick-t3")])
+    Session.tamper = lambda out: _add_row(out, "reader", "decide-stranger")
+    assert run(root) == 1
+    assert len(Session.listings) == 3
+    record = json.loads((root / "runs/x/c01/run-1/eval/complete.json").read_text())
+    assert "no constant agent" in record["reason"]
+
+
+# ---- freeze integrity at run time (issue 1770) ----
+
+
+def test_a_changed_frozen_proxy_script_stops_a_run_before_any_call(world, capsys):
+    root = build(world[0], [arm("x", "quick-t3")])
+    syn.write_json(root / "freeze.json", {"environment": {"proxy_copy": "0" * 64}})
+    assert run(root) == 1
+    assert "proxy script differs" in capsys.readouterr().err
+    assert not Session.started
+
+
+def test_both_file_guards_watch_every_launcher(world, monkeypatch, tmp_path):
+    from superclaude.cli.review.decide.eval import case_audit, runner_env
+
+    seen: list[str] = []
+    track = runner_env.InputGuard.track
+    monkeypatch.setattr(
+        runner_env.InputGuard,
+        "track",
+        lambda self, path: (seen.append(Path(path).name), track(self, path))[1],
+    )
+    launchers = {p.name for p in runner_env.launcher_files()}
+    wanted = launchers | {"decide_arm.py", "proxy.py", "case_view.py"}
+    root = build(world[0], [arm("x", "quick-t3")])
+    assert run(root) == 0
+    assert wanted <= set(seen)
+    seen.clear()
+    case_audit._supervisor(tmp_path / "out", world[2], fk.UPSTREAM, False)
+    assert wanted <= set(seen)
+
+
+# ---- a stopped run (issue 1770) ----
+
+
+def test_a_queued_cell_launches_nothing_after_a_stop(world, monkeypatch):
+    root = build(world[0], [arm("x", "quick-t3")], n_cases=2)
+    attempt = decide_arm._attempt
+
+    def stop_during(run: Any, *args: Any):
+        out = attempt(run, *args)
+        run.sup.abort.set()
+        return out
+
+    monkeypatch.setattr(decide_arm, "_attempt", stop_during)
+    assert run(root) == 1
+    assert len(Session.listings) == 1
+
+
+@pytest.mark.parametrize("left", ["running", "pending"])
+def test_an_attempt_a_stop_left_open_is_launched_again(world, monkeypatch, left):
+    root = build(world[0], [arm("x", "quick-t3")])
+    Session.status = "unknown"  # the first attempt is complete-invalid and retried
+    attempt = decide_arm._attempt
+
+    def killed(run: Any, arm_: Any, cid: str, rep: int, n: int, *args: Any):
+        if n == 1:
+            return attempt(run, arm_, cid, rep, n, *args)
+        keys = args[0]
+        (run.run_dir("x", cid, rep) / "eval" / f"attempt-{n}").mkdir()
+        for key in keys:
+            run.sup.set_state(key, n, left)
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(decide_arm, "_attempt", killed)
+        with pytest.raises(KeyboardInterrupt):
+            run(root)
+    Session.status = "served"
+    assert run(root) == 0
+    assert states(root) == {"seat-1": "complete-valid"} and len(Session.listings) == 2
+    score.assert_no_open_calls(root, fk.ROOT)
+
+
+def test_one_ctrl_c_during_a_cell_starts_no_queued_cell(world, monkeypatch, capsys):
+    from superclaude.cli.review.decide.eval import runner_decide
+
+    root = build(world[0], [arm("x", "quick-t3")], n_cases=2)
+    started, seen, pressed = threading.Event(), [], []
+    attempt, real_wait = decide_arm._attempt, runner_decide.wait
+
+    def watched(run: Any, *args: Any):
+        seen.append(run.sup)
+        return attempt(run, *args)
+
+    def hold(out: Path) -> None:
+        started.set()
+        assert seen[0].abort.wait(timeout=30)
+
+    def wait_once(pending, **kw):
+        if not pressed:
+            assert started.wait(timeout=30)
+            pressed.append(True)
+            raise KeyboardInterrupt
+        return real_wait(pending, **kw)
+
+    monkeypatch.setattr(decide_arm, "_attempt", watched)
+    monkeypatch.setattr(runner_decide, "wait", wait_once)
+    Session.tamper = hold
+    with pytest.raises(KeyboardInterrupt):
+        run(root)
+    assert len(Session.listings) == 1
+    assert "after 1 running call(s)" in capsys.readouterr().err
+
+
+def test_an_invalid_case_request_prints_one_coded_line(world, monkeypatch, capsys):
+    root = build(world[0], [arm("x", "quick-t3")])
+    monkeypatch.setattr(decide_arm.contract, "validate_request", lambda r: ["bad"])
+    assert run(root) == 1
+    err = capsys.readouterr().err
+    assert "E-REQUEST: " in err and "Traceback" not in err
+
+
+def test_a_decide_cell_that_waited_for_a_slot_launches_nothing_after_a_stop(
+    world, monkeypatch
+):
+    root = build(world[0], [arm("x", "quick-t3")])
+    attempt = decide_arm._attempt
+
+    def stop_while_waiting(run: Any, *args: Any):
+        run.sup.abort.set()  # as a Ctrl-C does while the cell waits for a slot
+        return attempt(run, *args)
+
+    monkeypatch.setattr(decide_arm, "_attempt", stop_while_waiting)
+    assert run(root) == 1
+    assert not Session.listings

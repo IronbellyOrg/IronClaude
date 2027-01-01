@@ -193,6 +193,8 @@ class Proc:
 def proc(monkeypatch):
     fake = Proc()
     monkeypatch.setattr(_proc, "run_readonly", fake)
+    # the fake panel seats GLM, which a real freeze refuses
+    monkeypatch.setattr(freeze, "OUT_OF_TESTING", ())
     return fake
 
 
@@ -851,6 +853,7 @@ def test_the_environment_record_lists_what_fr_a_086_names(frozen):
     assert set(env["launchers"]) == {
         "runner.py", "evidence.py", "process.py",
         "runner_env.py", "runner_supervisor.py", "runner_judge.py",
+        "proxy.py", "decide_arm.py", "case_view.py", "runner_decide.py",
     }  # fmt: skip
     assert all(env["launchers"].values())
 
@@ -1510,3 +1513,75 @@ def test_the_entry_lists_its_modules_from_the_frozen_folder(tmp_path, proc):
     assert out["modules"] and all(
         Path(m).resolve().is_relative_to(frozen_dir) for m in out["modules"]
     )
+
+
+# ---------------------------------------------------------------- frozen/ integrity (issue 1770)
+
+
+def test_verify_reports_every_added_file_and_link_under_frozen(frozen, tmp_path):
+    env, _ = frozen
+    root = env.private / "frozen"
+    put(root / "json.py", "raise SystemExit\n")
+    put(root / "superclaude/extra.so", "x")
+    put(root / "superclaude/cli/__pycache__/x.cpython-312.pyc", "x")
+    (tmp_path / "elsewhere").mkdir()
+    (root / "superclaude/linked").symlink_to(tmp_path / "elsewhere")
+    text = mismatch(env)
+    for name in (
+        "json.py",
+        "superclaude/extra.so",
+        "superclaude/cli/__pycache__/x.cpython-312.pyc",
+        "superclaude/linked",
+    ):
+        assert f"unlisted frozen/{name} [frozen]" in text
+
+
+def test_an_untouched_freeze_without_a_panel_arm_verifies_after_a_source_edit(
+    tmp_path, proc
+):
+    env = make_env(tmp_path)
+    put(env.study / "arms.json", json.dumps({**ARMS, "arms": ARMS["arms"][:1]}))
+    do_freeze(env)
+    for rel in ("eval/score.py", "eval/leak.py"):
+        source = env.pkg / "cli/review/decide" / rel
+        source.write_text(source.read_text() + "\n# edited after the freeze\n")
+    assert do_verify(env)["root"]
+
+
+def test_a_refused_committed_view_leaves_no_frozen_folder(tmp_path, proc, monkeypatch):
+    env = make_env(tmp_path)
+
+    def refuse(manifest):
+        raise freeze.FreezeError("not hash-only", "E-COMMITTED-VIEW")
+
+    monkeypatch.setattr(freeze, "committed_view", refuse)
+    with pytest.raises(freeze.FreezeError):
+        do_freeze(env)
+    assert not (env.private / "frozen").exists()
+    assert not list((env.study / "resolved").glob("*"))
+
+
+def test_freeze_refuses_a_seat_that_is_out_of_all_testing(tmp_path, proc, monkeypatch):
+    env = make_env(tmp_path)
+    monkeypatch.setattr(
+        freeze, "OUT_OF_TESTING", ("glm-5.4",)
+    )  # the fake panel seats it
+    with pytest.raises(freeze.FreezeError) as exc:
+        do_freeze(env)
+    assert code_of(exc) == "E-ARMS" and "glm-5.4" in str(exc.value)
+    assert not (env.private / "frozen").exists()
+
+
+def test_verify_still_lists_every_item_when_frozen_is_gone(frozen):
+    env, _ = frozen
+    shutil.rmtree(env.private / "frozen")
+    (env.private / "excerpts/c03/x01.txt").unlink()
+    text = mismatch(env)
+    assert "missing excerpts/c03/x01.txt [cases]" in text
+    assert "cannot be listed" not in text
+
+
+def test_verify_reports_a_broken_link_named_like_a_module_as_unlisted(frozen):
+    env, _ = frozen
+    (env.private / "frozen/superclaude/gone.py").symlink_to("/nowhere")
+    assert "unlisted frozen/superclaude/gone.py [frozen]" in mismatch(env)

@@ -21,7 +21,7 @@ from typing import Any
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import debate, deps
 from superclaude.cli.review.decide.pipeline import legend as lg
-from superclaude.cli.review.decide.pipeline.quick import _ref_text, _refuse_links
+from superclaude.cli.review.decide.pipeline.quick import ref_text, refuse_symlinks
 
 ROW_TEXT = ("change", "alternate_winner", "trigger", "resolver")
 FOLDER = "sensitivity"  # in the run folder: the judge's brief and its reply
@@ -40,7 +40,7 @@ def to_vary(card: dict[str, Any], owner_asked: tuple[str, ...] = ()) -> list[str
 def sensitivity_brief(
     cards: list[dict[str, Any]], owner_asked: tuple[str, ...] = ()
 ) -> str:
-    role = _ref_text("roles/judge.md")
+    role = ref_text("roles/judge.md")
     shown = []
     for card in cards:
         vary = set(to_vary(card, owner_asked))
@@ -53,7 +53,7 @@ def sensitivity_brief(
             }
         )
     head = role.split("\n## Comparison", 1)[0]
-    task = debate._section(role, "Sensitivity")
+    task = debate.brief_section(role, "Sensitivity")
     return f"{head}\n\n{task}\n\n```json\n{json.dumps(shown, indent=2)}\n```"
 
 
@@ -121,8 +121,8 @@ def draft_cards(run_dir: Path) -> list[dict[str, Any]]:
     questions, rows = debate.judged(run_dir)
     if not questions:
         return []
-    entries = debate._evidence(run_dir)
-    edges = deps.read_edges(debate._input(run_dir, deps.EDGES_FILE))
+    entries = debate.evidence_lines(run_dir)
+    edges = deps.read_edges(debate.debate_input(run_dir, deps.EDGES_FILE))
     still_open = {q["id"] for q in questions}
     cards = []
     for row in rows:
@@ -177,7 +177,7 @@ def _run(run_dir: Path, action: str) -> dict[str, Any]:
         return {"calls": []} if action == "brief" else {"checked": 0}
     folder = run_dir / FOLDER
     brief, reply = folder / BRIEF, folder / REPLY
-    _refuse_links(folder, brief, reply)
+    refuse_symlinks(folder, brief, reply)
     if action == "check":
         try:
             text = reply.read_text(encoding="utf-8")
@@ -189,11 +189,11 @@ def _run(run_dir: Path, action: str) -> dict[str, Any]:
             raise debate.DebateError(f"{exc} (reply file {reply})") from None
         return {"checked": len(flips)}
     try:
-        seat = debate.seats(debate._input(run_dir, debate.RESOLUTION))["judge"]
+        seat = debate.seats(debate.debate_input(run_dir, debate.RESOLUTION))["judge"]
     except (debate.DebateError, KeyError, TypeError) as exc:
         raise lg.BadInput(f"{debate.RESOLUTION}: {exc}") from None
     folder.mkdir(exist_ok=True)
-    contract._write_atomic(brief, sensitivity_brief(cards) + "\n")
+    contract.write_atomic(brief, sensitivity_brief(cards) + "\n")
     call = {
         "slot": "judge",
         "agent": seat["agent"],

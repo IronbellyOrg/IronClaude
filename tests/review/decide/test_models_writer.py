@@ -119,6 +119,9 @@ def test_the_row_keeps_the_workspace_slot_values(tmp_path):
     }
 
 
+SERVED = {"served_model": "glm-5.4", "proof": "gateway", "status": "served"}
+
+
 def test_usd_is_null_with_a_reason_when_no_price_is_known(tmp_path):
     row = FakeDispatcher(tmp_path).call()
     assert row["usd"] is None and "no price" in row["usd_reason"]
@@ -127,6 +130,7 @@ def test_usd_is_null_with_a_reason_when_no_price_is_known(tmp_path):
     priced = ledger.finish(
         tmp_path, record["attempt_id"], outcome="ok",
         tokens={k: 1_000_000 for k in telemetry.TOKEN_COUNTERS}, prices=prices,
+        call_evidence=SERVED,
     )  # fmt: skip
     assert priced["usd"] == 4.0 and priced["usd_reason"] is None
     record = ledger.reserve(tmp_path, **base(stage="repair"))
@@ -136,6 +140,7 @@ def test_usd_is_null_with_a_reason_when_no_price_is_known(tmp_path):
         outcome="ok",
         tokens={"tokens_in": 5},
         prices=prices,
+        call_evidence=SERVED,
     )
     assert partial["usd"] is None and "token count missing" in partial["usd_reason"]
 
@@ -562,3 +567,18 @@ def test_the_writer_imports_no_eval_module_and_no_subprocess():
     assert "subprocess" not in names
     assert not [n for n in names if n.startswith("superclaude.cli.review.decide.eval")]
     assert "superclaude.cli.review.telemetry" in names
+
+
+def test_a_substituted_call_is_priced_by_the_model_that_answered(tmp_path):
+    prices = {"cheap": {k: 1.0 for k in telemetry.TOKEN_COUNTERS}}
+    counted = {k: 1_000_000 for k in telemetry.TOKEN_COUNTERS}
+    other = {"served_model": "cheap", "proof": "gateway", "status": "substituted"}
+    unknown = {"served_model": None, "proof": "none", "status": "unknown"}
+    for stage, evidence, usd in (("classify", other, 4.0), ("repair", unknown, None)):
+        record = ledger.reserve(tmp_path, **base(stage=stage))
+        row = ledger.finish(
+            tmp_path, record["attempt_id"], outcome="ok", tokens=counted,
+            prices=prices, call_evidence=evidence,
+        )  # fmt: skip
+        assert row["usd"] == usd
+    assert "served model is unknown" in row["usd_reason"]

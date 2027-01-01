@@ -416,3 +416,14 @@ def test_one_contradicted_item_sends_the_card_back(run):
     rows[2].update(checked=checked, status="contradicted", correction="c is wrong")
     checks = claims.check(run, json.dumps({"claims": rows}), "agent-2")
     assert checks["d1"]["state"] == "repair"
+
+
+def test_a_changed_card_leaves_every_card_unwritten(run):
+    write_card(run, card("d2"))
+    assert cli("extract", "--dir", str(run)) == 0
+    (run / "reply.json").write_text(reply(run))
+    write_card(run, card("d2", revision=2))  # the second card changes after extract
+    before = (run / "cards" / "d1.json").read_bytes()
+    args = ("check", "--dir", str(run), "--reply", str(run / "reply.json"))
+    assert cli(*args, "--context", "agent-2") == 2
+    assert (run / "cards" / "d1.json").read_bytes() == before

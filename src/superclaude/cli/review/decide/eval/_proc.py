@@ -77,6 +77,9 @@ WRITE_SHORT_FLAGS = ("-X", "-f", "-F")
 DEFAULT_TIMEOUT_S = 60
 
 
+Timeout = subprocess.TimeoutExpired  # for modules that may not import subprocess
+
+
 class ProcRefused(ValueError):
     """The command is not on the read-only allow-list."""
 

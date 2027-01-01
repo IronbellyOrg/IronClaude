@@ -31,8 +31,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from superclaude.cli.engine.atomic import write_bytes
-from superclaude.cli.review.decide.eval import leak, score
+from superclaude.cli.review.decide.eval import cases, leak, score
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 LIMITS_FILE = "limits-text.md"  # the n = 30 text; any other n uses limits-text-n<n>.md
@@ -464,11 +463,10 @@ def render_summary(
 
 
 def _write(path: Path, text: str) -> None:
-    """Write a new file and rename it over `path`: a symlink planted at `path` (the committed
-    study folder is checkout content) is replaced, never followed to its target. The temporary
-    file has its own random name (created exclusively), so two renders never share one."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_bytes(path, text.encode("utf-8"), mode=0o600)
+    """Write a new owner-only file and rename it over `path`: a symlink planted at `path` (the
+    committed study folder is checkout content) is replaced, never followed to its target.
+    The temporary file is created exclusively, under a name that holds the process id."""
+    cases.write_text(path, text, mode=0o600)
 
 
 def render_study(study: Path, public_dir: Path | None = None) -> list[Path]:

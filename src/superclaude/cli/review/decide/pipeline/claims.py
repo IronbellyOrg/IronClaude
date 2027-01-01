@@ -33,8 +33,8 @@ from superclaude.cli.review.decide.pipeline import debate, deps, evidence
 from superclaude.cli.review.decide.pipeline import legend as lg
 from superclaude.cli.review.decide.pipeline.quick import (
     Refused,
-    _ref_text,
-    _refuse_links,
+    ref_text,
+    refuse_symlinks,
 )
 
 CARDS = "cards"
@@ -78,7 +78,7 @@ class ClaimsError(ValueError):
     """The message starts with a named error, such as `E-CLAIMS-COVERAGE`."""
 
 
-def _field(where: tuple | list) -> str:
+def field_name(where: tuple | list) -> str:
     """The keys that lead to a text, without the list positions."""
     return ".".join(key for key in where if isinstance(key, str))
 
@@ -91,18 +91,18 @@ def name(where: tuple | list) -> str:
     return out
 
 
-def _strings(value: Any, where: tuple = ()) -> Iterator[tuple[tuple, str]]:
+def text_fields(value: Any, where: tuple = ()) -> Iterator[tuple[tuple, str]]:
     """Every text of a card with the keys that lead to it."""
     if isinstance(value, str):
         yield where, value
     elif isinstance(value, (dict, list)):
         items = value.items() if isinstance(value, dict) else enumerate(value)
         for key, item in items:
-            if key not in NO_CLAIM and _field((*where, key)) not in ID_FIELDS:
-                yield from _strings(item, (*where, key))
+            if key not in NO_CLAIM and field_name((*where, key)) not in ID_FIELDS:
+                yield from text_fields(item, (*where, key))
 
 
-def _sentences(value: str) -> list[str]:
+def split_sentences(value: str) -> list[str]:
     """The sentences of a text, each with the space after it, so that joined they are the text."""
     parts = re.split(r"((?<=[.?!])\s+)", value)
     pieces = ("".join(parts[i : i + 2]) for i in range(0, len(parts), 2))
@@ -136,7 +136,7 @@ def extract_card(
     not prose (a list entry, a label) or that holds a double quote mark. `words` holds the
     evidence quotations by id."""
     rows: list[dict[str, Any]] = []
-    for where, value in _strings(card):
+    for where, value in text_fields(card):
         label = where[0] == "authority_labels"
         whole = (
             label
@@ -144,7 +144,7 @@ def extract_card(
             or where[-1] in NOT_PROSE
             or QUOTE_MARK.search(value)
         )
-        texts = [value] if whole and value else _sentences(value)
+        texts = [value] if whole and value else split_sentences(value)
         for text in texts:
             row = {
                 "id": f"{card['id']}-{len(rows) + 1}",
@@ -162,9 +162,9 @@ def extract_card(
     return rows
 
 
-def _card_files(run_dir: Path) -> Iterator[tuple[Path, dict[str, Any], str]]:
+def card_files(run_dir: Path) -> Iterator[tuple[Path, dict[str, Any], str]]:
     for path in sorted((run_dir / CARDS).glob("*.json")):
-        _refuse_links(run_dir / CARDS, path)
+        refuse_symlinks(run_dir / CARDS, path)
         card = lg.read_json(path)
         if not (isinstance(card, dict) and card.get("id") == path.stem):
             raise lg.BadInput(
@@ -173,9 +173,9 @@ def _card_files(run_dir: Path) -> Iterator[tuple[Path, dict[str, Any], str]]:
         yield path, card, sha256_file(path)
 
 
-def _load(run_dir: Path, name: str, key: str, empty: Any = None) -> Any:
+def load_run_file(run_dir: Path, name: str, key: str, empty: Any = None) -> Any:
     path = run_dir / name
-    _refuse_links(path)
+    refuse_symlinks(path)
     if empty is not None and not path.exists():
         return empty
     data = lg.read_json(path)
@@ -184,20 +184,20 @@ def _load(run_dir: Path, name: str, key: str, empty: Any = None) -> Any:
     return data[key]
 
 
-def _write(path: Path, data: Any) -> None:
-    _refuse_links(path)
-    contract._write_atomic(path, json.dumps(data, indent=2) + "\n")
+def write_run_file(path: Path, data: Any) -> None:
+    refuse_symlinks(path)
+    contract.write_atomic(path, json.dumps(data, indent=2) + "\n")
 
 
 def extract(run_dir: Path) -> dict[str, int]:
     """Writes the claim rows of the cards to check. A BLOCKED card, and a card that did not
     change since it passed or was sent back, is left as it is."""
-    checks = _load(run_dir, CHECKS_FILE, "cards", {})
+    checks = load_run_file(run_dir, CHECKS_FILE, "cards", {})
     claims: list[dict[str, Any]] = []
     counts: dict[str, int] = {}
-    entries = _load(run_dir, evidence.EVIDENCE_FILE, "entries", [])
+    entries = load_run_file(run_dir, evidence.EVIDENCE_FILE, "entries", [])
     words = {e["id"]: e["quotation"] for e in entries}
-    for _, card, digest in _card_files(run_dir):
+    for _, card, digest in card_files(run_dir):
         old = checks.get(card["id"], {})
         same = old.get("state") in ("passed", "repair") and old.get("sha256") == digest
         if same or old.get("state") == "blocked":
@@ -212,8 +212,8 @@ def extract(run_dir: Path) -> dict[str, int]:
             "sha256": digest,
             "extracted": len(rows),
         }
-    _write(run_dir / CLAIMS_FILE, {"claims": claims})
-    _write(run_dir / CHECKS_FILE, {"cards": checks})
+    write_run_file(run_dir / CLAIMS_FILE, {"claims": claims})
+    write_run_file(run_dir / CHECKS_FILE, {"cards": checks})
     return counts
 
 
@@ -222,7 +222,8 @@ def verifier_brief(run_dir: Path) -> str:
     reasoning goes along; the text of a card is in the claim rows."""
     keys = ("id", "card", "kind", "text", "field", "context", "premise")
     claims = [
-        {k: c[k] for k in keys if k in c} for c in _load(run_dir, CLAIMS_FILE, "claims")
+        {k: c[k] for k in keys if k in c}
+        for c in load_run_file(run_dir, CLAIMS_FILE, "claims")
     ]
     snapshots = [
         {
@@ -230,11 +231,11 @@ def verifier_brief(run_dir: Path) -> str:
             "snapshot": str(run_dir / e["snapshot"]),
             "source": e["source"],
         }
-        for e in _load(run_dir, evidence.EVIDENCE_FILE, "entries")
+        for e in load_run_file(run_dir, evidence.EVIDENCE_FILE, "entries")
     ]
     return "\n\n".join(
         [
-            _ref_text("roles/verifier.md"),
+            ref_text("roles/verifier.md"),
             f"## Claims\n\n```json\n{json.dumps(claims, indent=2)}\n```",
             f"## Snapshots\n\n```json\n{json.dumps(snapshots, indent=2)}\n```",
         ]
@@ -244,7 +245,7 @@ def verifier_brief(run_dir: Path) -> str:
 def require_fresh_context(run_dir: Path, context: str) -> None:
     """The run record holds one line per stage context: `{"stage", "context"}`."""
     path = run_dir / debate.RUN_RECORD
-    _refuse_links(path)
+    refuse_symlinks(path)
     ran: dict[str, str] = {}
     try:
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -365,7 +366,7 @@ def send_back(held: dict[str, Any]) -> None:
 def _mark(card: dict[str, Any], where: list[Any]) -> str | None:
     """Rewrite a prose field of an unverified claim as UNVERIFIED, once, and a label as the
     label `Unverified`. Every other field keeps its value, which is returned."""
-    field = _field(where)
+    field = field_name(where)
     holder: Any = card
     for key in where[:-1]:
         holder = holder[key]
@@ -394,7 +395,7 @@ def _same_label(card: dict[str, Any], where: list[Any]) -> None:
             card["authority_labels"][i] = lg.UNVERIFIED
 
 
-def _block_dependents(run_dir: Path, checks: dict[str, Any]) -> None:
+def block_dependents(run_dir: Path, checks: dict[str, Any]) -> None:
     path = run_dir / deps.EDGES_FILE
     edges = deps.read_edges(lg.read_json(path)) if path.exists() else []
     changed = True
@@ -413,16 +414,16 @@ def _block_dependents(run_dir: Path, checks: dict[str, Any]) -> None:
 def check(run_dir: Path, reply: str, context: str) -> dict[str, Any]:
     """Records the outcome of every pending card and returns `checks.json`."""
     require_fresh_context(run_dir, context)
-    claims = _load(run_dir, CLAIMS_FILE, "claims")
-    checks = _load(run_dir, CHECKS_FILE, "cards")
+    claims = load_run_file(run_dir, CLAIMS_FILE, "claims")
+    checks = load_run_file(run_dir, CHECKS_FILE, "cards")
     pending = {card for card, held in checks.items() if held["state"] == "pending"}
     disposed = _by_card(claims, _reply_rows(reply), pending)
-    for path, card, digest in _card_files(run_dir):
-        if card["id"] not in pending:
-            continue
-        held, rows = checks[card["id"]], disposed[card["id"]]
-        if digest != held["sha256"]:
+    loaded = [row for row in card_files(run_dir) if row[1]["id"] in pending]
+    for path, card, digest in loaded:  # every card is checked before one is written
+        if digest != checks[card["id"]]["sha256"]:
             raise lg.BadInput(f"{path} changed after its claims were extracted")
+    for path, card, digest in loaded:
+        held, rows = checks[card["id"]], disposed[card["id"]]
         wrong = [r["id"] for r in rows if r["status"] == "contradicted"]
         unsure = [r for r in rows if r["status"] == "unverified"]
         # an earlier check's defects are over
@@ -445,9 +446,9 @@ def check(run_dir: Path, reply: str, context: str) -> dict[str, Any]:
         for row in unsure:
             value = _mark(card, row["where"])
             if value is not None:
-                unmarked.append({"field": _field(row["where"]), "value": value})
+                unmarked.append({"field": field_name(row["where"]), "value": value})
         card["claims_total"] = card["claims_checked"] = len(rows)
-        _write(path, card)
+        write_run_file(path, card)
         if wrong:
             held["defects_sha256"] = sha256_file(path)
         held.update(
@@ -459,8 +460,8 @@ def check(run_dir: Path, reply: str, context: str) -> dict[str, Any]:
             unsettled={r["id"]: r["unsettled"] for r in unsure},
             sha256=sha256_file(path),
         )
-    _block_dependents(run_dir, checks)
-    _write(run_dir / CHECKS_FILE, {"cards": checks})
+    block_dependents(run_dir, checks)
+    write_run_file(run_dir / CHECKS_FILE, {"cards": checks})
     return checks
 
 

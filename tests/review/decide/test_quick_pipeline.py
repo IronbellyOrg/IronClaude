@@ -551,3 +551,37 @@ def test_a_linked_reply_folder_or_reply_file_is_refused(repo, tmp_path):
     folder.symlink_to(tmp_path)
     assert finish(path).exit_code == 2
     assert not (out_of(path) / "result.json").exists()
+
+
+def test_the_transcripts_and_the_log_are_read_once_for_two_calls(repo, monkeypatch):
+    path = make_request(repo, 2)
+    intake(path)
+    answer(prepare(path))
+    reads = {"heads": 0, "log": 0}
+    for key, name in (("heads", "_transcript_heads"), ("log", "_log_lines")):
+        real = getattr(quick, name)
+
+        def counted(key=key, real=real):
+            reads[key] += 1
+            return real()
+
+        monkeypatch.setattr(quick, name, counted)
+    finish(path)
+    assert reads == {"heads": 1, "log": 1}
+
+
+def test_a_wrongly_shaped_saved_file_exits_1_with_one_line(repo, capsys):
+    path = make_request(repo)
+    intake(path)
+    answer(prepare(path))
+    calls = out_of(path) / quick.CALLS
+    state = json.loads(calls.read_text())
+    del state["seats"]
+    calls.write_text(json.dumps(state))
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as done:
+        quick.quick_run_main(
+            ["--request", str(path), "--finish", str(out_of(path) / quick.SEATS)]
+        )
+    said = capsys.readouterr().err.strip()
+    assert done.value.code == 1 and "KeyError" in said and "\n" not in said

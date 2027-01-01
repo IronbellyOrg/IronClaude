@@ -741,7 +741,7 @@ def test_a_transcript_or_log_that_cannot_be_read_exits_2(tmp_path, monkeypatch, 
         (folder / "agent-a1.jsonl").write_text(json.dumps(line) + "\n")
     else:
 
-        def unreadable(agent_id):
+        def unreadable(agent_id, lines):
             raise PermissionError("proxy.log")
 
         monkeypatch.setattr(quick, "_proxy_slice", unreadable)
@@ -762,3 +762,26 @@ def test_help_documents_both_modes():
     assert out.exit_code == 0
     text = " ".join(out.output.split())
     assert "Panel mode" in text and "Direct mode" in text
+
+
+def test_hook_settings_of_the_wrong_shape_are_skipped_and_a_bad_matcher_counts(
+    tmp_path,
+):
+    hook = {"command": "echo updatedInput model"}
+    shapes = [
+        {"hooks": None},
+        {"hooks": {"PreToolUse": None, "SubagentStart": 5}},
+        {"hooks": {"PreToolUse": [None, "x", {"matcher": 5}, {"hooks": None}]}},
+        {"hooks": {"PreToolUse": [{"hooks": [None, {"command": None}]}]}},
+        [],
+    ]
+    files = []
+    for i, shape in enumerate(shapes):
+        files.append(tmp_path / f"s{i}.json")
+        files[-1].write_text(json.dumps(shape))
+    assert pf.find_remap_hooks(files) == []
+    bad = tmp_path / "bad.json"
+    for matcher in ("(", 5, "a{4294967296}"):
+        entry = {"matcher": matcher, "hooks": [hook]}
+        bad.write_text(json.dumps({"hooks": {"PreToolUse": [entry]}}))
+        assert len(pf.find_remap_hooks([bad])) == 1, matcher

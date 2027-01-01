@@ -2,7 +2,7 @@
 
 The six-word audit and the frozen scorer read `cases/` and `keys/` of the private root they are
 given. A study whose `study.json` sets `case_dir` keeps both in a sibling folder (the case root,
-`freeze._case_root`), which freeze, verify, run and judge already use. `case_view` links the two
+`freeze.case_root_of`), which freeze, verify, run and judge already use. `case_view` links the two
 folders into the private root for the length of the score call and removes the links afterwards,
 so no frozen scorer byte changes (the scorer closure is `freeze.SCORER_ROOTS`; this module is
 imported by none of them).

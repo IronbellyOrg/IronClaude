@@ -96,8 +96,8 @@ _OPTION_ID_RE = re.compile(r"o[1-9][0-9]*")
 _WEEK_RE = re.compile(r"\d{4}-W\d{2}")
 # FR-A-027: whole lines of agent-written text that state a recommendation are removed.
 _RECOMMEND_RE = re.compile(
-    r"(?i)\b(?:recommend(?:s|ed|ation|ations)?|my (?:pick|choice)"
-    r"|i(?:'d| would) (?:pick|choose|go with)|suggest(?:s|ed)?)\b"
+    r"(?i)\b(?:recommend(?:s|ed|ing|ation|ations)?|my (?:pick|choice)"
+    r"|i(?:'d| would) (?:pick|choose|go with)|suggest(?:s|ed|ing)?)\b"
 )
 _RECOMMENDED_TAG_RE = re.compile(r"(?i)\s*\(recommended\)")
 # FR-A-022: a hit fails the build.
@@ -123,21 +123,15 @@ class CaseError(Exception):
 # ---------------------------------------------------------------- strict JSON, times
 
 
-def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    out: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in out:
-            raise CaseError(f"duplicate JSON key: {key}", "E-SCHEMA")
-        out[key] = value
-    return out
-
-
 def loads_strict(text: str) -> Any:
     """Parse JSON and reject a duplicate key anywhere (FR-A-034)."""
     try:
-        return json.loads(text, object_pairs_hook=_no_duplicate_keys)
+        return json.loads(text, object_pairs_hook=contract.no_duplicate_keys)
     except json.JSONDecodeError as exc:
         raise CaseError(f"invalid JSON: {exc}", "E-SCHEMA") from exc
+    except ValueError as exc:
+        why = str(exc).replace("duplicate key", "duplicate JSON key", 1)
+        raise CaseError(why, "E-SCHEMA") from exc
 
 
 def is_utc(value: Any) -> bool:
@@ -159,7 +153,7 @@ def format_utc(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).strftime(TIME_FORMAT)
 
 
-def _parse_iso(value: Any) -> datetime:
+def parse_iso(value: Any) -> datetime:
     """A transcript or issue time (offset or Z, optional fraction) as aware UTC."""
     if not isinstance(value, str):
         raise CaseError(f"time is not a string: {value!r}", "E-SPEC")
@@ -507,7 +501,7 @@ def _strip_excerpt(text: str) -> str:
     return text if stripped == text.strip() else stripped
 
 
-def _secret_hit(text: str) -> bool:
+def secret_hit(text: str) -> bool:
     return any(rx.search(text) for rx in _SECRET_RES)
 
 
@@ -541,46 +535,58 @@ def read_transcript(path: str | os.PathLike[str]) -> dict[int, dict[str, Any]]:
     return entries
 
 
-def _blocks(entry: dict[str, Any]) -> list[Any]:
-    content = (entry.get("message") or {}).get("content")
+def as_dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def as_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def content_blocks(entry: dict[str, Any]) -> list[Any]:
+    content = as_dict(entry.get("message")).get("content")
     if isinstance(content, str):
         return [{"type": "text", "text": content}]
     return content if isinstance(content, list) else []
 
 
-def _entry_text(entry: dict[str, Any]) -> str:
+def entry_text(entry: dict[str, Any]) -> str:
     texts = [
         b["text"]
-        for b in _blocks(entry)
+        for b in content_blocks(entry)
         if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str)
     ]
     return "\n\n".join(t for t in texts if t.strip())
 
 
-def _role(entry: dict[str, Any]) -> str:
-    return str((entry.get("message") or {}).get("role") or entry.get("type") or "")
+def entry_role(entry: dict[str, Any]) -> str:
+    return str(as_dict(entry.get("message")).get("role") or entry.get("type") or "")
 
 
-def _is_owner_turn(entry: dict[str, Any]) -> bool:
+def is_owner_turn(entry: dict[str, Any]) -> bool:
     """An owner-typed turn: a user entry with text of its own (not a tool result or meta)."""
     return (
-        _role(entry) == "user" and not entry.get("isMeta") and bool(_entry_text(entry))
+        entry_role(entry) == "user" and not entry.get("isMeta") and bool(entry_text(entry))
     )
 
 
 # A clicked answer to an AskUserQuestion call. These three live here (harvest imports
 # them from here) because `build_case` reads clicked answers the way harvest does.
-_DN_RE = re.compile(r"(?m)^[ \t>*_-]*DECISION NEEDED:")
-_PAIR_RE = re.compile(r'"([^"]+)"="([^"]*)"')
+DECISION_RE = re.compile(r"(?m)^[ \t>*_-]*DECISION NEEDED:")
+PAIR_RE = re.compile(r'"([^"]+)"="([^"]*)"')
 
 
-def _result_text(block: dict[str, Any]) -> str:
+def result_text(block: dict[str, Any]) -> str:
     content = block.get("content")
     if isinstance(content, str):
         return content
     if isinstance(content, list):
         return "\n".join(
-            b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text"
+            b["text"]
+            for b in content
+            if isinstance(b, dict)
+            and b.get("type") == "text"
+            and isinstance(b.get("text"), str)
         )
     return ""
 
@@ -596,37 +602,42 @@ def _selection_answer(
     answer paired with that question's text; no pair is `E-SPEC`. A label that is not one of
     the question's option labels is the owner's own "Other" text, so the third item is False.
     """
-    asks: list[tuple[Any, dict[str, Any]]] = [(None, {})] if _DN_RE.search(_entry_text(ask_entry)) else []
-    for block in _blocks(ask_entry):
+    asks: list[tuple[Any, dict[str, Any]]] = [(None, {})] if DECISION_RE.search(entry_text(ask_entry)) else []
+    for block in content_blocks(ask_entry):
         if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "AskUserQuestion":
-            asks += [(block.get("id"), q) for q in (block.get("input") or {}).get("questions") or [] if isinstance(q, dict)]
+            tool_id = block.get("id") if isinstance(block.get("id"), str) else None
+            questions = as_list(as_dict(block.get("input")).get("questions"))
+            asks += [(tool_id, q) for q in questions if isinstance(q, dict)]
     ids = {tool_id for tool_id, _ in asks if tool_id}
     results = {
         b.get("tool_use_id"): b
-        for b in _blocks(answer_entry)
-        if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id") in ids
+        for b in content_blocks(answer_entry)
+        if isinstance(b, dict)
+        and b.get("type") == "tool_result"
+        and isinstance(b.get("tool_use_id"), str)
+        and b["tool_use_id"] in ids
     }
     if not results:
         return None
     if not 0 <= index < len(asks) or asks[index][0] not in results:
         raise CaseError("spec: ask_index names no question that the answer clicked", "E-SPEC")
     tool_id, question = asks[index]
-    label = dict(_PAIR_RE.findall(_result_text(results[tool_id]))).get(str(question.get("question", "")), "")
+    label = dict(PAIR_RE.findall(result_text(results[tool_id]))).get(str(question.get("question", "")), "")
     if not label:
         raise CaseError("spec: the answer has no pair for the question at ask_index", "E-SPEC")
     options = [
         _RECOMMENDED_TAG_RE.sub("", str(o.get("label", ""))).strip()
-        for o in question.get("options") or []
+        for o in as_list(question.get("options"))
         if isinstance(o, dict)
     ]
     label = _RECOMMENDED_TAG_RE.sub("", label).strip()  # the tag is the agent's, not the owner's
-    return label, _entry_text(answer_entry), label in options
+    return label, entry_text(answer_entry), label in options
 
 
 def _agent_blob(entry: dict[str, Any]) -> str:
     """Assistant text plus tool-call inputs, searched for a standing-rule use."""
-    parts = [_entry_text(entry)]
-    for b in _blocks(entry):
+    parts = [entry_text(entry)]
+    for b in content_blocks(entry):
         if isinstance(b, dict) and b.get("type") == "tool_use":
             parts.append(json.dumps(b.get("input", {}), sort_keys=True))
     return "\n".join(parts)
@@ -679,6 +690,32 @@ def _require(spec: dict[str, Any], key: str, kind: type | tuple[type, ...]) -> A
     return value
 
 
+def _check_shapes(spec: dict[str, Any]) -> None:
+    """`E-SPEC` for an optional value of the wrong shape; null still means the default."""
+
+    def pair(value: Any) -> bool:
+        return (
+            isinstance(value, list)
+            and len(value) == 2
+            and all(type(n) is int for n in value)
+        )
+
+    for key, item_ok in (
+        ("transcript_ranges", pair),
+        ("issues", lambda v: isinstance(v, dict)),
+        ("standing_rules", lambda v: isinstance(v, dict)),
+        ("files", lambda v: isinstance(v, str)),
+    ):
+        value = spec.get(key)
+        if value is not None and not (
+            isinstance(value, list) and all(map(item_ok, value))
+        ):
+            raise CaseError(f"spec: {key} has the wrong shape", "E-SPEC")
+    for key in ("question", "branch", "commit"):
+        if not isinstance(spec.get(key), (str, type(None))):
+            raise CaseError(f"spec: {key} must be text", "E-SPEC")
+
+
 def _transcript_excerpts(
     spec: dict[str, Any],
     entries: dict[int, dict[str, Any]],
@@ -696,19 +733,19 @@ def _transcript_excerpts(
                 continue
             if number >= answer:
                 raise CaseError(f"transcript line {number} is not before the answer", "E-LEAK")
-            if _is_owner_turn(entry) and ask < number:
+            if is_owner_turn(entry) and ask < number:
                 dropped.append(
                     {"what": f"transcript line {number}", "reason": "owner turn between ask and answer"}
                 )
                 continue
-            text = strip_recommendation(_entry_text(entry))
-            if _role(entry) not in ("assistant", "user") or not text:
+            text = strip_recommendation(entry_text(entry))
+            if entry_role(entry) not in ("assistant", "user") or not text:
                 continue
             out.append(
                 {
                     "kind": "transcript-excerpt",
                     "origin_ref": f"{path}:{number}",
-                    "at": _parse_iso(entry.get("timestamp")),
+                    "at": parse_iso(entry.get("timestamp")),
                     "text": text,
                 }
             )
@@ -744,7 +781,7 @@ def _issue_excerpts(
         if not created or not edited:
             dropped.append({"what": ref, "reason": "created or edit time missing"})
             continue
-        created_dt, edited_dt = _parse_iso(created), _parse_iso(edited)
+        created_dt, edited_dt = parse_iso(created), parse_iso(edited)
         if created_dt >= cutoff or edited_dt >= cutoff:
             dropped.append({"what": ref, "reason": "created or edited at or after the cutoff"})
             continue
@@ -768,9 +805,10 @@ def _rule_excerpts(
     cutoff: datetime,
     owner_words: str,
     dropped: list[dict[str, str]],
+    rule_files: dict[str, str],
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
-    blobs = [_agent_blob(e) for n, e in entries.items() if n < answer and _role(e) == "assistant"]
+    blobs = [_agent_blob(e) for n, e in entries.items() if n < answer and entry_role(e) == "assistant"]
     for rule in spec.get("standing_rules") or []:
         path = rule.get("path")
         if not _is_text(path):
@@ -786,8 +824,16 @@ def _rule_excerpts(
             if not is_utc(dated) or parse_utc(dated) >= cutoff:
                 raise CaseError(f"standing rule {path} needs a UTC `dated` before the cutoff", "E-SPEC")
             try:
+                # a file changed at or after the cutoff may hold what was learned later
+                if Path(path).stat().st_mtime >= cutoff.timestamp():
+                    raise CaseError(
+                        f"standing rule {path} was changed at or after the cutoff",
+                        "E-LEAK",
+                    )
+                raw = Path(path).read_bytes()
+                rule_files[path] = hashlib.sha256(raw).hexdigest()
                 text = Path(path).read_text(encoding="utf-8")
-            except OSError as exc:
+            except (OSError, UnicodeDecodeError) as exc:
                 raise CaseError(f"cannot read standing rule {path}: {exc}", "E-SPEC") from exc
             at, ref = parse_utc(dated), f"{path}@{dated}"
         if _six_word_overlap(text, owner_words):
@@ -797,14 +843,8 @@ def _rule_excerpts(
     return out
 
 
-def write_text(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    with tmp.open("w", encoding="utf-8") as handle:
-        handle.write(text)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(tmp, path)
+def write_text(path: Path, text: str, mode: int | None = None) -> None:
+    contract.write_atomic(path, text, mode)
 
 
 def write_json(path: Path, obj: Any) -> None:
@@ -838,11 +878,11 @@ def _comment_source(spec: dict[str, Any]) -> dict[str, Any]:
         raise CaseError("spec: comments_file is not a JSON list", "E-SPEC")
     ask_id, answer_id = _require(spec, "ask_comment_id", int), _require(spec, "answer_comment_id", int)
     ask, answer = _comment_by_id(comments, ask_id), _comment_by_id(comments, answer_id)
-    answer_dt = _parse_iso(answer.get("created_at"))
-    if _parse_iso(ask.get("created_at")) >= answer_dt:
+    answer_dt = parse_iso(answer.get("created_at"))
+    if parse_iso(ask.get("created_at")) >= answer_dt:
         raise CaseError("spec: the answer comment is not later than the ask comment", "E-SPEC")
     edited = ask.get("updated_at")
-    if not edited or _parse_iso(edited) >= answer_dt:
+    if not edited or parse_iso(edited) >= answer_dt:
         raise CaseError("the ask comment has no edit time or was edited at or after the cutoff", "E-LEAK")
     numbers = {str(c.get("issue_url", "")).rsplit("/", 1)[-1] for c in (ask, answer)}
     if len(numbers) != 1 or not next(iter(numbers)).isdigit():
@@ -888,6 +928,7 @@ def build_case(
     public_path = root / "cases" / f"{case_id}.public.json"
     if public_path.exists():
         raise CaseError(f"case {case_id} already exists in {root}", "E-SPEC")
+    _check_shapes(spec)
     has_comments = bool(_COMMENT_SPEC_KEYS & spec.keys())
     if has_comments == bool(_TRANSCRIPT_SPEC_KEYS & spec.keys()):
         raise CaseError(
@@ -907,17 +948,17 @@ def build_case(
         entries = read_transcript(_require(spec, "transcript", str))
         if not (ask in entries and answer in entries and ask < answer):
             raise CaseError("spec: ask_line and answer_line must be transcript lines, ask first", "E-SPEC")
-        if _role(entries[ask]) != "assistant":
+        if entry_role(entries[ask]) != "assistant":
             raise CaseError("spec: ask_line must be an agent turn", "E-SPEC")
         index = spec.get("ask_index", 0)
         if not isinstance(index, int) or isinstance(index, bool):
             raise CaseError("spec: ask_index must be an integer", "E-SPEC")
         clicked = _selection_answer(entries[ask], entries[answer], index)
-        if clicked is None and not _is_owner_turn(entries[answer]):
+        if clicked is None and not is_owner_turn(entries[answer]):
             raise CaseError("spec: answer_line must be an owner turn or a clicked answer to the ask", "E-SPEC")
         _require(spec, "repo", str)
-        answer_dt = _parse_iso(entries[answer].get("timestamp"))
-        ask_text, owner_text = _entry_text(entries[ask]), _entry_text(entries[answer])
+        answer_dt = parse_iso(entries[answer].get("timestamp"))
+        ask_text, owner_text = entry_text(entries[ask]), entry_text(entries[answer])
         if clicked:  # the label, then the typed note (if any), one text for the quote check
             label, note, is_option = clicked
             owner_text = label + (f"\n{note}" if note else "")
@@ -941,6 +982,7 @@ def build_case(
         raise CaseError("spec: the question is empty after stripping the recommendation", "E-SPEC")
 
     dropped: list[dict[str, str]] = []
+    rule_files: dict[str, str] = {}
     sha, when = snapshot_commit(
         spec["repo"], cutoff_at, answer_dt,
         branch=spec.get("branch") or DEFAULT_BRANCH, commit=spec.get("commit"),
@@ -957,14 +999,16 @@ def build_case(
         + (
             []
             if has_comments
-            else _rule_excerpts(spec, entries, answer, sha, when, answer_dt, typed, dropped)
+            else _rule_excerpts(
+                spec, entries, answer, sha, when, answer_dt, typed, dropped, rule_files
+            )
         )
     )
     found.sort(key=lambda e: (e["at"], EXCERPT_KINDS.index(e["kind"]), e["origin_ref"]))
     if len(found) > 99:
         raise CaseError("more than 99 excerpts", "E-SPEC")
     for text in [question, *options, *(e["text"] for e in found)]:
-        if _secret_hit(text):
+        if secret_hit(text):
             raise CaseError("secret pattern found in the case text; build refused", "E-SECRET")
 
     excerpts: list[dict[str, Any]] = []
@@ -1030,35 +1074,48 @@ def build_case(
     problems = validate_public(public) + validate_key(key)
     if problems:
         raise CaseError("built case is not valid: " + "; ".join(problems), "E-SCHEMA")
-    for target, text in files:
-        write_text(target, text)
-    write_json(public_path, public)
-    request = build_request(
-        load_public(public_path), config=config, output_dir=root / "prebuilt-out" / case_id
-    )
-    write_json(root / "requests" / f"{case_id}.json", request)
-    write_json(root / KEYS_DIRNAME / f"{case_id}.key.json", key)
-    source_record = (
-        {
-            "ask_comment_id": src["ask_id"],
-            "answer_comment_id": src["answer_id"],
-            "comment_texts_sha256": hashlib.sha256(
-                json.dumps([ask_text, owner_text], ensure_ascii=False).encode("utf-8")
-            ).hexdigest(),
-        }
-        if has_comments
-        else {"transcript_sha256": _sha256_file(Path(spec["transcript"]))}
-    )
-    write_json(
-        root / KEYS_DIRNAME / f"{case_id}.build.json",
-        {
-            "case_id": case_id,
-            **source_record,
-            "snapshot_commit": sha,
-            "snapshot_at": format_utc(when),
-            "dropped": dropped,
-        },
-    )
+    written: list[Path] = []
+    try:
+        for target, text in files:
+            written.append(target)
+            write_text(target, text)
+        written.append(public_path)
+        write_json(public_path, public)
+        request = build_request(
+            load_public(public_path), config=config, output_dir=root / "prebuilt-out" / case_id
+        )
+        written.append(root / "requests" / f"{case_id}.json")
+        write_json(root / "requests" / f"{case_id}.json", request)
+        written.append(root / KEYS_DIRNAME / f"{case_id}.key.json")
+        write_json(root / KEYS_DIRNAME / f"{case_id}.key.json", key)
+        source_record = (
+            {
+                "ask_comment_id": src["ask_id"],
+                "answer_comment_id": src["answer_id"],
+                "comment_texts_sha256": hashlib.sha256(
+                    json.dumps([ask_text, owner_text], ensure_ascii=False).encode("utf-8")
+                ).hexdigest(),
+            }
+            if has_comments
+            else {"transcript_sha256": _sha256_file(Path(spec["transcript"]))}
+        )
+        written.append(root / KEYS_DIRNAME / f"{case_id}.build.json")
+        write_json(
+            root / KEYS_DIRNAME / f"{case_id}.build.json",
+            {
+                "case_id": case_id,
+                **source_record,
+                **({"standing_rule_files": rule_files} if rule_files else {}),
+                "snapshot_commit": sha,
+                "snapshot_at": format_utc(when),
+                "dropped": dropped,
+            },
+        )
+    except BaseException:
+        # a failed build leaves nothing that blocks a rebuild
+        for path in written:
+            path.unlink(missing_ok=True)
+        raise
     return {"case_id": case_id, "root": str(root), "excerpts": len(excerpts), "dropped": dropped}
 
 
@@ -1090,9 +1147,12 @@ def build_case_main(args: list[str]) -> None:
         if not isinstance(spec, dict):
             raise CaseError("spec is not a JSON object", "E-SPEC")
         summary = build_case(spec, root, config=ns.config)
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         print(f"E-SPEC: {exc}", file=sys.stderr)
         sys.exit(2)
+    except _proc.Timeout as exc:
+        print(f"E-TIMEOUT: {exc}", file=sys.stderr)
+        sys.exit(1)
     except CaseError as exc:
         print(f"{exc.code}: {exc}", file=sys.stderr)
         sys.exit(2 if exc.code == "E-SPEC" else 1)

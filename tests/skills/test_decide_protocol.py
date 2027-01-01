@@ -10,6 +10,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -17,6 +18,7 @@ from click.testing import CliRunner
 
 from superclaude.cli.main import main
 from superclaude.cli.review.decide.eval import _proc
+from superclaude.cli.review.decide.pipeline import evidence
 
 FIXTURES = Path(__file__).resolve().parent / "decide" / "fixtures"
 CHAT_REF = "shed-2026-01-02"
@@ -30,6 +32,7 @@ def no_network(monkeypatch):
         raise AssertionError(f"a test reached for the network: {argv}")
 
     monkeypatch.setattr(_proc, "run_readonly", refuse)
+    monkeypatch.setattr(evidence, "subprocess", SimpleNamespace(run=refuse))
 
 
 def fake_gh(monkeypatch, body: str = COMMENT, code: int = 0, stderr: str = ""):
@@ -42,7 +45,7 @@ def fake_gh(monkeypatch, body: str = COMMENT, code: int = 0, stderr: str = ""):
         out = json.dumps({"body": body}) if code == 0 else ""
         return subprocess.CompletedProcess(argv, code, out, stderr)
 
-    monkeypatch.setattr(_proc, "run_readonly", run)
+    monkeypatch.setattr(evidence, "subprocess", SimpleNamespace(run=run))
     return seen
 
 
@@ -316,7 +319,8 @@ def test_an_entry_that_breaks_a_rule_is_dropped_and_logged(run: Run, over, reaso
 
 def test_a_dropped_entry_still_counts_when_the_check_runs_again(run: Run):
     run.evidence(run.entry("not there", 10), searched=searched(run))
-    assert run.cli("evidence", *run.request_args())[0] == 20
+    assert run.cli("evidence", *run.request_args())[0] == 0  # nothing new was dropped
+    assert json.loads((run.dir / "evidence.json").read_text())["dropped"]
 
 
 def test_a_named_source_needs_a_quotation_or_a_searched_line(run: Run):

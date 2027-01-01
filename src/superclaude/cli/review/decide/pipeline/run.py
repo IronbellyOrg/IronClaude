@@ -36,7 +36,8 @@ from superclaude.cli.review.decide.pipeline import (
 )
 from superclaude.cli.review.decide.pipeline import legend as lg
 from superclaude.cli.review.decide.pipeline import preflight as pf
-from superclaude.cli.review.decide.pipeline.quick import Refused, _ref_text
+from superclaude.cli.review.decide.pipeline import resolve as rs
+from superclaude.cli.review.decide.pipeline.quick import Refused, ref_text
 
 STATE_FILE = models.STATE_FILE
 STATE_SCHEMA = "decide-run-state/1"
@@ -83,14 +84,17 @@ def steering_files() -> dict[str, str]:
     """The text of every file that steers a run, by name, as the run would read it."""
     package = Path(__file__).resolve().parents[4] / "agents"
     found = {
-        "rubric": _ref_text("rubric.md"),
-        "stage_table": _ref_text("stages.md"),
-        "card_template": _ref_text("../templates/card.json"),
+        "rubric": ref_text("rubric.md"),
+        "stage_table": ref_text("stages.md"),
+        "card_template": ref_text("../templates/card.json"),
         "legend_parser": Path(lg.__file__).read_text(encoding="utf-8"),
     }
     for name in sorted(path.stem for path in package.glob("decide-*.md")):
         path = pf.find_agent(name, pf.default_agent_dirs()) or package / f"{name}.md"
         found[f"agent:{name}"] = path.read_text(encoding="utf-8")
+    panels = {p.stem for d in rs.panel_dirs() for p in d.glob("decide-*.json")}
+    for name in sorted(panels):
+        found[f"panel:{name}"] = rs.find_panel_file(name).read_text(encoding="utf-8")
     return found
 
 
@@ -112,10 +116,10 @@ def versions() -> dict[str, Any]:
 
 def _request(run_dir: Path) -> dict[str, Any]:
     text = (run_dir / "request.json").read_text(encoding="utf-8")
-    request = contract._load(text)
+    request = contract.parse_strict(text)
     problems = contract.validate_request(request)
     if problems:
-        code = contract.EXIT_MISMATCH if contract._wrong_schema(request) else 2
+        code = contract.EXIT_MISMATCH if contract.wrong_schema(request) else 2
         raise RunError(code, "; ".join(problems))
     return request
 
@@ -123,7 +127,7 @@ def _request(run_dir: Path) -> dict[str, Any]:
 def open_run(run_dir: Path) -> dict[str, Any]:
     """The state of the run; written on the first call, checked against the disk after that."""
     path = run_dir / STATE_FILE
-    claims._refuse_links(path)
+    claims.refuse_symlinks(path)
     now = versions()
     if path.exists():
         state = lg.read_json(path)
@@ -159,7 +163,7 @@ def open_run(run_dir: Path) -> dict[str, Any]:
         "stages": {},
         "started_at": _now(),
     }
-    claims._write(path, state)
+    claims.write_run_file(path, state)
     return state
 
 
@@ -187,10 +191,10 @@ def mark(
     else:
         held.update(spent_s=models.elapsed(held), finished_at=_now())
         held.pop("since", None)
-    claims._write(run_dir / STATE_FILE, state)
+    claims.write_run_file(run_dir / STATE_FILE, state)
     if context:  # the claim check needs a context for every earlier stage
         path = run_dir / "run-record.jsonl"
-        claims._refuse_links(path)
+        claims.refuse_symlinks(path)
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps({"stage": stage, "context": context}) + "\n")
 
@@ -236,7 +240,7 @@ def finish(run_dir: Path, state: dict[str, Any]) -> int:
     BLOCKED, "cap reached" or "stage timed out"."""
     request = _request(run_dir)
     out, models_path = run_dir / "result.json", run_dir / models.MODELS
-    claims._refuse_links(out, models_path)
+    claims.refuse_symlinks(out, models_path)
     given = len(record.answers(run_dir))
     if not models_path.exists():
         models_path.write_text("", encoding="utf-8")
@@ -247,6 +251,12 @@ def finish(run_dir: Path, state: dict[str, Any]) -> int:
         by_stage[call["stage"]] = by_stage.get(call["stage"], 0) + 1
     calls = {"used": len(held_calls), "cap": cap, "by_stage": by_stage}
     loaded, checks, entries = cards.load(run_dir)
+    if cut_short := record.unfinished(run_dir, checks):
+        raise RunError(
+            2,
+            "E-ANSWER-UNFINISHED: give the newest answer again for "
+            + ", ".join(cut_short),
+        )
     ids = {card["id"] for _, card, _ in loaded}
     extra = {k: state[k] for k in ("module_version", "min_cli_version", "digests")}
     extra["invalid_calls"] = models.invalid_calls(models.rows(run_dir))
@@ -266,8 +276,8 @@ def finish(run_dir: Path, state: dict[str, Any]) -> int:
                 }
         for rid in cards.uncovered(run_dir, loaded):
             checks[rid] = {"state": "blocked", "defects": [stop]}
-        claims._block_dependents(run_dir, checks)
-        claims._write(run_dir / claims.CHECKS_FILE, {"cards": checks})
+        claims.block_dependents(run_dir, checks)
+        claims.write_run_file(run_dir / claims.CHECKS_FILE, {"cards": checks})
     if not request["decisions"]:
         extra.update(verified=False, checks_run=[])
         return contract.write_result(
@@ -304,17 +314,17 @@ def finish(run_dir: Path, state: dict[str, Any]) -> int:
                 cause = held["defects"][0]
             else:
                 cause = "the card failed its checks after its repairs"
-            graded.append(contract._blocked_row(rid, cause))
+            graded.append(contract.blocked_row(rid, cause))
         elif card_state == "passed" and not (
             cards.gate(found[1], ids, entries)
             or cards.dropped(found[1], request["decisions"])
         ):
             graded.append(_card_row(decision, found[1], found[0]))
             asked = {o["id"] for o in decision.get("options") or []}
-            added[rid] = {o["id"] for o in cards._rows(found[1], "options")} - asked
+            added[rid] = {o["id"] for o in cards.card_rows(found[1], "options")} - asked
             waiting |= found[1]["class"] == "OPEN" and found[1]["id"] not in answered
         elif stop:
-            graded.append(contract._blocked_row(rid, stop))
+            graded.append(contract.blocked_row(rid, stop))
         else:
             unfinished.append(rid)
     if unfinished:
@@ -335,10 +345,10 @@ def finish(run_dir: Path, state: dict[str, Any]) -> int:
         stamp, n = _now().replace(":", ""), 0
         while (aside := run_dir / f"result.{stamp}-{n}.json").exists():
             n += 1
-        claims._refuse_links(aside)
+        claims.refuse_symlinks(aside)
         out.rename(aside)
     state["answers_at_finish"] = given
-    claims._write(run_dir / STATE_FILE, state)
+    claims.write_run_file(run_dir / STATE_FILE, state)
     return contract.write_result(
         out,
         request,

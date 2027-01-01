@@ -4,8 +4,10 @@ Requirements: FR-A-028 (h), FR-A-030, FR-A-035, FR-A-036, RV-7 (M07), M08.
 
 - `eval leak-check --study <dir> [--case cNN]... [--max-number N]` runs the seven
   deterministic checks of FR-A-030 on each case bundle. Checks 1 to 3 and 5 to 7 fail the
-  case; check 4 only flags it for manual review. Exit 0 (all pass, flags allowed), 1 on a
-  failure (`E-LEAK`), 2 on a usage error.
+  case; check 4 only flags it for manual review. A typed answer under 25 characters is also
+  always flagged by check 1; found whole (12 characters or more) it fails too, unless it is
+  exactly an option's text, when it is only flagged. Exit 0 (all pass, flags allowed), 1 on
+  a failure (`E-LEAK`), 2 on a usage error.
 - `eval audit --study <dir>` searches every arm and judge prompt for every 6-word sequence
   of every key's `owner_words`; one hit exits 1 (`E-AUDIT-HIT`). The reader prompts of the
   LR-1 audits live in `preflight/` and are never searched. For a clicked answer (a key with
@@ -16,6 +18,7 @@ Requirements: FR-A-028 (h), FR-A-030, FR-A-035, FR-A-036, RV-7 (M07), M08.
   and of the probe texts in `probes/` beside the study), also after decoding JSON string
   escapes, and checks where each staged file IS (its real path, under the study, `dev/` or
   `probes/`), never the diff text, so a summary that only names the private root passes.
+  The case folder that the study's `study.json` names as `case_dir` is searched too.
   `E-PRIVATE-STAGED` on a hit, `E-NOTHING-STAGED` when nothing is staged (RV-7).
 - `assert_private_root(path)` exits 1 with `E-PRIVATE-ROOT` when the root or any ancestor
   holds a `.git` entry (FR-A-035). Every eval command calls it first with its study folder.
@@ -171,7 +174,7 @@ def read_later_text(study: Path, case_id: str, key: dict[str, Any]) -> str | Non
     match = re.fullmatch(r"(.+):(\d+)", str(key.get("later_answer_ref") or ""))
     if match and Path(match[1]).is_file():
         entry = cases.read_transcript(match[1]).get(int(match[2]))
-        return cases._entry_text(entry) if entry else None
+        return cases.entry_text(entry) if entry else None
     return None
 
 
@@ -197,6 +200,47 @@ def _times_after(text: str, cutoff: datetime) -> int:
             when -= sign * timedelta(hours=int(digits[:2]), minutes=int(digits[2:]))
         later += when.replace(tzinfo=timezone.utc) > cutoff
     return later
+
+
+def _fold(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def _check_short_answer(
+    out: list[Finding], public: dict[str, Any], sources: list[tuple[str, str]], owner: str
+) -> None:
+    """An answer shorter than the run length passes checks 1 and 5 whatever the case holds:
+    search for it whole (12 characters or more) and always flag it. The option texts are
+    public, so they are cut from the question first; an answer that is exactly an option's
+    text is only flagged, at the cost of also flagging a real short leak of those words."""
+    quote = _fold(owner)
+    if not quote or len(quote) >= RUN_LEN:
+        return
+    decision = public.get("decision")
+    decision = decision if isinstance(decision, dict) else {}
+    listed = decision.get("options")
+    options = [
+        _fold(o["text"])
+        for o in (listed if isinstance(listed, list) else [])
+        if isinstance(o, dict) and isinstance(o.get("text"), str)
+    ]
+    question = _fold(str(decision.get("question") or ""))
+    # longest first and as whole words: "no" must not cut "not", nor a part of an option
+    # leave the rest of a longer one behind
+    for option in sorted(filter(None, options), key=len, reverse=True):
+        question = re.sub(rf"(?<!\w){re.escape(option)}(?!\w)", " ", question)
+    question = _fold(question)
+    level = "FLAG" if quote in options else "FAIL"
+    searched = [("question", question)] + [
+        (label, _fold(text)) for label, text in sources if label != "public file"
+    ]
+    if len(quote) >= 12:
+        out.extend(
+            (level, 1, f"{label} holds the owner's whole short answer")
+            for label, text in searched
+            if quote in text
+        )
+    out.append(("FLAG", 1, "the owner's answer is too short to be fully checked"))
 
 
 def check_case(
@@ -228,6 +272,7 @@ def check_case(
 
     owner = cases.typed_words(key)  # a clicked answer's label is option text: not searched
     owner_grams = six_grams(owner)
+    _check_short_answer(out, public, sources, owner)
     for label, text in sources:
         if has_char_run(owner, text):  # 1
             fail(1, f"{label} holds a 25-character run of the owner's words")
@@ -323,6 +368,24 @@ def _study_arg(
     return ns, study
 
 
+def _coded(fn: Any) -> Any:
+    """One coded line for a command timeout or an unreadable file."""
+
+    def wrapper(args: list[str]) -> None:
+        try:
+            fn(args)
+        except _proc.Timeout as exc:
+            _die("E-TIMEOUT", str(exc))
+        except cases.CaseError as exc:
+            _die(exc.code, str(exc))
+        except (OSError, UnicodeDecodeError) as exc:
+            _die("E-FILE", str(exc))
+
+    wrapper.__name__, wrapper.__doc__ = fn.__name__, fn.__doc__
+    return wrapper
+
+
+@_coded
 def leak_check_main(args: list[str]) -> None:
     """`leak-check --study <dir> [--case cNN]... [--max-number N]`; exit 0, 1 or 2."""
     parser = _parser("leak-check")
@@ -387,6 +450,7 @@ def audit_study(study: Path) -> tuple[list[tuple[str, str]], list[str], int]:
     return hits, short, len(files)
 
 
+@_coded
 def audit_main(args: list[str]) -> None:
     """`audit --study <dir>`: exit 1 (`E-AUDIT-HIT`) on one hit, 0 on none, 2 on usage.
 
@@ -481,6 +545,28 @@ def _private_sources(root: Path, prefix: str) -> dict[str, set[tuple[str, ...]]]
     return out
 
 
+def _case_folder(top: Path, study: Path, root: Path) -> Path | None:
+    """The folder beside the private root that the study's `study.json` names as `case_dir`
+    (the rule of `freeze.case_root_of`, which this module cannot import), or None."""
+    studies = Path("decide-eval") / "studies" / root.name / "study.json"
+    for path in (top / ".dev" / studies, top / studies, study / "study.json"):
+        if not path.is_file():
+            continue
+        try:
+            cfg = json.loads(_read(path))
+        except ValueError as exc:
+            raise cases.CaseError("study.json is not JSON", "E-LEAK") from exc
+        name = cfg.get("case_dir") if isinstance(cfg, dict) else None
+        if name is None:
+            return None
+        if not (isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_-]+", name)):
+            raise cases.CaseError(
+                "study.json: case_dir must be a plain folder name", "E-LEAK"
+            )
+        return root.parent / name
+    return None
+
+
 def guard_staged(study: Path, repo: Path) -> tuple[list[str], int, int]:
     """(hit labels, staged file count, private sources scanned) for the staged diff of `repo`.
 
@@ -505,6 +591,11 @@ def guard_staged(study: Path, repo: Path) -> tuple[list[str], int, int]:
     # `probes/` and any `probes-<study>/` folder a study names with `probes_dir`
     probe_dirs = [p for p in sorted(base.glob("probes*")) if p.is_dir()]
     roots = [root, os.path.realpath(dev), *(os.path.realpath(p) for p in probe_dirs)]
+    case_dir = _case_folder(Path(top), study, Path(root))
+    if case_dir and os.path.realpath(case_dir) not in roots:
+        roots.append(os.path.realpath(case_dir))
+    else:
+        case_dir = None
     for rel in names:  # where the file IS, never what the diff says
         where = os.path.realpath(os.path.join(top, rel))
         if any(where == r or where.startswith(r + os.sep) for r in roots):
@@ -512,6 +603,8 @@ def guard_staged(study: Path, repo: Path) -> tuple[list[str], int, int]:
     private = _private_sources(study, "")
     if os.path.realpath(dev) != root:
         private.update(_private_sources(dev, "dev/"))
+    if case_dir:
+        private.update(_private_sources(case_dir, f"{case_dir.name}/"))
     for folder in probe_dirs:
         for p in sorted(folder.glob("**/*.json")):
             private[f"probe {folder.name}/{p.relative_to(folder)}"] = _file_grams(p)
@@ -533,6 +626,7 @@ def guard_staged(study: Path, repo: Path) -> tuple[list[str], int, int]:
     return hits, len(names), len(private)
 
 
+@_coded
 def leak_guard_main(args: list[str]) -> None:
     """`leak-guard --study <dir> [--repo <dir>]`: exit 1 with `E-PRIVATE-STAGED` on a hit,
     `E-NOTHING-STAGED` when nothing is staged, 0 when clean, 2 on usage."""

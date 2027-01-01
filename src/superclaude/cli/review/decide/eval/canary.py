@@ -7,6 +7,9 @@ here. Exit 0: clean. Exit 1: the marker got out. Exit 2: nothing was proven.
 
 A root that holds `study.key` is a real study's private root and is refused by every step.
 
+Run it as `superclaude review decide eval canary <step> ...`; `canary <step> -- --help`
+lists a step's options.
+
 shortcut: the marker is searched as plain text; a session that re-encodes it is not caught.
 """
 
