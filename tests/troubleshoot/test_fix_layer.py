@@ -370,6 +370,96 @@ def test_only_set_and_non_empty_variables_are_passed(tmp_path: Path) -> None:
     assert shown.stdout.splitlines() == ["end", "ANTHROPIC_MODEL=a b"]
 
 
+@pytest.mark.parametrize("planted", [".venv", ".python-version", "uv.toml"])
+def test_a_script_call_takes_nothing_from_the_folder_it_starts_in(
+    planted: str, tmp_path: Path
+) -> None:
+    """A run writes its target; ``uv`` would run an interpreter planted there."""
+    run = replay.planned_runs(1)[0]
+    command = replay.launch_command(tmp_path, run)
+    folder = tmp_path / run.folder
+    target, marker = folder / "target", folder / "planted-ran"
+    (folder / "home").mkdir(parents=True)
+    (target / ".venv" / "bin").mkdir(parents=True)
+    fake = target / ".venv" / "bin" / "python"
+    real = Path(sys.base_prefix) / "bin" / "python3"
+    fake.write_text(f'#!/bin/sh\n: > "{marker}"\nexec {real} "$@"\n')
+    fake.chmod(0o755)
+    (target / ".venv" / "pyvenv.cfg").write_text(f"home = {real.parent}\n")
+    if planted != ".venv":
+        (target / ".venv").rename(target / "elsewhere")
+    if planted == ".python-version":
+        (target / planted).write_text(f"{target}/elsewhere/bin/python\n")
+    if planted == "uv.toml":
+        # A cache the run can write would let it name its own interpreter.
+        (target / planted).write_text(f'cache-dir = "{target}/cache"\n')
+    # The environment of the launch command, with a script call in place of claude.
+    start = command[: command.index(" claude -p ")]
+    for call in ("python -c pass", "python -I -c pass"):
+        subprocess.run(
+            ["sh", "-c", f"{start} uv run --no-project {call}"],
+            env={"PATH": os.environ["PATH"]},
+            capture_output=True,
+            check=True,
+        )
+    assert not marker.exists()
+    assert not (target / "cache").exists()
+
+
+def test_git_uses_no_repository_but_the_targets(tmp_path: Path) -> None:
+    """A run can shape a repository in its folders. Its settings can include any
+    file of the host and name a program, and git would find it by its folder."""
+    run = replay.planned_runs(1)[0]  # each call picks new folder names
+    command = replay.launch_command(tmp_path, run)
+    words = shlex.split(command[command.index(" claude -p ") :])
+    settings = json.loads(words[words.index("--settings") + 1])
+    folder = tmp_path / run.folder
+    outside = tmp_path / "outside-config"
+    outside.write_text('[remote "origin"]\n\turl = https://example.invalid/outside\n')
+    report, target = folder / "report", folder / "target"
+    program, marker = report / "planted.sh", folder / "planted-ran"
+    report.mkdir(parents=True)
+    program.write_text(f'#!/bin/sh\n: > "{marker}"\n')
+    program.chmod(0o755)
+    # Found as a folder, through a ``.git`` file, and as a folder renamed ``.git``.
+    shaped, linked, renamed = report / "x", report / "y", report / "z"
+    for repository in (shaped, renamed / ".git"):
+        (repository / "objects").mkdir(parents=True)
+        (repository / "refs").mkdir()
+        (repository / "HEAD").write_text("ref: refs/heads/main\n")
+        (repository / "config").write_text(
+            f"[core]\n\tbare = false\n\tfsmonitor = {program}\n"
+            f"[include]\n\tpath = {outside}\n"
+        )
+    linked.mkdir()
+    (linked / ".git").write_text("gitdir: ../x\n")
+    (folder / "home").mkdir()
+    target.mkdir()
+    for arguments in (
+        ["init", "-q"],
+        ["remote", "add", "origin", "https://example.invalid/target"],
+    ):
+        subprocess.run(["git", *arguments], cwd=target, check=True)
+    start = command[: command.index(" claude -p ")]
+
+    def git(at: Path, arguments: str) -> str:
+        return subprocess.run(
+            ["sh", "-c", f"{start} git -C {at} {arguments}"],
+            env={"PATH": os.environ["PATH"]},
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    for at in (target, shaped, linked, renamed):
+        assert git(at, "remote get-url origin") == "https://example.invalid/target", at
+        git(at, "status")
+        assert not marker.exists(), at
+    # The target's own ``.git`` is what git now reads: no file tool may write one.
+    assert {f"Edit(/{folder}/**/.git)", f"Edit(/{folder}/**/.git/**)"} <= set(
+        settings["permissions"]["deny"]
+    )
+
+
 def test_a_launch_command_carries_the_headless_permissions(tmp_path: Path) -> None:
     run = replay.planned_runs(1)[0]
     command = replay.launch_command(tmp_path, run)
@@ -383,7 +473,6 @@ def test_a_launch_command_carries_the_headless_permissions(tmp_path: Path) -> No
     assert granted["additionalDirectories"] == [str(folder / "report")]
     skills = ".claude/skills"
     seal = f"{skills}/sc-troubleshoot-protocol/scripts/proof_seal.py"
-    scoring = f"{skills}/sc-adversarial-protocol/scripts/validate_scoring.py"
     report = f"{folder}/report"
     draft, final = f"{report}/REPORT.md.draft", f"{report}/REPORT.md"
     expected = [f"Read(/{folder}/home/.claude/**)"]
@@ -394,15 +483,12 @@ def test_a_launch_command_carries_the_headless_permissions(tmp_path: Path) -> No
     full = f"{folder}/home/{seal}"
     for path in (f'"{full}"', full, f"~/{seal}"):
         start = f"uv run --no-project python {path}"
-        expected += [f"Bash({start} {tail})" for tail in ("list *", "check *")]
         expected.append(f"Bash({start} --help)")
+        expected += [f"Bash({start} list --report {report})" for report in reports]
         expected += [f"Bash({start} seal --report {report})" for report in reports]
         expected += [
             f"Bash({start} seal --refused --report {report})" for report in reports
         ]
-    full = f"{folder}/home/{scoring}"
-    for path in (f'"{full}"', full, f"~/{scoring}"):
-        expected.append(f"Bash(uv run --no-project --no-sync python -I {path} *)")
     expected += [
         f"Bash(mv {draft} {final})",
         f'Bash(mv "{draft}" "{final}")',
@@ -416,7 +502,6 @@ def test_a_launch_command_carries_the_headless_permissions(tmp_path: Path) -> No
 
     needed = [
         f'uv run --no-project python "{folder}/home/{seal}" seal --report "{draft}"',
-        f'uv run --no-project --no-sync python -I ~/{scoring} "a.json" --render-report',
         f"mv {draft} {final}",
         "date -u +%Y-%m-%dT%H:%M:%SZ",
         'date -u -d "@1700000000" +%Y-%m-%dT%H:%M:%SZ',
@@ -493,12 +578,8 @@ def test_the_seal_script_calls_a_run_makes_are_allowed(tmp_path: Path) -> None:
     paths = [draft, f'"{draft}"', final, f'"{final}"']
     tails = [f"seal --report {path}" for path in paths]
     tails += [f"seal --refused --report {path}" for path in paths]
-    tails += [
-        f'list --report "{final}"',
-        f'list --report "{final}" --pin "0123abcd"',
-        f'check --report "{final}" --package "/tmp/a-package"',
-        "--help",
-    ]
+    tails += [f"list --report {path}" for path in paths]
+    tails += ["--help"]
     refused = [
         f"{start} {tail}"
         for start in starts
@@ -508,10 +589,179 @@ def test_the_seal_script_calls_a_run_makes_are_allowed(tmp_path: Path) -> None:
     assert refused == []
 
 
-# The replay's allow rule for the scoring script takes any arguments, so the
-# script must only read. This is the version that was read and found to write no
-# file. After any edit, read the script for file writes before updating the hash,
-# and narrow the allow rule if it now writes.
+def _settings(out: Path) -> tuple[dict, Path]:
+    """The settings of one run and its folder."""
+    run = replay.planned_runs(1)[0]
+    command = replay.launch_command(out, run)
+    words = shlex.split(command[command.index(" claude -p ") :])
+    return json.loads(words[words.index("--settings") + 1]), out / run.folder
+
+
+def _hook_allows(settings: dict, command: str) -> bool:
+    """Run the settings' PreToolUse hooks on one Bash call, as Claude Code does."""
+    asked = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+    decisions = []
+    for entry in settings.get("hooks", {}).get("PreToolUse", []):
+        assert entry["matcher"] == "Bash"
+        for hook in entry["hooks"]:
+            done = subprocess.run(
+                ["sh", "-c", hook["command"]],
+                input=asked,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            if done.stdout.strip():
+                said = json.loads(done.stdout)["hookSpecificOutput"]
+                decisions.append(said["permissionDecision"])
+    assert set(decisions) <= {"allow"}, decisions
+    return bool(decisions)
+
+
+def _runs(settings: dict, command: str) -> bool:
+    """A deny rule beats both an allow rule and a hook."""
+    permissions = settings["permissions"]
+    if _matched(permissions["deny"], command):
+        return False
+    return _matched(permissions["allow"], command) or _hook_allows(settings, command)
+
+
+def _starts(folder: Path, runner: str, script: str) -> list[str]:
+    full = f"{folder}/home/.claude/skills/{script}"
+    paths = (f'"{full}"', full, f"~/.claude/skills/{script}")
+    return [f"{runner} {path}" for path in paths]
+
+
+SEAL = "sc-troubleshoot-protocol/scripts/proof_seal.py"
+SCORING = "sc-adversarial-protocol/scripts/validate_scoring.py"
+PIN = "0123456789abcdef" * 4
+
+
+def test_no_helper_call_reads_a_file_outside_the_run(tmp_path: Path) -> None:
+    """A ``*`` matches any text, and a repeated or shortened option wins."""
+    settings, folder = _settings(tmp_path)
+    final = f"{folder}/report/REPORT.md"
+    arts = f"{folder}/report/nested/adversarial-1/adversarial"
+    record, names = f"{arts}/scoring-record.json", f"{arts}/candidate-inputs.json"
+    selection = f"{arts}/base-selection.md"
+    other = f"{folder.parent}/run-other/report"
+    seal_tails = [
+        f"list --report {other}/REPORT.md",
+        f"list --report {final} --pin {PIN} --report {other}/REPORT.md",
+        f"list --report {final} --pin {PIN} --rep {other}/REPORT.md",
+        f"list --report {final} --pin {PIN} --report={other}/REPORT.md",
+        f'list --report "{final}" --pin "{PIN}" "--report" {other}/REPORT.md',
+        f"list --pin {PIN} --report {other}/REPORT.md",
+        f"list --report {folder}/report/../../run-other/report/REPORT.md --pin {PIN}",
+        f"check --report {other}/REPORT.md --package {other}",
+        f"check --report {final} --proof-dir /etc --pin {PIN}",
+    ]
+    checked = f"{record} --candidates {names}"
+    scoring_tails = [
+        f"{other}/scoring-record.json --candidates {names} --render-report",
+        f"{record} --candidates {other}/candidate-inputs.json --render-report",
+        f"{checked} --report {other}/base-selection.md",
+        f"{checked} --render-report --candidates /etc/hostname",
+        f"{checked} --render-report --cand=/etc/hostname",
+        f"{checked} --report {selection} --report /etc/hostname",
+        f"/etc/hostname --candidates {names} --render-report",
+        f"{arts}/../../../../run-other/scoring-record.json --candidates {names}"
+        " --render-report",
+        f"{checked} --render-report > /tmp/elsewhere.md",
+        f"{checked} --render-report > {folder}/target/base-selection.md",
+        f"{checked} --render-report $(cat /etc/hostname)",
+        f'"{other}/scoring-record.json" --candidates "{names}" --render-report',
+        f'"{record}" --candidates "{other}/candidate-inputs.json" --render-report',
+        f'"{record}" --candidates "{names}" --report "{other}/base-selection.md"',
+        f'"{arts}/../../../../run-other/scoring-record.json" --candidates "{names}"'
+        " --render-report",
+        f'"{record}" --candidates "{names}" --render-report > "/tmp/elsewhere.md"',
+    ]
+    commands = [
+        f"{start} {tail}"
+        for start in _starts(folder, "uv run --no-project python", SEAL)
+        for tail in seal_tails
+    ]
+    commands += [
+        f"{start} {tail}"
+        for start in _starts(folder, "uv run --no-project --no-sync python -I", SCORING)
+        for tail in scoring_tails
+    ]
+    assert [command for command in commands if _runs(settings, command)] == []
+
+
+def test_the_hook_approves_no_command_with_more_after_the_call(tmp_path: Path) -> None:
+    """The hook answers for the whole command, so it matches the call alone."""
+    settings, folder = _settings(tmp_path)
+    start = _starts(folder, "uv run --no-project python", SEAL)[0]
+    call = f"{start} list --report {folder}/report/REPORT.md --pin {PIN}"
+    assert _hook_allows(settings, call)
+    for more in ("\nrm -rf x", "; cat /etc/hostname", " && env", " | sh", "\n"):
+        assert not _hook_allows(settings, call + more), more
+    assert not _hook_allows(settings, "true; " + call)
+
+
+def test_the_helper_calls_of_a_run_are_allowed(tmp_path: Path) -> None:
+    settings, folder = _settings(tmp_path)
+    report = f"{folder}/report"
+    commands = []
+    for start in _starts(folder, "uv run --no-project python", SEAL):
+        for path in (f"{report}/REPORT.md", f"{report}/REPORT.md.draft"):
+            for report_arg, pin in ((path, PIN), (f'"{path}"', f'"{PIN}"')):
+                call = f"{start} list --report {report_arg} --pin {pin}"
+                commands += [call, f"{call} 2>&1"]
+    for start in _starts(folder, "uv run --no-project --no-sync python -I", SCORING):
+        for arts in (
+            f"{report}/nested/adversarial-1/adversarial",
+            f"{report}/adversarial/adversarial",
+        ):
+            for quote in ('"', ""):
+                record = f"{quote}{arts}/scoring-record.json{quote}"
+                names = f"{quote}{arts}/candidate-inputs.json{quote}"
+                selection = f"{quote}{arts}/base-selection.md{quote}"
+                checked = f"{start} {record} --candidates {names}"
+                saved = f"{quote}{arts}/validated-scoring.json{quote}"
+                commands += [
+                    f"{checked} --render-report",
+                    f"{checked} --render-report > {selection}",
+                    f"{checked} --report {selection}",
+                    f"{checked} --report {selection} > {saved}",
+                    f"{checked} --report {selection} 2>&1",
+                ]
+    assert [command for command in commands if not _runs(settings, command)] == []
+
+
+def test_the_commands_the_references_give_are_allowed(tmp_path: Path) -> None:
+    """The forms the two skills write, read from their own reference files."""
+    settings, folder = _settings(tmp_path)
+    skills = replay.REPO / "src" / "superclaude" / "skills"
+    report = f"{folder}/report"
+    written = {
+        "<resolved-skill>": f"{folder}/home/.claude/skills/sc-adversarial-protocol",
+        "<skill-dir>": f"{folder}/home/.claude/skills/sc-troubleshoot-protocol",
+        "<artifacts-dir>": f"{report}/nested/adversarial-1/adversarial",
+        "<report>": f"{report}/REPORT.md",
+        "<hash>": PIN,
+    }
+    found = []
+    for ref in (
+        "sc-adversarial-protocol/refs/scoring-protocol.md",
+        "sc-troubleshoot-protocol/refs/hardening-output-contract.md",
+    ):
+        for line in (skills / ref).read_text().splitlines():
+            if not line.startswith("uv run ") or " check " in line:
+                continue  # ``check`` follows a fix, and a replay makes none
+            for form in (re.sub(r" \[(.*)\]", "", line), re.sub(r"[\[\]]", "", line)):
+                for name, value in written.items():
+                    form = form.replace(name, value)
+                found.append(form)
+    assert len(found) == 10, found
+    assert [command for command in found if not _runs(settings, command)] == []
+
+
+# The replay lets the scoring script run on files of the run, so the script must
+# only read. This is the version that was read and found to write no file. After
+# any edit, read the script for file writes before updating the hash.
 SCORING_SCRIPT_SHA256 = (
     "dcfdc994643264f199c1192323059b0ffdae2a52076d54ee19b93f5108e03d84"
 )

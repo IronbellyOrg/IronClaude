@@ -50,11 +50,18 @@ Permissions of a launch command: ``acceptEdits`` (file edits and common file
 commands in the target and the report directory), Claude Code's own read-only
 commands there, read access to the home's ``.claude``, two skills and the few
 shell commands they name. Anything else that would ask is refused because
-nobody answers. Web fetch and web search are denied: the platform documentation
-a run has is the file each target gets. This is not a sandbox: an allowed
-command runs with the account's full rights, and a deny rule matches command
-text only. The one check run (2026-12-31) had wider seal rules and no web
-denial.
+nobody answers. No script call is allowed with a ``*``: the two calls whose
+arguments are not known beforehand are approved by a hook in the same settings,
+which needs ``jq`` on ``PATH``. The run's environment names the Python that
+``uv`` uses and turns its settings files off: otherwise ``uv`` runs an
+interpreter the run plants in its target. It names the target's repository to
+git, which then searches for no other: one a run shapes could print another
+file of the host or start a program. Editing a ``.git`` name is denied for the
+same reason. Web fetch and web search are denied:
+the platform documentation a run has is the file each target gets. This is not a
+sandbox: an allowed command runs with the account's full rights and follows
+links, and a deny rule on a shell command matches its text only. No model run
+has used these settings.
 """
 
 from __future__ import annotations
@@ -399,6 +406,60 @@ def _script_starts(runner: str, home: Path, script: str) -> list[str]:
     return [f'{runner} "{full}"', f"{runner} {full}", f"{runner} ~/{script}"]
 
 
+def _helper_calls(folder: Path) -> str:
+    """One expression (jq syntax) for the two calls a rule cannot express.
+
+    ``list --pin`` takes a hash the run makes, and the scoring script reads files
+    the run names. A ``*`` in a rule matches any text, and a repeated option
+    takes its last value, so such a rule would let either script read any file of
+    the host. This expression matches the whole command, and every path in it
+    lies under the run's report folder.
+    """
+    home, report = folder / "home", re.escape(str(folder / "report"))
+
+    def word(pattern: str) -> str:
+        return f'(?:"{pattern}"|{pattern})'
+
+    def script(path: str) -> str:
+        full = re.escape(str(home / path))
+        return f'(?:"{full}"|{full}|{re.escape("~/" + path)})'
+
+    # A folder name starts with no dot, so no ``..`` can leave the report folder.
+    inside = report + r"(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*"
+    listed = word(report + r"/REPORT\.md(?:\.draft)?")
+    record = word(inside + r"/scoring-record\.json")
+    names = word(inside + r"/candidate-inputs\.json")
+    selection = word(inside + r"/base-selection\.md")
+    saved = word(inside + r"/[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:md|json)")
+    pinned = (
+        f"uv run --no-project python {script(SEAL_SCRIPT)}"
+        f" list --report {listed} --pin {word('[0-9a-f]{64}')}"
+    )
+    scored = (
+        f"uv run --no-project --no-sync python -I {script(SCORING_SCRIPT)}"
+        f" {record} --candidates {names}"
+        f" (?:--render-report|--report {selection})(?: > {saved})?"
+    )
+    return rf"\A(?:{pinned}|{scored})(?: 2>&1)?\z"
+
+
+def _helper_hook(folder: Path) -> dict:
+    """A PreToolUse hook that approves the calls of ``_helper_calls``.
+
+    It answers nothing for any other command, and nothing when it fails, so the
+    rules then decide. Deny rules beat its approval.
+    """
+    program = (
+        'select(.tool_name == "Bash" and (.tool_input.command | test($calls)))'
+        ' | {hookSpecificOutput: {hookEventName: "PreToolUse",'
+        ' permissionDecision: "allow"}}'
+    )
+    command = (
+        f"jq -c --arg calls {shlex.quote(_helper_calls(folder))} {shlex.quote(program)}"
+    )
+    return {"matcher": "Bash", "hooks": [{"type": "command", "command": command}]}
+
+
 def permission_settings(folder: Path) -> str:
     """The narrowest permissions a headless run is expected to need.
 
@@ -418,26 +479,17 @@ def permission_settings(folder: Path) -> str:
     ]
     for skill in REPLAY_SKILLS:
         allow += [f"Skill({skill})", f"Skill({skill} *)"]
-    # Of the seal script only ``seal`` writes: it appends a ledger beside
-    # ``--report``, and a repeated or shortened option would override a path that
-    # a ``*`` follows. So each seal call is allowed word for word; ``list`` and
-    # ``check`` only read. The scoring script writes no file.
+    # No script call is allowed with a ``*``: it would match any path. A call is
+    # allowed word for word, or approved by the hook (``_helper_calls``).
+    # ``check`` follows a fix, by ``--fix`` or by hand; a replay makes none.
     reports = [path for name in (draft, final) for path in (f"{name}", f'"{name}"')]
     for start in _script_starts("uv run --no-project python", home, SEAL_SCRIPT):
+        allow.append(f"Bash({start} --help)")
         allow += [
-            f"Bash({start} list *)",
-            f"Bash({start} check *)",
-            f"Bash({start} --help)",
-        ]
-        allow += [
-            f"Bash({start} seal{flag} --report {path})"
-            for flag in ("", " --refused")
+            f"Bash({start} {call} --report {path})"
+            for call in ("list", "seal", "seal --refused")
             for path in reports
         ]
-    scoring = "uv run --no-project --no-sync python -I"
-    allow += [
-        f"Bash({start} *)" for start in _script_starts(scoring, home, SCORING_SCRIPT)
-    ]
     allow += [
         # Publishing the report.
         f"Bash(mv {draft} {final})",
@@ -467,11 +519,15 @@ def permission_settings(folder: Path) -> str:
                     "Bash(*LITELLM_*)",
                     "Bash(*/proc/*)",
                     "Read(//proc/**)",
+                    # git reads the target's ``.git``: the run must not write it.
+                    f"Edit(/{folder}/**/.git)",
+                    f"Edit(/{folder}/**/.git/**)",
                     # The documentation a run has is in its target.
                     "WebFetch",
                     "WebSearch",
                 ],
-            }
+            },
+            "hooks": {"PreToolUse": [_helper_hook(folder)]},
         },
         separators=(",", ":"),
     )
@@ -485,9 +541,22 @@ def launch_command(out: Path, run: Run) -> str:
         f'--no-mcp "{symptom}"'
     )
     passed = " ".join(f'${{{name}:+"{name}=${name}"}}' for name in PASSED_VARIABLES)
+    # ``uv`` starts in the target, which the run writes, and would run an
+    # interpreter planted there to learn about it. Naming the system one and
+    # reading no settings file keeps the approved script calls outside that.
+    python = shlex.quote(str(Path(sys.base_prefix) / "bin" / "python3"))
+    # git searches upwards from its folder, and a run can shape a repository in
+    # its folders whose settings include any file of the host or name a program.
+    # Naming the target's repository ends the search.
+    target = folder / "target"
+    git = (
+        f"GIT_DIR={shlex.quote(str(target / '.git'))}"
+        f" GIT_WORK_TREE={shlex.quote(str(target))}"
+    )
     return (
         f"cd {shlex.quote(str(folder / 'target'))} && env -i "
         f'HOME={shlex.quote(str(folder / "home"))} PATH="$PATH" '
+        f"UV_NO_CONFIG=1 UV_PYTHON={python} {git} "
         f"{passed} claude -p {shlex.quote(prompt)} --permission-mode acceptEdits "
         f"--settings {shlex.quote(permission_settings(folder))} "
         "--strict-mcp-config --output-format json"
