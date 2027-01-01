@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Refuse a project ``reflect-reviewer`` definition that is not read-only.
+"""Refuse a project ``reflect-reviewer`` definition that is not the installed one.
 
 Agents resolve by name and a project copy under ``.claude/agents`` wins, so a
-reviewed checkout can replace the shipped reviewer. Exit 0: every project
-definition of that name keeps the shipped limits (or none exists). Exit 1: do not
-start the reviewer. Anything this cannot read plainly is refused.
-
-shortcut: checks the frontmatter limits, not the instructions below it; pin the
-body by digest when a development checkout no longer needs to differ.
+reviewed checkout can replace the shipped reviewer, its tools or its instructions.
+Exit 0: every project definition of that name is byte for byte the user's
+installed file (or none exists). Exit 1: do not start the reviewer. Anything this
+cannot read plainly is refused.
 """
 
 from __future__ import annotations
@@ -18,23 +16,6 @@ import sys
 from pathlib import Path
 
 NAME = "reflect-reviewer"
-TOOLS = frozenset(
-    {
-        "Read",
-        "Grep",
-        "Glob",
-        "mcp__litellm__augment_code-augment_code_search",
-        "mcp__auggie__codebase-retrieval",  # or mcp__litellm__augment_code-augment_code_search
-        "mcp__codegraph__codegraph_search",
-        "mcp__codegraph__codegraph_node",
-        "mcp__codegraph__codegraph_callers",
-        "mcp__codegraph__codegraph_impact",
-    }
-)
-# No key outside this set: hooks, mcpServers and skills each add capability.
-KEYS = frozenset(
-    {"name", "description", "category", "tools", "model", "maxTurns", "permissionMode"}
-)
 _BLOCK = re.compile(r"^---\s*\n([\s\S]*?)---\s*\n?")
 # A value that opens a quote, block or flow can swallow the lines after it.
 _OPENERS = tuple("\"'|>[{&*!")
@@ -63,7 +44,7 @@ def _is_plain(line: str) -> bool:
     return not line.strip() or bool(match and not match.group(2).startswith(_OPENERS))
 
 
-def problem(text: str) -> str | None:
+def problem(text: str, trusted: str | None) -> str | None:
     """Why this agent file must not stand in for the reviewer, or None."""
     # Claude Code counts this mark as white space and Python does not.
     if "\ufeff" in text.removeprefix("\ufeff"):
@@ -86,39 +67,21 @@ def problem(text: str) -> str | None:
         if (NAME in joined or "\\" in joined) and not all(map(_is_plain, front)):
             return "its name cannot be read plainly"
         return None
-    fields: dict[str, str] = {}
-    for line in front:
-        if not line.strip():
-            continue
-        match = _LINE.match(line)
-        if not line.replace("\t", " ").isprintable():
-            return "frontmatter holds a hidden line break or control character"
-        if match and match.group(2).startswith(_OPENERS):
-            return f"value not written plainly: {line.strip()[:60]!r}"
-        if not match or match.group(1) not in KEYS or match.group(1) in fields:
-            return f"frontmatter line not allowed: {line.strip()[:60]!r}"
-        fields[match.group(1)] = match.group(2)
-    if "tools" not in fields:
-        return "no tools line, so it would get every tool"
-    extra = {tool.strip() for tool in fields["tools"].split(",")} - TOOLS
-    if extra:
-        return f"tools outside the read-only set: {sorted(extra)}"
-    if fields.get("permissionMode", "plan") != "plan":
-        return "permissionMode is not plan"
+    if text != trusted:
+        return "differs from the installed reviewer; run `superclaude install` if the project copy is yours"
     return None
 
 
-def _file_problem(path: Path) -> str | None:
+def _read(path: Path) -> str | None:
+    """The text of a regular file no larger than MAX_BYTES, else None."""
     try:
         if not path.is_file():  # a device or pipe would never end
-            return "not a regular file"
+            return None
         with path.open("rb") as handle:
             data = handle.read(MAX_BYTES + 1)
-        if len(data) > MAX_BYTES:
-            return "too large to be an agent definition"
-        return problem(data.decode("utf-8"))
+        return None if len(data) > MAX_BYTES else data.decode("utf-8")
     except (OSError, UnicodeDecodeError):
-        return "it cannot be read"
+        return None
 
 
 def check(start: Path, home: Path, added: tuple[Path, ...] = ()) -> list[str]:
@@ -126,6 +89,7 @@ def check(start: Path, home: Path, added: tuple[Path, ...] = ()) -> list[str]:
     refused: list[str] = []
     seen: set[str] = set()
     entries = 0
+    trusted = _read(home / ".claude/agents" / f"{NAME}.md")
     folders = [f for s in (start, *added) for f in (s, *s.parents)]
     for folder in folders:
         if folder == home:  # the user's own installed agents
@@ -143,7 +107,12 @@ def check(start: Path, home: Path, added: tuple[Path, ...] = ()) -> list[str]:
                 if not name.endswith(".md"):
                     continue
                 path = Path(root) / name
-                why = _file_problem(path)
+                text = _read(path)
+                why = (
+                    "not a regular, readable file of agent size"
+                    if text is None
+                    else problem(text, trusted)
+                )
                 if why:
                     refused.append(f"{path}: {why}")
     return refused
