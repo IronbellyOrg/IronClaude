@@ -1842,3 +1842,111 @@ def test_a_new_study_folder_adds_a_model_and_the_first_still_rebuilds(tmp_path):
         (s.out / "score.json").read_bytes(),
         (s.out / "score.md").read_bytes(),
     ) == before
+
+
+# ---------------------------------------------------------------- review findings
+
+
+def test_detectable_change_uses_the_two_sided_value(tmp_path):
+    s = Scored(tmp_path, defect=8, keys=2)
+    s.fill(MODELS["base"][0], cases=s.cases[:1], found=(("D01",), True))
+    s.fill(MODELS["base"][0], cases=s.cases[1:], found=MISS)
+    s.fill(MODELS["good"][0], found=(("D01",), True))
+    s.fill(MODELS["bad"][0], found=MISS)
+    s.fill(MODELS["flat"][0], found=MISS)
+    good = s.table()["arms"]["good"]["comparisons"]["base"]
+    # seven differences of 1 and one of 0: sd = sqrt(1/8), so sd / sqrt(8) = 1/8
+    assert good["detectable_change"] == pytest.approx((1.960 + 0.842) / 8)
+
+
+def failed_attempt(s: Scored, cid, model, rep, tokens=None) -> None:
+    """A timed-out attempt, written before the call's next row."""
+    row = {
+        "case": cid,
+        "model": model,
+        "seat": 1,
+        "rep": rep,
+        "attempt": 1,
+        "pilot_round": 0,
+        "freeze": s.hash,
+        "finished": False,
+        "valid": False,
+        "error": "timeout",
+        "seconds": 900.0,
+        "tokens": dict.fromkeys(run.COUNTS, tokens),
+        "usd": None,
+        "reply": None,
+    }
+    run.append_line(s.out, s.out / "runs" / f"{cid}--{model}.jsonl", row)
+
+
+@pytest.mark.parametrize("recorded", [None, 7])
+def test_a_failed_attempt_before_the_retry_counts(tmp_path, recorded):
+    arms = [{"id": "base", "seats": [SONNET]}, {"id": "slow", "seats": [HAIKU]}]
+    s = Scored(tmp_path, arms=arms)
+    s.fill(SONNET)
+    for cid in s.cases:
+        for rep in (1, 2, 3):
+            failed_attempt(s, cid, HAIKU, rep, recorded)
+            s.add(cid, HAIKU, rep)
+    slow = s.table()["arms"]["slow"]
+    assert slow["seconds"] == 910.0 and slow["seconds_summed"] == 910.0
+    assert slow["usd"] is None and not slow["usd_known"]
+    if recorded is None:
+        assert slow["tokens"] is None and not slow["tokens_known"]
+    else:
+        assert slow["tokens"] == 4 * (100 + recorded)
+
+
+def test_unrecorded_tokens_of_invalid_runs_are_not_zero(tmp_path):
+    arms = [{"id": "base", "seats": [SONNET]}, {"id": "slow", "seats": [HAIKU]}]
+    s = Scored(tmp_path, arms=arms)
+    s.fill(SONNET)
+    s.fill(HAIKU, cases=s.cases[1:])
+    for rep in (1, 2, 3):
+        failed_attempt(s, s.cases[0], HAIKU, rep)
+    assert s.table()["arms"]["slow"]["invalid_tokens"] is None
+    row = next(
+        line
+        for line in (s.out / "score.md").read_text().splitlines()
+        if line.startswith("| slow |")
+    )
+    assert "| not recorded |" in row
+
+
+def test_a_pilot_calls_only_what_it_grades(tmp_path):
+    root = make_study(tmp_path / "study", defect=("S1", "S2", "T1"), repeats=2)
+    fake = Fake(tmp_path)
+    out = tmp_path / "results"
+    run.run(root, out, pilot=1, deps=fake.deps())
+    rows = run.read_rows(out / "pilot-1")
+    assert len(fake.calls) == len(score.planned(studies.load(root), 1))
+    assert {(r["case"], r["rep"]) for r in rows} == {("S1", 1), ("T1", 1)}
+    for bad, named in (({"case": "S2"}, "--case S2"), ({"rep": 2}, "--rep 2")):
+        with pytest.raises(click.ClickException, match=named):
+            run.run(root, out, pilot=1, deps=fake.deps(), **bad)
+
+
+@pytest.mark.parametrize("changed", ["nothing", "model", "key"])
+def test_a_resumed_key_check_asks_again_after_a_change(tmp_path, changed):
+    root = make_study(tmp_path / "study", defect=("S1", "T1"), clean=())
+    out = tmp_path / "key-check.json"
+    good = {"reply": answer("D01", "D02")}
+
+    def interrupted(model, prompt):
+        if "# T1\n" in prompt:
+            raise KeyboardInterrupt
+        return good
+
+    first = Fake(tmp_path, interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        run.check_keys(root, out, CHECKER, deps=first.deps())
+    model = SOL if changed == "model" else CHECKER
+    if changed == "key":
+        items = key_items("S1")
+        items[0]["text"] = "S1: another reading of rule 1"
+        write(root / "keys" / "S1.json", {"items": items})
+    second = Fake(tmp_path, key_replies({"S1": [good], "T1": [good]}))
+    run.check_keys(root, out, model, deps=second.deps())
+    asked = ["S1" if "# S1\n" in c["prompt"] else "T1" for c in second.calls]
+    assert asked == (["T1"] if changed == "nothing" else ["S1", "T1"])

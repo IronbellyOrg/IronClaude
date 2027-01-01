@@ -189,7 +189,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 10,
-     "detectable_change": 0.027633333222799997,
+     "detectable_change": 0.031133333208799994,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 2,
      "measures": {
@@ -270,7 +270,7 @@
     },
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.020724999917099994,
+     "detectable_change": 0.023349999906599996,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 1,
      "measures": {
@@ -639,7 +639,7 @@
     },
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.020724999917099994,
+     "detectable_change": 0.023349999906599996,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 0,
      "measures": {
@@ -932,7 +932,7 @@
     },
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.020724999917099994,
+     "detectable_change": 0.023349999906599996,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 0,
      "measures": {
@@ -1044,10 +1044,10 @@
      "false_block": null,
      "false_pass": 0.0,
      "precision": 0.9259259259259259,
-     "seconds": 551.5072553846209,
-     "seconds_summed": 551.5072553846209,
-     "tokens": 54533.666666666664,
-     "tokens_known": true,
+     "seconds": 851.5783768029263,
+     "seconds_summed": 851.5783768029263,
+     "tokens": null,
+     "tokens_known": false,
      "usd": null,
      "usd_known": false,
      "valid_runs": 3
@@ -1119,10 +1119,10 @@
      "false_block": 0.0,
      "false_pass": null,
      "precision": null,
-     "seconds": 796.2306793830357,
-     "seconds_summed": 796.2306793830357,
-     "tokens": 76305.0,
-     "tokens_known": true,
+     "seconds": 1096.3038593623787,
+     "seconds_summed": 1096.3038593623787,
+     "tokens": null,
+     "tokens_known": false,
      "usd": null,
      "usd_known": false,
      "valid_runs": 3
@@ -1134,10 +1134,10 @@
      "false_block": null,
      "false_pass": 0.0,
      "precision": 1.0,
-     "seconds": 386.23588417004794,
-     "seconds_summed": 386.23588417004794,
-     "tokens": 40669.333333333336,
-     "tokens_known": true,
+     "seconds": 686.2930896804513,
+     "seconds_summed": 686.2930896804513,
+     "tokens": null,
+     "tokens_known": false,
      "usd": null,
      "usd_known": false,
      "valid_runs": 3
@@ -1164,10 +1164,10 @@
      "false_block": null,
      "false_pass": 0.0,
      "precision": 1.0,
-     "seconds": 489.5485949922974,
-     "seconds_summed": 489.5485949922974,
-     "tokens": 55884.0,
-     "tokens_known": true,
+     "seconds": 789.623022724331,
+     "seconds_summed": 789.623022724331,
+     "tokens": null,
+     "tokens_known": false,
      "usd": null,
      "usd_known": false,
      "valid_runs": 3
@@ -1211,7 +1211,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 10,
-     "detectable_change": 0.04145000008289999,
+     "detectable_change": 0.04670000009339999,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 1,
      "measures": {
@@ -1256,28 +1256,24 @@
        "n": 10
       },
       "seconds": {
-       "difference": 458.6196940096364,
+       "difference": 567.7356880678182,
        "interval": [
-        398.12602378436367,
-        527.7824171721818
+        470.1915367986363,
+        687.4937719234546
        ],
        "n": 11
       },
       "seconds_summed": {
-       "difference": 458.6196940096364,
+       "difference": 567.7356880678182,
        "interval": [
-        398.12602378436367,
-        527.7824171721818
+        470.1915367986363,
+        687.4937719234546
        ],
        "n": 11
       },
       "tokens": {
-       "difference": 35388.66666666673,
-       "interval": [
-        30713.363636363727,
-        40880.72727272727
-       ],
-       "n": 11
+       "difference": null,
+       "not_recorded": true
       },
       "usd": {
        "difference": null,
@@ -1292,7 +1288,7 @@
     },
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.020724999917099994,
+     "detectable_change": 0.023349999906599996,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 1,
      "measures": {
@@ -1337,28 +1333,24 @@
        "n": 10
       },
       "seconds": {
-       "difference": 438.97053928554544,
+       "difference": 548.0865333436363,
        "interval": [
-        384.4805218378182,
-        500.19852501727274
+        442.33318339463636,
+        670.5274048735454
        ],
        "n": 11
       },
       "seconds_summed": {
-       "difference": 438.97053928554544,
+       "difference": 548.0865333436363,
        "interval": [
-        384.4805218378182,
-        500.19852501727274
+        442.33318339463636,
+        670.5274048735454
        ],
        "n": 11
       },
       "tokens": {
-       "difference": 33481.51515151536,
-       "interval": [
-        29311.606060606366,
-        37864.51515151536
-       ],
-       "n": 11
+       "difference": null,
+       "not_recorded": true
       },
       "usd": {
        "difference": null,
@@ -1374,19 +1366,19 @@
    },
    "false_block": 0.0,
    "false_pass": 0.0,
-   "invalid_tokens": 0,
+   "invalid_tokens": null,
    "no_valid_case": false,
-   "pareto": "no",
+   "pareto": "not computed",
    "pareto_cases": 10,
    "planned": 36,
    "precision": 0.9725108225108225,
    "seats": [
     "grok-4.7"
    ],
-   "seconds": 527.5484780898797,
-   "seconds_summed": 527.5484780898797,
-   "tokens": 54388.78787878787,
-   "tokens_known": true,
+   "seconds": 636.6644721480693,
+   "seconds_summed": 636.6644721480693,
+   "tokens": null,
+   "tokens_known": false,
    "usd": null,
    "usd_known": false,
    "valid_runs": 33
@@ -1570,7 +1562,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 9,
-     "detectable_change": 0.041513916698629666,
+     "detectable_change": 0.046772012299783,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 3,
      "measures": {
@@ -1655,7 +1647,7 @@
     },
     "sonnet55": {
      "cases": 9,
-     "detectable_change": 0.039045496872603606,
+     "detectable_change": 0.04399094581304194,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 2,
      "measures": {
@@ -1937,7 +1929,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 9,
-     "detectable_change": 0.023027777685666665,
+     "detectable_change": 0.02594444434066667,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 1,
      "measures": {
@@ -2298,7 +2290,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 9,
-     "detectable_change": 0.023027777685666665,
+     "detectable_change": 0.02594444434066667,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 1,
      "measures": {
@@ -2668,7 +2660,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 10,
-     "detectable_change": 0.1275705637247254,
+     "detectable_change": 0.1437284758973384,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 9,
      "measures": {
@@ -2749,7 +2741,7 @@
     },
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.13395755355858052,
+     "detectable_change": 0.15092443308047554,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 8,
      "measures": {
@@ -3037,7 +3029,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 10,
-     "detectable_change": 0.045824699203407294,
+     "detectable_change": 0.051628792588639824,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 3,
      "measures": {
@@ -3118,7 +3110,7 @@
     },
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.03165796029935475,
+     "detectable_change": 0.03566771401640209,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 3,
      "measures": {
@@ -3487,7 +3479,7 @@
     },
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.020724999917099994,
+     "detectable_change": 0.023349999906599996,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 0,
      "measures": {
@@ -3775,7 +3767,7 @@
    "comparisons": {
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.020724999917099994,
+     "detectable_change": 0.023349999906599996,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 0,
      "measures": {
@@ -4067,7 +4059,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 10,
-     "detectable_change": 0.020724999917099994,
+     "detectable_change": 0.023349999906599996,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 1,
      "measures": {
@@ -4359,7 +4351,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 10,
-     "detectable_change": 0.04145000008289999,
+     "detectable_change": 0.04670000009339999,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 1,
      "measures": {
@@ -4440,7 +4432,7 @@
     },
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.04835833336491428,
+     "detectable_change": 0.05448333336891428,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 1,
      "measures": {
@@ -4728,7 +4720,7 @@
    "comparisons": {
     "sonnet": {
      "cases": 10,
-     "detectable_change": 0.020724999917099994,
+     "detectable_change": 0.023349999906599996,
      "first_holm_threshold": 0.004166666666666667,
      "losses": 1,
      "measures": {
@@ -5178,7 +5170,7 @@
     },
     "sonnet55": {
      "cases": 10,
-     "detectable_change": 0.020724999917099994,
+     "detectable_change": 0.023349999906599996,
      "first_holm_threshold": 0.0038461538461538464,
      "losses": 0,
      "measures": {

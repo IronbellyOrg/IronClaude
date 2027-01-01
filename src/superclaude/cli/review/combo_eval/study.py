@@ -171,6 +171,27 @@ class Study:
         return list(dict.fromkeys([*self.seats(), self.judge, *self.second_judges]))
 
 
+def pilot_cases(study: Study) -> list[str]:
+    """The first defect case of each kind (`S1` and `T1`)."""
+    first: dict[str, str] = {}
+    for cid in study.defect_cases:
+        first.setdefault(study.cases[cid].kind, cid)
+    return list(first.values())
+
+
+def planned(study: Study, pilot: int | None = None) -> list[tuple]:
+    """Every (case, model, seat, repeat) the study, or one pilot round, calls for."""
+    wanted = pilot_cases(study) if pilot else list(study.cases)
+    reps = [1] if pilot else range(1, study.repeats + 1)
+    return [
+        (cid, model, seat, rep)
+        for cid in wanted
+        for rep in reps
+        for model, count in study.seats().items()
+        for seat in range(1, count + 1)
+    ]
+
+
 def _field(problems: list[str], field: str, why: str) -> None:
     problems.append(f"study.json: {field}: {why}")
 

@@ -333,6 +333,11 @@ def run(
         raise click.ClickException(f"--model {model}: no arm seats it")
     if rep is not None and not 1 <= rep <= study.repeats:
         raise click.ClickException(f"--rep {rep}: the study has {study.repeats}")
+    if pilot and case is not None and case not in studies.pilot_cases(study):
+        cids = ", ".join(studies.pilot_cases(study))
+        raise click.ClickException(f"--case {case}: a pilot round runs only {cids}")
+    if pilot and rep not in (None, 1):
+        raise click.ClickException(f"--rep {rep}: a pilot round runs repeat 1 only")
     gate = gateway(deps)
     base = out / f"pilot-{pilot}" if pilot else out
     cases.no_link(out, base)
@@ -344,15 +349,11 @@ def run(
         if row["pilot_round"] == (pilot or 0) and row["freeze"] == frozen:
             prior.setdefault(key_of(row), []).append(row)
 
+    # a pilot round calls only what its score grades
     jobs = [
-        (cid, name, seat, turn)
-        for cid in study.cases
-        if case in (None, cid)
-        for turn in range(1, study.repeats + 1)
-        if rep in (None, turn)
-        for name, count in seats.items()
-        if model in (None, name)
-        for seat in range(1, count + 1)
+        job
+        for job in studies.planned(study, pilot)
+        if case in (None, job[0]) and model in (None, job[1]) and rep in (None, job[3])
     ]
     template = PROMPT.read_text("utf-8")
     stop = threading.Event()
@@ -536,7 +537,17 @@ def check_keys(
     prior = read_lines(out.parent, log)
     answers: dict[str, dict] = {}
     for cid in dict.fromkeys(wanted or study.cases):
-        mine = [r for r in prior if r["case"] == cid]
+        case = study.cases[cid]
+        text = CHECK_PROMPT.replace("{{KEY}}", json.dumps(case.key, indent=1)).replace(
+            "{{FILES}}", files_text(case)
+        )
+        # an earlier row counts only for the same checker asked about the same document and key
+        asked = {
+            "case": cid,
+            "model": model,
+            "prompt_sha256": cases.sha(text.encode("utf-8")),
+        }
+        mine = [r for r in prior if all(r.get(k) == v for k, v in asked.items())]
         answered = next((r for r in mine if r["kind"] == "answered"), None)
         if answered:
             answers[cid] = answered["answer"]
@@ -547,17 +558,13 @@ def check_keys(
             raise Stopped(
                 f"case {cid}: the checker was not served as asked in an earlier run"
             )
-        case = study.cases[cid]
-        text = CHECK_PROMPT.replace("{{KEY}}", json.dumps(case.key, indent=1)).replace(
-            "{{FILES}}", files_text(case)
-        )
         while True:
             if failed >= 2:
                 raise Stopped(f"case {cid}: the key check failed and its retry too")
             if unusable >= 2:
                 raise Stopped(f"case {cid}: two unusable key-check replies")
             got = call(model, text, study.effort, deps)
-            row = {"case": cid, "tokens": got.tokens, "served": got.served}
+            row = {**asked, "tokens": got.tokens, "served": got.served}
             answer = None
             if got.error:
                 failed += 1

@@ -28,6 +28,7 @@ from superclaude.cli.review.caller_eval import score as scoring
 from superclaude.cli.review.caller_eval.score import run_figures, summarise
 from superclaude.cli.review.combo_eval import run as combo
 from superclaude.cli.review.combo_eval import study as studies
+from superclaude.cli.review.combo_eval.study import pilot_cases, planned
 from superclaude.cli.review.decide.eval import stats
 
 FIRST, SECOND = "grades", "second-grades"
@@ -43,27 +44,6 @@ def prompts() -> tuple[str, str]:
 
 def report_name(case: str, model: str, seat: int, rep: int) -> str:
     return f"{case}--{model}--{seat}--{rep}"
-
-
-def pilot_cases(study: studies.Study) -> list[str]:
-    """The first defect case of each kind (`S1` and `T1`)."""
-    first: dict[str, str] = {}
-    for cid in study.defect_cases:
-        first.setdefault(study.cases[cid].kind, cid)
-    return list(first.values())
-
-
-def planned(study: studies.Study, pilot: int | None = None) -> list[tuple]:
-    """Every (case, model, seat, repeat) the study, or one pilot round, calls for."""
-    wanted = pilot_cases(study) if pilot else list(study.cases)
-    reps = [1] if pilot else range(1, study.repeats + 1)
-    return [
-        (cid, model, seat, rep)
-        for cid in wanted
-        for rep in reps
-        for model, count in study.seats().items()
-        for seat in range(1, count + 1)
-    ]
 
 
 def sample_of(names: list[str]) -> set[str]:
@@ -557,22 +537,23 @@ def join(reports: Reports, graded: dict, arm: str, cid: str, rep: int) -> dict:
         name = report_name(*key)
         row = valid_row(attempts)
         seats.append((attempts, row, graded.get(name) if row else None))
+    # time, tokens and cost count every attempt, failed ones too; a count one of them did not
+    # record makes the total unknown, never zero
+    spent = [r for attempts, _, _ in seats for r in attempts]
+    counts = [r["tokens"].get(k) for r in spent for k in combo.COUNTS]
     cell = {
         "rep": rep,
         "attempted": any(attempts for attempts, _, _ in seats),
         "valid": all(row and grade for _, row, grade in seats),
-        "all_tokens": sum(
-            r["tokens"].get(k) or 0
-            for attempts, _, _ in seats
-            for r in attempts
-            for k in combo.COUNTS
-        ),
+        "all_tokens": None if None in counts else sum(counts),
     }
     if not cell["valid"]:
         return cell
     found, models, blocking = [], {}, False
-    for number, (_, row, grade) in enumerate(seats, 1):
-        models[f"seat{number}"] = row["tokens"]
+    for number, (attempts, row, grade) in enumerate(seats, 1):
+        models[f"seat{number}"] = {
+            k: sum(r["tokens"].get(k) or 0 for r in attempts) for k in combo.COUNTS
+        }
         parsed = findings.parse_block(row["reply"])["findings"]
         blocking = blocking or any(f["blocking"] for f in parsed)
         for f in grade["findings"]:
@@ -580,8 +561,8 @@ def join(reports: Reports, graded: dict, arm: str, cid: str, rep: int) -> dict:
             if f.get("same_as"):
                 joined["same_as"] = f"s{number}:{f['same_as']}"
             found.append(joined)
-    rows = [row for _, row, _ in seats]
-    prices = [r["usd"] for r in rows]
+    seat_seconds = [sum(r["seconds"] for r in attempts) for attempts, _, _ in seats]
+    prices = [r["usd"] for r in spent]
     cell.update(
         found=found,
         record={
@@ -589,13 +570,11 @@ def join(reports: Reports, graded: dict, arm: str, cid: str, rep: int) -> dict:
             "valid": True,
             "models": models,
             "usd": None if None in prices else sum(prices),
-            "seconds": max(r["seconds"] for r in rows),
+            "seconds": max(seat_seconds),
             "verdict": "fail" if blocking else "pass",
         },
-        seconds_summed=sum(r["seconds"] for r in rows),
-        tokens_known=all(
-            r["tokens"].get(k) is not None for r in rows for k in combo.COUNTS
-        ),
+        seconds_summed=sum(seat_seconds),
+        tokens_known=None not in counts,
     )
     return cell
 
@@ -653,15 +632,14 @@ def arm_figures(reports: Reports, graded: dict, arm: str) -> dict:
             entry["usd"] = None
     summary = summarise(rows).get(arm, {})
     used = [e for e in per_case.values() if not e.get("too_few")]
+    wasted = [c["all_tokens"] for g in cells.values() for c in g if not c["valid"]]
     total = {
         "seats": study.arms[arm],
         "cases": per_case,
         "valid_runs": sum(e["valid_runs"] for e in per_case.values()),
         "attempted": sum(e["attempted"] for e in per_case.values()),
         "planned": len(wanted) * len(reps),
-        "invalid_tokens": sum(
-            c["all_tokens"] for g in cells.values() for c in g if not c["valid"]
-        ),
+        "invalid_tokens": None if None in wasted else sum(wasted),
     }
     for name in (*QUALITY, "tokens", "usd", "seconds"):
         total[name] = summary[name]["mean"] if summary else None
@@ -735,7 +713,8 @@ def compare(study: studies.Study, arms: dict) -> None:
             result["wins"], result["losses"] = wins, losses
             result["p"] = stats.sign_test(wins, losses)
             sd = statistics.stdev(main)
-            result["detectable_change"] = (1.645 + 0.842) * sd / math.sqrt(len(main))
+            # 1.960: two-sided 5%, as the sign test beside it; 0.842: 80% power
+            result["detectable_change"] = (1.960 + 0.842) * sd / math.sqrt(len(main))
             result["smallest_p"] = stats.sign_test(len(main), 0)
             tested[aid] = result
         others = sorted(
@@ -910,7 +889,7 @@ def markdown(result: dict) -> str:
             ", ".join(data["seats"]),
             f"{data['valid_runs']} of {data['attempted']}",
             *_cells(data),
-            data["invalid_tokens"],
+            NOT_RECORDED if data["invalid_tokens"] is None else data["invalid_tokens"],
             *(_verdict(data["comparisons"].get(b)) for b in bases),
             data["pareto"],
         ]

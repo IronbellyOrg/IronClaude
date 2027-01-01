@@ -16,7 +16,7 @@
 | ember | muse-ember-1.1 | 36 of 36 | 0.983 | 0.963 | 0.902 | 0.000 | 0.167 | 24190 | 58.5 | 58.5 | not recorded | 0 | -0.017 [-0.042, +0.000] not resolved | -0.008 [-0.025, +0.000] not resolved | yes |
 | wonder | muse-wonder-1.0 | 36 of 36 | 0.992 | 0.967 | 0.881 | 0.000 | 0.500 | 20233 | 83.7 | 83.7 | not recorded | 0 | -0.008 [-0.025, +0.000] not resolved | +0.000 [+0.000, +0.000] not resolved | yes |
 | qwen | qwen4-max | 35 of 36 | 0.967 | 0.946 | 0.935 | 0.000 | 0.167 | 19395 | 140.8 | 140.8 | not recorded | 14278 | -0.033 [-0.075, +0.000] not resolved | -0.025 [-0.050, +0.000] not resolved | no |
-| grok | grok-4.7 | 33 of 36 | 0.983 | 0.921 | 0.973 | 0.000 | 0.000 | 54389 | 527.5 | 527.5 | not recorded | 0 | -0.017 [-0.050, +0.000] not resolved | -0.008 [-0.025, +0.000] not resolved | no |
+| grok | grok-4.7 | 33 of 36 | 0.983 | 0.921 | 0.973 | 0.000 | 0.000 | not recorded | 636.7 | 636.7 | not recorded | not recorded | -0.017 [-0.050, +0.000] not resolved | -0.008 [-0.025, +0.000] not resolved | not computed |
 | wonder-sol-ember | muse-wonder-1.0, gpt-6.1-sol, muse-ember-1.1 | 36 of 36 | 1.000 | 0.975 | 0.878 | 0.000 | 0.500 | 55623 | 138.1 | 253.3 | not recorded | 0 | +0.000 [+0.000, +0.000] not resolved | +0.008 [+0.000, +0.025] not resolved | no |
 | ember-sonnet | muse-ember-1.1, claude-sonnet-5-6 | 36 of 36 | 1.000 | 0.992 | 0.903 | 0.000 | 0.167 | 43101 | 76.8 | 126.1 | not recorded | 0 | contains the baseline | +0.008 [+0.000, +0.025] not resolved | no |
 | haiku-luna-luna | claude-haiku-5-5, gpt-6-luna, gpt-6-luna | 32 of 36 | 0.991 | 0.986 | 0.895 | 0.000 | 0.250 | 60695 | 161.4 | 258.6 | not recorded | 231128 | -0.009 [-0.028, +0.000] not resolved | +0.000 [+0.000, +0.000] not resolved | no |
@@ -104,9 +104,9 @@
 | grok | sonnet | precision | 10 | -0.027 | [-0.051, -0.006] |
 | grok | sonnet | false pass | 10 | +0.000 | [+0.000, +0.000] |
 | grok | sonnet | false block | 1 | +0.000 | [+0.000, +0.000] |
-| grok | sonnet | tokens | 11 | +35388.667 | [+30713.364, +40880.727] |
-| grok | sonnet | seconds, seats in parallel (derived) | 11 | +458.620 | [+398.126, +527.782] |
-| grok | sonnet | seconds, seats summed | 11 | +458.620 | [+398.126, +527.782] |
+| grok | sonnet | tokens | - | not recorded | not recorded |
+| grok | sonnet | seconds, seats in parallel (derived) | 11 | +567.736 | [+470.192, +687.494] |
+| grok | sonnet | seconds, seats summed | 11 | +567.736 | [+470.192, +687.494] |
 | grok | sonnet | cost (USD, client estimate) | - | not recorded | not recorded |
 | wonder-sol-ember | sonnet | blocking recall | 10 | +0.000 | [+0.000, +0.000] |
 | wonder-sol-ember | sonnet | all-defect recall | 10 | -0.008 | [-0.037, +0.017] |
@@ -221,9 +221,9 @@
 | grok | sonnet55 | precision | 10 | -0.027 | [-0.051, -0.006] |
 | grok | sonnet55 | false pass | 10 | +0.000 | [+0.000, +0.000] |
 | grok | sonnet55 | false block | 1 | +0.000 | [+0.000, +0.000] |
-| grok | sonnet55 | tokens | 11 | +33481.515 | [+29311.606, +37864.515] |
-| grok | sonnet55 | seconds, seats in parallel (derived) | 11 | +438.971 | [+384.481, +500.199] |
-| grok | sonnet55 | seconds, seats summed | 11 | +438.971 | [+384.481, +500.199] |
+| grok | sonnet55 | tokens | - | not recorded | not recorded |
+| grok | sonnet55 | seconds, seats in parallel (derived) | 11 | +548.087 | [+442.333, +670.527] |
+| grok | sonnet55 | seconds, seats summed | 11 | +548.087 | [+442.333, +670.527] |
 | grok | sonnet55 | cost (USD, client estimate) | - | not recorded | not recorded |
 | wonder-sol-ember | sonnet55 | blocking recall | 10 | +0.008 | [+0.000, +0.025] |
 | wonder-sol-ember | sonnet55 | all-defect recall | 10 | -0.004 | [-0.033, +0.017] |
@@ -275,32 +275,32 @@
 
 | arm | baseline | cases | cases won / lost | sign test p | p after Holm correction | detectable change (unadjusted normal approximation) | smallest two-sided sign-test p at this case count | first Holm threshold | verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| sonnet55 | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0042 | not resolved |
-| haiku | sonnet | 9 | 0 / 3 | 0.2500 | 1.0000 | 0.042 | 0.0039 | 0.0042 | not resolved |
+| sonnet55 | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0042 | not resolved |
+| haiku | sonnet | 9 | 0 / 3 | 0.2500 | 1.0000 | 0.047 | 0.0039 | 0.0042 | not resolved |
 | sol | sonnet | 10 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0020 | 0.0042 | not resolved |
-| terra | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.041 | 0.0020 | 0.0042 | not resolved |
-| luna | sonnet | 10 | 0 / 9 | 0.0039 | 0.0469 | 0.128 | 0.0020 | 0.0042 | worse |
-| ember | sonnet | 10 | 0 / 2 | 0.5000 | 1.0000 | 0.028 | 0.0020 | 0.0042 | not resolved |
-| wonder | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0042 | not resolved |
-| qwen | sonnet | 10 | 0 / 3 | 0.2500 | 1.0000 | 0.046 | 0.0020 | 0.0042 | not resolved |
-| grok | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.041 | 0.0020 | 0.0042 | not resolved |
+| terra | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.047 | 0.0020 | 0.0042 | not resolved |
+| luna | sonnet | 10 | 0 / 9 | 0.0039 | 0.0469 | 0.144 | 0.0020 | 0.0042 | worse |
+| ember | sonnet | 10 | 0 / 2 | 0.5000 | 1.0000 | 0.031 | 0.0020 | 0.0042 | not resolved |
+| wonder | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0042 | not resolved |
+| qwen | sonnet | 10 | 0 / 3 | 0.2500 | 1.0000 | 0.052 | 0.0020 | 0.0042 | not resolved |
+| grok | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.047 | 0.0020 | 0.0042 | not resolved |
 | wonder-sol-ember | sonnet | 10 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0020 | 0.0042 | not resolved |
-| haiku-luna-luna | sonnet | 9 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0039 | 0.0042 | not resolved |
+| haiku-luna-luna | sonnet | 9 | 0 / 1 | 1.0000 | 1.0000 | 0.026 | 0.0039 | 0.0042 | not resolved |
 | ember-luna-luna | sonnet | 10 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0020 | 0.0042 | not resolved |
-| haiku-qwen | sonnet | 9 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0039 | 0.0042 | not resolved |
-| sonnet | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
-| haiku | sonnet55 | 9 | 0 / 2 | 0.5000 | 1.0000 | 0.039 | 0.0039 | 0.0038 | not resolved |
-| sol | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
-| terra | sonnet55 | 10 | 1 / 1 | 1.0000 | 1.0000 | 0.048 | 0.0020 | 0.0038 | not resolved |
-| luna | sonnet55 | 10 | 0 / 8 | 0.0078 | 0.1016 | 0.134 | 0.0020 | 0.0038 | not resolved |
-| ember | sonnet55 | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
+| haiku-qwen | sonnet | 9 | 0 / 1 | 1.0000 | 1.0000 | 0.026 | 0.0039 | 0.0042 | not resolved |
+| sonnet | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
+| haiku | sonnet55 | 9 | 0 / 2 | 0.5000 | 1.0000 | 0.044 | 0.0039 | 0.0038 | not resolved |
+| sol | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
+| terra | sonnet55 | 10 | 1 / 1 | 1.0000 | 1.0000 | 0.054 | 0.0020 | 0.0038 | not resolved |
+| luna | sonnet55 | 10 | 0 / 8 | 0.0078 | 0.1016 | 0.151 | 0.0020 | 0.0038 | not resolved |
+| ember | sonnet55 | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
 | wonder | sonnet55 | 10 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0020 | 0.0038 | not resolved |
-| qwen | sonnet55 | 10 | 0 / 3 | 0.2500 | 1.0000 | 0.032 | 0.0020 | 0.0038 | not resolved |
-| grok | sonnet55 | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
-| wonder-sol-ember | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
-| ember-sonnet | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
+| qwen | sonnet55 | 10 | 0 / 3 | 0.2500 | 1.0000 | 0.036 | 0.0020 | 0.0038 | not resolved |
+| grok | sonnet55 | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
+| wonder-sol-ember | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
+| ember-sonnet | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
 | haiku-luna-luna | sonnet55 | 9 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0039 | 0.0038 | not resolved |
-| ember-luna-luna | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
+| ember-luna-luna | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
 | haiku-qwen | sonnet55 | 9 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0039 | 0.0038 | not resolved |
 
 ## Per case
@@ -415,17 +415,17 @@
 | qwen | T5 | 3 of 3 | 1.000 | 1.000 | 1.000 | 0.000 | not applicable | 18510 | 144.4 | 144.4 | not recorded |
 | qwen | S6 | 3 of 3 | not applicable | not applicable | not applicable | not applicable | 0.000 | 42155 | 331.9 | 331.9 | not recorded |
 | qwen | T6 | 3 of 3 | not applicable | not applicable | 0.500 | not applicable | 0.333 | 30058 | 228.1 | 228.1 | not recorded |
-| grok | S1 | 3 of 3 | 1.000 | 0.875 | 0.926 | 0.000 | not applicable | 54534 | 551.5 | 551.5 | not recorded |
+| grok | S1 | 3 of 3 | 1.000 | 0.875 | 0.926 | 0.000 | not applicable | not recorded | 851.6 | 851.6 | not recorded |
 | grok | S2 | 3 of 3 | 1.000 | 1.000 | 1.000 | 0.000 | not applicable | 47991 | 406.1 | 406.1 | not recorded |
 | grok | S3 | 3 of 3 | 1.000 | 0.958 | 1.000 | 0.000 | not applicable | 51079 | 502.8 | 502.8 | not recorded |
 | grok | S4 | 3 of 3 | 1.000 | 0.875 | 1.000 | 0.000 | not applicable | 48355 | 490.4 | 490.4 | not recorded |
 | grok | S5 | 3 of 3 | 1.000 | 1.000 | 0.902 | 0.000 | not applicable | 53501 | 540.3 | 540.3 | not recorded |
-| grok | T1 | 3 of 3 | 1.000 | 0.833 | 1.000 | 0.000 | not applicable | 40669 | 386.2 | 386.2 | not recorded |
+| grok | T1 | 3 of 3 | 1.000 | 0.833 | 1.000 | 0.000 | not applicable | not recorded | 686.3 | 686.3 | not recorded |
 | grok | T2 | 3 of 3 | 1.000 | 0.875 | 1.000 | 0.000 | not applicable | 59580 | 567.4 | 567.4 | not recorded |
-| grok | T3 | 3 of 3 | 1.000 | 1.000 | 1.000 | 0.000 | not applicable | 55884 | 489.5 | 489.5 | not recorded |
+| grok | T3 | 3 of 3 | 1.000 | 1.000 | 1.000 | 0.000 | not applicable | not recorded | 789.6 | 789.6 | not recorded |
 | grok | T4 | 3 of 3 | 0.833 | 0.833 | 0.952 | 0.000 | not applicable | 54124 | 526.9 | 526.9 | not recorded |
 | grok | T5 | 3 of 3 | 1.000 | 0.958 | 0.944 | 0.000 | not applicable | 56255 | 545.6 | 545.6 | not recorded |
-| grok | S6 | 3 of 3 | not applicable | not applicable | not applicable | not applicable | 0.000 | 76305 | 796.2 | 796.2 | not recorded |
+| grok | S6 | 3 of 3 | not applicable | not applicable | not applicable | not applicable | 0.000 | not recorded | 1096.3 | 1096.3 | not recorded |
 | grok | T6 | 0 of 3 | too few valid runs | too few valid runs | too few valid runs | too few valid runs | too few valid runs | too few valid runs | too few valid runs | too few valid runs | too few valid runs |
 | wonder-sol-ember | S1 | 3 of 3 | 1.000 | 0.875 | 0.970 | 0.000 | not applicable | 58469 | 268.2 | 357.6 | not recorded |
 | wonder-sol-ember | S2 | 3 of 3 | 1.000 | 1.000 | 1.000 | 0.000 | not applicable | 42700 | 77.2 | 175.4 | not recorded |

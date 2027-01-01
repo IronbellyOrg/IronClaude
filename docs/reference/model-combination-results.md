@@ -53,7 +53,7 @@ Copied from `tests/review/combo_eval/study-920/results/score.md`.
 | ember | muse-ember-1.1 | 36 of 36 | 0.983 | 0.963 | 0.902 | 0.000 | 0.167 | 24190 | 58.5 | 58.5 | not recorded | 0 | -0.017 [-0.042, +0.000] not resolved | -0.008 [-0.025, +0.000] not resolved | yes |
 | wonder | muse-wonder-1.0 | 36 of 36 | 0.992 | 0.967 | 0.881 | 0.000 | 0.500 | 20233 | 83.7 | 83.7 | not recorded | 0 | -0.008 [-0.025, +0.000] not resolved | +0.000 [+0.000, +0.000] not resolved | yes |
 | qwen | qwen4-max | 35 of 36 | 0.967 | 0.946 | 0.935 | 0.000 | 0.167 | 19395 | 140.8 | 140.8 | not recorded | 14278 | -0.033 [-0.075, +0.000] not resolved | -0.025 [-0.050, +0.000] not resolved | no |
-| grok | grok-4.7 | 33 of 36 | 0.983 | 0.921 | 0.973 | 0.000 | 0.000 | 54389 | 527.5 | 527.5 | not recorded | 0 | -0.017 [-0.050, +0.000] not resolved | -0.008 [-0.025, +0.000] not resolved | no |
+| grok | grok-4.7 | 33 of 36 | 0.983 | 0.921 | 0.973 | 0.000 | 0.000 | not recorded | 636.7 | 636.7 | not recorded | not recorded | -0.017 [-0.050, +0.000] not resolved | -0.008 [-0.025, +0.000] not resolved | not computed |
 | wonder-sol-ember | muse-wonder-1.0, gpt-6.1-sol, muse-ember-1.1 | 36 of 36 | 1.000 | 0.975 | 0.878 | 0.000 | 0.500 | 55623 | 138.1 | 253.3 | not recorded | 0 | +0.000 [+0.000, +0.000] not resolved | +0.008 [+0.000, +0.025] not resolved | no |
 | ember-sonnet | muse-ember-1.1, claude-sonnet-5-6 | 36 of 36 | 1.000 | 0.992 | 0.903 | 0.000 | 0.167 | 43101 | 76.8 | 126.1 | not recorded | 0 | contains the baseline | +0.008 [+0.000, +0.025] not resolved | no |
 | haiku-luna-luna | claude-haiku-5-5, gpt-6-luna, gpt-6-luna | 32 of 36 | 0.991 | 0.986 | 0.895 | 0.000 | 0.250 | 60695 | 161.4 | 258.6 | not recorded | 231128 | -0.009 [-0.028, +0.000] not resolved | +0.000 [+0.000, +0.000] not resolved | no |
@@ -64,32 +64,32 @@ Copied from `tests/review/combo_eval/study-920/results/score.md`.
 
 | arm | baseline | cases | cases won / lost | sign test p | p after Holm correction | detectable change (unadjusted normal approximation) | smallest two-sided sign-test p at this case count | first Holm threshold | verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| sonnet55 | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0042 | not resolved |
-| haiku | sonnet | 9 | 0 / 3 | 0.2500 | 1.0000 | 0.042 | 0.0039 | 0.0042 | not resolved |
+| sonnet55 | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0042 | not resolved |
+| haiku | sonnet | 9 | 0 / 3 | 0.2500 | 1.0000 | 0.047 | 0.0039 | 0.0042 | not resolved |
 | sol | sonnet | 10 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0020 | 0.0042 | not resolved |
-| terra | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.041 | 0.0020 | 0.0042 | not resolved |
-| luna | sonnet | 10 | 0 / 9 | 0.0039 | 0.0469 | 0.128 | 0.0020 | 0.0042 | worse |
-| ember | sonnet | 10 | 0 / 2 | 0.5000 | 1.0000 | 0.028 | 0.0020 | 0.0042 | not resolved |
-| wonder | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0042 | not resolved |
-| qwen | sonnet | 10 | 0 / 3 | 0.2500 | 1.0000 | 0.046 | 0.0020 | 0.0042 | not resolved |
-| grok | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.041 | 0.0020 | 0.0042 | not resolved |
+| terra | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.047 | 0.0020 | 0.0042 | not resolved |
+| luna | sonnet | 10 | 0 / 9 | 0.0039 | 0.0469 | 0.144 | 0.0020 | 0.0042 | worse |
+| ember | sonnet | 10 | 0 / 2 | 0.5000 | 1.0000 | 0.031 | 0.0020 | 0.0042 | not resolved |
+| wonder | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0042 | not resolved |
+| qwen | sonnet | 10 | 0 / 3 | 0.2500 | 1.0000 | 0.052 | 0.0020 | 0.0042 | not resolved |
+| grok | sonnet | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.047 | 0.0020 | 0.0042 | not resolved |
 | wonder-sol-ember | sonnet | 10 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0020 | 0.0042 | not resolved |
-| haiku-luna-luna | sonnet | 9 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0039 | 0.0042 | not resolved |
+| haiku-luna-luna | sonnet | 9 | 0 / 1 | 1.0000 | 1.0000 | 0.026 | 0.0039 | 0.0042 | not resolved |
 | ember-luna-luna | sonnet | 10 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0020 | 0.0042 | not resolved |
-| haiku-qwen | sonnet | 9 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0039 | 0.0042 | not resolved |
-| sonnet | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
-| haiku | sonnet55 | 9 | 0 / 2 | 0.5000 | 1.0000 | 0.039 | 0.0039 | 0.0038 | not resolved |
-| sol | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
-| terra | sonnet55 | 10 | 1 / 1 | 1.0000 | 1.0000 | 0.048 | 0.0020 | 0.0038 | not resolved |
-| luna | sonnet55 | 10 | 0 / 8 | 0.0078 | 0.1016 | 0.134 | 0.0020 | 0.0038 | not resolved |
-| ember | sonnet55 | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
+| haiku-qwen | sonnet | 9 | 0 / 1 | 1.0000 | 1.0000 | 0.026 | 0.0039 | 0.0042 | not resolved |
+| sonnet | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
+| haiku | sonnet55 | 9 | 0 / 2 | 0.5000 | 1.0000 | 0.044 | 0.0039 | 0.0038 | not resolved |
+| sol | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
+| terra | sonnet55 | 10 | 1 / 1 | 1.0000 | 1.0000 | 0.054 | 0.0020 | 0.0038 | not resolved |
+| luna | sonnet55 | 10 | 0 / 8 | 0.0078 | 0.1016 | 0.151 | 0.0020 | 0.0038 | not resolved |
+| ember | sonnet55 | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
 | wonder | sonnet55 | 10 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0020 | 0.0038 | not resolved |
-| qwen | sonnet55 | 10 | 0 / 3 | 0.2500 | 1.0000 | 0.032 | 0.0020 | 0.0038 | not resolved |
-| grok | sonnet55 | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
-| wonder-sol-ember | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
-| ember-sonnet | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
+| qwen | sonnet55 | 10 | 0 / 3 | 0.2500 | 1.0000 | 0.036 | 0.0020 | 0.0038 | not resolved |
+| grok | sonnet55 | 10 | 0 / 1 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
+| wonder-sol-ember | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
+| ember-sonnet | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
 | haiku-luna-luna | sonnet55 | 9 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0039 | 0.0038 | not resolved |
-| ember-luna-luna | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.021 | 0.0020 | 0.0038 | not resolved |
+| ember-luna-luna | sonnet55 | 10 | 1 / 0 | 1.0000 | 1.0000 | 0.023 | 0.0020 | 0.0038 | not resolved |
 | haiku-qwen | sonnet55 | 9 | 0 / 0 | 1.0000 | 1.0000 | 0.000 | 0.0039 | 0.0038 | not resolved |
 
 `score.md` also has every measure's mean difference from each baseline with its 95% interval, and
@@ -106,11 +106,11 @@ the same figures case by case.
 | precision | Of the distinct findings marked blocking, the share the judge did not grade "not real". |
 | false pass | Share of runs on defective documents in which nothing was marked blocking. |
 | false block | Share of clean-document runs with a blocking finding graded "not real". |
-| tokens | Input, cache read, cache write and output per run, as reported for each call, summed over the seats. |
-| seconds, seats in parallel | The slowest seat's time. It is derived: the calls of a group were not timed as one. |
-| seconds, seats summed | The seats' times added up. |
-| cost | Claude Code's own estimate in USD per run. It is not a bill. |
-| tokens of invalid runs | Recorded tokens of the runs that do not count. A call that recorded none adds nothing. |
+| tokens | Input, cache read, cache write and output per run, over every attempt of every seat. `not recorded` when an attempt recorded none. |
+| seconds, seats in parallel | The slowest seat's time, retries included. It is derived: the calls of a group were not timed as one. |
+| seconds, seats summed | The seats' times added up, retries included. |
+| cost | Claude Code's own estimate in USD per run, over every attempt. It is not a bill. |
+| tokens of invalid runs | Tokens of the runs that do not count. `not recorded` when one of their attempts recorded none. |
 | against a baseline | Mean difference in blocking recall, its 95% interval and the verdict. `contains the baseline` means the group includes that Sonnet, so no verdict is given. |
 | Pareto mark | `yes` when no other arm is at least as good on blocking recall, precision, tokens and parallel seconds and better on one. It is worked out only on the 10 cases that enter every arm's figures (all but S2 and T6), so it can disagree with the averages in this table. |
 
@@ -120,11 +120,13 @@ the same figures case by case.
   3, T6 repeat 1). `haiku`, `haiku-luna-luna` and `haiku-qwen` therefore read 32 of 36, and S2 does
   not count for them.
 - `qwen4-max`: 1 run left out the section (S2 repeat 1).
-- `grok-4.7`: all 3 repeats of T6 hit the 900-second limit, each on both tries. Their token use was
-  not recorded, so the 0 in `tokens of invalid runs` for `grok` does not mean they used none.
+- `grok-4.7`: all 3 repeats of T6 hit the 900-second limit, each on both tries. Four more calls (S1,
+  S6, T1, T3) hit it once and succeeded on the retry. A timed-out attempt records no tokens, so
+  `grok`'s tokens, tokens of invalid runs and token differences read `not recorded`, and it gets no
+  Pareto mark. The waiting time of the retried calls is in its seconds.
 - **Cost is `not recorded`** for every arm that calls a model other than a Claude one: no list or
   managed price was reported for those calls.
-- No time, token, quality or other column is `not recorded` for any arm.
+- No time or quality column is `not recorded` for any arm.
 
 ## Limits
 
@@ -178,5 +180,19 @@ model. `combo-eval` varies the model and measures one review call per seat. It i
 
 ## Changes after the study
 
-None. The study is not frozen or run again for a later code change. When code under the freeze
-changes, `score --replies-only` names the changed files and still rebuilds.
+Code review of the pull request changed four things after the run. The score files and the tables
+above were rebuilt from the saved grades with `score --replies-only`: no model was called, and the
+study was not frozen or run again. `freeze --check` now names the changed files
+(`combo_eval/run.py`, `score.py`, `study.py` and `combo_eval_cmd.py`).
+
+- The detectable change now uses the two-sided value (1.960, not 1.645), like the sign test beside
+  it. Its figures rose by about 13%. No p-value or verdict changed.
+- Time, tokens and cost now count every attempt, not only the one that succeeded. Only `grok` is
+  affected: its seconds rose from 527.5 to 636.7, and its tokens (54389 before) read
+  `not recorded`.
+- A pilot run now calls only the reports its score grades. No figure changed.
+- A key check resumes an earlier answer only for the same model, document and key. No figure
+  changed.
+
+The command also loads the study modules only when a subcommand runs, so that `superclaude` still
+starts on a system without `fcntl`.
