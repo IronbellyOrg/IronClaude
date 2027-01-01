@@ -33,6 +33,13 @@ step is the working checkout, so the checkout must contain the baseline commit
 ``prepare --base <commit>`` picks another commit; ``--base 7f9667775`` gives
 the old arm without the step.
 
+A home holds only what ``INSTALLED`` names, in both arms: the troubleshoot
+command and skill and what they load. A full install would add other skills,
+one of which states the answer to a case. The general instructions file
+(``core/CLAUDE.md``) and what it imports are left out too, so a few pointers in
+the installed text lead nowhere (the reflect skill's lint rules, the task
+skill's rule for proof commands); a run without ``--fix`` needs neither.
+
 Installed skills and commands lose their ``allowed-tools`` line, in both arms:
 it approves the listed tools (every shell command and write, for the
 troubleshoot skill) while the skill is active, so no short allow list would
@@ -43,9 +50,11 @@ Permissions of a launch command: ``acceptEdits`` (file edits and common file
 commands in the target and the report directory), Claude Code's own read-only
 commands there, read access to the home's ``.claude``, two skills and the few
 shell commands they name. Anything else that would ask is refused because
-nobody answers. This is not a sandbox: an allowed command runs with the
-account's full rights, and a deny rule matches command text only. One check run
-(2026-12-31) has run with it.
+nobody answers. Web fetch and web search are denied: the platform documentation
+a run has is the file each target gets. This is not a sandbox: an allowed
+command runs with the account's full rights, and a deny rule matches command
+text only. The one check run (2026-12-31) had wider seal rules and no web
+denial.
 """
 
 from __future__ import annotations
@@ -133,6 +142,23 @@ SAMPLE_ENTRY = {
 }
 PLATFORM_DOC = "platform-reference.md"
 CONTENT = ("skills", "commands", "agents", "core")
+# All that a home holds, by path under ``src/superclaude``; a name ending in "/"
+# is a whole folder. ``proof_seal.py`` loads the two scripts of other skills.
+INSTALLED = (
+    "commands/troubleshoot.md",
+    "commands/adversarial.md",
+    "skills/sc-troubleshoot-protocol/",
+    "skills/sc-adversarial-protocol/",
+    "skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+    "skills/sc-implement-protocol/scripts/archive_workspace.py",
+    "agents/troubleshoot-analyst.md",
+    "agents/confidence-calibrator.md",
+    "agents/evidence-validator.md",
+    "agents/debate-orchestrator.md",
+    "agents/merge-executor.md",
+    "core/WORKER-CONTRACT.md",
+    "core/CODEGRAPH.md",
+)
 # The header of a skill or command, and its pre-approval entry with any lines
 # that continue it.
 FRONT_MATTER = re.compile(rb"\A---\r?\n.*?\n---\r?\n", re.S)
@@ -144,6 +170,8 @@ REPLAY_SKILLS = tuple(
     for prefix in ("sc-", "sc:")
 )
 REPORT_TEMPLATE = ".claude/skills/sc-troubleshoot-protocol/refs/report-template.md"
+SEAL_SCRIPT = ".claude/skills/sc-troubleshoot-protocol/scripts/proof_seal.py"
+SCORING_SCRIPT = ".claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
 # The two sentences the arm without the step also gets, so that both arms are
 # judged by one rule. Nothing else differs from BASE_COMMIT.
 OPENING_SENTENCE = (
@@ -286,6 +314,11 @@ def _installed_path(rel: str) -> str | None:
     parts = rel.split("/")
     if "__pycache__" in parts or parts[-1] == "__init__.py" or rel.endswith(".pyc"):
         return None
+    if not any(
+        rel == name or (name.endswith("/") and rel.startswith(name))
+        for name in INSTALLED
+    ):
+        return None
     top, rest = parts[0], "/".join(parts[1:])
     prefix = {
         "skills": ".claude/skills/",
@@ -360,6 +393,12 @@ def target_files(case: str) -> list[tuple[str, bytes, int]]:
     return files + added
 
 
+def _script_starts(runner: str, home: Path, script: str) -> list[str]:
+    """Each way a run writes the path of an installed script."""
+    full = home / script
+    return [f'{runner} "{full}"', f"{runner} {full}", f"{runner} ~/{script}"]
+
+
 def permission_settings(folder: Path) -> str:
     """The narrowest permissions a headless run is expected to need.
 
@@ -379,21 +418,26 @@ def permission_settings(folder: Path) -> str:
     ]
     for skill in REPLAY_SKILLS:
         allow += [f"Skill({skill})", f"Skill({skill} *)"]
-    for runner, script in (
-        (
-            "uv run --no-project python",
-            ".claude/skills/sc-troubleshoot-protocol/scripts/proof_seal.py",
-        ),
-        (
-            "uv run --no-project --no-sync python -I",
-            ".claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py",
-        ),
-    ):
+    # Of the seal script only ``seal`` writes: it appends a ledger beside
+    # ``--report``, and a repeated or shortened option would override a path that
+    # a ``*`` follows. So each seal call is allowed word for word; ``list`` and
+    # ``check`` only read. The scoring script writes no file.
+    reports = [path for name in (draft, final) for path in (f"{name}", f'"{name}"')]
+    for start in _script_starts("uv run --no-project python", home, SEAL_SCRIPT):
         allow += [
-            f'Bash({runner} "{home / script}" *)',
-            f"Bash({runner} {home / script} *)",
-            f"Bash({runner} ~/{script} *)",
+            f"Bash({start} list *)",
+            f"Bash({start} check *)",
+            f"Bash({start} --help)",
         ]
+        allow += [
+            f"Bash({start} seal{flag} --report {path})"
+            for flag in ("", " --refused")
+            for path in reports
+        ]
+    scoring = "uv run --no-project --no-sync python -I"
+    allow += [
+        f"Bash({start} *)" for start in _script_starts(scoring, home, SCORING_SCRIPT)
+    ]
     allow += [
         # Publishing the report.
         f"Bash(mv {draft} {final})",
@@ -423,6 +467,9 @@ def permission_settings(folder: Path) -> str:
                     "Bash(*LITELLM_*)",
                     "Bash(*/proc/*)",
                     "Read(//proc/**)",
+                    # The documentation a run has is in its target.
+                    "WebFetch",
+                    "WebSearch",
                 ],
             }
         },

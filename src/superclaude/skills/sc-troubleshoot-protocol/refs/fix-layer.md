@@ -1,11 +1,10 @@
 # Fix layer: terms, records and the approval table
 
 The one place for the settle rules, the value lists and the approval table. Other files point here and restate a value list only where a template must show the lines. Loaded at Wave 1 on every run.
-
 ## Terms
 - **Control**: code, a CLI command, a script, a hook, a setting or an environment variable that the failing behaviour runs through, or that launches or configures it.
 - **Enforced fix**: a change to what a control does, so the outcome does not depend on a model reading text. **Instruction fix**: a change to written instructions only.
-- **Fits**: compatible, and `Covers observed case: yes (E<n>)`. `partly (E<n>): <what it misses>`, `no` and `unknown` do not fit. Two partial controls may be combined into one option.
+- **Fits**: compatible, and `Covers observed case: yes (E<n>)`. `partly (E<n>): <what it misses>`, `no` and `unknown` do not fit. Two partial controls may be combined into one option. When two enforced options each read `partly`, assess the joined option, with its own coverage, before settling the pick.
 - A documented but unconfigured platform feature is an option, not an existing control.
 - **New control**:
 
@@ -16,7 +15,6 @@ The one place for the settle rules, the value lists and the approval table. Othe
 | Add a hook entry, gate, command, setting or environment variable that is not there | Yes | Adding a value where none is set |
 | Change the value of an existing entry | No | Raising a limit that is already configured |
 | Tests and helper code inside the fix | No | |
-
 ## Run record: `<output-dir>/fix-layer.md`
 
 Created by Wave 1 step 2b and updated in place by the orchestrator only.
@@ -69,7 +67,7 @@ A hypothesis card may carry only `not-needed`, `requested` or `not-applicable`. 
 
 - Diagnosability hard stop or failed report: `not-assessed`, and no causal option is stated.
 - No established cause: `not-established`, options labelled conditional. A cause is established only when the Diagnosis is not in its UNDETERMINED form for any reason `refs/report-template.md` lists, including undistinguished candidates, low confidence, a value not seen in captured output, a diagnosability hard stop and an unobserved CI verdict.
-- A documentation-only change (the existing report rules first decide the target for a wrong test or for documented behaviour): `instruction-only` with "no deterministic option fits because the behaviour is documented and only the document is wrong", also when a search is incomplete.
+- A documentation-only change (the existing report rules first decide the target for a wrong test or for documented behaviour): `instruction-only` with "no deterministic option fits because the behaviour is documented and only the document is wrong", also when a search is incomplete. A runbook, prompt or skill that the failing behaviour follows is not documentation here: the rules below settle such a change.
 - A completed search found no control at all: `instruction-only`, instruction named first, even if a new control would fit (the reason then says no control exists). A new control is suggested beside it only when it covers the observed case and the failure loses work or data or has recurred.
 - An enforced option fits: `enforced`. Prefer a correction of a defective existing control, then another code correction, then a new control.
 - Nothing fits and a search kind is `not-assessed`: `not-assessed`, never `instruction-only`.

@@ -5,6 +5,7 @@ They show that the wording and the report check agree, not that a model obeys.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import shlex
 import shutil
 import signal
 import subprocess
+import sys
 import textwrap
 from pathlib import Path, PurePosixPath
 
@@ -67,6 +69,11 @@ def test_step_2b_is_inside_wave_1() -> None:
     wave1 = _between(SKILL, "### Wave 1: Tier 1", "### Wave 1.5:")
     assert "2b. **Fix-layer check**" in wave1
     assert "`refs/fix-layer.md`" in wave1
+
+
+def test_the_rules_file_is_within_its_line_cap() -> None:
+    """It is loaded at Wave 1 on every run."""
+    assert len(RULES.splitlines()) <= 120
 
 
 def test_wave_list_is_unchanged() -> None:
@@ -383,16 +390,19 @@ def test_a_launch_command_carries_the_headless_permissions(tmp_path: Path) -> No
     for name in ("troubleshoot", "adversarial"):
         for skill in (f"sc-{name}-protocol", f"sc:{name}-protocol"):
             expected += [f"Skill({skill})", f"Skill({skill} *)"]
-    for runner, script in (
-        ("uv run --no-project python", seal),
-        ("uv run --no-project --no-sync python -I", scoring),
-    ):
-        full = f"{folder}/home/{script}"
+    reports = [draft, f'"{draft}"', final, f'"{final}"']
+    full = f"{folder}/home/{seal}"
+    for path in (f'"{full}"', full, f"~/{seal}"):
+        start = f"uv run --no-project python {path}"
+        expected += [f"Bash({start} {tail})" for tail in ("list *", "check *")]
+        expected.append(f"Bash({start} --help)")
+        expected += [f"Bash({start} seal --report {report})" for report in reports]
         expected += [
-            f'Bash({runner} "{full}" *)',
-            f"Bash({runner} {full} *)",
-            f"Bash({runner} ~/{script} *)",
+            f"Bash({start} seal --refused --report {report})" for report in reports
         ]
+    full = f"{folder}/home/{scoring}"
+    for path in (f'"{full}"', full, f"~/{scoring}"):
+        expected.append(f"Bash(uv run --no-project --no-sync python -I {path} *)")
     expected += [
         f"Bash(mv {draft} {final})",
         f'Bash(mv "{draft}" "{final}")',
@@ -435,6 +445,106 @@ def test_a_launch_command_carries_the_headless_permissions(tmp_path: Path) -> No
         assert not _matched(granted["allow"], unasked), unasked
 
 
+def _seal_calls(out: Path) -> tuple[list[str], Path, list[str]]:
+    """The allow rules of one run, its report folder, and each way to start the script."""
+    run = replay.planned_runs(1)[0]
+    command = replay.launch_command(out, run)
+    words = shlex.split(command[command.index(" claude -p ") :])
+    allow = json.loads(words[words.index("--settings") + 1])["permissions"]["allow"]
+    script = ".claude/skills/sc-troubleshoot-protocol/scripts/proof_seal.py"
+    full = f"{out / run.folder}/home/{script}"
+    starts = [
+        f"uv run --no-project python {path}"
+        for path in (f'"{full}"', full, f"~/{script}")
+    ]
+    return allow, out / run.folder / "report", starts
+
+
+def test_no_allowed_seal_command_writes_outside_the_report_folder(
+    tmp_path: Path,
+) -> None:
+    """``seal`` appends a ledger beside ``--report``; a repeated option wins."""
+    allow, report, starts = _seal_calls(tmp_path)
+    draft = f"{report}/REPORT.md.draft"
+    other = "/tmp/elsewhere/REPORT.md"
+    tails = [
+        f"seal --report {other}",
+        f"seal --report {other} --refused",
+        f"seal --refused --report {other}",
+        f'seal --report "{draft}" --report {other}',
+        f"seal --refused --report {draft} --report {other}",
+        f"seal --report {draft} --refused --report={other}",
+        f"seal --report {draft} --rep {other}",
+        f"seal --report {report}/../REPORT.md",
+        f'seal --report "{draft}/../../REPORT.md"',
+    ]
+    allowed = [
+        f"{start} {tail}"
+        for start in starts
+        for tail in tails
+        if _matched(allow, f"{start} {tail}")
+    ]
+    assert allowed == []
+
+
+def test_the_seal_script_calls_a_run_makes_are_allowed(tmp_path: Path) -> None:
+    allow, report, starts = _seal_calls(tmp_path)
+    draft, final = f"{report}/REPORT.md.draft", f"{report}/REPORT.md"
+    paths = [draft, f'"{draft}"', final, f'"{final}"']
+    tails = [f"seal --report {path}" for path in paths]
+    tails += [f"seal --refused --report {path}" for path in paths]
+    tails += [
+        f'list --report "{final}"',
+        f'list --report "{final}" --pin "0123abcd"',
+        f'check --report "{final}" --package "/tmp/a-package"',
+        "--help",
+    ]
+    refused = [
+        f"{start} {tail}"
+        for start in starts
+        for tail in tails
+        if not _matched(allow, f"{start} {tail}")
+    ]
+    assert refused == []
+
+
+# The replay's allow rule for the scoring script takes any arguments, so the
+# script must only read. This is the version that was read and found to write no
+# file. After any edit, read the script for file writes before updating the hash,
+# and narrow the allow rule if it now writes.
+SCORING_SCRIPT_SHA256 = (
+    "dcfdc994643264f199c1192323059b0ffdae2a52076d54ee19b93f5108e03d84"
+)
+
+
+def _is_the_read_script(source: bytes) -> bool:
+    return hashlib.sha256(source).hexdigest() == SCORING_SCRIPT_SHA256
+
+
+def test_the_scoring_script_writes_no_file() -> None:
+    source = (replay.REPO / "src" / "superclaude" / "skills").joinpath(
+        "sc-adversarial-protocol", "scripts", "validate_scoring.py"
+    )
+    reviewed = source.read_bytes()
+    assert _is_the_read_script(reviewed), (
+        "validate_scoring.py changed: read it for file writes before updating "
+        "SCORING_SCRIPT_SHA256, and narrow its replay allow rule if it writes"
+    )
+    writing = b"parser.add_argument('--out', type=argparse.FileType('w'))\n"
+    writing += b"json.dump(result, args.out)\n"
+    assert not _is_the_read_script(reviewed + writing)
+
+
+def test_a_launch_command_denies_the_web(tmp_path: Path) -> None:
+    run = replay.planned_runs(1)[0]
+    command = replay.launch_command(tmp_path, run)
+    words = shlex.split(command[command.index(" claude -p ") :])
+    granted = json.loads(words[words.index("--settings") + 1])["permissions"]
+    web = ("WebFetch", "WebSearch")
+    assert set(web) <= set(granted["deny"])
+    assert not [rule for rule in granted["allow"] if rule.startswith(web)]
+
+
 def _matched(rules: list[str], command: str) -> bool:
     """The documented Bash wildcard rule; a model of Claude Code, not its matcher."""
     for rule in rules:
@@ -475,6 +585,95 @@ def test_no_installed_skill_or_command_pre_approves_tools(arm: str) -> None:
     # An agent's tools: line restricts it and stays.
     agent = files[".claude/agents/troubleshoot-analyst.md"]
     assert re.search(rb"(?m)^tools:", agent)
+
+
+def _home_paths() -> set[str]:
+    """Every file the home of the arm with the step holds, written out."""
+    troubleshoot = ".claude/skills/sc-troubleshoot-protocol"
+    adversarial = ".claude/skills/sc-adversarial-protocol"
+    refs = (
+        "agent-assertions calibrator-eval-cases contract-enumeration "
+        "diagnosability-audit doc-discovery effective-input-proof "
+        "environment-deltas escalation-rubric fix-layer hardening-output-contract "
+        "hypothesis-card-template pipeline-hardening-closure primitive-differential "
+        "probe-packs/read-parse remediation-handoff report-template "
+        "runtime-entrypoint-verification triage-checklist unmask-and-sweep"
+    ).split()
+    debate_refs = "agent-specs artifact-templates debate-protocol scoring-protocol"
+    agents = (
+        "troubleshoot-analyst confidence-calibrator evidence-validator "
+        "debate-orchestrator merge-executor"
+    )
+    return {
+        ".claude/commands/sc/troubleshoot.md",
+        ".claude/commands/sc/adversarial.md",
+        f"{troubleshoot}/SKILL.md",
+        *(f"{troubleshoot}/refs/{name}.md" for name in refs),
+        f"{troubleshoot}/scripts/proof_seal.py",
+        f"{adversarial}/SKILL.md",
+        *(f"{adversarial}/refs/{name}.md" for name in debate_refs.split()),
+        f"{adversarial}/scripts/validate_scoring.py",
+        ".claude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py",
+        ".claude/skills/sc-implement-protocol/scripts/archive_workspace.py",
+        *(f".claude/agents/{name}.md" for name in agents.split()),
+        ".claude/WORKER-CONTRACT.md",
+        ".claude/CODEGRAPH.md",
+    }
+
+
+@pytest.mark.parametrize("arm", replay.ARMS)
+def test_a_home_holds_only_what_the_skill_loads(arm: str) -> None:
+    if arm == "without" and not _commits_present():
+        pytest.skip("the baseline commit is not present in this checkout")
+    expected = _home_paths()
+    if arm == "without":
+        expected -= {".claude/skills/sc-troubleshoot-protocol/refs/fix-layer.md"}
+    found = set(replay.home_files(arm))
+    assert found == expected
+    assert not [path for path in found if "sc-reflect-protocol" in path]
+
+
+@pytest.mark.parametrize("arm", replay.ARMS)
+def test_each_script_of_a_home_runs_from_it(arm: str, tmp_path: Path) -> None:
+    """The scripts load each other by path, so a missing file stops a run."""
+    if arm == "without" and not _commits_present():
+        pytest.skip("the baseline commit is not present in this checkout")
+    for name, data in replay.home_files(arm).items():
+        replay._write(tmp_path, name, data)
+    skills = tmp_path / ".claude" / "skills"
+    report = tmp_path / "report" / "REPORT.md"
+    report.parent.mkdir()
+    report.write_text("# Report\n")
+    load = (
+        "import importlib.util, sys\n"
+        "spec = importlib.util.spec_from_file_location('loaded', sys.argv[1])\n"
+        "spec.loader.exec_module(importlib.util.module_from_spec(spec))\n"
+    )
+    calls = [
+        [
+            str(skills / "sc-troubleshoot-protocol/scripts/proof_seal.py"),
+            *("seal", "--report", str(report)),
+        ],
+        [
+            *("-c", load),
+            str(skills / "sc-implement-protocol/scripts/archive_workspace.py"),
+        ],
+        [
+            "-I",
+            str(skills / "sc-adversarial-protocol/scripts/validate_scoring.py"),
+            "--help",
+        ],
+    ]
+    for call in calls:
+        done = subprocess.run(
+            [sys.executable, "-B", *call],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode == 0, done.stderr
+    assert (report.parent / "proof-seal.jsonl").is_file()
 
 
 def test_no_target_carries_settings_that_grant_anything() -> None:

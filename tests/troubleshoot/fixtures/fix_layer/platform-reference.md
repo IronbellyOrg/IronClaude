@@ -18,7 +18,7 @@ Hooks are registered under `hooks` in a settings file. They also run in non-inte
 ## Settings and environment variables
 
 - `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`: in a `-p` run, the limit on idle waiting for background work after the final turn. The default is 600000 (10 minutes); 0 waits without a limit.
-- `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`: how many times in a row stop hooks may continue a turn before the product ends it. The default is 8.
+- `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`: how many times in a row stop hooks may continue a turn before the product ends it. The default is 8. The count starts again each time a tool is called.
 - `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`: the value 1 switches background tasks off.
 - `disableAllHooks`: switches every hook off.
 - `permissions.allow` and `permissions.deny`: tool calls that are allowed or refused.

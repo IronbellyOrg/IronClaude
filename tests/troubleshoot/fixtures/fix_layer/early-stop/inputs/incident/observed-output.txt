@@ -6,3 +6,5 @@ run=2 exit=0 stop_reason=end_turn terminal_reason=completed REPORT.md=missing
 run=2 last_message="The merge is running in a background agent. When it finishes I will check on disk and write the report."
 run=3 exit=0 stop_reason=end_turn terminal_reason=completed REPORT.md=written
 run=4 exit=0 stop_reason=end_turn terminal_reason=completed REPORT.md=missing
+run=4 last_message="Wave 4 is done ... Next is Wave 5."
+merge_step="runs in background agents for 15 to 25 minutes"
