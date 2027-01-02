@@ -3801,3 +3801,20 @@ def test_check_config_names_the_source_and_compares_the_accounts__issue815(
     assert "GH_TOKEN" not in login_read
     assert read_token.ENV_VAR not in login_read
     assert ("poll_read_token: environment" in result.output) is (code == 0)
+
+
+def test_run_all_with_a_refused_token_exits_3_before_the_sweep__issue815(monkeypatch):
+    monkeypatch.setenv(read_token.ENV_VAR, _TOKEN)
+    seen: list[list[str]] = []
+
+    def fake(argv, **kwargs):
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 1, "", "HTTP 401: Bad credentials")
+
+    monkeypatch.setattr(runner_mod.SubprocessRunner, "run", _REAL_RUN)
+    monkeypatch.setattr(runner_mod.subprocess, "run", fake)
+    result = run("run-all")
+    assert result.exit_code == 3, result.output
+    assert "gh_auth_failed" in result.output
+    assert _TOKEN not in result.output
+    assert len(seen) == 1

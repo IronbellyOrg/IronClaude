@@ -732,6 +732,15 @@ def run_all_command(
     except cycle.ConfigError as exc:
         _config_exit(exc)
     runner = _make_runner()
+    # An expired token would only make every repository be skipped in a sweep that
+    # still ends clean, so one read proves it works before the sweep (issue 815).
+    if _read_token() is not None and generate.account_id(runner) is None:
+        _config_exit(
+            cycle.ConfigError(
+                "gh_auth_failed",
+                "the read with the read token failed; is it expired or revoked?",
+            )
+        )
     orca_path = orca or find_orca(runner, which=shutil.which, timeout=10.0)
     own = (
         superclaude_path or shutil.which("superclaude") or os.path.abspath(sys.argv[0])
