@@ -39,6 +39,23 @@ Every row is an instruction that an agent follows, not a Python import: the kern
 | workflow | `src/superclaude/skills/sc-workflow-protocol/SKILL.md`, section "Wave 4 — Reflect" (line 87), invocation at line 91: `/sc:reflect --mode pre --spec <pkg>/source.md --tasklist <pkg>/<id>.md` with defaults for every other flag and no `--remediate`, except that `standard` and `deep` depth also pass `--tier 2`. Workflow passes no explicit panel flag (owner answer D2-b); it relies on reflect's default engine. Issue 520 item 4 was recorded as not covered until reflect's default changed; the default is now `panel` (pull request 1110), so the call reaches the panel through reflect's defaults. | Workflow has no direct arrow to the kernel. The call reaches reflect's default engine, which is `panel`, so when the final tier is 2 the panel runs. When the workflow depth is `quick` the call adds `--depth quick`, so the review stays in Tier 1 and never reaches the panel (line 91; rule D1, reflect line 317). The call is advisory (line 95). | Reflect's panel engine for reviewers and findings, with its legacy debate and stable contract. Workflow's own `status` is never changed by findings (line 95). |
 | cli-eval | `src/superclaude/skills/sc-cli-eval-protocol/SKILL.md`, section "W2 — Critique with the multi-expert panel (REUSE)" (line 81). The call is at lines 83-84: the `/sc:spec-panel` command with `@<stem>-spec.md --mode critique --focus requirements,architecture`. Line 85 only tells the agent to fold findings back, and line 86 adds the `--unattended` flags. | CREATE path only. spec-panel is command-only: there is no `sc:spec-panel` skill (lines 83-84), and under `--unattended` it runs as a command, never through the `Skill` tool (line 86). The route reaches the kernel indirectly, through the spec-panel row above. | Whatever the spec-panel route decides; cli-eval only folds the findings back into the design spec (line 85). |
 
+## Settings per caller
+
+The settings file holds one row per review command. The packaged file is `src/superclaude/cli/review/data/review-callers.default.json`. **No command reads it yet**: a command starts to pass `--caller` in the part of issue 1115 that first changes that command after its baseline was measured.
+
+| Key | `spec-panel` | `reflect-pre` |
+|---|---|---|
+| `template` | `null` | `"@wonsol"` |
+| `env` | `null` | `"anthropic-only"` |
+| `strict_distinct` | `false` | `true` |
+
+`null` keeps the usual lookup. Panel template: `$SUPERCLAUDE_REVIEW_PANEL`, else `.superclaude/review-panel.json` of the project, then of the home folder, else the packaged default. Environment: `$SUPERCLAUDE_REVIEW_ENV`, else `gateway` when `T3Model01` is set, else `anthropic-only`.
+
+- `superclaude review panel resolve --caller NAME` takes these three settings from the row. A flag (`--template`, `--env`, `--strict-distinct`, `--no-strict-distinct`) beats the row. Without `--caller` the command behaves as before.
+- `--callers FILE`, else `$SUPERCLAUDE_REVIEW_CALLERS`, replaces the packaged file. No project or home folder is searched. An unknown caller, key or value stops the command with its name.
+- With `--caller` the output also holds the resolved settings and `settings_sha256`, and for a file that is not the packaged one its path and hash.
+- `review merge` stores the hash of round 1 in the ledger and refuses a later round with another hash or none. When the settings file is not the packaged one, the merged report names it with its hash.
+
 ## Cross-caller test
 
 `tests/review/test_review_cross_caller.py` checks that the spec-panel and reflect routes reach the same shared review code. Run it with `uv run pytest tests/review/test_review_cross_caller.py -q -rs`. At the `v6.4.0` tag it gives 13 passed and none skipped (run on 2026-12-15).

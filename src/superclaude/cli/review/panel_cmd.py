@@ -7,6 +7,7 @@ import sys
 
 import click
 
+from superclaude.cli.review import callers
 from superclaude.cli.review import panel as pnl
 
 
@@ -57,9 +58,22 @@ def command() -> None:
     help="Model class (e.g. sonnet) that can never be picked; repeatable. Expands through the tier file's classes; case-insensitive.",
 )
 @click.option(
-    "--strict-distinct",
-    is_flag=True,
+    "--strict-distinct/--no-strict-distinct",
+    "strict_distinct",
+    default=None,
     help="Never pick a model already chosen for an earlier reviewer (no repeat, no re-admission).",
+)
+@click.option(
+    "--caller",
+    default=None,
+    help="Take template, environment and strict-distinct from this command's row of the settings file; a flag beats the row.",
+)
+@click.option(
+    "--callers",
+    "callers_path",
+    default=None,
+    type=click.Path(dir_okay=False),
+    help="Settings file for --caller (default: $SUPERCLAUDE_REVIEW_CALLERS, else the packaged file).",
 )
 def resolve_cmd(
     template,
@@ -71,9 +85,21 @@ def resolve_cmd(
     sequence,
     hard_classes,
     strict_distinct,
+    caller,
+    callers_path,
 ) -> None:
     """Print the reviewers of a panel as JSON (schema review-panel-resolution/1)."""
+    if callers_path and caller is None:
+        raise click.UsageError("--callers needs --caller")
     try:
+        named = {}
+        if caller is not None:
+            row, named = callers.load_row(caller, callers_path)
+            template = row["template"] if template is None else template
+            env = env or row["env"]
+            if strict_distinct is None:
+                strict_distinct = row["strict_distinct"]
+        strict_distinct = bool(strict_distinct)
         panel = pnl.load_panel(template)
         tiers = pnl.load_tiers(tiers_path)
         errors = pnl.validate_panel(panel, tiers, sequence=sequence)
@@ -109,10 +135,11 @@ def resolve_cmd(
                     f"(known classes: {', '.join(known) or 'none'})"
                 )
             hard.extend(ids)
+        env = pnl.select_env(env)
         out = pnl.resolve(
             panel,
             tiers,
-            pnl.select_env(env),
+            env,
             run_id,
             kind,
             seed,
@@ -124,6 +151,19 @@ def resolve_cmd(
         raise click.ClickException(f"{type(exc).__name__}: {exc}") from exc
     except (ValueError, pnl.NoModelAvailable, OSError, json.JSONDecodeError) as exc:
         raise click.ClickException(str(exc)) from exc
+    if caller is not None:
+        settings = {
+            "template_id": out["template_id"],
+            "template_sha256": out["template_sha256"],
+            "env": env,
+            "strict_distinct": strict_distinct,
+        }
+        out.update(
+            named,
+            caller=caller,
+            settings=settings,
+            settings_sha256=pnl.sha256_json({"caller": caller, **settings}),
+        )
     click.echo(json.dumps(out, indent=2, sort_keys=True))
 
 
