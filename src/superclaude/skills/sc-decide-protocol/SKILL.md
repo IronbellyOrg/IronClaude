@@ -1,6 +1,6 @@
 ---
 name: sc:decide-protocol
-description: "Backs /sc:decide: checks a decide-request/1 with intake, runs the v0 prompt (the quick, direct and full-pipeline configurations are switched off and refused) and writes result.json"
+description: "Backs /sc:decide: checks a decide-request/1 with intake, runs v0 or quick-t3 (every other configuration is switched off and refused) and writes result.json"
 allowed-tools: Read, Write, Agent, Bash(superclaude review decide *), Bash(test *)
 ---
 
@@ -12,7 +12,7 @@ Backs `/sc:decide` (`~/.claude/commands/sc/decide.md`, or `.claude/commands/sc/d
 
 ## Config dispatch
 
-Arguments: free text takes `--config <name>` and `--depth quick|standard|deep`; `--request <path>` names a request file for a worker run (`## Request mode`). With a request file, `--config` and `--depth` are refused (exit 2, "the request file sets config and depth"). `intake` exits 2 when `config` and `depth` disagree. The configuration that runs is `config`; without it, the one `depth` names (`quick` is `quick-t3`); without both, `v0`. **Only `v0` runs for now.** `intake` (step 2) refuses every other named configuration, and a `depth` given without a `config`, with exit 2 ("configuration <name> is switched off: only v0 runs") before any model call. The table says what each one runs once it is switched back on.
+Arguments: free text takes `--config <name>` and `--depth quick|standard|deep`; `--request <path>` names a request file for a worker run (`## Request mode`). With a request file, `--config` and `--depth` are refused (exit 2, "the request file sets config and depth"). `intake` exits 2 when `config` and `depth` disagree. The configuration that runs is `config`; without it, the one `depth` names (`quick` is `quick-t3`); without both, `v0`. **`v0` and `quick-t3` run.** `intake` (step 2) refuses every other named configuration (`quick-t4`, `quick-duo`, `quick-trio`, `direct-t3`, `direct-t4`, `quick-worker-tier2`, `standard`, `deep`, `deep-opus`) with exit 2 ("configuration <name> is switched off; these run: v0, quick-t3") before any model call. The table says what each one runs once it is switched back on.
 
 | `config` | What runs |
 |---|---|
