@@ -1555,7 +1555,8 @@ def test_as_shipped_build_takes_no_depth(world, tmp_path, monkeypatch, depth):
 
 
 def test_as_shipped_both_switches_are_off():
-    assert SHIPPED[0] is False and SHIPPED[1] == tuple(contract.CONFIG_DEPTH)
+    assert SHIPPED[0] is False
+    assert set(contract.CONFIG_DEPTH) - set(SHIPPED[1]) == {"quick-t3"}
 
 
 # ------------------------------------------------- typing a screen answer (issue 1685)

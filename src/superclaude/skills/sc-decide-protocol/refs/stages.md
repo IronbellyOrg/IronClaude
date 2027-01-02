@@ -22,6 +22,24 @@ stage's files before the next stage starts. All files sit in the request's `outp
 
 ## Running the pipeline
 
+- Every gate command starts `superclaude review decide` and takes these arguments (`<dir>` is the run
+  folder, `<req>` is `<dir>/request.json`):
+  - `intake --request <req> --expect-version 1`
+  - `contract --run <dir>` (add `--stage <name> --status <status> --context <id>`, or `--finish`)
+  - `preflight --request <req>` (add `--smoke-results <file>`)
+  - `legend --dir <dir>`
+  - `evidence --dir <dir> --request <req>`
+  - `deps --dir <dir> --request <req>`
+  - `debate --dir <dir> --round <advocates|rebuttal|judge> <brief|check>`
+  - `sensitivity --dir <dir> <brief|check>`
+  - `claims extract --dir <dir>`, `claims brief --dir <dir>`,
+    `claims check --dir <dir> --reply <file> --context <id>`
+  - `pack --dir <dir>`, `render --dir <dir>`
+  - `blind-score --dir <dir> --card <id> --reader <file> --grader <file>`
+  - `models-ledger reserve --dir <dir> --run-id <id> --config <config> --depth <depth> --stage <stage>
+    --role <role> --input-digest <sha256> --requested-model <model> --picker-id <id>
+    --card-ids <ids> --agent <agent> --call-cap <number> --panel-resolution <file> --slot-id <id>`
+    (`--card-ids`, `--panel-resolution` and `--slot-id` where they apply)
 - Open the run with `superclaude review decide contract --run <dir>`. Run it again to resume: a
   run whose schemas, version or file digests changed is refused (exit 22).
 - Before the first model call, run `preflight --request <dir>/request.json` and its test calls, as

@@ -65,7 +65,7 @@ def request(tmp_path, **over):
 def test_free_text_with_neither_flag_runs_v0(tmp_path):
     assert "free text with neither writes no `config`" in text()
     assert "without both, `v0`" in text()
-    assert "**Only `v0` runs for now.**" in text()
+    assert "**`v0` and `quick-t3` run.**" in text()
     assert contract.resolve_config_depth(request(tmp_path)) == ("v0", "standard")
 
 

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -20,6 +19,7 @@ from typing import Any
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import cards, claims, render
 from superclaude.cli.review.decide.pipeline import legend as lg
+from superclaude.cli.review.decide.pipeline.fences import unfence
 from superclaude.cli.review.decide.pipeline.quick import Refused
 
 QUESTIONS = tuple(range(1, 10))
@@ -34,7 +34,7 @@ def _plain(name: Any) -> str:
 
 
 def _reader(text: str) -> dict[str, Any]:
-    body = re.sub(r"\A\s*```(?:json)?\s*|\s*```\s*\Z", "", text)
+    body = unfence(text)
     try:
         reply = json.loads(body)
         answers = {a["question"]: a for a in reply["answers"]}

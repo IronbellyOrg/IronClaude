@@ -26,7 +26,7 @@ Takes a `decide-request/1` file, or one free-text question with its options, and
 Repeat `--option` once for each option.
 
 - Without `--depth` and `--config`, free text runs `v0`, the single-model baseline prompt.
-- Only `v0` runs for now: `--depth` without `--config v0`, and every other `--config`, end with exit 2 before any model call.
+- `v0` and `quick-t3` run. `--depth quick` is `quick-t3`. `--depth standard`, `--depth deep` and every other `--config` end with exit 2 before any model call.
 - With a request file, the file sets `config` and `depth`; a file whose two values disagree is refused (exit 2).
 - `--request` is the worker form: it also writes `return-contract.yaml` in the run's output folder.
 

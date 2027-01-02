@@ -1,6 +1,6 @@
 ---
 name: sc:decide-protocol
-description: "Backs /sc:decide: checks a decide-request/1 with intake, runs the v0 prompt (the quick, direct and full-pipeline configurations are switched off and refused) and writes result.json"
+description: "Backs /sc:decide: checks a decide-request/1 with intake, runs v0 or quick-t3 (every other configuration is switched off and refused) and writes result.json"
 allowed-tools: Read, Write, Agent, Bash(superclaude review decide *), Bash(test *)
 ---
 
@@ -12,7 +12,7 @@ Backs `/sc:decide` (`~/.claude/commands/sc/decide.md`, or `.claude/commands/sc/d
 
 ## Config dispatch
 
-Arguments: free text takes `--config <name>` and `--depth quick|standard|deep`; `--request <path>` names a request file for a worker run (`## Request mode`). With a request file, `--config` and `--depth` are refused (exit 2, "the request file sets config and depth"). `intake` exits 2 when `config` and `depth` disagree. The configuration that runs is `config`; without it, the one `depth` names (`quick` is `quick-t3`); without both, `v0`. **Only `v0` runs for now.** `intake` (step 2) refuses every other named configuration, and a `depth` given without a `config`, with exit 2 ("configuration <name> is switched off: only v0 runs") before any model call. The table says what each one runs once it is switched back on.
+Arguments: free text takes `--config <name>` and `--depth quick|standard|deep`; `--request <path>` names a request file for a worker run (`## Request mode`). With a request file, `--config` and `--depth` are refused (exit 2, "the request file sets config and depth"). `intake` exits 2 when `config` and `depth` disagree. The configuration that runs is `config`; without it, the one `depth` names (`quick` is `quick-t3`); without both, `v0`. **`v0` and `quick-t3` run.** `intake` (step 2) refuses every other named configuration (`quick-t4`, `quick-duo`, `quick-trio`, `direct-t3`, `direct-t4`, `quick-worker-tier2`, `standard`, `deep`, `deep-opus`) with exit 2 ("configuration <name> is switched off; these run: v0, quick-t3") before any model call. The table says what each one runs once it is switched back on.
 
 | `config` | What runs |
 |---|---|
@@ -25,7 +25,7 @@ Arguments: free text takes `--config <name>` and `--depth quick|standard|deep`; 
 
 ## Steps
 
-1. File form: the argument is the absolute path of a `decide-request/1` file. Free text: if `<repo>/.dev/decide/<run_id>/` already exists, end the run (exit 2, "run folder already exists: <path>") before writing anything; otherwise write a one-row `decide-request/1` to `<repo>/.dev/decide/<run_id>/request.json` with `repo: "IronbellyOrg/IronClaude"`, `run_id` as `<UTC yyyymmddThhmmssZ>-<slug>`, the absolute `output_dir` of that folder, one decision (`id`, `title`, `question`, `options` of `id` `o1`, `o2`, ... and `text`), and `config` or `depth` only when the arguments gave it (free text with neither writes no `config`). `<repo>` is the checkout root.
+1. File form: the argument is the absolute path of a `decide-request/1` file. Free text: if `<repo>/.dev/decide/<run_id>/` already exists, end the run (exit 2, "run folder already exists: <path>") before writing anything; otherwise write a one-row `decide-request/1` to `<repo>/.dev/decide/<run_id>/request.json` with `schema: "decide-request/1"`, `repo: "IronbellyOrg/IronClaude"`, `run_id` as `<UTC yyyymmddThhmmssZ>-<slug>`, the absolute `output_dir` of that folder, one decision (`id`, `title`, `question`, `options` of `id` `o1`, `o2`, ... and `text`), and `config` or `depth` only when the arguments gave it (free text with neither writes no `config`). `<repo>` is the checkout root.
 2. Run `superclaude review decide intake --request <path> --expect-version 1`. Exit 0 goes on; any other exit (2, 22) ends the run: print the standard error lines and the exit code. Intake exits 2 with "refusing to write through a symlink: <path>" when `output_dir` or a run file in it is a symlink (`<output_dir>/request.json`, `<output_dir>/models.jsonl`, `<output_dir>/result.json`, `run-clock.json`), or any folder above `output_dir` is (below `/`), or `output_dir` has a `..` part: write nothing then, and never replace or remove the link. On exit 0, look at `output_dir` before writing anything: if `<output_dir>/result.json` already exists, or a file-form request that is not itself `<output_dir>/request.json` would meet a different `<output_dir>/request.json`, end the run like finalize's collision (exit 2, "result file already exists: <path>" or "request file already exists: <path>"), and change no file of that folder. Otherwise, in file form, unless the request file already is `<output_dir>/request.json`, copy it there unchanged (read it, write it), so the run folder keeps the questions and options.
 3. Apply the config dispatch above to the request.
 4. A request with no decisions makes no model call: `v0` goes to step 6 with no rows file; the other paths make no preflight and no seat call and run `quick-run --prepare` then `--finish`, or the full pipeline's own stages, which write state EMPTY, exit 21.

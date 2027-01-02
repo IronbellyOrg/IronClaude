@@ -26,6 +26,7 @@ from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import legend as lg
 from superclaude.cli.review.decide.pipeline import resolve as rs
+from superclaude.cli.review.decide.pipeline.fences import unfence
 from superclaude.cli.review.decide.pipeline.quick import (
     Refused,
     ref_text,
@@ -77,7 +78,7 @@ def batches(cards: list[Any]) -> list[list[Any]]:
 
 def parse_reply(text: str, what: str) -> list[dict[str, Any]]:
     """The `cards` rows of a reply that is one JSON object, fenced or not."""
-    body = re.sub(r"\A\s*```(?:json)?\s*|\s*```\s*\Z", "", text)
+    body = unfence(text)
     try:
         rows = json.loads(body)["cards"]
         if not all(

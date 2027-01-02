@@ -64,6 +64,8 @@ _ONE_M = re.compile(r"\[1m\]$")
 _AGENT = re.compile(rf"^{_STAMP} AGENT asked=\S+ agent=(\S+) served=(\S+)\s*$", re.M)
 _AGENT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _SLOT = re.compile(r"^T\d+[a-z]?Model\d+$")
+# The gateway answers a `grok-4.7` request as `grok-4.7-build`. Add no other name without a decision.
+_SERVED_AS = {"grok-4.7": "grok-4.7-build"}
 
 
 class LedgerError(Exception):
@@ -337,7 +339,8 @@ def _check_tokens(tokens: dict[str, Any]) -> dict[str, int | None]:
 def same_model(requested: str | None, served: str | None) -> bool:
     if not requested or not served:
         return False
-    return _ONE_M.sub("", requested.strip()) == _ONE_M.sub("", served.strip())
+    asked, got = _ONE_M.sub("", requested.strip()), _ONE_M.sub("", served.strip())
+    return got == asked or got == _SERVED_AS.get(asked)
 
 
 def read_served(log_text: str, picker_id: str, requested_model: str) -> dict[str, Any]:

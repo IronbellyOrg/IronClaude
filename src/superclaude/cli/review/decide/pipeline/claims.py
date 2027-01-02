@@ -31,6 +31,7 @@ from superclaude.cli.engine.digest import sha256_file
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import debate, deps, evidence
 from superclaude.cli.review.decide.pipeline import legend as lg
+from superclaude.cli.review.decide.pipeline.fences import unfence
 from superclaude.cli.review.decide.pipeline.quick import (
     Refused,
     ref_text,
@@ -284,7 +285,7 @@ def _from_items(items: Any) -> str | None:
 
 
 def _reply_rows(text: str) -> list[dict[str, Any]]:
-    body = re.sub(r"\A\s*```(?:json)?\s*|\s*```\s*\Z", "", text)
+    body = unfence(text)
     try:
         rows = json.loads(body)["claims"]
         if not all(isinstance(r, dict) and isinstance(r.get("id"), str) for r in rows):

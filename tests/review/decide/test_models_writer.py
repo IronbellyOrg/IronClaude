@@ -582,3 +582,11 @@ def test_a_substituted_call_is_priced_by_the_model_that_answered(tmp_path):
         )  # fmt: skip
         assert row["usd"] == usd
     assert "served model is unknown" in row["usd_reason"]
+
+
+def test_grok_is_also_accepted_under_its_build_name_and_under_no_other():
+    assert ledger.same_model("grok-4.7", "grok-4.7-build")
+    for served_name in ("grok-4.7-build-2", "grok-4.7-fast", "grok-4.6-build"):
+        assert not ledger.same_model("grok-4.7", served_name)
+    assert not ledger.same_model("grok-4.7-build", "grok-4.7")
+    assert not ledger.same_model("qwen4-max", "qwen4-max-build")

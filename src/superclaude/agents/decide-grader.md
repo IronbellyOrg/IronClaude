@@ -3,7 +3,7 @@ name: decide-grader
 description: Semantic grader of the Decide pipeline. Grades the blind reader's answers against the card and the checked evidence with its own rubric. Constant at every depth; never replaces the shared finding-grader.
 category: quality
 tools: Read
-model: claude-gw-tier1b
+model: claude-gw-muse-spark-1.3
 effort: high
 ---
 

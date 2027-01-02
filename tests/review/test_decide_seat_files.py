@@ -27,8 +27,12 @@ CONSTANTS = {
     # Write since issue 1720: it writes the evidence file, the legend map and the snapshots
     "decide-collector": ("haiku", "Read, Grep, Bash, Write"),
     "decide-reader": ("haiku", "none"),
-    "decide-grader": ("claude-gw-tier1b", "Read"),
+    # A named model that no panel seats (issue 1720): on Tier 1b the grader was the same model
+    # as a seat of `deep`. The owner, in chat, 2026-12-26: "B5 - change one seat".
+    "decide-grader": ("claude-gw-muse-spark-1.3", "Read"),
 }
+# The owner, 2026-12-24: only "smaller Flash models or Ember Luna or haiku" may hold two seats.
+MAY_HOLD_TWO = ("flash", "ember", "luna", "haiku")
 
 
 def seat_name(model: str) -> str:
@@ -127,6 +131,38 @@ def test_the_constant_files_have_their_model_tools_and_effort(name):
     assert field(fm, "tools") == tools
     assert field(fm, "effort") == "high"
     assert "Never claim owner authority" in body
+
+
+def model_of(agent: str, tiers: dict) -> str:
+    """The model an agent file's `model:` line asks for: a named model, a shared name, or the
+    first model of a tier."""
+    fm, _ = split((AGENTS / f"{agent}.md").read_text(encoding="utf-8"))
+    picker = field(fm, "model")
+    for entry in tiers["aliases"].values():
+        if entry["alias"].removesuffix("[1m]") == picker:
+            return entry["models"][0]
+    return picker.removeprefix("claude-gw-")
+
+
+@pytest.mark.parametrize("config", ["standard", "deep"])
+def test_no_large_model_sits_twice_in_a_full_run(config):
+    """The panel's five seats and the three constant agents, as the tier file gives them today."""
+    from superclaude.cli.review.decide.pipeline import resolve as rs
+
+    tiers = pnl.load_tiers()
+    resolution, _ = rs.resolve_panel(config, run_id="20261226T000000Z-synthetic")
+    seats = {r["slot_id"]: r["model"] for r in resolution["reviewers"]}
+    assert len(seats) == 5 and not [m for m in seats.values() if "glm" in m]
+    seats |= {name: model_of(name, tiers) for name in rs.CONSTANT_AGENTS}
+    held: dict[str, list[str]] = {}
+    for seat, model in seats.items():
+        held.setdefault(model, []).append(seat)
+    twice = {
+        model: names
+        for model, names in held.items()
+        if len(names) > 1 and not any(word in model for word in MAY_HOLD_TWO)
+    }
+    assert not twice, twice
 
 
 def test_glm_5_4_sets_an_effort_it_accepts():

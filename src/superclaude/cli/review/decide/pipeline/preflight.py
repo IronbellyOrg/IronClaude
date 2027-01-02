@@ -294,6 +294,9 @@ def grade_smoke(
         return [], [
             "the smoke results are not an object with a `calls` list of objects"
         ]
+    # imported here: `models` needs `fcntl`, and this module loads with the command line
+    from superclaude.cli.review.decide.pipeline import models
+
     calls: list[dict[str, Any]] = []
     problems: list[str] = []
     for call in plan:
@@ -313,9 +316,8 @@ def grade_smoke(
             or status not in (None, "served")
         ):
             problems.append(f"{label}: served model is {served!r} (status {status!r})")
-        elif (
-            call["requested_model"]
-            and served.removesuffix("[1m]") != call["requested_model"]
+        elif call["requested_model"] and not models.same_model(
+            call["requested_model"], served
         ):
             problems.append(
                 f"{label}: asked for {call['requested_model']}, served {served}"

@@ -189,7 +189,8 @@ def guarded_cli(scratch: str, log: str, closed: list[str], home: str) -> None:
     none; the full pipeline's evidence check starts `gh` to read a listed comment."""
     from superclaude.cli.main import main
 
-    # the eval measures the quick paths, which are switched off for normal use
+    # The eval measures every quick and direct path, most of them switched off for normal
+    # use, and refuses the full pipeline: so a request with no `config` and no `depth` is `v0`.
     contract.NOT_READY = rs.FULL_PIPELINE
 
     def real(p: Any) -> Path:
