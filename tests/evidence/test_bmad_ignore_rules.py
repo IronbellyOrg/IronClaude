@@ -159,6 +159,8 @@ def test_folders_hidden_everywhere_stay_hidden_in_the_shared_folders(repo):
         and ("/" not in line[:-1] or line.startswith("share/"))
     ]
     assert {"secrets", "private", "node_modules"} <= set(names)
+    # rules without a trailing slash that also hide folders
+    names += [".ipynb_checkpoints", "._meta"]
     samples = [f"_bmad-output/specs/s/{name}/a.md" for name in names]
     write(repo, *samples)
     assert [p for p in samples if not ignored(repo, p)] == []
