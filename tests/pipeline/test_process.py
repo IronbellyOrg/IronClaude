@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -307,3 +308,42 @@ def test_child_is_stopped_when_the_prompt_writer_cannot_start(tmp_path):
     assert proc._process.poll() is not None
     assert proc._stdout_fh.closed
     assert proc._stderr_fh.closed
+
+
+@pytest.mark.skipif(not Path("/proc").is_dir(), reason="reads /proc")
+def test_grandchildren_are_stopped_when_the_prompt_writer_cannot_start(tmp_path):
+    out = tmp_path / "out.txt"
+    spawner = [
+        sys.executable,
+        "-c",
+        "import subprocess, sys, time; "
+        "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+        "print(p.pid, flush=True); time.sleep(30)",
+    ]
+    proc = ClaudeProcess(prompt="x", output_file=out, error_file=tmp_path / "e.txt")
+
+    def fail_once_the_grandchild_exists(_thread):
+        deadline = time.monotonic() + 10
+        while not out.read_text().endswith("\n") and time.monotonic() < deadline:
+            time.sleep(0.05)
+        raise RuntimeError("no threads")
+
+    with (
+        patch.object(ClaudeProcess, "build_command", return_value=spawner),
+        patch("threading.Thread.start", fail_once_the_grandchild_exists),
+        pytest.raises(RuntimeError, match="no threads"),
+    ):
+        proc.start()
+
+    status = Path(f"/proc/{int(out.read_text())}/status")
+
+    def running():
+        try:
+            return "State:\tZ" not in status.read_text()
+        except OSError:
+            return False
+
+    deadline = time.monotonic() + 5
+    while running() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not running()

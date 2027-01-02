@@ -242,7 +242,11 @@ class ClaudeProcess:
             thread.start()
         except BaseException:
             # No writer means no prompt: do not leave the child waiting for it.
-            self._process.kill()
+            if hasattr(os, "killpg"):
+                # The child leads its own group, so this reaches its children too.
+                os.killpg(self._process.pid, signal.SIGKILL)
+            else:
+                self._process.kill()
             self._process.wait()
             self._process.stdin.close()
             self._close_handles()
