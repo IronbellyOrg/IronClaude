@@ -29,6 +29,7 @@ SHARED = (
     "_bmad-output/implementation-artifacts/1-3-validation-report.md",
     "_bmad-output/brainstorming/b.md",
     "_bmad-output/forge/idea.md",
+    "_bmad-output/implementation-artifacts/sprint-status.yaml",
     "_bmad/custom/config.toml",
     "_bmad/custom/bmad-agent-dev.toml",
 )
@@ -63,6 +64,13 @@ HIDDEN = (
     "_bmad-output/specs/s/config.user.toml",
     "_bmad-output/planning-artifacts/prds/p/validation-report-prd.html",
     "_bmad-output/planning-artifacts/prds/p/validation-report-prd.md",
+    "_bmad-output/specs/s/.netrc",
+    "_bmad-output/specs/s/.npmrc",
+    "_bmad-output/specs/s/id_rsa",
+    "_bmad-output/specs/s/credentials.json",
+    "_bmad-output/planning-artifacts/prod.tfvars",
+    "_bmad-output/forge/service-account.json",
+    "_bmad-output/brainstorming/secrets.yaml",
 )
 
 

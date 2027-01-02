@@ -300,10 +300,14 @@ uv.lock
 !/_bmad-output/implementation-artifacts/
 !/_bmad-output/brainstorming/
 !/_bmad-output/forge/
+# Inside the shared folders only documents are shown, so a stray credential file stays hidden.
+/_bmad-output/*/**
+!/_bmad-output/*/**/
+!/_bmad-output/*/**/*.md
+!/_bmad-output/implementation-artifacts/**/sprint-status.yaml
+# Noise: after the re-includes above, because the last matching line wins.
 /_bmad-output/**/logs/
-/_bmad-output/**/*.log
 /_bmad-output/**/reports/
-/_bmad-output/**/validation-report*.html
 /_bmad-output/**/validation-report*.md
 /_bmad-output/**/review-*.md
 /_bmad-output/**/implementation-readiness-report-*.md
@@ -311,8 +315,4 @@ uv.lock
 /_bmad-output/**/.cache/
 /_bmad-output/**/__pycache__/
 /_bmad-output/**/transcripts/
-/_bmad-output/**/*.jsonl
 /_bmad-output/**/.memlog.md
-# Secrets and personal settings, wherever they sit in the shared folders.
-/_bmad-output/**/.env*
-/_bmad-output/**/*.user.toml
