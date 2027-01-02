@@ -1,0 +1,7 @@
+{
+  "schema": "review-callers/1",
+  "callers": {
+    "spec-panel": {"template": null, "env": null, "strict_distinct": false},
+    "reflect-pre": {"template": "@wonsol", "env": "anthropic-only", "strict_distinct": true}
+  }
+}

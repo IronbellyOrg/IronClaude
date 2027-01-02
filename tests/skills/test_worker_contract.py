@@ -7802,6 +7802,32 @@ def test_the_plan_approval_duties_apply_only_to_briefs_that_carry_the_line():
     assert "own plan ask where the brief carries that line" in _contract()
 
 
+def test_wc17_names_the_briefs_that_carry_the_plan_approval_line():
+    from superclaude.cli.issue_pipeline import brief
+
+    contract = _contract()
+    for words in (
+        "at level `none` only the Plan row's carries the line",
+        "at `worktree` every stage's does and at `full` and `full-submit` none does",
+        "sends the Plan command into an existing claimed-issue session adds the line",
+        "to that instruction at level `none` only",
+        "no live Dispatch has no `ask`, so it stops at the plan and ends its message with the marker line of WC-20",
+    ):
+        assert words in contract, words
+
+    def lines(text: str) -> int:
+        return sum(ln.startswith("Plan approval:") for ln in text.splitlines())
+
+    for stage in brief.STAGES:
+        route = "design" if stage == "spec" else None
+        assert lines(brief.build(452, stage, route)) == (stage == "plan"), stage
+    assert lines(brief.build(452, "spec", "brainstorm")) == 0
+    for stage in brief.GOVERNED_STAGES:
+        for level, expected in (("worktree", 1), ("full", 0), ("full-submit", 0)):
+            text = brief.build(452, stage, None, "0" * 32, level)
+            assert lines(text) == expected, (level, stage)
+
+
 def test_issue_pipeline_duties_keep_production_confirmation_additions():
     # the merge of production adds these to integration's duty bullets; both stay
     plan = _bullet("- **Plan approval.**")

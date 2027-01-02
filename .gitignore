@@ -281,3 +281,67 @@ uv.lock
 # `codegraph init`). Its own .codegraph/.gitignore is `*` plus `!.gitignore`, so the
 # folder would still show as untracked and `git add -A` would commit that file.
 .codegraph/
+
+# BMad (issue 1224): show shared planning documents and team settings, keep noise hidden.
+# The setup skill writes blanket lines to .git/info/exclude; these tracked rules outrank them.
+# Git cannot re-include below an excluded folder, so each level is opened, then closed again.
+!/_bmad/
+/_bmad/*
+!/_bmad/custom/
+/_bmad/custom/*
+!/_bmad/custom/*.toml
+# Personal settings: after the re-include above, because the last matching line wins.
+/_bmad/custom/*.user.toml
+!/_bmad-output/
+/_bmad-output/*
+!/_bmad-output/project-context.md
+!/_bmad-output/specs/
+!/_bmad-output/planning-artifacts/
+!/_bmad-output/implementation-artifacts/
+!/_bmad-output/brainstorming/
+!/_bmad-output/forge/
+# Inside the shared folders only documents are shown, so a stray credential file stays hidden.
+/_bmad-output/*/**
+!/_bmad-output/*/**/
+!/_bmad-output/*/**/*.md
+!/_bmad-output/implementation-artifacts/**/sprint-status.yaml
+# Noise: after the re-includes above, because the last matching line wins.
+/_bmad-output/**/logs/
+/_bmad-output/**/reports/
+/_bmad-output/**/validation-report*.md
+/_bmad-output/**/review-*.md
+/_bmad-output/**/implementation-readiness-report-*.md
+/_bmad-output/**/cache/
+/_bmad-output/**/.cache/
+/_bmad-output/**/__pycache__/
+/_bmad-output/**/transcripts/
+/_bmad-output/**/.memlog.md
+# The folder re-include above also reopens folders this file hides everywhere; close them again.
+/_bmad-output/*/**/.*/
+/_bmad-output/**/secrets/
+/_bmad-output/**/private/
+/_bmad-output/**/node_modules/
+/_bmad-output/**/venv/
+/_bmad-output/**/env/
+/_bmad-output/**/ENV/
+/_bmad-output/**/env.bak/
+/_bmad-output/**/venv.bak/
+/_bmad-output/**/temp/
+/_bmad-output/**/tmp/
+/_bmad-output/**/Tests/
+/_bmad-output/**/site/
+/_bmad-output/**/release-notes/
+/_bmad-output/**/changelog-temp/
+/_bmad-output/**/$RECYCLE.BIN/
+/_bmad-output/**/develop-eggs/
+/_bmad-output/**/dist/
+/_bmad-output/**/downloads/
+/_bmad-output/**/eggs/
+/_bmad-output/**/parts/
+/_bmad-output/**/sdist/
+/_bmad-output/**/var/
+/_bmad-output/**/wheels/
+/_bmad-output/**/share/python-wheels/
+/_bmad-output/**/pip-wheel-metadata/
+/_bmad-output/**/*.egg-info/
+/_bmad-output/**/htmlcov/

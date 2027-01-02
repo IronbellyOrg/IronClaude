@@ -179,6 +179,32 @@ def _report(info: str, finding: dict) -> str:
     return f"review: 1 of 3\n\n## Findings block\n\n{block}\nverdict: FAIL\n"
 
 
+# ---------------------------------------------------------------- the settings file gives today's panel
+
+_ADDED = ("caller", "settings", "settings_sha256")
+
+
+@pytest.mark.parametrize("env", ["anthropic-only", "gateway"])
+def test_caller_rows_give_the_panel_each_command_resolves_today(env, monkeypatch):
+    monkeypatch.setenv("SUPERCLAUDE_REVIEW_ENV", env)
+    spec_args, spec = _spec_panel()
+    reflect_args, reflect = _reflect_panel_engine()
+    for caller, args, today, extra in (
+        ("spec-panel", spec_args, spec, []),
+        (
+            "reflect-pre",
+            reflect_args,
+            reflect,
+            ["--hard-exclude-class", "opus"],
+        ),
+    ):
+        if extra:
+            today = _resolve([*args, *extra])
+        named = _resolve(["--caller", caller, "--run-id", RUN_ID, *extra])
+        assert {k: v for k, v in named.items() if k not in _ADDED} == today, caller
+        assert named["caller"] == caller
+
+
 def test_leg_c_both_formats_share_the_common_finding_fields():
     v1 = fnd.parse_block(_report("findings-v1", _v1_finding()))
     v2 = fv2.parse_block(_report("findings-v2", _v2_finding()))

@@ -117,12 +117,11 @@ def command(
     if (doc is None) == (file_list is None):
         raise click.UsageError("give exactly one of --doc and --files")
     models: dict[str, str] = {}
+    resolved: dict = {}
     if resolution:
         try:
-            models = {
-                r["reviewer_id"]: r["model"]
-                for r in json.loads(_read(resolution))["reviewers"]
-            }
+            resolved = json.loads(_read(resolution))
+            models = {r["reviewer_id"]: r["model"] for r in resolved["reviewers"]}
         except (KeyError, TypeError, json.JSONDecodeError) as exc:
             raise click.ClickException(
                 f"{resolution} is not a panel resolution: {exc}"
@@ -156,6 +155,16 @@ def command(
             raise click.ClickException(
                 f"ledger {ledger_path} does not exist; round {round_n} needs the earlier rounds"
             )
+        # `resolve --caller` adds the hash; a loop keeps the settings of its first round
+        settings = resolved.get("settings_sha256")
+        kept = ledger.get("settings_sha256")
+        if kept and settings != kept:
+            raise click.ClickException(
+                f"nothing was merged: this ledger was started with review settings {kept}, "
+                f"this round has {settings or 'none'}; resolve it with the same --caller and flags"
+            )
+        if settings and not ledger["rounds"]:
+            ledger["settings_sha256"] = settings
         # --resolution names who has to report; only a file-list round enforces it
         result = led.merge_round(
             ledger,
@@ -165,6 +174,13 @@ def command(
             expected_reviewers=list(models) if resolution and file_list else None,
         )
         merged = led.render_merged_report(ledger, result, doc, doc_text, round_n)
+        if resolved.get("callers_file"):
+            merged = merged.replace(
+                "\nreviewers:\n",
+                f"\nsettings file: {resolved['callers_file']} sha256 "
+                f"{resolved.get('callers_file_sha256')}\nreviewers:\n",
+                1,
+            )
     except led.LedgerError as exc:
         raise click.ClickException(str(exc)) from exc
     _publish(merged, out, ledger, ledger_path)
