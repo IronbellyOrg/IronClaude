@@ -233,12 +233,21 @@ class ClaudeProcess:
         # timeout wait() enforces. Errors are captured in self._stdin_error and
         # surfaced via _log.warning from wait()/terminate().
         self._stdin_error = None
-        self._stdin_thread = threading.Thread(
+        thread = threading.Thread(
             target=self._write_prompt_to_stdin,
             args=(self._prompt_bytes,),
             daemon=True,
         )
-        self._stdin_thread.start()
+        try:
+            thread.start()
+        except BaseException:
+            # No writer means no prompt: do not leave the child waiting for it.
+            self._process.kill()
+            self._process.wait()
+            self._process.stdin.close()
+            self._close_handles()
+            raise
+        self._stdin_thread = thread
 
         if self._on_spawn is not None:
             self._on_spawn(self._process.pid)

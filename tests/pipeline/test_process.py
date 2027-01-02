@@ -289,3 +289,21 @@ def test_launcher_import_loads_only_the_kept_modules():
         "process.py",
         "validation_text.py",
     ]
+
+
+def test_child_is_stopped_when_the_prompt_writer_cannot_start(tmp_path):
+    sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
+    proc = ClaudeProcess(
+        prompt="x",
+        output_file=tmp_path / "out.txt",
+        error_file=tmp_path / "err.txt",
+    )
+    with (
+        patch.object(ClaudeProcess, "build_command", return_value=sleeper),
+        patch("threading.Thread.start", side_effect=RuntimeError("no threads")),
+        pytest.raises(RuntimeError, match="no threads"),
+    ):
+        proc.start()
+    assert proc._process.poll() is not None
+    assert proc._stdout_fh.closed
+    assert proc._stderr_fh.closed
