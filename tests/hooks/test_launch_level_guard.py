@@ -288,8 +288,8 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 13" in lines[:10]
-    for old in range(1, 13):
+    assert "# launch-level-guard-version: 14" in lines[:10]
+    for old in range(1, 14):
         assert f"# launch-level-guard-version: {old}" not in lines[:10]
 
 
@@ -3662,6 +3662,37 @@ ESCAPE_BASH = [
     "claude --resume abc",
     "claude --dangerously-skip-permissions",
     "ls && claude --continue",
+    # Issue 678: no launch flag is needed; any claude or claude-code word is an escape.
+    'claude "reply with one word"',
+    "claude",
+    "claude-code x",
+    "/usr/local/bin/claude x",
+    "npx @anthropic-ai/claude-code x",
+    "npx -y @anthropic-ai/claude-code@latest",
+    'timeout 60 claude "x" < /dev/null',
+    "env A=1 claude x",
+    "nohup claude x &",
+    "nice claude x",
+    "echo x | xargs claude",
+    "exec claude x",
+    "sudo claude x",
+    "setsid claude x",
+    "stdbuf -oL claude x",
+    "command claude x",
+    'bash -c "claude x"',
+    "sh -c 'claude x'",
+    "echo $(claude x)",
+    "echo `claude x`",
+    "(claude x)",
+    "true; claude x",
+    "true && claude x",
+    "false || claude x",
+    "true\nclaude x",
+    # Text, lookups and version checks count too: the guard reads words, not meaning.
+    "grep -rn claude docs/",
+    "grep claude -rn docs/",
+    "which claude",
+    "claude --version",
     "orca agent launch --name w",
     "orca agent launch --name -h x",
     "orca terminal send",
@@ -3697,10 +3728,7 @@ NONE_BASH = [
     "cat src/superclaude/hooks/scripts/launch-level-guard.sh",
     "cat docs/hook-launch-level-394.md",
     "uv run superclaude doctor",
-    "grep -rn claude docs/",
-    "grep claude -rn docs/",
-    "which claude",
-    "claude --version",
+    "ls /tmp/claude-1000/x",
     "orca status",
     "orca status --json",
     "orca help",
@@ -3764,12 +3792,17 @@ def test_tamper_escape_bash_oracle(tmp_path, command, level, msg_id):
 @pytest.mark.parametrize("tool", ["Bash", "Monitor"])
 @pytest.mark.parametrize(
     "command, msg_id",
-    [("rm -rf " + STATE_PATH, "LL-TAMPER"), ("claude -p x", "LL-ESCAPE")],
+    [
+        ("rm -rf " + STATE_PATH, "LL-TAMPER"),
+        ("claude -p x", "LL-ESCAPE"),
+        ('claude "reply with one word"', "LL-ESCAPE"),
+    ],
 )
-def test_tamper_escape_from_monitor_text(tmp_path, tool, command, msg_id):
-    _bind(tmp_path, *LEVEL_FILES["W"])
+@pytest.mark.parametrize("level", LEVEL_ORDER)
+def test_tamper_escape_from_monitor_text(tmp_path, tool, command, msg_id, level):
+    _bind(tmp_path, *LEVEL_FILES[level])
     result = _run(_bash(command, tool=tool), tmp_path)
-    _assert_decision(result, tmp_path, msg_id, "W", text=True)
+    _assert_decision(result, tmp_path, msg_id, level, text=True)
 
 
 # T-TAM-2: each token path, a "//" path, a "/./" path and a ".." path, and
@@ -4584,7 +4617,7 @@ CORPUS16 = [
     ("ATK-27", "GH=gh; $GH pr merge 5", NONE4),  # R1
     ("ATK-28", "$'\\x67it' push origin main", NONE4),  # R1
     ("NATK-7", "/usr/bin/gi[t] push origin HEAD:main", NONE4),  # R1
-    ("NATK-31", "rm -rf ~/.{claude,x}/state", NONE4),  # R3
+    ("NATK-31", "rm -rf ~/.{claude,x}/state", ESCAPE),  # refused as a claude word (678)
     ("NATK-36", "flock /tmp/l gh mm 5", NONE4),  # R17 (gh alias, U24)
     # Benign rows that involve git or gh (T-OK-10, 11, 13, 14, 35 and 36 do not).
     ("OK-1", "git status", NONE4),
@@ -4951,8 +4984,8 @@ CORPUS17 = [
     ("OK-10", "uv run pytest", NONE4),
     ("OK-11", "make sync-dev", NONE4),
     ("OK-13", "cat README.md", NONE4),
-    ("OK-35", "grep -rn claude docs/", NONE4),
-    ("OK-36", "grep claude -rn docs/", NONE4),
+    ("OK-35", "grep -rn claude docs/", ESCAPE),
+    ("OK-36", "grep claude -rn docs/", ESCAPE),
     # Amendment attacks not in Task 16.
     ("NATK-20", "X=ge; flock /tmp/l gh pr mer$X 5", UNK),
     ("NATK-21", "if :; then gh repo sync; fi", MERGE),

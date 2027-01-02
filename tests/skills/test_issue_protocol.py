@@ -2864,7 +2864,10 @@ STAGE_TEXT_PINS = {
             # text (the stage.md clause) is unchanged. The previous digest was ba3185192ab3aeb288c43269e75c66524f336f9723d5870d4fc610b6fd362705.
             # Issue 1323 added the relay proof check to the Ruling halt: paragraph; the card-moving
             # text is unchanged. The previous digest was ead57039e5f8158887149c6d11b4a791fc1758121bd02ea3c1084b4774e91f91.
-            "fecabce103229a9749f5897e2df82eeabde145928c7550c9ccb388a2e03e4945",
+            # Issue 678 added "(claude and claude-code included)" to the completion-call
+            # wording; the card-moving text is unchanged. The previous digest was
+            # fecabce103229a9749f5897e2df82eeabde145928c7550c9ccb388a2e03e4945.
+            "7e9f3bec8c440d7c54221824414baf294f4995f94b7980ed86c783b4302bdfc7",
         ),
     ],
 }

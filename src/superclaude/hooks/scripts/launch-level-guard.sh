@@ -7,7 +7,7 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 13
+# launch-level-guard-version: 14
 
 # 1. Settings
 export LC_ALL=C
@@ -103,7 +103,7 @@ ll_say() {
     LL-ESCAPE)
         b='starting or messaging another agent or session (claude, ccsession, orca, SendMessage, /sc:issue, a remote subagent, a workflow, a remote trigger) or typing into a terminal (tmux, screen, xdotool).'
         w="That work would run outside this session's launch level."
-        y='Do the work here (local subagents are allowed), or ask the person to start it.' ;;
+        y='Do the work here (local subagents are allowed), or ask the person to start it. A lower-case word claude or claude-code, alone or at the end of a path, counts wherever it stands, also in a search or in message text: search with the Grep tool, and reword message text or, for git and gh, pass it in a file.' ;;
     LL-TURN)
         b='scheduling a turn (a cron job or a wake-up) before the plan is approved.'
         w='Its prompt text arrives later as a new turn and could look like a person typing a release prompt.'
@@ -720,7 +720,7 @@ if [ "$LL_BRANCH" = tool ]; then
                 LL_RE="project-setup(([[:blank:]]+--)|([[:blank:]]*${LL_RD}))*[[:blank:]]+apply(\$|[[:space:]<>&|;()\`])"
                 [[ $LL_PS =~ $LL_RE ]] && LL_CLASSES+='TAMPER '
             fi
-            LL_CL=0 LL_CF=0 LL_SA=0 LL_PN=orca-ide # a claude word; a claude launch flag word (whole command); an orca send or ask word
+            LL_SA=0 LL_PN=orca-ide # an orca send or ask word
             LL_GLOB=0 # once per command: a glob character in the text
             case $T in *[\*\?\[\{]*) LL_GLOB=1 ;; esac
             for seg in "${segs[@]}"; do
@@ -741,8 +741,8 @@ if [ "$LL_BRANCH" = tool ]; then
                         done
                     fi
                     [ "$w" = install ] && [ "$LL_SC" = 1 ] && LL_CLASSES+='TAMPER '
-                    case $w in -p | --print | --continue | --resume | --bare | --settings | --dangerously-skip-permissions | --fork-session | --session-id | --permission-mode) LL_CF=1 ;; esac
-                    case ${b%%@*} in claude | claude-code) LL_CL=1 ;; esac
+                    # Any claude word, with or without a flag (issue 678): a bare prompt starts a session too.
+                    case ${b%%@*} in claude | claude-code) LL_CLASSES+='ESCAPE ' ;; esac
                     case $b in
                     superclaude | superclaude.*) LL_SC=1 ;;
                     ccsession* | tmux | screen | xdotool | ydotool) LL_CLASSES+='ESCAPE ' ;;
@@ -784,7 +784,6 @@ if [ "$LL_BRANCH" = tool ]; then
                     esac
                 done
             done
-            [ "$LL_CL$LL_CF" = 11 ] && LL_CLASSES+='ESCAPE '
             # G2 (issue-pipeline-guard-g2.md section 5): a bound worker passes no --to, so Orca
             # sends to the worker's own coordinator Run (its default). ws is not the real argument list (quotes are gone, a quoted ; | ( starts
             # a segment), so the raw command must be one orca send|ask call of plain words and quoted
