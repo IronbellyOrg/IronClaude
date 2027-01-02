@@ -53,10 +53,15 @@ inputs[], expects[], parameterize[], no_pty`.
 
 ## FR-G5 empty-HOME workaround (confirm exact form from the digest / suites-guide.md)
 
+An empty HOME gets past the check but tests no installed hook. No owner has ruled whether it is an
+accepted isolated test mode, or whether refusing unrelated suites is intended (open on IronClaude issue 562).
+
 ```bash
 TMPHOME=$(mktemp -d) && HOME=$TMPHOME uv run superclaude eval run \
   --suite <name> --no-mcp; rm -rf "$TMPHOME"
 ```
 
-The doctor preflight checks every PreToolUse/PostToolUse matcher in `~/.claude/settings.json` against
-the suite. An empty `$HOME` has no matchers, so nothing is uncovered → no exit 2.
+The check reads only the matchers in `~/.claude/settings.json` that contain `mcp__auggie__`,
+`mcp__airis-mcp-gateway__`, `mcp__litellm__` or the other auggie server prefix, under any hook event, and
+compares them with the tool names the selected evals declare (it does not show that a hook fired).
+A missing settings file passes; one that cannot be read or parsed is refused.

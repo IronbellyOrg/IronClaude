@@ -251,23 +251,23 @@ For the full policy text and detailed allowlist semantics, see [`docs/eval/scrat
 
 ## Coverage gate (FR-G5)
 
-The FR-G5 hook-matcher coverage gate enforces that **every** PostToolUse hook matcher pattern in `~/.claude/settings.json` is exercised by at least one eval in the suite under test. The bug PR #49 fixed was exactly this class of silent regression: a matcher pattern broke and no eval noticed because no eval issued a matching tool call.
+The FR-G5 hook-matcher coverage gate requires that each checked hook matcher pattern in `~/.claude/settings.json` (see the scope below) matches a tool call declared by at least one selected eval. It does not show that a hook fired. The bug PR #49 fixed was exactly this class of silent regression: a matcher pattern broke and no eval noticed because no eval issued a matching tool call.
 
 **When the gate runs:**
 
 - `eval doctor --check-coverage [--suite <name>]` — wires the FR-G5 coverage gate marker into the doctor payload (`eval doctor --help`: "full gate lands in M4 T04.14")
 - `eval run` — implicit at the top of every run, AFTER suite parse and BEFORE any worker is dispatched (so a coverage breach short-circuits without touching any per-eval HOME)
 
-**v1 coverage scope:** the four auggie-prefix matcher families:
+**v1 coverage scope:** only matchers, under any hook event, whose text contains one of these prefixes:
 
-- `mcp__auggie__*`
-- `mcp__auggie-mcp__*`
-- `mcp__airis-mcp-gateway__*`
-- `mcp__litellm__*`
+- `mcp__auggie__`
+- `mcp__auggie-mcp__`
+- `mcp__airis-mcp-gateway__`
+- `mcp__litellm__`
 
 **Failure modes:**
 
-- Missing matcher → `coverage_gate failed (missing matchers: <list>)` on stderr, exit `2`, plus a `coverage_missing:<pattern>` artifact under the run-dir
+- Uncovered checked matcher → `eval run: coverage gate FAILED — uncovered matcher patterns:` and one line per pattern on stderr, exit `2`, plus a `coverage_missing:<pattern>` artifact under the run-dir
 - **Corrupt `settings.json` (post-H2 fix):** the gate now **fails closed** — parse errors return `CoverageResult(passed=False, parse_error=...)` instead of the previous silent-green path. A misconfigured host can no longer run as if all matchers were covered.
 
 ---
@@ -367,9 +367,9 @@ uv run superclaude eval doctor --check-coverage --suite real --output-dir <your-
 
 You're either passing a bare allowlist prefix (`/tmp/eval-runs` with no sub-path — H4 now rejects this) or passing a path outside the three allowed roots. The stderr artifact will quote the policy verbatim; check it against your invocation.
 
-### `coverage_gate failed (missing matchers: ...)` on a fresh checkout
+### `coverage gate FAILED — uncovered matcher patterns` on a fresh checkout
 
-Your `~/.claude/settings.json` declares hooks with matchers that no eval in the suite under test exercises. Either add an eval covering the matcher or run with a suite that does. To diagnose without running the full pipeline:
+Your `~/.claude/settings.json` has a checked hook matcher (see [Coverage gate](#coverage-gate-fr-g5)) for which no selected eval declares a tool call. Either add an eval covering the matcher or run with a suite that does. To diagnose without running the full pipeline:
 
 ```bash
 uv run superclaude eval doctor --check-coverage --suite real

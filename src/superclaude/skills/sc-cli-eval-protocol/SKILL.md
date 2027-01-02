@@ -144,9 +144,12 @@ Before launching, confirm the EXACT invocation with the user: the suite (+ optio
 `--parallel`, and the safety flags from the digest (`--no-pty`, `--no-mcp`, `--json`, `--junit`,
 `--timeout-mult`, `--keep-home`, `--max-disk-mb`, `--output-dir`). Surface the two operational gotchas:
 
-- **FR-G5 coverage gate (exit 2)**: the doctor preflight checks every `~/.claude/settings.json`
-  matcher against the suite. If it would fail, offer the empty-HOME workaround from the digest
-  (`TMPHOME=$(mktemp -d) HOME=$TMPHOME ...; rm -rf "$TMPHOME"`).
+- **FR-G5 coverage gate (exit 2)**: the check compares the `~/.claude/settings.json`
+  matchers that name an `mcp__auggie__`, `mcp__airis-mcp-gateway__` or
+  `mcp__litellm__` tool (or the other auggie server prefix) with the tool names the selected evals declare. If it would fail, offer the empty-HOME workaround from the digest
+  (`TMPHOME=$(mktemp -d) HOME=$TMPHOME ...; rm -rf "$TMPHOME"`). Say that it tests no installed
+  hook and that no owner has ruled whether it is an accepted test mode or whether the refusal is
+  intended (open on IronClaude issue 562).
 - **`--no-pty` → SKIPPED**: PTY-driven evals (`no_pty: skip`) short-circuit to SKIPPED with
   `skip_reason="--no-pty"`. Make clear whether the user wants a real run (omit `--no-pty`) or the
   CI-canary skip path.
