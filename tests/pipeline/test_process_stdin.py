@@ -387,3 +387,27 @@ class TestPromptMaxBytesEnvParse:
         assert not any(
             "SUPERCLAUDE_PROMPT_MAX_BYTES" in rec.message for rec in caplog.records
         )
+
+
+# ---------------------------------------------------------------------------
+# A child that never reads stdin must not stall start() past the timeout
+# ---------------------------------------------------------------------------
+
+
+def test_unread_prompt_does_not_block_start_and_wait_times_out(tmp_path):
+    never_reads = [sys.executable, "-c", "import time; time.sleep(30)"]
+    proc = ClaudeProcess(
+        prompt="d" * (1024 * 1024),
+        output_file=tmp_path / "out.txt",
+        error_file=tmp_path / "err.txt",
+        timeout_seconds=2,
+    )
+    with patch.object(ClaudeProcess, "build_command", return_value=never_reads):
+        t0 = time.monotonic()
+        proc.start()
+        started = time.monotonic() - t0
+        rc = proc.wait()
+        elapsed = time.monotonic() - t0
+    assert started < 2.0, f"start() blocked for {started:.1f}s"
+    assert rc == 124
+    assert elapsed < 20.0, f"wait() returned after {elapsed:.1f}s"

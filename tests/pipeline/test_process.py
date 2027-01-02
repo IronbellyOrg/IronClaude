@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
+import time
+from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
+import superclaude.cli.pipeline
 from superclaude.cli.pipeline.process import ClaudeProcess
 
 
@@ -227,3 +233,117 @@ class TestClaudeProcessStdinDelivery:
             p.start()
             rc = p.wait()
         assert rc == 0
+
+
+class TestClaudeProcessSpawn:
+    def test_child_leads_its_own_process_group_without_preexec_fn(self, tmp_path):
+        leader = [sys.executable, "-c", "import os; print(os.getpgrp() == os.getpid())"]
+        proc = ClaudeProcess(
+            prompt="",
+            output_file=tmp_path / "out.txt",
+            error_file=tmp_path / "err.txt",
+        )
+        with (
+            patch.object(ClaudeProcess, "build_command", return_value=leader),
+            patch("subprocess.Popen", wraps=subprocess.Popen) as popen,
+        ):
+            proc.start()
+            assert proc.wait() == 0
+        assert (tmp_path / "out.txt").read_text().strip() == "True"
+        assert "preexec_fn" not in popen.call_args.kwargs
+
+    def test_handles_are_closed_when_the_spawn_raises(self, tmp_path):
+        proc = ClaudeProcess(
+            prompt="x",
+            output_file=tmp_path / "out.txt",
+            error_file=tmp_path / "errors" / "err.txt",
+        )
+        missing = [str(tmp_path / "no-such-binary")]
+        with patch.object(ClaudeProcess, "build_command", return_value=missing):
+            with pytest.raises(FileNotFoundError):
+                proc.start()
+        assert proc._stdout_fh.closed
+        assert proc._stderr_fh.closed
+
+
+def test_launcher_import_loads_only_the_kept_modules():
+    probe = (
+        "import superclaude.cli.pipeline.process, sys; "
+        "print(sorted(m for m in sys.modules if m.startswith('superclaude.cli.pipeline')))"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", probe], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    assert out == str(
+        [
+            "superclaude.cli.pipeline",
+            "superclaude.cli.pipeline.frontmatter",
+            "superclaude.cli.pipeline.process",
+        ]
+    )
+    package = Path(superclaude.cli.pipeline.__file__).parent
+    assert sorted(p.name for p in package.glob("*.py")) == [
+        "__init__.py",
+        "frontmatter.py",
+        "gates.py",
+        "models.py",
+        "process.py",
+        "validation_text.py",
+    ]
+
+
+def test_child_is_stopped_when_the_prompt_writer_cannot_start(tmp_path):
+    sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
+    proc = ClaudeProcess(
+        prompt="x",
+        output_file=tmp_path / "out.txt",
+        error_file=tmp_path / "err.txt",
+    )
+    with (
+        patch.object(ClaudeProcess, "build_command", return_value=sleeper),
+        patch("threading.Thread.start", side_effect=RuntimeError("no threads")),
+        pytest.raises(RuntimeError, match="no threads"),
+    ):
+        proc.start()
+    assert proc._process.poll() is not None
+    assert proc._stdout_fh.closed
+    assert proc._stderr_fh.closed
+
+
+@pytest.mark.skipif(not Path("/proc").is_dir(), reason="reads /proc")
+def test_grandchildren_are_stopped_when_the_prompt_writer_cannot_start(tmp_path):
+    out = tmp_path / "out.txt"
+    spawner = [
+        sys.executable,
+        "-c",
+        "import subprocess, sys, time; "
+        "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+        "print(p.pid, flush=True); time.sleep(30)",
+    ]
+    proc = ClaudeProcess(prompt="x", output_file=out, error_file=tmp_path / "e.txt")
+
+    def fail_once_the_grandchild_exists(_thread):
+        deadline = time.monotonic() + 10
+        while not out.read_text().endswith("\n") and time.monotonic() < deadline:
+            time.sleep(0.05)
+        raise RuntimeError("no threads")
+
+    with (
+        patch.object(ClaudeProcess, "build_command", return_value=spawner),
+        patch("threading.Thread.start", fail_once_the_grandchild_exists),
+        pytest.raises(RuntimeError, match="no threads"),
+    ):
+        proc.start()
+
+    status = Path(f"/proc/{int(out.read_text())}/status")
+
+    def running():
+        try:
+            return "State:\tZ" not in status.read_text()
+        except OSError:
+            return False
+
+    deadline = time.monotonic() + 5
+    while running() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not running()

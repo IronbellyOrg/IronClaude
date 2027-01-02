@@ -780,7 +780,7 @@ Command: `git grep -n -w -i -E "depth|complexity" 64258630bdf82e1471287e451b379d
 | `src/superclaude/cli/observe/render.py:9` | depth. Roles are attached where a builder already knows what a piece o | Colour depth of a terminal, not work depth. |
 | `src/superclaude/cli/observe/terminal.py:65` | # Colour depth for the console: None (no colour), "standard" (16), | Colour depth of a terminal, not work depth. |
 | `src/superclaude/cli/observe/theme.py:1` | xplicit table per colour depth. | Colour depth of a terminal, not work depth. |
-| `src/superclaude/cli/pipeline/executor.py:293` | ion lane is a defense-in-depth layer; an exception | Ordinary English: defense in depth. |
+| the removed pipeline executor module | ion lane is a defense-in-depth layer; an exception | Ordinary English: defense in depth. |
 | `src/superclaude/cli/reflect/contract.py:335` | # ''--promote --depth deep'' run) as does the explicit ''--no- | A comment that mentions a depth flag; the decision is row C3. |
 | `src/superclaude/cli/reflect/ensemble.py:6` | ''depth=standard/deep'' run binds each worker slot to a distinct exter | A docstring that describes how a depth word binds worker slots; the branch on the word is in row C3. |
 | `src/superclaude/cli/reflect/models.py:70` | depth: str | A record field that stores the depth word for row C3. |
