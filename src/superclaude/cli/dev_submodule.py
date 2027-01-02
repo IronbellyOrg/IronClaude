@@ -14,9 +14,7 @@ from pathlib import Path
 
 import click
 
-FETCH_HINT = (
-    ".dev is a submodule that is not fetched; run: git submodule update --init --checkout .dev"
-)
+FETCH_HINT = ".dev is a submodule that is not fetched; run: git submodule update --init --checkout .dev"
 
 
 class DevUnfetched(click.UsageError, PermissionError):
