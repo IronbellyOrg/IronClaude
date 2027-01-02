@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import signal
 from pathlib import Path
 
 import pytest
@@ -11,7 +13,9 @@ from click.testing import CliRunner
 from superclaude.cli.review import debate_cmd as d
 from superclaude.cli.review import findings as fnd
 from superclaude.cli.review import ledger as led
+from superclaude.cli.review import manifest, merge_cmd, review_group
 from superclaude.cli.review import panel as pnl
+from tests.review.test_review_manifest import fresh, walk
 
 AGENTS = Path(d.__file__).resolve().parents[2] / "agents"
 TIERS = Path(d.__file__).with_name("data") / "review-tiers.default.json"
@@ -208,7 +212,9 @@ def run(*args):
 def prepare(tmp_path, *reviewers, env="gateway", **kw):
     """`prepare` over one findings list per reviewer; returns (result, debate folder)."""
     ids = [f"r{n}" for n in range(1, len(reviewers) + 1)]
-    pairs = write_reports(tmp_path, *(report(*x) for x in reviewers))
+    end = kw.get("newline", "\n")
+    texts = (report(*x).replace("\n", end) for x in reviewers)
+    pairs = write_reports(tmp_path, *texts)
     (tmp_path / "spec.md").write_bytes(kw.get("doc", DOC).encode("utf-8"))
     res = resolution(*ids) | {"environment": env}
     (tmp_path / "res.json").write_text(json.dumps(res))
@@ -633,3 +639,384 @@ def test_t8_a_link_or_a_missing_engine_file_writes_nothing(tmp_path, name):
         return
     refused(judge(folder), "E-DIR")
     assert not (folder / "record.json").exists()
+
+
+def test_t7_the_copy_differs_in_one_line_per_lowered_finding():
+    lines = [
+        finding("F1", True, S[0]),
+        finding("F2", True, S[2]),
+        {"prior": "L1", "status": "open"},
+    ]
+    for text in (report(*lines), report(*lines).replace("\n", "\r\n")):
+        copy = d.rewrite(text, {"F1": "Q1"})
+        pairs = zip(
+            text.splitlines(keepends=True), copy.splitlines(keepends=True), strict=True
+        )
+        changed = [(a, b) for a, b in pairs if a != b]
+        assert len(changed) == 1
+        row = json.loads(changed[0][1])
+        assert (row["id"], row["blocking"], row["debate"]) == ("F1", False, "Q1")
+        assert changed[0][1].endswith("\r\n") == ("\r\n" in text)
+        assert text.splitlines() != copy.splitlines()
+    other = report(finding("F1", True, S[0]))
+    assert d.rewrite(other, {}) == other
+
+
+@pytest.mark.parametrize(
+    "old, new",
+    [
+        ('"id": "F2", "severity": "MAJOR", "blocking": true', '"id": "F2", "severity": "MAJOR", "blocking": false'),
+        ('"claim": "c F2"', '"claim": "changed"'),
+        ('"status": "open"', '"status": "resolved"'),
+    ],
+)  # fmt: skip
+def test_a_copy_that_changes_anything_else_is_refused(old, new):
+    lines = [
+        finding("F1", True, S[0]),
+        finding("F2", True, S[2]),
+        {"prior": "L1", "status": "open"},
+    ]
+    text = report(*lines)
+    good = d.rewrite(text, {"F1": "Q1"})
+    d.check_rewrite(text, good, {"F1": "Q1"})
+    assert old in good
+    with pytest.raises(d.Refused) as exc:
+        d.check_rewrite(text, good.replace(old, new), {"F1": "Q1"})
+    assert exc.value.code == "E-REWRITE" and exc.value.exit_code == 1
+
+
+def test_t8_an_unreadable_reply_still_ends_with_a_record(tmp_path):
+    folder = debated(tmp_path)
+    (folder / "advocate-for.reply.md").chmod(0)
+    refused(judge(folder), "E-REPLY-MISSING")
+    record = load(folder)
+    assert record["outcome"] == "refused" and record["calls"][0]["reply_sha256"] is None
+
+
+def judged(tmp_path, reviewers=DISPUTE, judge_says=None, **kw):
+    """A debate up to the judge's reply; returns the debate folder."""
+    folder = debated(tmp_path, reviewers=reviewers, **kw)
+    ids = [c for c in json.loads(judge(folder).output)["calls"]]
+    assert ids
+    brief = (folder / "judge.md").read_text()
+    items = [
+        i["id"]
+        for i in load(folder, "input.json")["items"]
+        if f'"id": "{i["id"]}"' in brief
+    ]
+    reply(folder, "judge", *(line(i) | (judge_says or {}).get(i, {}) for i in items))
+    return folder
+
+
+def apply(folder, *served):
+    return run("apply", "--dir", folder, *(x for s in served for x in ("--served", s)))
+
+
+def confirm(folder, *answers):
+    return run(
+        "confirm", "--dir", folder, *(x for a in answers for x in ("--answer", a))
+    )
+
+
+def merge(tmp_path, reports, name):
+    """`review merge` over `ID=PATH` values into a fresh ledger: (verdict, rows)."""
+    args = [
+        "--ledger",
+        tmp_path / f"{name}.json",
+        "--doc",
+        tmp_path / "spec.md",
+        "--round",
+        1,
+    ]
+    args += [
+        "--out",
+        tmp_path / f"{name}.md",
+        *(x for r in reports for x in ("--report", r)),
+    ]
+    result = CliRunner().invoke(merge_cmd.command, [str(a) for a in args])
+    assert result.exit_code == 0, result.output
+    return json.loads(result.output)["verdict"], load(tmp_path, f"{name}.json")["rows"]
+
+
+def originals(tmp_path, n=2):
+    return [f"r{i}={tmp_path / f'r{i}.md'}" for i in range(1, n + 1)]
+
+
+# Two blockers of one reviewer, each disputed: two lowered findings.
+TWO = ([finding("F1", True, S[0]), finding("F2", True, S[2])],
+       [finding("F1", False, S[0]), finding("F2", False, S[2])])  # fmt: skip
+
+
+def test_t5_originals_fail_and_the_confirmed_copies_pass(tmp_path):
+    folder = judged(tmp_path)
+    out = json.loads(apply(folder).output)
+    assert out["lowered"] == ["Q1"] and out["reports"] == originals(tmp_path)
+    assert load(folder)["reports"][0]["merge_path"] == str(tmp_path / "r1.md")
+    assert (folder / "adjusted" / "r1.md").is_file()
+    assert merge(tmp_path, out["reports"], "asked-nobody")[0] == "FAIL"
+    (folder / "adjusted" / "r1.md").write_text("edited after apply")
+    out = json.loads(confirm(folder, "Q1=no").output)
+    assert out["reports"][0] == f"r1={folder / 'adjusted' / 'r1.md'}"
+    verdict, rows = merge(tmp_path, out["reports"], "adjusted")
+    assert verdict == "PASS" and [(r["status"], r["blocking"]) for r in rows] == [
+        ("open", False)
+    ]
+    record = load(folder)
+    assert record["items"][0]["person_answer"] == "no"
+    entry = record["reports"][0]
+    assert entry["merge_sha256"] == d._sha(Path(entry["merge_path"]).read_bytes())
+
+
+@pytest.mark.parametrize(
+    "answers, recorded, merged",
+    [
+        (["Q1=no", "Q2=no"], ["no", "no"], "adjusted"),
+        (["Q1=yes", "Q2=no"], ["yes", "no"], "originals"),
+        (["Q1=no"], ["no", "none"], "originals"),
+        ([], ["none", "none"], "originals"),
+    ],
+)
+def test_confirm_merges_copies_only_when_every_finding_has_no(
+    tmp_path, answers, recorded, merged
+):
+    folder = judged(tmp_path, TWO)
+    apply(folder)
+    out = json.loads(confirm(folder, *answers).output)
+    assert [i["person_answer"] for i in load(folder)["items"]] == recorded
+    assert (out["reports"] != originals(tmp_path)) == (merged == "adjusted")
+    if (
+        merged == "adjusted"
+    ):  # two lines of one report; the other reviewer's F1 and F2 stay
+        pairs = zip(
+            (tmp_path / "r1.md").read_text().splitlines(),
+            (folder / "adjusted" / "r1.md").read_text().splitlines(),
+            strict=True,
+        )
+        assert len([1 for x, y in pairs if x != y]) == 2
+        assert not (folder / "adjusted" / "r2.md").exists()
+    before = (folder / "record.json").read_bytes()
+    refused(confirm(folder, "Q1=no", "Q2=no"), "E-DONE")
+    assert (folder / "record.json").read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "answers", [["Q9=no"], ["Q1=maybe"], ["Q3=no"], ["Q1=no", "Q1=no"]]
+)
+def test_confirm_usage_errors_change_nothing(tmp_path, answers):
+    three = (
+        [*TWO[0], finding("F3", True, S[4])],
+        [*TWO[1], finding("F3", False, S[4])],
+    )
+    folder = judged(tmp_path, three, judge_says={"Q3": {"blocking": True}})
+    apply(folder)
+    before = (folder / "record.json").read_bytes()
+    result = confirm(folder, *answers)
+    assert result.exit_code == 2 and "--answer" in result.output
+    assert (folder / "record.json").read_bytes() == before
+
+
+def linked(path, tmp_path):
+    target = tmp_path / "target"
+    path.rename(target)
+    path.symlink_to(target)
+    return target
+
+
+def contents(target):
+    return [
+        p.read_bytes() for p in ([target] if target.is_file() else target.iterdir())
+    ]
+
+
+@pytest.mark.parametrize("name", ["record.json", "adjusted", "adjusted/r1.md"])
+def test_confirm_refuses_a_link_and_writes_nothing_through_it(tmp_path, name):
+    folder = judged(tmp_path)
+    apply(folder)
+    target = linked(folder / name, tmp_path)
+    before = contents(target)
+    refused(confirm(folder, "Q1=no"), "E-DIR")
+    assert contents(target) == before
+
+
+def test_apply_refuses_a_linked_adjusted_folder_before_writing(tmp_path):
+    folder = judged(tmp_path)
+    (tmp_path / "other").mkdir()
+    (folder / "adjusted").symlink_to(tmp_path / "other")
+    refused(apply(folder), "E-DIR")
+    assert (
+        list((tmp_path / "other").iterdir()) == []
+        and not (folder / "record.json").exists()
+    )
+
+
+@pytest.mark.parametrize(
+    "name", ["spec.md", "r1.md", "res.json", "delete r2.md", "debate/input.json"]
+)
+def test_confirm_refuses_a_changed_input(tmp_path, name):
+    folder = judged(tmp_path)
+    apply(folder)
+    path = tmp_path / name.removeprefix("delete ")
+    path.unlink() if name.startswith("delete ") else path.write_bytes(
+        path.read_bytes() + b"\n"
+    )
+    before = (folder / "record.json").read_bytes()
+    refused(confirm(folder, "Q1=no"), "E-CHANGED")
+    assert (folder / "record.json").read_bytes() == before
+
+
+def test_confirm_without_a_record_a_lowered_finding_or_a_good_copy(
+    tmp_path, monkeypatch
+):
+    folder = judged(tmp_path, judge_says={"Q1": {"blocking": True}})
+    refused(confirm(folder, "Q1=no"), "E-DIR")
+    assert json.loads(apply(folder).output)["lowered"] == []
+    refused(confirm(folder, "Q1=no"), "E-DONE")
+    (other := tmp_path / "again").mkdir()
+    folder = judged(other)
+    apply(folder)
+    before = (folder / "record.json").read_bytes()
+    monkeypatch.setattr(d, "check_rewrite", broken)
+    refused(confirm(folder, "Q1=no"), "E-REWRITE")
+    assert (folder / "record.json").read_bytes() == before
+
+
+def broken(*_args):
+    raise d.Refused("E-REWRITE", "made to fail")
+
+
+@pytest.mark.parametrize(
+    "judge_reply, code",
+    [
+        ("", "E-REPLY-MISSING"),
+        ("prose", "E-REPLY-BLOCK"),
+        (report(line("Q7")), "E-REPLY-IDS"),
+        (report(line(severity="MINOR")), "E-REPLY-FIELD"),
+        (report(line(anchor="words that are not in the document")), "E-EVIDENCE"),
+        (report(line()), "E-REWRITE"),
+    ],
+)
+def test_t6_a_refusal_leaves_the_originals_to_merge(
+    tmp_path, monkeypatch, judge_reply, code
+):
+    folder = judged(tmp_path)
+    (folder / "judge.reply.md").write_text(judge_reply)
+    if code == "E-REWRITE":
+        monkeypatch.setattr(d, "check_rewrite", broken)
+    texts = [Path(p.split("=")[1]).read_bytes() for p in originals(tmp_path)]
+    result = apply(folder)
+    refused(result, code)
+    assert '"reports"' not in result.output and not (folder / "adjusted").exists()
+    assert (load(folder)["outcome"], load(folder)["refusal"]) == ("refused", code)
+    assert [Path(p.split("=")[1]).read_bytes() for p in originals(tmp_path)] == texts
+    assert merge(tmp_path, originals(tmp_path), "after")[0] == "FAIL"
+
+
+def test_t6_the_other_refusals_leave_the_originals_and_print_no_path(tmp_path):
+    folder = judged(tmp_path)
+    texts = [(tmp_path / f"r{n}.md").read_bytes() for n in (1, 2)]
+    (folder / "judge.md").unlink()
+    results = [("E-DIR", apply(folder))]
+    again = ["prepare", "--dir", tmp_path / "new", "--doc", tmp_path / "spec.md"]
+    again += [
+        "--ledger",
+        tmp_path / "ledger.json",
+        "--report",
+        f"r1={tmp_path / 'r1.md'}",
+    ]
+    res = ["--resolution", tmp_path / "res.json"]
+    (tmp_path / "bad.json").write_text("{}")
+    results.append(("E-REPORT", run(*again, *res)))
+    results.append(("E-RESOLUTION", run(*again, "--resolution", tmp_path / "bad.json")))
+    (tmp_path / "ledger.json").write_text("{}")
+    results.append(("E-NOT-FIRST", run(*again, *res)))
+    (tmp_path / "ledger.json").unlink()
+    spec = (tmp_path / "spec.md").read_bytes()
+    (folder / "judge.md").write_text("back")
+    (tmp_path / "spec.md").write_bytes(spec + b"\n")
+    results.append(("E-CHANGED", apply(folder)))
+    results.append(("E-DONE", apply(folder)))
+    for code, result in results:
+        refused(result, code)
+        assert '"reports"' not in result.output
+    (tmp_path / "spec.md").write_bytes(spec)
+    assert [(tmp_path / f"r{n}.md").read_bytes() for n in (1, 2)] == texts
+    assert merge(tmp_path, originals(tmp_path), "after")[0] == "FAIL"
+
+
+def test_t4_a_partly_lowered_group_changes_no_vote(tmp_path):
+    two = ([finding("F1", True, S[0]), finding("F2", True, S[0])], DISPUTE[1])
+    folder = judged(tmp_path, two, judge_says={"Q2": {"blocking": True}})
+    out = json.loads(apply(folder).output)
+    assert out["lowered"] == [] and not (folder / "adjusted").exists()
+    assert merge(tmp_path, out["reports"], "m")[0] == "FAIL"
+
+
+def test_t10_every_outcome_field_served_models_and_the_debated_stage(tmp_path):
+    folder = judged(tmp_path)
+    args = ("advocate-for=gpt-6.1-terra[1m]", "advocate-against=claude-gw-gpt-6.1-terra",
+            "judge=claude-gw-gpt-6-luna")  # fmt: skip
+    assert apply(folder, *args).exit_code == 0
+    record = load(folder)
+    assert record["outcome"] == "lowered"
+    assert [c["served_model"] for c in record["calls"]] == [
+        "gpt-6.1-terra",
+        "gpt-6.1-terra",
+        "gpt-6-luna",
+    ]
+    assert [c["fallback_used"] for c in record["calls"]] == [False, False, True]
+    item = record["items"][0]
+    keys = "id reviewer_id finding_id claim original_votes votes ruling reason quote person_answer"
+    assert list(item) == keys.split()
+    assert (item["ruling"], item["reason"], item["quote"]) == (
+        "lowered",
+        "because",
+        S[1],
+    )
+    assert all(item["votes"][s]["reason"] == "because" for s in d.SEATS)
+    payload = {"method": d.RECORD_SCHEMA,
+               "outputs": {"debate-record": d._sha((folder / "record.json").read_bytes())}}  # fmt: skip
+    assert manifest.advance_stage(walk(fresh(), "clustered"), "debated", payload)
+
+
+def test_only_the_lowered_line_differs_with_windows_line_endings(tmp_path):
+    folder = judged(tmp_path, newline="\r\n")
+    assert apply(folder).exit_code == 0
+    before = (tmp_path / "r1.md").read_bytes()
+    after = (folder / "adjusted" / "r1.md").read_bytes()
+    pairs = zip(before.split(b"\r\n"), after.split(b"\r\n"), strict=True)
+    assert b"\r\n" in before and len([1 for a, b in pairs if a != b]) == 1
+
+
+def test_the_same_inputs_give_the_same_bytes(tmp_path):
+    folder = judged(tmp_path)
+    apply(folder)
+    first = {p.name: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+    (folder / "record.json").unlink()
+    judge(folder)
+    apply(folder)
+    assert {p.name: p.read_bytes() for p in folder.rglob("*") if p.is_file()} == first
+
+
+def test_the_command_is_registered_beside_decide():
+    listed = CliRunner().invoke(review_group, ["debate", "--help"]).output
+    assert all(name in listed for name in ("prepare", "judge", "apply", "confirm"))
+    assert (
+        CliRunner().invoke(review_group, ["decide", "debate", "--help"]).exit_code == 0
+    )
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+def test_a_named_pipe_reply_counts_as_missing(tmp_path):
+    folder = debated(tmp_path)
+    path = folder / "advocate-against.reply.md"
+    path.unlink()
+    os.mkfifo(path)
+    # A wrong fix fails here instead of hanging. Not TimeoutError: it is an OSError.
+    old = signal.signal(signal.SIGALRM, lambda *_: pytest.fail("blocked on the pipe"))
+    signal.alarm(10)
+    try:
+        refused(judge(folder), "E-REPLY-MISSING")
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+    assert load(folder)["calls"][1]["reply_sha256"] is None

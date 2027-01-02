@@ -7,6 +7,7 @@ text is present and in the right order, not that a reviewer obeys it.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -213,3 +214,95 @@ def test_no_missing_command_and_one_review_position():
         assert "code-to-spec" not in text
         assert "**Review Order**: 6 (after Fowler at 4" in text
         assert "[--downstream roadmap]" in text
+
+
+# Issue 1042: the --debate switch, off by default.
+DEBATE_HEADING = "## Disputed-finding debate (--debate)"
+
+
+@pytest.mark.parametrize("rel", SPEC_PANELS)
+def test_debate_switch_is_on_the_first_usage_line_and_its_section_says_off(rel):
+    lines = _lines(rel)
+    assert lines[21].endswith("[--downstream roadmap] [--debate]")
+    assert "--debate" not in lines[22]
+    headings = [line for line in lines if line.startswith("## ")]
+    gate = headings.index("## Review-loop prompts (hard gate)")
+    assert headings[gate + 1] == DEBATE_HEADING
+    start = lines.index(DEBATE_HEADING)
+    end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith("## "))
+    section = _flat("\n".join(lines[start:end]))
+    for phrase in (
+        "Off by default",
+        "the first review of `--mode critique`",
+        "An unattended run skips the debate",
+    ):
+        assert phrase in section, phrase
+    assert "--unattended" not in section
+
+
+@pytest.mark.parametrize("rel", PROMPT_FILES)
+def test_debate_prompt_section_is_limited_to_the_switch(rel):
+    text = (_REPO / rel).read_text(encoding="utf-8")
+    start = text.index("### Disputed-finding debate\n")
+    section = text[start : text.index("## Never\n")]
+    body = section.split("\n\n", 1)[1]
+    assert body.startswith(
+        "Use this section only in a `/sc:spec-panel` run that carries `--debate`; "
+        "`/sc:workflow` plan reviews skip it."
+    )
+    assert "superclaude review debate" not in text.replace(section, "")
+    for forbidden in (
+        "review panel resolve",
+        "src/superclaude",
+        "### Findings block",
+        "### Review panel",
+        "at least one",
+    ):
+        assert forbidden not in body, forbidden
+
+
+@pytest.mark.parametrize("rel", PROMPT_FILES)
+@pytest.mark.parametrize(
+    "phrase",
+    (
+        "An unattended run does steps 1 and 7 only",
+        "with the original reports, and says in the report that the debate was skipped",
+        "After a failed or timed-out launch, still run the next debate command",
+        "Never launch a seat twice",
+        "Call each agent by its printed name",
+        "pass no model",
+        "judge --dir <folder> --served SEAT=MODEL",
+        "apply --dir <folder> --served SEAT=MODEL` with every seat seen",
+        "leave out a seat that shows only an alias",
+        "one short question for each lowered finding, before any merge",
+        "its claim and the disputed sentence itself",
+        "`anchor2` when present",
+        "the reviewers' and the three seats'",
+        "concerns security, data loss or a safety boundary",
+        "yes keeps every blocker and the original reports are merged",
+        "no lets this finding be lowered",
+        "no answer keeps the blocker",
+        "Never answer for the person",
+        "with only the answers the person gave",
+        "with the `reports` values `confirm` printed",
+        "write the word `lowered`",
+        "the judge's reason and quote",
+        "`served model unknown`",
+        "that a person confirmed it",
+        "List a finding `apply` lowered that was not merged as not lowered",
+    ),
+)
+def test_debate_prompt_section_states_the_rule(rel, phrase):
+    assert phrase in _prompt_section(rel, "Disputed-finding debate")
+
+
+@pytest.mark.parametrize("rel", PROMPT_FILES)
+def test_the_review_panel_paragraph_is_unchanged_without_the_switch(rel):
+    text = (_REPO / rel).read_text(encoding="utf-8")
+    start = text.index("### Review panel\n")
+    end = text.index("### Disputed-finding debate\n")
+    paragraph = text[start:end].rstrip("\n")
+    digest = hashlib.sha256(paragraph.encode("utf-8")).hexdigest()
+    assert digest == (
+        "6adc35267d1a161045934f1797732727554989f2edc21f12d0cc8e662acd7b0a"
+    )
