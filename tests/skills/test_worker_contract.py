@@ -7811,6 +7811,7 @@ def test_wc17_names_the_briefs_that_carry_the_plan_approval_line():
         "at `worktree` every stage's does and at `full` and `full-submit` none does",
         "sends the Plan command into an existing claimed-issue session adds the line",
         "to that instruction at level `none` only",
+        "no live Dispatch has no `ask`, so it stops at the plan and ends its message with the marker line of WC-20",
     ):
         assert words in contract, words
 
