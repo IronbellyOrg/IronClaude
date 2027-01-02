@@ -255,7 +255,8 @@ Allowed intra-package imports. Anything not listed is forbidden; `tests/issue_wa
 | `launch` | `runner` | `superclaude.cli.install_user_setup` (`_ORCA_CLIS` only) | none |
 | `cycle` | `runner`, `github`, `predicates`, `record`, `launch`, `audit` | `superclaude.cli.engine.atomic`, `superclaude.cli.engine.clock` | none |
 | `notice` | `runner`, `github`, `predicates`, `record`, `audit` | `superclaude.cli.engine.atomic` | none |
-| `cli` | `cycle`, `record`, `audit`, `launch`, `runner`, `defaults`, `dispatch`, `generate`, `notice` | none | `click` (already a dependency, `pyproject.toml` dependencies) |
+| `read_token` | `generate` | none | none |
+| `cli` | `cycle`, `record`, `audit`, `launch`, `runner`, `defaults`, `dispatch`, `generate`, `notice`, `read_token` | none | `click` (already a dependency, `pyproject.toml` dependencies) |
 
 Import cost note (verified): `superclaude.cli.swarm.atomic` itself only re-exports from `cli/engine/atomic.py`, which imports only the standard library, but importing it executes `swarm/__init__.py`, which imports `click` (line 90) and the whole `swarm.commands` tree (line 164). `install_user_setup` imports `install_hooks` (line 31), which uses only the standard library. Both costs are paid once per `once` process and are acceptable for a 5-minute batch job; the alternative (copying 25 lines of `write_prepared_bytes`) would contradict NFR-014's "reuses". `cli.py` imports the package lazily from `main.py`, so `superclaude --help` is unaffected beyond today's eager imports.
 
@@ -912,7 +913,7 @@ The implementer records each UNVERIFIED answer in the matching `_assumed_shape` 
 |---|---|---|
 | FU-1 | Live test; replace every `_assumed_shape` fixture; trace Orca's default agent arguments | before any cron entry |
 | FU-2 | Cron `"0 */5 * * * *"` (six fields, seconds first) as designed; the entry read on one host on 2026-12-03 is `* * * * *` (five fields, every minute) | after FU-1 and the shadow run |
-| FU-3 | Fine-grained token scope | when the owner moves off the CLI login |
+| FU-3 | Fine-grained token scope: the code reads an optional read-only token for the reads (`docs/designs/issue-watcher-setup.md` section 1.1); it has not been run live | when the owner creates the token |
 | FU-4 | Alerting after three bad cycles | built: exit-code sink; transport left to the operator |
 | FU-5 | ETag conditional reads | call budget pressure |
 | FU-6 | Per-actor permission checks in launched sessions | after #722 gives agents their own login |

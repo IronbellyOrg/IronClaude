@@ -262,6 +262,12 @@ def _read_rate_wait(base: Base) -> datetime | None:
         return None
 
 
+def pending_rate_wait(base: Base, now: datetime) -> datetime | None:
+    """The end of a stored account rate wait that is still ahead, else None."""
+    wait = _read_rate_wait(base)
+    return wait if wait is not None and now < wait else None
+
+
 def _write_rate_wait(base: Base, when: datetime) -> None:
     path = _rate_wait_path(base)
     try:
@@ -377,8 +383,8 @@ def run_sweep(
             raise ValueError(f"{label} must be an absolute path (cron has no PATH)")
     began = monotonic()
     since = now()
-    wait = _read_rate_wait(base)
-    if wait is not None and since < wait:
+    wait = pending_rate_wait(base, since)
+    if wait is not None:
         # the account is rate limited: no list, no child, until the stored time (R5)
         return SweepResult(True, waiting_until=wait, elapsed_s=0.0)
     try:

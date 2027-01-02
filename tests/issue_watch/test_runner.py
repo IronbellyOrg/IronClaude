@@ -241,3 +241,15 @@ def test_only_the_launch_runner_keeps_a_long_stderr(tmp_path):
     assert got.operation_id == "op-long-0001"
     short = SubprocessRunner().run([str(launcher_cli)], 30).stderr
     assert len(short) == STDERR_CAP_BYTES
+
+
+def test_env_for_replaces_the_child_environment_only_when_it_gives_one(fake_run):
+    """Without a mapping no ``env`` is passed; with one the child gets exactly it."""
+    recorder = fake_run(stdout="", stderr="", returncode=0)
+    SubprocessRunner().run(["tool"], 5)
+    SubprocessRunner(env_for=lambda argv: None).run(["tool"], 5)
+    SubprocessRunner(env_for=lambda argv: {"ONLY": argv[0]}).run(["tool"], 5)
+    kwargs = [call[1] for call in recorder.calls]
+    assert "env" not in kwargs[0]
+    assert "env" not in kwargs[1]
+    assert kwargs[2]["env"] == {"ONLY": "tool"}

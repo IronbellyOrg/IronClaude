@@ -31,7 +31,7 @@ from pathlib import Path
 
 from . import cycle
 from .defaults import Defaults
-from .github import repo_argument
+from .github import classify, repo_argument
 from .repos import OrcaRepo
 from .runner import CommandResult, Runner
 
@@ -126,9 +126,15 @@ def _account_id(value: object) -> int | None:
     return None
 
 
-def _read_id(runner: Runner, argv: list[str]) -> int | None:
-    data = _json(runner.run(argv, TIMEOUT_S))
+def account_id(runner: Runner) -> int | None:
+    """The account id the runner's ``gh`` calls act as, or None for a failed read."""
+    data = _json(runner.run(argv_account(), TIMEOUT_S))
     return _account_id(data.get("id")) if isinstance(data, dict) else None
+
+
+def account_refused(runner: Runner) -> bool:
+    """True only when GitHub refuses the login (HTTP 401) on the own-account read."""
+    return classify(runner.run(argv_account(), TIMEOUT_S)).kind == "auth_failed"
 
 
 def list_projects(runner: Runner, repo: str) -> list[str] | None:
@@ -179,7 +185,7 @@ def ensure_config(
     if config_path.exists() or config_path.is_symlink():
         return Outcome("exists", name, config_path=config_path)
 
-    account = _read_id(runner, argv_account())
+    account = account_id(runner)
     if account is None:
         return _skip(name, "account_read_failed")
 

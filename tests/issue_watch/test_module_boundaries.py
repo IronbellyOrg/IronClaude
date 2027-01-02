@@ -112,9 +112,12 @@ RULES: dict[str, Rule] = {
     "generate": Rule(
         siblings=frozenset({"cycle", "defaults", "github", "repos", "runner"})
     ),
+    # issue 815: the optional read-only token; loads it and builds each child environment.
+    "read_token": Rule(siblings=frozenset({"generate"})),
     "cli": Rule(
         siblings=frozenset(
             {
+                "read_token",
                 "cycle",
                 "record",
                 "audit",

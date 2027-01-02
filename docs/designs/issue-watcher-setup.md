@@ -63,6 +63,36 @@ A cycle that cannot read the Project exits 3 (section 10). Neither command above
 
 The watcher also reads each candidate's blocker list, `GET repos/<R>/issues/<N>/dependencies/blocked_by`; include this read in the token scope list of issue 815. The permission a token needs for it is not proven. A list that cannot be read does not stop a start: it writes a `blockers_unreadable` warning (section 10.2).
 
+**Optional: a read-only token for the reads.** With no token nothing below applies. With one, every GitHub read the watcher makes runs with it, except one: `check-config` also reads the `gh` login's own account, to compare the two. The two writes, the approval-cancelled comment and the creation of the trigger label, still use the `gh` login above, so the watcher process as a whole can still write (issue 815). This has not been run with a real token.
+
+Set it up:
+
+- Create a fine-grained token in GitHub, on the same account that `gh auth status` shows, owned by the organization. One token covers one organization only.
+- Deliver it as a Coder user secret to the file `~/.config/superclaude/issue-watch-read-token`, mode 600, or set the environment variable `SUPERCLAUDE_ISSUE_WATCH_READ_TOKEN`. Cron's environment holds only `PATH` and `HOME`, so under cron use the file. The variable wins over the file.
+- Never put the value in the crontab, a configuration file or the repository.
+
+A token file that is unreadable, empty or malformed, or a variable that holds only spaces or a malformed value, stops `once`, `run-all` and `check-config` with exit 2 (`config_invalid`). A variable set to the empty string counts as not set: the file is then tried, and with no file the reads use the login.
+
+Expected permissions. They are **unproven** until a live run:
+
+| Level | Permission (read only) | Used for |
+|---|---|---|
+| Repository | Metadata | The collaborator list (GitHub's REST documentation) |
+| Repository | Issues | The issue list, events, comments, the re-read, the blocked-by list above and the label list |
+| Repository | Contents | The approvers list file |
+| Organization | Projects | The Project items and the Projects lookup |
+| Organization | Issue Fields | The `Approved` field check (GitHub's REST documentation) |
+
+Live check, run as the cron user with the cron job's environment, before you rely on the token. Add `--config <path>` to `check-config` and `once` when the configuration is not at the default path (generated configs are in `~/.config/superclaude/issue-watch.d/`). Cron's `PATH` does not hold the Orca shim, so give `run-all` the same `--orca <absolute path>` as the crontab line.
+
+1. `superclaude issue-watch check-config` must print `poll_read_token: file` (or `environment`). Without that line the token is not in use and the check proves nothing. It also exits 2 when the token's account is not shown to be the `gh` login's account. Only this command compares the two, so run it after every change of the token: a token of another account stops a cycle with `account_id_mismatch` when `owner_account_id` is set, and otherwise makes the watcher look for the wrong assignee and repeat the cancelled-approval comment.
+2. `superclaude issue-watch run-all --dry-run --orca <absolute path>` must show `would_run` for each repository you expect to run. Only this command makes the label, issue-field and Projects reads.
+3. `superclaude issue-watch once --dry-run` on a repository with an approved test issue. Read the audit log for any failed read or skipped issue: a missing permission can skip an issue instead of stopping the poll.
+
+Renew the token before it expires. With a token in use, `run-all` first makes one own-account read with it, unless an account rate wait is stored, and exits 3 (`gh_auth_failed`) when GitHub refuses the token (HTTP 401), so an expired or revoked token does not end in a clean sweep. Other failures of that read do not stop the sweep, and a token that only lacks a permission is not caught this way: run the live check above.
+
+Roll back: remove the file and the variable, and delete the Coder user secret that delivers them.
+
 ### 1.2 The Orca CLI
 
 The watcher looks for `orca-ide` first and then `orca` on the `PATH`. Find which one you have:
@@ -225,7 +255,7 @@ A row counts as a role holder only when its `type` is `User` and its `role_name`
 
 ### 3.3 What `check-config` prints about approvers
 
-After `configuration is valid`, `state_dir` and, in file mode, `approvers_file mtime`, `check-config` prints these lines. A config that names the retired list with roles on prints `note: approvers_source ignored (retired IronClaude list)` and reads no list. In source mode (roles off) it prints three lines in place of the mtime: `approvers_source: <repo>@<branch>:<path>`, `approvers_commit: <the 40-character commit id the list was read at>` and `approvers_origin: fresh` or `approvers_origin: stale (<age>s)` (the saved copy of section 3.7 stood in because the read or the text failed). A source-mode run always makes one GitHub read and saves nothing; its first count line is `approvers_source static_ids: <n>` (a file-mode config prints `approvers_file static_ids: <n>`). A refusal exits 2 for a list that breaks the text rules (`approvers_invalid`) and 3 when the list could not be read (`approvers_unreadable`). The flag `--roles` reads the roster even when `approver_roles` is `"off"` (it makes one read with the rule forced on and changes nothing); with the key `"on"` the read is made without the flag.
+After `configuration is valid`, `state_dir` and, in file mode, `approvers_file mtime`, `check-config` prints these lines. With a read token (section 1.1) it also prints `poll_read_token: environment` or `poll_read_token: file` right after `state_dir`, and exits 2 (`config_invalid`) when the token's account is not shown to be the `gh` login's account. A config that names the retired list with roles on prints `note: approvers_source ignored (retired IronClaude list)` and reads no list. In source mode (roles off) it prints three lines in place of the mtime: `approvers_source: <repo>@<branch>:<path>`, `approvers_commit: <the 40-character commit id the list was read at>` and `approvers_origin: fresh` or `approvers_origin: stale (<age>s)` (the saved copy of section 3.7 stood in because the read or the text failed). A source-mode run always makes one GitHub read and saves nothing; its first count line is `approvers_source static_ids: <n>` (a file-mode config prints `approvers_file static_ids: <n>`). A refusal exits 2 for a list that breaks the text rules (`approvers_invalid`) and 3 when the list could not be read (`approvers_unreadable`). The flag `--roles` reads the roster even when `approver_roles` is `"off"` (it makes one read with the rule forced on and changes nothing); with the key `"on"` the read is made without the flag.
 
 - `approvers_file static_ids: <n>` (source mode: `approvers_source static_ids: <n>`; with no list: `approvers: maintain and admin role holders only`) and `approver_roles: off` or `approver_roles: on`.
 - `launch_account: unknown` when `owner_account_id` is not set.
@@ -1067,7 +1097,7 @@ None of these is built by this work.
 |---|---|---|
 | FU-1 | Live test; replace every `_assumed_shape` fixture; trace whether Orca applies default agent arguments to a launched agent. State in `issue-watcher-live-test.md`: the retry live test of 2026-12-02 (Parts A and B) is recorded (see FU-8), the permission-mode table has a `bypass (at launch)` row for the 2026-11-17 worker and `unobserved` rows for the claim (hand and poll) and the coordinator, and the slash-command check, the capture-sheet fixtures and whether Orca applies default arguments are listed there as not observed | Its record is read once before the first real cycle (sections 0.1 and 8.5) |
 | FU-2 | Cron entry `"0 */5 * * * *"` (six fields, seconds first), and a persisted `state_dir` if `$HOME` is not | After FU-1 and the shadow run |
-| FU-3 | Fine-grained token scope; confirm the `read:project` scope and the Project read with a workspace token. A GitHub label relay (option D) is the first fallback if workspace Project access fails | When you move off the CLI login |
+| FU-3 | Fine-grained token scope. The code reads an optional read-only token (section 1.1); the run with a real token, which confirms the permissions, is still open. The `read:project` note of section 1.1 applies to the `gh` login. A GitHub label relay (option D) is the first fallback if workspace Project access fails | When the owner creates the token |
 | FU-4 | Alerting on staleness, and after three bad cycles in a row: built, with the exit code of `status` as the sink; the transport is the operator's choice | Done; add a transport when you want one |
 | FU-5 | ETag conditional reads to cut the cost of unchanged reads | When the call budget is under pressure |
 | FU-6 | Per-actor permission checks in the launched session | After #722 gives agents their own login |
