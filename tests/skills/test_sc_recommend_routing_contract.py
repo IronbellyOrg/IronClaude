@@ -448,3 +448,10 @@ def test_hook_prints_the_reminder_as_json_the_model_receives(tmp_path):
     context = out["hookSpecificOutput"]["additionalContext"]
     assert "<sc-recommend-phase0-reminder" in context
     assert "</sc-recommend-phase0-reminder>" in context
+
+
+def test_skill_only_workflow_counts_as_installed():
+    # /sc:impact has no command file; recommend once called it "not installed".
+    refs = _SKILL.parent / "refs" / "surface-enumeration.md"
+    for text in (_text(), refs.read_text(encoding="utf-8"), COLD_PATH_RUNBOOK):
+        assert "skill-only workflow has no command file" in " ".join(text.split())
