@@ -55,7 +55,7 @@ Every row is an instruction that an agent follows, not a Python import: the kern
 
 ## Debate of disputed findings (review-debate/1)
 
-`superclaude review debate` runs between a first review and `review merge`. It looks for finding groups in which exactly one reviewer says blocking and another says not blocking, lets two agents argue and a third rule, and writes adjusted report copies. The session launches the agents; the engine calls no model. No caller uses the command yet. The module is `src/superclaude/cli/review/debate_cmd.py`.
+`superclaude review debate` runs between a first review and `review merge`. It looks for finding groups in which exactly one reviewer says blocking and another says not blocking, lets two agents argue and a third rule, and writes adjusted report copies. The session launches the agents; the engine calls no model. Its caller is `/sc:spec-panel --debate`. The module is `src/superclaude/cli/review/debate_cmd.py`.
 
 Who may call it: a first review in the gateway environment with a person present. An unattended run skips the debate, merges the original reports and says in its report that the debate was skipped. Elsewhere every disputed blocker stays blocking.
 
