@@ -1,7 +1,8 @@
 """Plan and pack old ``.dev`` items into weekly ``.zip`` parts (issue 1442, part 01).
 
-An item is a direct child folder of the source folder. A part is written, read back,
-named and indexed before any original is removed, and nothing is overwritten.
+An item is a direct child folder of the source folder. A part is written, flushed to
+disk, read back, named and indexed, and the index is flushed too, before any original is
+removed; nothing is overwritten.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from datetime import date, datetime, timedelta, timezone
 from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
 
+from superclaude.cli.engine.atomic import fsync_dir, fsync_file
 from superclaude.cli.evidence.secrets import sanitize
 
 ARCHIVE_DIR = ".dev/tasks/done-archive"
@@ -457,6 +459,18 @@ def find_rows(root: Path, rows: list[str]) -> None:
             )
 
 
+def _flush_archive(root: Path, part: str) -> None:
+    """Flush a part, the indexes and their folders, or PackError naming the part."""
+    folder = archive_dir(root)
+    try:
+        for file in (folder / part, *folder.glob("*.index.tsv")):
+            fsync_file(file)
+        fsync_dir(folder)
+        fsync_dir(folder.parent)  # the archive folder itself may be new
+    except OSError as error:
+        raise PackError(f"{part}: not flushed to disk: {error}") from error
+
+
 def remove_originals(root: Path, item: Item) -> list[str]:
     for name in item.paths:
         (root / name).unlink()
@@ -718,6 +732,8 @@ def _pack_part(
     paths = [name for item in items for name in item.paths]
     try:
         write_part(root, temp, paths)
+        # before the part gets its name: a failed flush publishes nothing
+        fsync_file(temp)
         verify_members(root, temp, paths)
         if temp.stat().st_size > HARD_LIMIT:
             raise PackError(
@@ -743,6 +759,7 @@ def _pack_part(
     find_rows(root, rows)
     for index in used:
         _add(result.written, f"{ARCHIVE_DIR}/{index.name}")
+    _flush_archive(root, final.name)
     for item in items:
         result.packed.append(item.path)
         if remove:
@@ -766,6 +783,8 @@ def _finish(root: Path, item: Item, remove: bool, result: PackResult) -> None:
         find_rows(root, [row])
         for index in used:
             _add(result.written, f"{ARCHIVE_DIR}/{index.name}")
+    if remove or item.needs_row:  # an earlier run may have stopped before its flush
+        _flush_archive(root, item.part)
     if remove:
         result.removed += remove_originals(root, item)
         result.finished.append(item.path)
