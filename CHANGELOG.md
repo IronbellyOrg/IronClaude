@@ -6,6 +6,10 @@ All notable changes to IronClaude are documented in this file.
 
 - `superclaude review panel resolve` takes `--caller NAME`, which reads a review command's panel settings from one packaged file, and `review merge` keeps a review loop on the settings of its first round (issue 1115, part 2). No command passes `--caller` yet.
 
+### Fixed: installing from a git address no longer needs the private `.dev` repository (issue 1442)
+
+- `.gitmodules` sets `update = none` for `.dev`. Fetch it with `git submodule update --init --checkout .dev`; a plain `git submodule update` now skips it.
+
 ### Removed: the unused pipeline modules (issue 1768)
 
 - This removes public code.

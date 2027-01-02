@@ -83,7 +83,7 @@ Before a file is deleted, a row is appended to `CLEANUP-SUMMARY.md` in the file'
 - A file's age counts from the commit that added it in the `.dev` repository. Items carried over when that repository was created are dated from the import, which only delays packing and clean-up.
 - `clean` needs a file's last change to be on the `.dev` repository's default branch (`origin/HEAD` there). `--shared-ref` still names the code repository's branch, whose files are searched for records. Both repositories are searched, each in its working tree and on its own shared branch.
 - A run started inside `.dev` acts on the code repository's `.dev`.
-- When `.dev` is not fetched, every subcommand refuses and writes nothing. Fetch it with `git submodule update --init .dev`.
+- When `.dev` is not fetched, every subcommand refuses and writes nothing. Fetch it with `git submodule update --init --checkout .dev`.
 - To give a deleted file back, run `git show` in the `.dev` repository, with the path without `.dev/`: `git -C .dev show <commit>:runs/r1/out.log > .dev/runs/r1/out.log`.
 
 ## Finding a packed item and restoring it

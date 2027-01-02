@@ -23,7 +23,7 @@ collect_ignore = [
     path.removeprefix("tests/") for path in exclusions("ignore-everywhere")
 ]
 
-DEV_FETCH = "git submodule update --init .dev"
+DEV_FETCH = "git submodule update --init --checkout .dev"
 
 
 def _dev_is_submodule(root: Path) -> bool:

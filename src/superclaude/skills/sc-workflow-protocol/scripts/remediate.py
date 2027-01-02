@@ -1935,7 +1935,7 @@ def _dev_touched(root, dev, merge_base):
             _fail(
                 "E-PLAN-CONTRACT",
                 "the branch records another .dev commit and .dev is not fetched; "
-                "run: git submodule update --init .dev",
+                "run: git submodule update --init --checkout .dev",
             )
         walk = os.walk(Path(root) / ".dev" / "tasks")
         return [
