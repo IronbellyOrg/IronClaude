@@ -147,6 +147,23 @@ def test_a_linked_worktree_sharing_the_old_lines(repo, tmp_path):
     assert_split(linked)
 
 
+def test_folders_hidden_everywhere_stay_hidden_in_the_shared_folders(repo):
+    # Every folder rule without a fixed place, read from the file so a new one cannot be missed.
+    rules = (ROOT / ".gitignore").read_text().split("\n# BMad (issue 1224)")[0]
+    names = [
+        line.rstrip("/").replace("*", "x")
+        for line in rules.splitlines()
+        if line.endswith("/")
+        and not line.startswith(("#", "!", "/"))
+        # a slash inside the rule anchors it to the root, except the share/ one above
+        and ("/" not in line[:-1] or line.startswith("share/"))
+    ]
+    assert {"secrets", "private", "node_modules"} <= set(names)
+    samples = [f"_bmad-output/specs/s/{name}/a.md" for name in names]
+    write(repo, *samples)
+    assert [p for p in samples if not ignored(repo, p)] == []
+
+
 def test_tracked_files_and_unrelated_exclusions_stay(repo):
     text = OLD_LINES + "mine.txt\n"
     exclude(repo).write_text(text)
