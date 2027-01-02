@@ -281,6 +281,6 @@ The observer is built so that missing data is shown as missing:
 ## Not built
 
 - **Remote fleet** (`--include-remote`, rows grouped by host): not built. It is tracked as a backlog item in issue [#604](https://github.com/IronbellyOrg/IronClaude/issues/604). Every count the observer shows covers the local host only.
-- **Opening a session from the view:** not built.
+- **Opening a session from the view:** not built. Orca has a command for switching tabs, but it is not verified to move anything you see in a Coder workspace; see [the review record](../developer-guide/observer-session-opening-and-zellij-review.md).
 - **A written summary of what a session has said or done:** not built. The task, done, left and needs-you lines are assembled from the data in [Where each session field comes from](#where-each-session-field-comes-from).
 - **Any action.** The observer never approves, retries, terminates, dispatches, merges or messages. It also never sends anything through the issue watcher or a workspace listener.
