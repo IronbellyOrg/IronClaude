@@ -51,12 +51,12 @@ def seat_agent(model: str) -> str:
 
 
 def panel_dirs(extra: str | Path | None = None) -> list[Path]:
-    """Where the panel files may be: the given folder, the project and user skill folders
-    (`.claude/skills/...`, `~/.claude/skills/...`), then the packaged skill."""
+    """Where the panel files may be: the given folder, the user and project skill folders
+    (`~/.claude/skills/...`, `.claude/skills/...`), then the packaged skill."""
     found: list[Path] = [Path(extra)] if extra else []
     found += [
-        Path.cwd() / ".claude" / SKILL,
         Path.home() / ".claude" / SKILL,
+        Path.cwd() / ".claude" / SKILL,
         Path(__file__).resolve().parents[4] / SKILL,  # the `superclaude` folder
     ]
     return found
@@ -139,7 +139,5 @@ def write_resolution(output_dir: str | Path, resolution: dict[str, Any]) -> Path
     Written under a temporary name and renamed into place, so a symbolic link planted at the
     name is replaced, never followed."""
     path = Path(output_dir) / "panel-resolution.json"
-    contract._write_atomic(
-        path, json.dumps(resolution, indent=2, sort_keys=True) + "\n"
-    )
+    contract.write_atomic(path, json.dumps(resolution, indent=2, sort_keys=True) + "\n")
     return path

@@ -1,6 +1,6 @@
 # Promotion Adapters Reference
 
-Load-on-demand at Wave 7. Authoritative spec source: §14.5.1, §14.5.4, §14.5.5 of `merged-requirements.md`.
+Load-on-demand at Wave 7.
 
 ## Adapter table
 
@@ -16,7 +16,7 @@ Two registered adapters in v1.0. Adapter selection is deterministic from the res
 - `task` adapter trigger requires BOTH the path-glob match AND a `status` field in the tasklist frontmatter. A `.dev/tasks/to-do/TASK-*` path with missing/unparseable frontmatter fails condition 5a of the §14.5.2 gate before adapter selection is even relevant — the gate blocks promotion regardless.
 - `sprint-release` adapter trigger accepts EITHER `--scope` resolving under `.dev/releases/current/<release>/` OR `--tasklist` resolving under the same. Both forms select the same adapter.
 - If a tasklist lives inside a release directory (e.g. `.dev/releases/current/R12/tasks/TASK-foo/`), the `sprint-release` adapter wins because the path-glob match is evaluated at the release-directory level first. Adapter precedence is path-specificity, not declaration order.
-- When NEITHER adapter's source-glob matches the resolved input, promotion is suppressed with `promotion_action: skipped`, `skip_reason: no-adapter-match`. When BOTH match (should not occur with the v1.0 disjoint source-globs but defensive-coded), promotion is suppressed with `skip_reason: adapter-ambiguity` and both candidate adapter names are recorded in the promotion-log.
+- When NEITHER adapter's source-glob matches the resolved input, promotion is suppressed with `promotion_action: skipped`, `skip_reason: adapter-unresolved`. When BOTH match (should not occur with the v1.0 disjoint source-globs but defensive-coded), promotion is suppressed with `skip_reason: adapter-unresolved` and both candidate adapter names are recorded in the promotion-log.
 
 **Operator-added extensions (deferred to v1.1).** In v1.0 the adapter registry is hard-coded to the two adapters above; there is no operator-facing registration surface. The v1.1 extension point will accept adapter definitions via a `promotion-adapters.yaml` file under the operator's repo (planned shape: list of `{name, source_glob, destination_template, trigger_predicate}` entries), loaded by reflect at startup and merged into the registry after the two built-ins. Collision between operator and built-in adapter names is resolved in favor of the built-in. Until v1.1 ships, custom promotion targets MUST be handled by the operator manually after reflect emits `promotion_action: skipped`.
 
@@ -27,9 +27,9 @@ All five flags are documented in §14.5.4. Per-flag behavior and interaction rul
 | Flag | Default | Effect |
 |------|---------|--------|
 | `--no-promote` | unset | Suppress Wave 7 entirely. Emits `promotion_action: skipped`, `skip_reason: user-flag`. No gate evaluation, no mutation, no checkpoint. |
-| `--promote-anyway` | unset | Override gate condition 2 (`status: partial`) ONLY. Conditions 1, 3-9 still apply unmodified (including condition 9 on `convergence_score` and the split conditions 5a/5b/6a/6b). **Has no effect on `status: failed`** — failed verdicts remain blocked. |
-| `--promote-dry-run` | unset | Print the exact `mv` command + full 9-condition gate evaluation; perform no mutation. No checkpoint, no promotion-log entry. |
-| `--promote-mode <auto\|task\|sprint-release\|none>` | `auto` | Force a specific adapter or disable selection. `auto` runs the path-glob match from the adapter table. `none` is equivalent to suppressing Wave 7 but still emits a structured `promotion_action: skipped` with `skip_reason: mode-none`. |
+| `--promote-anyway` | unset | Override gate condition 2 (`status: partial`) ONLY. Conditions 1, 3-9 still apply unmodified (including condition 9 on `adversarial_convergence_score` and the split conditions 5a/5b/6a/6b). **Has no effect on `status: failed`** — failed verdicts remain blocked. |
+| `--promote-dry-run` | unset | Print the exact `mv` command + full 9-condition gate evaluation; perform no mutation. No checkpoint; the promotion-log is still written, with `action: dry-run`. |
+| `--promote-mode <auto\|task\|sprint-release\|none>` | `auto` | Force a specific adapter or disable selection. `auto` runs the path-glob match from the adapter table. `none` is equivalent to suppressing Wave 7 but still emits a structured `promotion_action: skipped` with `skip_reason: user-flag`. |
 | `--promote-resume <checkpoint-path>` | unset | Resume an interrupted cross-fs promotion from `<output>/promotion-checkpoint.yaml`. **Mutually exclusive with `--no-promote`, `--promote-anyway`, `--promote-dry-run`.** Does NOT re-run the verdict pipeline or re-evaluate the 9-condition gate (the gate was satisfied when the checkpoint was written; re-evaluating could fail if Wave 6 or external mutation has since changed state). See §14.5.5 partial-state recovery. |
 
 **Mutual exclusion enforcement.** `--promote-resume` rejects combination with any of the other three flags at CLI-parse time (before any wave executes). The other three flags are not mutually exclusive with each other in general, but `--no-promote` short-circuits before `--promote-dry-run` or `--promote-anyway` can have any effect.
@@ -103,7 +103,7 @@ On normal completion, the checkpoint's `state` field transitions `pending` → `
 
 ## Rollback command template
 
-**Operator-driven manual rollback.** Reflect itself never auto-rolls-back; auto-rollback is deferred to v1.1 per §19.3. Every promotion-log entry includes the inverse `mv` command in a `rollback_command` field. Template:
+**Rollback.** A checksum mismatch after the move attempts the inverse move on its own; undoing a successful promotion stays with the operator. Every promotion-log entry where something was moved includes a rollback command in a `rollback_command` field. Template:
 
 ```bash
 mv <destination> <source>
@@ -115,17 +115,18 @@ Where `<destination>` and `<source>` are the absolute paths recorded in the same
 2. The source path is currently empty (or did not get re-created by a subsequent reflect run).
 3. No downstream tooling has consumed the promoted artifact in a way that would be broken by the rollback (e.g., git commits, release tags).
 
-Reflect does NOT `git add` moved files. Operator stages and commits both the original promotion and any subsequent rollback. A `task` adapter move or rollback changes paths under `.dev/tasks/`, which is always staged (`git add .dev/tasks`).
+Reflect does NOT `git add` moved files. Operator stages and commits both the original promotion and any subsequent rollback. A `task` adapter move or rollback changes paths under `.dev/tasks/`, which is always staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`).
 
-**Rollback log discoverability.** The `rollback_command` field is emitted on EVERY promotion-log entry, including:
+**Rollback log discoverability.** The `rollback_command` field is emitted on every promotion-log entry where something was moved, including:
 
 - Same-fs atomic moves (where `cross_fs_promotion: false`).
 - Cross-fs moves that completed normally (`state: move-complete`).
 - Crash-recovered moves promoted via `--promote-resume`.
+- `failed` entries where the move happened (see below).
 
-For `promotion_action: rejected` and `promotion_action: failed` entries, no `rollback_command` is emitted because no mutation occurred. For `promotion_action: already-promoted` (idempotent case), the rollback command targets the most recent source-removal step only — restoring the destination is the operator's responsibility if they want to undo the original promotion that produced the existing destination.
+A `rejected` entry is written with no `rollback_command`: the run stops before anything is pre-written or moved. For `failed` entries with `mv_error` or `source_disappeared` nothing was moved, so step 7.6 removes `rollback_command` from the pre-written entry. A `sha_mismatch` entry records whether the automatic inverse move succeeded, and omits the command when it did. An `already-promoted` entry, where only the source was removed, carries `cp -a <destination> <source>`, which restores the source and keeps the destination; undoing the original promotion that produced that destination is the operator's job.
 
-**Auto-rollback deferral (§19.3).** v1.1 will add `--auto-rollback-on-verify-fail` (auto-revert when Wave 7.5 post-move SHA verification detects mismatch). v1.0 emits a verify-fail entry with `promotion_action: verify-failed` and surfaces the inverse `mv` command in the audit log for operator action, but does not execute the inverse automatically. Operators MUST treat verify-failed entries as urgent — both source and destination may exist in inconsistent states pending the rollback.
+**Auto-rollback deferral (§19.3).** A checksum mismatch after the move attempts the inverse move on its own; undoing a successful promotion stays with the operator. Automatic rollback of a successful promotion is deferred to v1.1. A mismatch entry has `promotion_action: failed` with `fail_reason: sha_mismatch`. Operators MUST treat it as urgent: when the inverse move did not succeed, source and destination may both exist in inconsistent states.
 
 ## Wave 7 sequence (adapter perspective)
 
@@ -139,17 +140,18 @@ For cross-reference with §14.5.3, the adapter layer is invoked at the following
 6. **7.4 Move** — atomic on same-fs, copy + verify + remove + fsync on cross-fs.
 7. **7.5 SHA re-verify** — adapter-agnostic; uses `source_sha256_before` from the checkpoint (cross-fs) or a freshly computed source-side SHA (same-fs, captured at 7.3).
 8. **7.6 Finalize** — promotion-log entry flipped to `pending: false`; checkpoint state advances to `move-complete`; audit-log row appended with adapter name.
-9. **7.7 Return-contract** — `promotion_adapter`, `promotion_action`, `cross_fs_promotion`, and `rollback_command` are populated in `return-contract.yaml` for downstream tooling.
+9. **7.7 Return-contract** — `promotion_adapter`, `promotion_action`, `promotion_cross_fs`, and `promotion_rollback_command` are populated in `return-contract.yaml` for downstream tooling.
 
 ## Telemetry fields summary
 
 The following promotion-related fields appear in the return-contract and promotion-log. They are populated regardless of outcome (skip/reject/success/failure) to keep downstream tooling's parsing surface uniform:
 
 - `promotion_adapter`: `task` | `sprint-release` | `none`.
-- `promotion_action`: `moved` | `already-promoted` | `resumed` | `skipped` | `rejected` | `failed` | `verify-failed` | `dry-run`.
-- `skip_reason` / `reject_reason`: free-form short string when `promotion_action` is `skipped` or `rejected`.
+- `promotion_action`: `moved` | `already-promoted` | `resumed` | `skipped` | `rejected` | `failed` | `dry-run` | `not-applicable`.
+- `skip_reason`: the fixed `promotion_skip_reason` list of the skill: `user-flag` | `gate-failed` | `adapter-unresolved` | `dry-run` | null.
+- `promotion_fail_reason` (return contract) and `fail_reason` (promotion-log): `source_disappeared` | `destination_collision` | `mv_error` | `sha_mismatch` | null.
 - `cross_fs_promotion`: `bool`; `false` for same-fs and for all non-mutation outcomes.
 - `citation_revalidation_at_promotion`: `bool`; `true` if Wave 6 ran and 7.2 re-Read cited files (§14.5.2 cond 6a clarification).
-- `rollback_command`: inverse `mv` string; absent on `rejected` / `failed` entries.
-- `gate_evaluation`: 11-atomic-field struct (1:1 with the 9 numbered §14.5.2 conditions; cond 5 and cond 6 are each split into a/b sub-conditions per the structural split). Field order: `mode_post`, `status_success`, `tasklist_completion_pct_1_0`, `no_drift_no_regression`, `frontmatter_present`, `frontmatter_status_matches`, `no_citations_dropped`, `no_grounding_gaps`, `no_input_drift`, `no_user_decision_pending`, `adversarial_result_present`. Written even when the gate blocks promotion so operators can see which condition failed. Source-of-truth contract: SKILL.md §14.5.6 (L1213-1224).
+- `rollback_command`: the return contract (`promotion_rollback_command`) sets the command only on `moved` or `resumed`; the promotion-log entry follows the rollback rule above (present whenever something was moved, `failed` included).
+- `gate_evaluation`: 11-atomic-field struct (1:1 with the 9 numbered §14.5.2 conditions; cond 5 and cond 6 are each split into a/b sub-conditions per the structural split). Field order: `mode_post`, `status_success`, `tasklist_completion_pct_1_0`, `no_drift_no_regression`, `frontmatter_present`, `frontmatter_status_matches`, `no_citations_dropped`, `no_grounding_gaps`, `no_input_drift`, `no_user_decision_pending`, `adversarial_result_present`. Written even when the gate blocks promotion so operators can see which condition failed. Source-of-truth contract: SKILL.md §14.5.6.
 - `gate_evaluation_failures`: list of `gate_evaluation` keys whose value is `fail` — derived convenience field consumed by eval-workspace `yaml_list_contains` assertions; emitted byte-1:1 with the `gate_evaluation` map so the two cannot drift. Empty list when `gate_passed: true`.

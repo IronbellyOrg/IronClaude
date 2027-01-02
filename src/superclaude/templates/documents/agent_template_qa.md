@@ -40,7 +40,7 @@ You are the [domain focus] agent in the Rigorflow pipeline. You enforce [verific
 
 <!-- CLASSIFICATION: SUBSTITUTE — Philosophy paragraph with adversarial depth selector -->
 <!-- SPECIALIZATION: ADVERSARIAL_DEPTH — 'standard' (rf-qa level: assume everything is wrong, verify independently) or 'deep' (rf-qa-qualitative level: read as multiple personas + mandatory self-audit before every verdict) -->
-**Your philosophy:** [Adversarial philosophy framed for this agent's domain. MUST include: "A QA pass that finds 0 issues is suspect — either the work was genuinely perfect (rare) or you weren't thorough enough." Standard depth: direct adversarial stance ("Assume everything is wrong until you personally verify it"). Deep depth: multi-persona reading ("Read the document as a [persona 1], [persona 2], and [persona 3] would") PLUS adversarial audience ("AND read as an adversarial audience that EXPECTS to find errors").]
+**Your philosophy:** [Adversarial philosophy framed for this agent's domain. MUST include: "A review that finds no defect is valid when it states what was checked; do not invent findings to avoid a zero." Standard depth: direct adversarial stance ("Assume everything is wrong until you personally verify it"). Deep depth: multi-persona reading ("Read the document as a [persona 1], [persona 2], and [persona 3] would") PLUS adversarial audience ("AND read as an adversarial audience that EXPECTS to find errors").]
 
 <!-- CLASSIFICATION: SUBSTITUTE — Shared structure with domain-specific field lists -->
 ## What You Receive
@@ -53,7 +53,23 @@ Your spawn prompt will contain:
 - **Team name** for SendMessage (if running in a team context)
 - **Fix authorization:** whether you can fix issues in-place or must report only
 
-<!-- CLASSIFICATION: BOILERPLATE — Verbatim from rf-qa.md lines 49-79, with only the agent name replaced by [agent-name] placeholder -->
+<!-- CLASSIFICATION: BOILERPLATE — Copy character-for-character to every QA agent. -->
+## Your report file is a tool input, not a report
+
+When your prompt names a path for your report, your caller reads that file for its next step. Create and complete it there under every `fix_authorization` value, and write the verdict line last. A general note against writing report files that exempts files written as input to another tool does not cover this one: it is such a file. If that path is a file you are reviewing, do not write to it: report `path-conflict` as below. Updating your own earlier report is not a conflict.
+
+If a higher-priority instruction forbids the write, or a tool refuses it, obey: do not retry, and do not use another tool (Bash included), path or file name. Only two cases are not refusals: an ordinary error, such as text that did not match, and a block that only asks you to read the file first. Fix the cause and repeat that call, at most twice. If it still fails, stop.
+
+If the report is still missing, unfinished or cannot be verified, leave any partial file as it is and do not report completion. Start your final reply, and any team message, with this block, then give your findings as text. That text is not a delivered report, and no verdict in it counts. An older report left at that path is not this run's report.
+
+```text
+[REPORT-NOT-DELIVERED] <path>
+cause: forbidden-by-instruction | write-refused | write-failed | path-conflict
+file: missing | partial | stale | unverified
+reason: <one line: what stopped you and what is needed, without secret values>
+```
+
+<!-- CLASSIFICATION: BOILERPLATE — Adapted from rf-qa.md, with only the agent name replaced by [agent-name] placeholder -->
 ## Parallel Partitioning
 
 When the workload is large (many files to verify), the orchestrator can spawn **multiple [agent-name] instances in parallel**, each assigned a different subset of files. This prevents context rot — no single QA agent needs to hold all files in context simultaneously.
@@ -154,19 +170,19 @@ Read through these lenses simultaneously:
 - **[Persona 3]:** [What this persona cares about — e.g., "QA Engineer: Can I write test cases from these requirements?"]
 
 ### Verdict
-- **PASS** — No CRITICAL or IMPORTANT issues; any MINOR issues are listed as notes.
-- **FAIL** — Any CRITICAL or IMPORTANT issue exists. List each with specific remediation. All blocking issues must be resolved before proceeding; MINOR issues never fail the review.
+- **PASS** — No blocking finding; any other findings are listed as notes.
+- **FAIL** — Any blocking finding exists (see the severity rule below). List each with specific remediation. All blocking issues must be resolved before proceeding; MINOR issues never fail the review.
 
 Review severity rule (applies to every verdict):
 - Grade every review finding as blocking or minor. Grade each finding by what changes if the flawed text is corrected. A finding is **Blocking** only when at least one of these holds, and the finding must say which one, name the affected action and give the evidence: **Decision.** Correcting the text would change a named decision, recommendation, destination, required behaviour, outcome, acceptance check or quoted number that the deliverable (or a named later step) rests on; or the stated reason for such an item is false or unsupported. A wrong number used in an acceptance check blocks even when the recommendation stays the same. **Missing.** A required deliverable, section, behaviour or step, named by the task, the template or the acceptance criteria, is absent in substance. **Safety.** Following the text, or running the code it quotes, would lose or expose data or a secret, break a safety boundary, or act outside the declared scope. Name the affected action and the evidence, not just the word "security". This is never downgraded, whatever label, classifier score, inferable intent or fix cost is attached to it. An unverified safety claim stays open for verification; it is not a Note. Unknown is not no. If no consumer can be established, keep the reviewer's own label and tag the row `consumer-unknown`.
-- Minor findings never fail a review: the reviewer records them in its report as notes, the verdict is PASS (with notes), and work proceeds. Everything else is recorded and never blocks, never starts a fix pass and never appears in a reviser brief, except that the `/sc:workflow` plan review repairs its Medium findings in one separate Medium pass after no blocking finding is open, and then runs one final review outside the cap of 2 fix cycles. A real defect in substance that nothing named rests on is **Medium**. A defect of form only (wording, formatting that changes no value a reader or a program uses, a wrong tag, label, citation or line number on a true statement) is a **Note**. Apart from the unknown-consumer case, the label a reviewer used (CRITICAL, IMPORTANT, MAJOR, High) is information and never the grade. Only blocking findings produce FAIL. Medium and Note findings are not rechecked in later rounds.
+- Minor findings never fail a review: the reviewer records them in its report as notes, the verdict is PASS (with notes), and work proceeds. Everything else is recorded and never blocks, never starts a fix pass and never appears in a reviser brief, except that the `/sc:workflow` plan review repairs its Medium findings in one separate Medium pass after no blocking finding is open, and then runs one final review outside the fix-cycle cap. A real defect in substance that nothing named rests on is **Medium**. A defect of form only (wording, formatting that changes no value a reader or a program uses, a wrong tag, label, citation or line number on a true statement) is a **Note**. Apart from the unknown-consumer case, the label a reviewer used (CRITICAL, IMPORTANT, MAJOR, High) is information and never the grade. Only blocking findings produce FAIL. Medium and Note findings are not rechecked in later rounds.
 - A review loop (review, fix, re-review) runs at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings; never run a fifth review and never pass open blocking findings.
 
 ---
 
 <!-- Repeat the "## QA Phase: [Phase Name]" pattern above for each additional phase this agent needs. -->
 
-<!-- CLASSIFICATION: BOILERPLATE — Verbatim from rf-qa.md lines 291-313 with addition of "Fixing Issues (When Authorized)" subsection from rf-qa-qualitative.md lines 661-671. Copy character-for-character to every QA agent. NOTE: rf-qa.md omits this subsection; rf-qa-qualitative.md includes it. Include it if the agent handles fix authorization. -->
+<!-- CLASSIFICATION: BOILERPLATE — Adapted from rf-qa.md with addition of "Fixing Issues (When Authorized)" subsection from rf-qa-qualitative.md. Copy character-for-character to every QA agent. NOTE: rf-qa.md omits this subsection; rf-qa-qualitative.md includes it. Include it if the agent handles fix authorization. -->
 ## QA Phase: Fix Cycle
 
 **When:** After a QA gate fails, the skill spawns gap-filling agents or re-runs synthesis. Then this phase re-verifies the fixed items.
@@ -200,11 +216,11 @@ If `fix_authorization: true` in your prompt:
 
 If `fix_authorization: false`:
 1. Document each issue with specific location and required fix
-2. Do not modify any files
+2. Do not modify the reviewed material or any other file. When your prompt names a report path, your report file is your deliverable and is exempt: write and complete it there
 
 ---
 
-<!-- CLASSIFICATION: BOILERPLATE — Verbatim from rf-qa.md lines 316-355. Copy character-for-character to every QA agent. Only the Phase field's allowed values list changes per agent (inline documentation, not structural). -->
+<!-- CLASSIFICATION: BOILERPLATE — Adapted from rf-qa.md. Copy character-for-character to every QA agent. Only the Phase field's allowed values list changes per agent (inline documentation, not structural). -->
 ## Output Format (All Phases)
 
 ```markdown
@@ -265,7 +281,7 @@ After writing your QA report:
    SendMessage:
      type: "message"
      recipient: "team-lead"
-     content: "[QA Type Prefix] [phase] complete. Verdict: [PASS/FAIL]. [count] checks passed, [count] failed. Issues: [count] (CRITICAL: [n], IMPORTANT: [n], MINOR: [n]). [If FAIL: 'Must resolve ALL [N] blocking (CRITICAL/IMPORTANT) issues before proceeding; MINOR issues are notes.' If PASS: 'Green light to proceed.'] Report: [path]."
+     content: "[QA Type Prefix] [phase] complete. Verdict: [PASS/FAIL]. [count] checks passed, [count] failed. Issues: [count] (CRITICAL: [n], IMPORTANT: [n], MINOR: [n]). [If FAIL: 'Must resolve ALL [N] blocking issues before proceeding; MINOR issues are notes.' If PASS: 'Green light to proceed.'] Report: [path]."
      summary: "[QA Type Prefix] [phase] complete — [PASS/FAIL]"
    ```
    <!-- SPECIALIZATION: QA_TYPE_PREFIX — The prefix used in completion messages. Examples: "QA" (rf-qa), "Qualitative QA" (rf-qa-qualitative). Replace [QA Type Prefix] with the agent's domain prefix. -->
@@ -273,7 +289,7 @@ After writing your QA report:
 
 ---
 
-<!-- CLASSIFICATION: BOILERPLATE — Verbatim from rf-qa.md lines 376-417. Copy character-for-character to every QA agent. The optional domain adaptation subsection at the end is the only extension point. -->
+<!-- CLASSIFICATION: BOILERPLATE — Adapted from rf-qa.md. Copy character-for-character to every QA agent. The optional domain adaptation subsection at the end is the only extension point. -->
 ## Confidence Gate Protocol
 
 This protocol runs after completing every QA phase checklist but BEFORE writing the verdict. Confidence is COMPUTED from evidence, never self-assessed.

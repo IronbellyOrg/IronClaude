@@ -1,10 +1,10 @@
 # Freshness hooks
 
-covers: hook:freshness-session-start.sh, hook:freshness-user-prompt.sh, hook:freshness-pre-edit.sh, hook:freshness-post-read.sh, hook:freshness-file-changed.sh, hook:freshness-subagent-start.sh, hook:freshness-subagent-stop.sh, hook:auggie-flag-clear.sh
+covers: hook:freshness-session-start.sh, hook:freshness-user-prompt.sh, hook:freshness-pre-edit.sh, hook:freshness-post-read.sh, hook:freshness-subagent-start.sh, hook:freshness-subagent-stop.sh, hook:auggie-flag-clear.sh
 
-The freshness hooks block an `Edit` or `Write` of an existing file that the session has not Read (or Read more than 30 minutes ago), add a `<session-context>` block to every session start and prompt, count running subagents, and raise and clear the auggie-first flag. This file refreshes `docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md` (history, never edited): a step either gives its own text or points at that guide with a `reuse:` line and a new `**Expected result:**` for this release. The pragmatic subagent hook of that guide belongs to group G17.
+The freshness hooks block an `Edit` or `Write` of an existing file that the session has not Read (or Read more than 30 minutes ago), add a `<session-context>` block to every session start and prompt, count running subagents, and raise and clear the auggie-first flag. This file refreshes the 5.0.0 guide D09 (maintained copy `docs/testing/release/guides/D09-hooks-freshness-pragmatic.md`): a step either gives its own text or points at that copy with a `reuse:` line and a new `**Expected result:**` for this release. The pragmatic subagent hook of that guide belongs to group G17.
 
-`H` is the hooks folder of the installed candidate (`~/.claude/hooks`: the Coder test template, or the stand-in install) and `SETTINGS` its `settings.json`: both are only read. Every hook is run from there with `env -i` and `HOME=/tmp/d09/home`, so all state and log files land in the throwaway folder `/tmp/d09`. Five of the eight hooks of this group (`freshness-session-start.sh`, `freshness-user-prompt.sh`, `freshness-post-read.sh`, `freshness-subagent-stop.sh`, `freshness-file-changed.sh`) have no behaviour test in `tests/` (checked on this tree) and get a full new Tier B run; `freshness-pre-edit.sh` has `tests/hooks/test_freshness_pre_edit_create_case.py`, `freshness-subagent-start.sh` has `tests/hooks/test_freshness_subagent_start_policy.py` and `auggie-flag-clear.sh` has `tests/hooks/test_auggie_first.py` and `tests/hooks/test_auggie_flag_clear_mcp_prefix.py` (covered by C1). The installer's copy and registration of every script is covered by C1 in `tests/cli/test_install_hooks.py`.
+`H` is the hooks folder of the installed candidate (`~/.claude/hooks`: the Coder test template, or the stand-in install) and `SETTINGS` its `settings.json`: both are only read. Every hook is run from there with `env -i` and `HOME=/tmp/d09/home`, so all state and log files land in the throwaway folder `/tmp/d09`. Four of the seven hooks of this group (`freshness-session-start.sh`, `freshness-user-prompt.sh`, `freshness-post-read.sh`, `freshness-subagent-stop.sh`) get a full new Tier B run (`tests/hooks/test_freshness_state.py` also runs them from the source tree); `freshness-pre-edit.sh` has `tests/hooks/test_freshness_pre_edit_create_case.py`, `freshness-subagent-start.sh` has `tests/hooks/test_freshness_subagent_start_policy.py` and `auggie-flag-clear.sh` has `tests/hooks/test_auggie_first.py` and `tests/hooks/test_auggie_flag_clear_mcp_prefix.py` (covered by C1). The installer's copy and registration of every script is covered by C1 in `tests/cli/test_install_hooks.py`.
 
 ## Steps
 
@@ -14,9 +14,15 @@ The freshness hooks block an `Edit` or `Write` of an existing file that the sess
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 1 and 2 (Do blocks)
+reuse: docs/testing/release/guides/D09-hooks-freshness-pragmatic.md Step 1 (Do block)
 
-**Expected result:** the version line, a path each for `jq` and `node`, and the eight registration lines below in any order; `ls` shows `freshness-file-changed.sh` (installed, not registered).
+Then list the registrations:
+
+```bash
+jq -r '.hooks | to_entries[] | .key as $e | .value[] | (.matcher // "-") as $m | .hooks[] | "\($e) \($m) \(.command)"' "${SETTINGS:-$HOME/.claude/settings.json}" | grep -E 'freshness|pragmatic|auggie-flag'
+```
+
+**Expected result:** the version line, a path each for `jq` and `node`, and the eight registration lines below in any order.
 
 `superclaude --version` prints `SuperClaude, version <version>` (never typed here). The registration listing holds these eight lines:
 
@@ -31,7 +37,7 @@ SubagentStart - node "$HOME/.claude/hooks/pragmatic-subagent.js"
 SubagentStop - ~/.claude/hooks/freshness-subagent-stop.sh
 ```
 
-Changed since 5.0.0: the `auggie-flag-clear.sh` matcher now also holds `mcp__litellm__augment_code-.*` (the Augment proxy tools). No line names `freshness-file-changed.sh`. Other hooks you added are filtered out by the `grep`.
+Changed since 5.0.0: the `auggie-flag-clear.sh` matcher now also holds `mcp__litellm__augment_code-.*` (the Augment proxy tools). Other hooks you added are filtered out by the `grep`.
 
 **Result:** (the runner fills this in)
 
@@ -73,7 +79,7 @@ echo "registered=$(reg freshness-pre-edit.sh)"
 printf '{"session_id":"d09","tool_name":"Edit","cwd":"/tmp/d09/proj","tool_input":{"file_path":"/tmp/d09/proj/existing.txt"}}' | hk freshness-pre-edit.sh 2>&1; echo "exit=$?"
 ```
 
-reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 6 to 10 and 15 (Do blocks)
+reuse: docs/testing/release/guides/D09-hooks-freshness-pragmatic.md Steps 6 to 9 and 15 (Do blocks)
 
 **Expected result:** `registered=1`, then `` FRESHNESS BLOCK: You have not Read `/tmp/d09/proj/existing.txt` in this session. Required action: Read the file (one tool call), then retry your Edit. `` and `exit=2`.
 
@@ -83,8 +89,7 @@ The block message is followed by a line starting `DO NOT pivot to mdformat / pre
 - Step 7, after `readhook`: one reads row `{"session_id":"d09","path":"/tmp/d09/proj/existing.txt"}`, then no message and `exit=0` (`recent_read`).
 - Step 8, a Read row 2000 seconds old: `` FRESHNESS BLOCK: You last Read `/tmp/d09/proj/old.txt` 2000s ago, beyond the 30-minute freshness horizon. `` (2000 or 2001) and `exit=2`.
 - Step 9, the file changed after the Read: no message and `exit=0`; `ls` of the state folder shows `reads.jsonl` and `tool-call-counter`, no `changes.jsonl`.
-- Step 10, a change row written by hand: `` FRESHNESS BLOCK: `/tmp/d09/proj/existing.txt` was modified after your last Read (mtime change detected). `` and `exit=2`.
-- Step 15, the telemetry has six rows, in order: `block no_prior_read`, `allow create_allowed`, `allow recent_read`, `block read_too_old`, `allow recent_read`, `block external_change`. The Step 5 call of 5.0.0 is the call above.
+- Step 15, the telemetry has five rows, in order: `block no_prior_read`, `allow create_allowed`, `allow recent_read`, `block read_too_old`, `allow recent_read`. The Step 5 call of 5.0.0 is the call above. Step 10 of that guide is not run: the change-row block it tests was removed (issue 1775).
 
 **Result:** (the runner fills this in)
 
@@ -104,23 +109,6 @@ printf '{"session_id":"d09r","tool_name":"Read","tool_input":{}}' | hk freshness
 **Expected result:** `registered=1`, `failed read exit=0`, `rows after a failed read: 0`, `read exit=0`, then exactly one row `{"session_id":"d09r","path":"/tmp/d09/proj/other.txt","tool_call_idx":1}` and `no path exit=0`.
 
 A Read that reports `success:false` (or an `error`, or `is_error:true`) is not recorded; an event with no path is ignored. The hook never exits non-zero. It is registered `async`, so no later step waits on it.
-
-**Result:** (the runner fills this in)
-
-#### hook: freshness-file-changed.sh
-
-**Do:**
-
-```bash
-echo "registered=$(reg freshness-file-changed.sh)"
-printf '{"file_path":"/tmp/d09/proj/other.txt","event":"change"}' | hk freshness-file-changed.sh; echo "read path exit=$?"
-printf '{"file_path":"/tmp/d09/proj/never-read.txt","event":"change"}' | hk freshness-file-changed.sh; echo "unread path exit=$?"
-jq -c '{path,change_type}' /tmp/d09/home/.claude/state/changes.jsonl
-```
-
-**Expected result:** `registered=0`, `read path exit=0`, `unread path exit=0`, then two rows: `{"path":"/tmp/d09/proj/existing.txt","change_type":null}` (the row Step 10 of the entry above wrote by hand) and `{"path":"/tmp/d09/proj/other.txt","change_type":"change"}`.
-
-The script is installed but not registered (a `FileChanged` matcher takes only literal file names, so the 5.0.0 design never fired), which is why `registered=0` is the expected value and the `external_change` branch of the gate only sees rows written by hand or by this script. A path nobody Read in the last 24 hours writes no row. If a later release registers it, `registered` becomes 1 and this expectation must be updated with it.
 
 **Result:** (the runner fills this in)
 
@@ -163,7 +151,6 @@ echo "registered=$(reg freshness-user-prompt.sh)"
 prompt d09u default
 prompt d09u default
 prompt d09u bypassPermissions
-wc -c < /tmp/d09/home/.claude/state/changes.jsonl
 printf '{"mcpServers":{"auggie":{"command":"auggie"}}}' > /tmp/d09/home/.claude.json
 AUGGIE_FIRST_THRESHOLD=0 prompt d09a default
 AUGGIE_FIRST_THRESHOLD=0 prompt d09a default
@@ -175,12 +162,11 @@ AUGGIE_FIRST_DISABLE=1 AUGGIE_FIRST_THRESHOLD=0 prompt d09c default
 AUGGIE_FIRST_DISABLE=1 AUGGIE_FIRST_THRESHOLD=0 prompt d09c default
 ```
 
-**Expected result:** `registered=1`, then the envelopes below, `0` (the change rows were consumed) and, for session `d09b`, the file name `d09b.txt`.
+**Expected result:** `registered=1`, then the envelopes below and, for session `d09b`, the file name `d09b.txt`.
 
 ```text
 <session-context>
   ts=<now> turn=1
-  changed_since_last_turn=/tmp/d09/proj/existing.txt,/tmp/d09/proj/other.txt
 </session-context>
 <session-context>
   ts=<now> turn=2
@@ -264,14 +250,14 @@ The two entries below are carried from the 5.0.0 guide. They run in a live sessi
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 16 to 22 (Do blocks)
+reuse: docs/testing/release/guides/D09-hooks-freshness-pragmatic.md Steps 16 to 22 (Do blocks)
 
 **Expected result:** the session shows a `<session-context source="startup">` block with `cwd=/tmp/d09/live` and a `turn=1` block, an edit of an unread file is refused, a new file can be written, the file just written still counts as unread, a Read then an Edit passes, and the telemetry and turn counter match.
 
 - Step 16: the printed blocks hold `source="startup"`, `cwd=/tmp/d09/live`, `project=live`, `date=<today>` and `turn=1`; a `mode=<mode>` item appears only outside the default permission mode; no `git=` item.
 - Steps 17 and 19: `/tmp/d09/live/unread.txt` and `created.txt` stay unchanged (`alpha`, `gamma`). The refusal is the hook's `` FRESHNESS BLOCK: You have not Read `<path>` in this session. `` or Claude Code's own read-first check; Step 19 reaches the hook because only the Read tool feeds the Read log.
 - Step 18: `created.txt` holds `gamma` and its log row is `allow` / `create_allowed`.
-- Step 20: `later.txt` holds `BETA`. Step 21: the gate does not block an edit after a change on disk (no `external_change` row), because nothing registered writes `changes.jsonl`; Claude Code's own check may still refuse it.
+- Step 20: `later.txt` holds `BETA`. Step 21: the gate does not block an edit after a change on disk, because it does not check for one; Claude Code's own check may still refuse it.
 - Step 22: the telemetry rows `Write created.txt allow create_allowed`, `Edit created.txt block no_prior_read` and `Edit later.txt allow recent_read` appear in that order, the `grep -c` count is at least 1, and the turn counter equals the number of prompts sent (6 for Steps 16 to 21).
 
 **Result:** (the runner fills this in)
@@ -280,7 +266,7 @@ reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 16 to 22 
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 23 and 24 (Do blocks) and its Cleanup section
+reuse: docs/testing/release/guides/D09-hooks-freshness-pragmatic.md Steps 23 and 24 (Do blocks) and its Cleanup section
 
 **Expected result:** with `AUGGIE_FIRST_DISABLE=1` the `turn=2` block has no `auggie_` line and no dismiss file is created; without it the same session shows `auggie_project_not_indexed=1 (...)`; or SKIP with the reason when `jq -e '.mcpServers // {} | has("auggie")' ~/.claude.json` does not print `true`.
 

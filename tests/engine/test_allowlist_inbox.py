@@ -83,7 +83,7 @@ def test_the_sweep_spec_names_the_peek_after_its_own_reads():
     orca = sweep_module.SPEC.allowlist.orca
     assert orca[: len(probes.ALLOWED_ORCA)] == probes.ALLOWED_ORCA
     assert orca[len(probes.ALLOWED_ORCA) :] == ORCA_INBOX_PEEK.templates
-    # the sweep's own twelve reads are not widened, and none of them is this listing
-    assert len(probes.ALLOWED_ORCA) == 12
+    # the sweep's own thirteen reads are not widened, and none of them is this listing
+    assert len(probes.ALLOWED_ORCA) == 13
     with pytest.raises(ValueError):
         probes.check_orca_argv(GOOD)

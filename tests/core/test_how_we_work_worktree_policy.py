@@ -13,7 +13,6 @@ import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
 _GUIDE = _REPO / "src/superclaude/core/HOW-WE-WORK.md"
-_TWIN = _REPO / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
 _DECK = _REPO / "docs/onboarding/ironclaude-onboarding.html"
 
 # Same bound as `_NAME_NUMBER_RE` in scripts/worktree_cleanup.py: cleanup reads a
@@ -288,10 +287,6 @@ def test_deletion_is_detected(phrase):
     assert _missing_phrases(section.replace(phrase, "")) == [phrase]
 
 
-def test_mirror_is_byte_identical():
-    assert _GUIDE.read_bytes() == _TWIN.read_bytes()
-
-
 def test_pointer_names_the_section():
     rows = [
         line
@@ -311,7 +306,6 @@ _POINTER_FILES = [
     "CLAUDE.md",
     "docs/developer-guide/contributing-code.md",
     "docs/developer-guide/documentation-index.md",
-    "docs/developer-guide/git-standards-protocols.md",
     "docs/developer-guide/release-procedure.md",
     "src/superclaude/core/RULES.md",
     "src/superclaude/core/WORKER-CONTRACT.md",

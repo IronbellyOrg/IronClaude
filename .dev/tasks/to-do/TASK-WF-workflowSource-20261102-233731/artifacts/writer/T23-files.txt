@@ -1,1 +1,0 @@
-docs/guides/prd-skill-release-guide.md

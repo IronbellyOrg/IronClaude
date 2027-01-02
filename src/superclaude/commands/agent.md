@@ -9,7 +9,7 @@ personas: []
 
 # /sc:agent - SC Agent Activation
 
-🚀 **SC Agent online** — this plugin launches `/sc:agent` automatically at session start.
+🚀 **SC Agent online** — run `/sc:agent` to activate it; nothing starts it at session start.
 
 ## Startup Checklist (keep output terse)
 

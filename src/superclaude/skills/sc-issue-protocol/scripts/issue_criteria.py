@@ -48,11 +48,14 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+GH_TIMEOUT = 120.0  # seconds; an expiry is a failed read
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 EXIT_BAD_INPUT = 2
 EXIT_INTEGRITY = 3
 EXIT_NO_BLOCK = 4
@@ -474,6 +477,8 @@ def _atomic_write(path: Path, text: str) -> None:
         try:
             with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
                 stream.write(text)
+            if path.exists():  # mkstemp makes 0600: keep the mode the file had
+                shutil.copymode(path, temp)
             os.replace(temp, path)
         except BaseException:
             Path(temp).unlink(missing_ok=True)
@@ -502,8 +507,13 @@ def _fetch_body(repo: str, number: int) -> str:
             ],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
+            timeout=GH_TIMEOUT,
         )
+    except subprocess.TimeoutExpired as exc:
+        raise CriteriaError(EXIT_BAD_INPUT, "gh issue view timed out") from exc
     except OSError as exc:
         raise CriteriaError(EXIT_BAD_INPUT, f"gh could not run: {exc}") from exc
     if result.returncode != 0:
@@ -528,6 +538,8 @@ def cmd_extract(args: argparse.Namespace) -> int:
         if args.body_file:
             body = _read_text(Path(args.body_file))
         elif args.repo:
+            if not _REPO.fullmatch(args.repo):
+                raise CriteriaError(EXIT_BAD_INPUT, "--repo must look like owner/repo")
             body = _fetch_body(args.repo, args.number)
         else:
             raise CriteriaError(EXIT_BAD_INPUT, "extract needs --repo or --body-file")
@@ -589,6 +601,11 @@ def cmd_append(args: argparse.Namespace) -> int:
         if result and result[-1].strip():
             result.append("\n")
         result.extend(new_block)
+    if not find_blocks(result):
+        raise CriteriaError(
+            EXIT_INTEGRITY,
+            "the block would sit inside an unclosed code fence; nothing was written",
+        )
     record = _handed_off_lines(Path(args.criteria))
     if record:
         end = find_blocks(result)[0][1]

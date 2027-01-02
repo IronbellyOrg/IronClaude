@@ -2,8 +2,9 @@
 
 Only the coordinator calls this, under the issue's grant row (``WORKER-CONTRACT.md``,
 "Issue pipeline duties"). A launched agent and every worker report through their result file
-and never call it. This module and ``issue_watch/repo_init.py`` are the only code that writes
-to GitHub; ``issue_watch/github.py`` stays read-only (security invariant NG-2).
+and never call it. This module, ``issue_watch/repo_init.py`` and ``issue_watch/notice.py`` are
+the only code that writes to GitHub; ``issue_watch/github.py`` stays read-only (security
+invariant NG-2).
 
 One call does, in order:
 

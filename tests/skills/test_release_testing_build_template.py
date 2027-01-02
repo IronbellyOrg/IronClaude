@@ -641,6 +641,41 @@ def test_a_dispatch_run_that_is_still_running_stops_the_call_with_no_dispatch(
         assert call[call.index("--repo") + 1] == REPO, call
 
 
+def test_a_dispatch_run_that_appears_during_the_scan_stops_the_call(
+    repo: ScratchRepo,
+) -> None:
+    fake_runs(repo, [], dispatch=[])
+    late = [{"databaseId": 9401, "status": "in_progress", "url": f"{URL}/9401"}]
+    repo.gh.on_seq(
+        LIST_DISPATCH,
+        [
+            {"stdout": json.dumps(x), "stderr": "", "code": 0, "run": []}
+            for x in ([], late)
+        ],
+    )
+    res = scan(repo)
+    assert res.code == 1 and "why=dispatch_in_flight run=9401" in res.stdout
+    assert all(c[0] != "workflow" for c in repo.gh.calls())
+
+
+def test_a_run_unfinished_at_the_first_look_stops_the_call_even_if_it_ends_later(
+    repo: ScratchRepo,
+) -> None:
+    fake_runs(repo, [], dispatch=[])
+    busy = [{"databaseId": 9402, "status": "in_progress", "url": f"{URL}/9402"}]
+    done = [{"databaseId": 9402, "status": "completed", "url": f"{URL}/9402"}]
+    repo.gh.on_seq(
+        LIST_DISPATCH,
+        [
+            {"stdout": json.dumps(x), "stderr": "", "code": 0, "run": []}
+            for x in (busy, done)
+        ],
+    )
+    res = scan(repo)
+    assert res.code == 1 and "why=dispatch_in_flight run=9402" in res.stdout
+    assert all(c[0] != "workflow" for c in repo.gh.calls())
+
+
 def test_a_queued_dispatch_run_counts_as_in_flight_too(repo: ScratchRepo) -> None:
     fake_runs(repo, [run_row(9301, status="queued", conclusion=None)])
     res = scan(repo)
@@ -881,6 +916,7 @@ def test_every_call_of_the_scan_carries_the_repo_and_the_workflow_and_the_list_s
         "run list",
         "run view",
         "run view",
+        "run list",
         "workflow run",
     ], calls
     for call in calls:
@@ -1124,7 +1160,7 @@ def test_the_run_is_found_by_the_baseline_difference_when_no_url_is_printed(
         LIST_DISPATCH,
         [
             {"stdout": json.dumps(x), "stderr": "", "code": 0, "run": []}
-            for x in (base, after)
+            for x in (base, base, after)
         ],
     )
     fake_dispatch(repo, None)
@@ -1148,7 +1184,7 @@ def test_two_new_dispatch_runs_are_ambiguous_and_no_new_run_is_not_found(
         LIST_DISPATCH,
         [
             {"stdout": json.dumps(x), "stderr": "", "code": 0, "run": []}
-            for x in ([], two)
+            for x in ([], [], two)
         ],
     )
     fake_dispatch(repo, None)
@@ -1174,6 +1210,7 @@ def test_a_failed_read_while_looking_for_the_new_run_is_run_unreadable(
         LIST_DISPATCH,
         [
             {"stdout": "[]", "stderr": "", "code": 0, "run": []},
+            {"stdout": "[]", "stderr": "", "code": 0, "run": []},
             {"stdout": "", "stderr": "HTTP 502", "code": 1, "run": []},
         ],
     )
@@ -1198,7 +1235,7 @@ def test_a_printed_url_of_another_repo_is_never_taken_as_the_run(
         LIST_DISPATCH,
         [
             {"stdout": json.dumps(x), "stderr": "", "code": 0, "run": []}
-            for x in ([], after)
+            for x in ([], [], after)
         ],
     )
     fake_view(repo, NEW_RUN, [view(NEW_RUN, "completed", "success")])
@@ -1246,7 +1283,7 @@ def test_the_baseline_is_the_newest_dispatch_runs_not_the_newest_of_all_events(
         LIST_DISPATCH,
         [
             {"stdout": json.dumps(x), "stderr": "", "code": 0, "run": []}
-            for x in (base, after)
+            for x in (base, base, after)
         ],
     )
     fake_dispatch(repo, None)
@@ -1479,7 +1516,7 @@ def test_a_second_call_while_the_first_run_still_runs_is_dispatch_in_flight(
         LIST_DISPATCH,
         [
             {"stdout": json.dumps(x), "stderr": "", "code": 0, "run": []}
-            for x in ([], first_after)
+            for x in ([], [], first_after)
         ],
     )
     fake_dispatch(repo)
@@ -1795,20 +1832,11 @@ def test_the_release_test_readme_says_the_build_helper_is_tested_with_fake_answe
 
 
 # ---------------------------------------------------------------------------
-# Task 11: the user guide, the routing guide (with its plugin copy) and the changelog
+# Task 11: the user guide, the routing guide and the changelog
 # ---------------------------------------------------------------------------
 
 USER_GUIDE = REPO_ROOT / "docs" / "user-guide" / "commands.md"
 GUIDE = REPO_ROOT / "src" / "superclaude" / "core" / "HOW-WE-WORK.md"
-GUIDE_COPY = (
-    REPO_ROOT
-    / "plugins"
-    / "superclaude"
-    / "skills"
-    / "sc-recommend"
-    / "refs"
-    / "HOW-WE-WORK.md"
-)
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
 NEW_OPTIONS = ("--coder-repo <owner/repo>", "--coder-workflow <file>")
 
@@ -1849,9 +1877,7 @@ def test_the_user_guide_no_longer_says_the_command_writes_nothing_to_the_coder_r
     )
 
 
-def test_the_routing_guide_names_the_two_options_in_its_row_and_its_prose_and_the_plugin_copy_is_identical() -> (
-    None
-):
+def test_the_routing_guide_names_the_two_options_in_its_row_and_its_prose() -> None:
     text = GUIDE.read_text(encoding="utf-8")
     row = next(
         ln for ln in text.splitlines() if ln.startswith("| Release candidate testing |")
@@ -1861,7 +1887,6 @@ def test_the_routing_guide_names_the_two_options_in_its_row_and_its_prose_and_th
     )
     for line in (row, prose):
         assert all(opt in line for opt in NEW_OPTIONS), line[:80]
-    assert GUIDE.read_bytes() == GUIDE_COPY.read_bytes()
 
 
 BUILD_ENTRY_HEADING = (
@@ -1959,7 +1984,7 @@ def test_a_dispatch_call_that_times_out_is_reconciled_with_the_run_list_and_the_
         LIST_DISPATCH,
         [
             {"stdout": json.dumps(x), "stderr": "", "code": 0, "run": []}
-            for x in ([], after)
+            for x in ([], [], after)
         ],
     )
     repo.gh.on(

@@ -71,6 +71,10 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import atomic_file  # noqa: E402
+
 STATUS_WORDS = {
     "backlog": "Backlog",
     "research": "Research",
@@ -116,7 +120,7 @@ ITERATION_SUBJECT = "Iteration current"
 
 # The repository pattern of cli/issue_pipeline/complete.py and the issue-number
 # range of cli/issue_watch/launch.py (MAX_ISSUE_NUMBER).
-_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 MAX_ISSUE_NUMBER = 999_999_999
 MAX_CALLS = 70
 """Calls one run may make. 70 covers the measured worst case of 63 (every flag, every
@@ -514,7 +518,9 @@ def load_watcher_settings(config_dir: Path, repo: str) -> Settings:
         if _valid_name(defaults.get("trigger_label")):
             trigger = defaults["trigger_label"]
         projects = defaults.get("projects")
-        mapped = projects.get(repo) if isinstance(projects, dict) else None
+        pairs = projects.items() if isinstance(projects, dict) else ()
+        wanted = repo.casefold()  # GitHub names ignore letter case
+        mapped = next((v for k, v in pairs if k.casefold() == wanted), None)
         if isinstance(mapped, str) and _PROJECT_ID.fullmatch(mapped):
             defaults_project = mapped
     config_project = None
@@ -525,7 +531,8 @@ def load_watcher_settings(config_dir: Path, repo: str) -> Settings:
         files = []
     for path in files:
         data = _read_json_object(path)
-        if not data or data.get("repo") != repo:
+        named = data.get("repo") if data else None
+        if not isinstance(named, str) or named.casefold() != repo.casefold():
             continue
         found = True
         project_id = data.get("project_id")
@@ -832,16 +839,21 @@ def sync_fields(ctx: Context, report: Report) -> None:
     Reads the organization's fields once and the issue's values once, writes only the
     values that differ in one POST, then reads the values back and compares option
     names. A field or option the organization lacks is reported, never created. The
-    Priority value found or read back goes to ``report.priority_seen["field"]``.
+    Priority value found or read back goes to ``report.priority_seen["field"]``. A
+    failed read is ``lookup failed``, posts nothing and sets
+    ``report.priority_seen["field_unread"]`` for the Priority field.
     """
     fields = read_org_fields(ctx)
     pending: list[tuple[str, str, object, str]] = []  # name, subject, field id, option
     current: dict[str, str] | None = None
+    values_read = False  # the issue's values are read once, and only when needed
     priority_options: list[str] = []
     for name, value in _wanted_fields(ctx):
         subject = f"field {name} {value}"
         if fields is None:
             report.not_set(name, subject, "lookup failed")
+            if name == "Priority":
+                report.priority_seen["field_unread"] = True
             continue
         found = fields.get(name.casefold())
         if found is None:
@@ -849,20 +861,24 @@ def sync_fields(ctx: Context, report: Report) -> None:
             continue
         field_id, options = found
         option = next((o for o in options if o.casefold() == value.casefold()), None)
+        if not values_read and (name == "Priority" or option is not None):
+            current, values_read = read_field_values(ctx), True
         if name == "Priority":
             # the existing value is saved before the requested option is judged, so the
             # check shows what the issue holds even when the option is missing
             priority_options = options
             if current is None:
-                current = read_field_values(ctx) or {}
-            report.priority_seen["field"] = _option_name(
-                options, current.get(str(field_id))
-            )
+                report.priority_seen["field_unread"] = True
+            else:
+                report.priority_seen["field"] = _option_name(
+                    options, current.get(str(field_id))
+                )
         if option is None:
             report.not_set(name, subject, "option not found")
             continue
-        if current is None:  # read once, and only when something may be written
-            current = read_field_values(ctx) or {}
+        if current is None:  # a failed read is not an unset field: post nothing
+            report.not_set(name, subject, "lookup failed")
+            continue
         if current.get(str(field_id)) == option.casefold():
             report.already(name, subject)
         else:
@@ -875,6 +891,8 @@ def sync_fields(ctx: Context, report: Report) -> None:
             report.not_set(name, subject, failure)
         return
     after = read_field_values(ctx)
+    if after is None and any(name == "Priority" for name, _, _, _ in pending):
+        report.priority_seen["field_unread"] = True
     for name, subject, field_id, option in pending:
         if name == "Priority" and after is not None:
             report.priority_seen["field"] = _option_name(
@@ -1264,7 +1282,8 @@ def priority_check(ctx: Context, report: Report, issue: Issue) -> None:
     """
     want = (ctx.priority or "").casefold()
     seen = report.priority_seen
-    field = seen.get("field")
+    field_unread = bool(seen.get("field_unread"))
+    field = "unread" if field_unread else seen.get("field")
     unread = bool(seen.get("project_unread"))
     project = (
         "unread" if unread else seen.get("project") if "project" in seen else "n/a"
@@ -1281,7 +1300,7 @@ def priority_check(ctx: Context, report: Report, issue: Issue) -> None:
         f"labels {','.join(levels) or 'none'} | body {ctx.priority}"
     )
     places = []
-    if field is None or field.casefold() != want:
+    if not field_unread and (field is None or field.casefold() != want):
         places.append("field")
     if (
         not unread
@@ -1291,8 +1310,10 @@ def priority_check(ctx: Context, report: Report, issue: Issue) -> None:
         places.append("project")
     if any(level != want for level in levels):
         places.append("labels")
-    if places or unread:
+    if places or unread or field_unread:
         reasons = [f"mismatch ({', '.join(places)})"] if places else []
+        if field_unread:
+            reasons.append("unchecked (field not checked)")
         if unread:
             reasons.append("unchecked (project not checked)")
         report.not_set("Priority check", f"priority check: {shown}", "; ".join(reasons))
@@ -1479,8 +1500,8 @@ def read_status(ctx: Context) -> str:
 def write_out(path: str, report: Report, repo: str, issue: int) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(
-        json.dumps(report.as_json(repo, issue), indent=2) + "\n", encoding="utf-8"
+    atomic_file.write_text(
+        target, json.dumps(report.as_json(repo, issue), indent=2) + "\n"
     )
 
 
@@ -1521,10 +1542,14 @@ def main(
         return 0
     report = Report()
     prepare(ctx, report)
+    if args.out:
+        # Before the print, so the note is listed and `prepare:` stays last.
+        try:
+            write_out(args.out, report, args.repo, args.issue)
+        except OSError as err:
+            report.note(f"--out was not written ({err.strerror or err}): {args.out}")
     for line in report.lines():
         print(line)
-    if args.out:
-        write_out(args.out, report, args.repo, args.issue)
     return 0 if report.issue_read else 1
 
 

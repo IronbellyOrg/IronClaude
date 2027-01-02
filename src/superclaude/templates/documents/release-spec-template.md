@@ -2,13 +2,18 @@
 
 > **Usage**: Copy this template when creating a new release specification. Fill in all `{{SC_PLACEHOLDER:*}}` values. Remove sections marked `[CONDITIONAL: ...]` if not applicable to your spec type. Delete this usage block from your final spec.
 >
-> **Spec types supported**: New feature, refactoring, portification, infrastructure
+> **Spec types supported**: New feature, refactoring, portification, migration, infrastructure, security, performance, docs, product-requirements
 >
 > **Conditional sections by spec type**:
 > - **Portification**: Include Section 9 (Migration & Rollout), Section 5 (Interface Contracts)
 > - **Refactoring**: Include Section 4.3 (Removed Files), Section 9 (Migration & Rollout)
 > - **New feature**: Include Section 4.5 (Data Models), Section 5.1 (CLI Surface)
 > - **Infrastructure**: Include Section 5.3 (Phase Contracts), Section 8.3 (Manual/E2E Tests)
+> - **Migration**: Include Section 4.3 (Removed Files), Section 9 (Migration & Rollout)
+> - **Security**: Include Section 5.2 (Gate Criteria), Section 8.3 (Manual/E2E Tests)
+> - **Performance**: Include Section 5.2 (Gate Criteria), Section 8.3 (Manual/E2E Tests)
+> - **Docs**: No conditional sections
+> - **Product-requirements**: Include Section 4.5 (Data Models), Section 5.1 (CLI Surface)
 >
 > **Quality gate**: Before this spec is considered complete, it should pass `/sc:spec-panel --focus correctness,architecture` and `/sc:spec-panel --mode critique`.
 >
@@ -23,7 +28,7 @@ version: "1.0.0"
 status: draft
 feature_id: {{SC_PLACEHOLDER:fr_id}}
 parent_feature: {{SC_PLACEHOLDER:parent_feature_or_null}}
-spec_type: {{SC_PLACEHOLDER:new_feature_or_refactoring_or_portification_or_infrastructure}}
+spec_type: {{SC_PLACEHOLDER:new_feature_or_refactoring_or_portification_or_migration_or_infrastructure_or_security_or_performance_or_docs_or_product-requirements}}
 complexity_score: {{SC_PLACEHOLDER:0.0_to_1.0}}
 complexity_class: {{SC_PLACEHOLDER:LOW_or_MEDIUM_or_HIGH}}
 target_release: {{SC_PLACEHOLDER:version}}
@@ -118,7 +123,7 @@ quality_scores:
 |------|--------|-----------|
 | {{SC_PLACEHOLDER:file_path}} | {{SC_PLACEHOLDER:change_description}} | {{SC_PLACEHOLDER:why}} |
 
-### 4.3 Removed Files [CONDITIONAL: refactoring, portification]
+### 4.3 Removed Files [CONDITIONAL: refactoring, portification, migration]
 
 > Files or sections removed. Include migration notes.
 
@@ -132,12 +137,12 @@ quality_scores:
 {{SC_PLACEHOLDER:dependency_diagram}}
 ```
 
-### 4.5 Data Models [CONDITIONAL: new_feature, portification]
+### 4.5 Data Models [CONDITIONAL: new_feature, portification, product-requirements]
 
 > New or modified data structures. Include field definitions.
 
-```python
-{{SC_PLACEHOLDER: data_model_code}}
+```text
+{{SC_PLACEHOLDER:data_model_code}}
 ```
 
 ### 4.6 Implementation Order
@@ -151,11 +156,11 @@ quality_scores:
 3. {{SC_PLACEHOLDER:third_step}}     -- depends on 1, 2
 ```
 
-## 5. Interface Contracts [CONDITIONAL: portification, new_feature]
+## 5. Interface Contracts [CONDITIONAL: portification, new_feature, infrastructure, performance, security, product-requirements]
 
 > API contracts, gate criteria, prompt specifications, CLI surface changes.
 
-### 5.1 CLI Surface [CONDITIONAL: new_feature, portification]
+### 5.1 CLI Surface [CONDITIONAL: new_feature, portification, product-requirements]
 
 ```
 {{SC_PLACEHOLDER:cli_usage}}
@@ -165,7 +170,7 @@ quality_scores:
 |--------|------|---------|-------------|
 | {{SC_PLACEHOLDER:option}} | {{SC_PLACEHOLDER:type}} | {{SC_PLACEHOLDER:default}} | {{SC_PLACEHOLDER:desc}} |
 
-### 5.2 Gate Criteria [CONDITIONAL: portification]
+### 5.2 Gate Criteria [CONDITIONAL: portification, security, performance]
 
 > For pipeline-based work. Define validation gates.
 
@@ -207,13 +212,13 @@ quality_scores:
 |------|-----------|
 | {{SC_PLACEHOLDER:test_name}} | {{SC_PLACEHOLDER:what_it_validates}} |
 
-### 8.3 Manual / E2E Tests [CONDITIONAL: infrastructure, portification]
+### 8.3 Manual / E2E Tests [CONDITIONAL: infrastructure, portification, security, performance]
 
 | Scenario | Steps | Expected Outcome |
 |----------|-------|-----------------|
 | {{SC_PLACEHOLDER:scenario}} | {{SC_PLACEHOLDER:steps}} | {{SC_PLACEHOLDER:expected}} |
 
-## 9. Migration & Rollout [CONDITIONAL: refactoring, portification]
+## 9. Migration & Rollout [CONDITIONAL: refactoring, portification, migration]
 
 > How to transition from current state to new state. Breaking changes, backwards compatibility.
 

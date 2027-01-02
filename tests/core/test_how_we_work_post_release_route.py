@@ -8,7 +8,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GUIDE = ROOT / "src/superclaude/core/HOW-WE-WORK.md"
-PLUGIN_COPY = ROOT / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
 TEXT = GUIDE.read_text(encoding="utf-8")
 
 S13_PHRASES = (
@@ -61,8 +60,3 @@ def test_the_post_release_route_row_keeps_the_six_s13_phrases_and_names_the_repa
     for phrase in S13_PHRASES:
         assert phrase in row, phrase
     assert "run by release prep before the merge" in row and "repair" in row
-
-
-def test_the_plugin_copy_is_a_byte_copy():
-    """Regression guard: passes on the unchanged text too; the copy rule of the project CLAUDE.md."""
-    assert PLUGIN_COPY.read_bytes() == GUIDE.read_bytes()

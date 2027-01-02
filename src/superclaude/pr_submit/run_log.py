@@ -21,6 +21,9 @@ import os
 import re
 from pathlib import Path
 
+from superclaude.cli.dev_submodule import require_fetched
+from superclaude.cli.engine.atomic import write_bytes
+
 from .merge_guard import RUN_CYCLE, fold_draft_guard
 from .models import EventType
 
@@ -51,6 +54,17 @@ _REDACTION_PATTERNS = [
     re.compile(r"sk-[A-Za-z0-9]{16,}"),  # generic secret-key prefix
 ]
 _REDACTED = "[REDACTED]"
+# A field with such a name holds a secret, whatever its value looks like. Not the
+# shorter "authoriz": the state machine logs an ``authorized`` flag.
+_SECRET_KEY = re.compile(
+    r"password|passwd|secret|api_key|apikey|token|access_key|accesskey|authorization"
+)
+
+
+def _names_secret(key) -> bool:
+    name = str(key).lower().replace("-", "_")
+    # ``degraded_tokens`` holds warning names, not credentials.
+    return name != "degraded_tokens" and _SECRET_KEY.search(name) is not None
 
 
 def fix_key(path: str, line: int | str, body: str) -> str:
@@ -72,8 +86,10 @@ def _redact(value):
             scrubbed = pat.sub(_REDACTED, scrubbed)
         return scrubbed
     if isinstance(value, dict):
-        return {k: _redact(v) for k, v in value.items()}
-    if isinstance(value, list):
+        return {
+            k: _REDACTED if _names_secret(k) else _redact(v) for k, v in value.items()
+        }
+    if isinstance(value, (list, tuple)):
         return [_redact(v) for v in value]
     return value
 
@@ -84,10 +100,12 @@ class RunLog:
     def __init__(self, pr_number: int, output_dir: str | Path):
         self.pr_number = pr_number
         self.output_dir = Path(output_dir)
-        self.output_dir.mkdir(parents=True, exist_ok=True)
+        require_fetched(self.output_dir)
         self.jsonl_path = self.output_dir / f"monitor-run-{pr_number}.jsonl"
         self.snapshot_path = self.output_dir / "state.snapshot.json"
         self._event_id = 0
+        # check_idempotent's private cache: ((size, mtime_ns), state).
+        self._cache: tuple | None = None
         # If resuming an existing log, continue the event_id from the last line.
         if self.jsonl_path.exists():
             self._event_id = self._last_event_id()
@@ -112,6 +130,16 @@ class RunLog:
             last = max(last, int(json.loads(line).get("event_id", 0)))
         return last
 
+    def _create_output_dir(self) -> None:
+        """Create the folder for the first write of a new log, and only then.
+
+        A log that already has events does not recreate a lost folder: the write
+        fails instead of starting a partial log.
+        """
+        if self._event_id == 0:
+            require_fetched(self.output_dir)
+            self.output_dir.mkdir(parents=True, exist_ok=True)
+
     def append(self, event: dict) -> dict:
         """Append a validated, redacted event with a monotonic ``event_id`` and fsync.
 
@@ -124,12 +152,11 @@ class RunLog:
                 f"unknown event_type: {event_type!r} "
                 f"(not one of the {len(_VALID_EVENT_VALUES)} closed EventType values)"
             )
+        self._create_output_dir()
         self._event_id += 1
-        record = {
-            "schema_version": "1.0",
-            "event_id": self._event_id,
-            **_redact(event),
-        }
+        record = {"schema_version": "1.0", "event_id": self._event_id}
+        # The log's own two fields win over the caller's and stay first.
+        record.update((k, v) for k, v in _redact(event).items() if k not in record)
         record.setdefault("timestamp", None)
         with self.jsonl_path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(record) + "\n")
@@ -217,6 +244,10 @@ class RunLog:
           ``frozen_head: true``; it never goes back to ``False`` (one-way, like the
           max-rounds clamp). A resumed run reads it so a frozen run stays frozen.
 
+        Issue 2103 adds two keys: ``final_fix_findings``, the ``final_fix`` list of a
+        ``push_initiated`` (non-empty means the one final fix is used), and
+        ``final_fix_landed``, ``True`` only once a ``push_completed`` carries it.
+
         A log without ``kind`` fields, conflict-cycle events, guard events or a
         frozen ``run_started`` rebuilds every pre-existing key exactly as before, with
         the four #305 keys at their defaults (``0``, ``[]``, ``None``, ``False``),
@@ -245,6 +276,9 @@ class RunLog:
             "draft_guard": None,
             # Issue 1388: the freeze recorded on `run_started` (one-way, False until set).
             "frozen_head": False,
+            # Issue 2103: the one final Medium fix (used vs. published).
+            "final_fix_findings": [],
+            "final_fix_landed": False,
         }
         sets = {s: set() for s in IDEMPOTENCY_SETS}
         retriggered_cycles: set = set()
@@ -322,6 +356,8 @@ class RunLog:
                 if cycle_id is not None:
                     open_cycles.pop(cycle_id, None)
             elif et == EventType.PUSH_INITIATED.value:
+                if ev.get("final_fix"):
+                    state["final_fix_findings"] = ev["final_fix"]
                 cycle_id = _cycle_key(ev)
                 for open_id, entry in open_cycles.items():
                     if open_id == cycle_id:
@@ -341,6 +377,8 @@ class RunLog:
                     state["sync_push_count"] += 1
                 else:
                     state["push_count"] += 1
+                if ev.get("final_fix"):
+                    state["final_fix_landed"] = True
                 if ev.get("target_sha"):
                     sets["pushed_commit_shas"].add(ev["target_sha"])
                 cycle_id = _cycle_key(ev)
@@ -378,10 +416,23 @@ class RunLog:
     def materialize_snapshot(self) -> dict:
         """Write the rebuilt state to ``state.snapshot.json`` (a rebuildable cache)."""
         state = self.rebuild_state()
-        self.snapshot_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        self._create_output_dir()
+        write_bytes(self.snapshot_path, json.dumps(state, indent=2).encode("utf-8"))
         return state
 
     # --- idempotency ------------------------------------------------------ #
+
+    def _cached_state(self) -> dict:
+        """The rebuilt state, reused while the log's size and mtime are unchanged."""
+        # Stat before reading, so a write that lands during the read is re-read.
+        try:
+            stat = self.jsonl_path.stat()
+            seen = (stat.st_size, stat.st_mtime_ns)
+        except FileNotFoundError:
+            seen = None
+        if self._cache is None or self._cache[0] != seen:
+            self._cache = (seen, self.rebuild_state())
+        return self._cache[1]
 
     def check_idempotent(self, set_name: str, key) -> bool:
         """CHECK ``key`` against an idempotency set (does NOT itself persist membership).
@@ -398,7 +449,7 @@ class RunLog:
         """
         if set_name not in IDEMPOTENCY_SETS:
             raise ValueError(f"unknown idempotency set: {set_name!r}")
-        state = self.rebuild_state()
+        state = self._cached_state()
         if str(key) in {str(k) for k in state.get(set_name, [])}:
             self.append(
                 {

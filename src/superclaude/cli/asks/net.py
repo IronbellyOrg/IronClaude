@@ -28,7 +28,7 @@ def list_automations(runner: Runner) -> list[dict]:
     try:
         code, out = runner(["automations", "list", "--json"])
         data = json.loads(out)
-    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as exc:
         raise RuntimeError(
             f"orca automations list failed: {type(exc).__name__}"
         ) from None

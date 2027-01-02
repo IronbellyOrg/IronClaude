@@ -440,7 +440,7 @@ def to_json(result: SweepResult, ctx: SweepContext, report_path: str) -> dict[st
 
 ```
 sweep_group: click.Group                     # "sweep"
-def run(run_ids: tuple[str, ...], window: str, root: str | None, output: str | None) -> None   # "sweep run"
+def run(run_ids: tuple[str, ...], window: str, root: str | None, output: str | None, json_version: str) -> None   # "sweep run"
 def _parse_window(text: str) -> timedelta    # FR-003; click.UsageError -> exit 2
 def _find_root(start: Path) -> Path          # FR-004 walk, plain stat only
 def _check_output(output: Path | None, root: Path, inputs: tuple[Path, ...]) -> Path   # FR-004 containment
@@ -568,7 +568,7 @@ The `worker-list` cursor template is not in the set; it is added only after step
 
 ### 7.4 JSON schema v1
 
-One object on stdout, printed only after the commit point (section 3.2). Every key is always present; an unknown value is `null`, an empty list is `[]`, and class counts include zeros (SPEC section 5.2, line 392). Built by `report.to_json` from `SweepResult` only. Values are sanitized (FR-016) but never cut (SP-23).
+The full version 1 object, built by `report.to_json` from the `SweepResult` and the `SweepContext`. `sweep run --json-version 1` prints it, only after the commit point (section 3.2). `sweep run` also saves it as `<report>.json` and, when the output folder is the default one, as `latest.json`; a refused write of either file is reported on standard error and the run still succeeds. The engine tick passes it to other modules in memory. The block below is the key list. A key that can be absent has a comment there that says when; a value shown only as `object` is not expanded. `|null` marks a value that can be null where a type is given. Class counts include zeros (SPEC section 5.2, line 392). `to_json` does not call `cell()`, so the 200-character cut of the report tables (SP-23) is not applied here. This does not promise the full original text: the code that collects or builds a value may apply its own limit.
 
 ```
 {
@@ -580,41 +580,80 @@ One object on stdout, printed only after the commit point (section 3.2). Every k
   "orca_available": <bool>,
   "sources": [{"name": str, "coverage": str, "age_seconds": int|null, "unscanned": str|null}, ...],
   "rows": [{
-      "row_id": "orca:<dispatch>" | "transcript:<session_id>",
+      "row_id": "orca:<dispatch>" | "transcript:<session_id>" | "pr:<number>" | "inbox:<id>",
       "class": str, "waiting_kind": "a"|"b"|null, "rule": str,
       "evidence": str, "notes": [str, ...], "policy": str|null,
       "person_started": bool|null,
-      "safe_to_close": {"terminal": str, "worktree": str, "reason": str|null}
+      "safe_to_close": {"terminal": str, "worktree": str, "reason": str|null},
+      "detail": {                          # a pr: or inbox: row has only branch, dimensions and summary here;
+                                           # worktree_path, origin_repo, links, recommendation, source and
+                                           # request_loop are absent from it
+          "worktree_path": str|null, "branch": str|null, "origin_repo": str|null,
+          "links": {"issue": object|null, "pull_request": object|null},
+          "dimensions": {"lifecycle": str|null, "health": str|null, "result": str|null,
+                         "freshness": str|null, "progress": str|null, "retry": str},
+          "summary": str, "recommendation": str, "source": {"<detail key>": str, ...},
+          "request_loop": {"session_id", "log_path", "terminals", "kind", "log_complete",
+                           "first_request_at", "newest_request_at", "last_reply_at",
+                           "helper_newest_write_at", "helpers_complete", "replaced"}
+      }
   }, ...],
   "worktrees": [{
       "path": str, "status_read": bool, "uncommitted": bool|null, "unpushed": bool|null,
       "dev_tasks_unsaved": bool|null, "frozen": bool|null,
       "packages": [{"id": str, "location": "to-do"|"done"|"both", "state": str}, ...],
-      "shared_package_ids": [str, ...], "removable": str, "removable_reason": str|null
+      "packages_omitted": int,             # only when packages was emptied to fit the file size limit
+      "shared_package_ids": [str, ...], "removable": str, "removable_reason": str|null,
+      "branch": str|null, "origin_repo": str|null
   }, ...],
+  "progress": object,                      # the shared progress document; present only when a
+                                           # worktree carries progress facts
   "waiting": {"a": ["<row_id>", ...], "b": ["<row_id>", ...]},
+  "asks": [{"ask_id", "kind", "row_id", "question", "options": [{"label", "description"}],
+            "record_time", "age_seconds", "past_limit", "past_degraded_limit", "moved_on",
+            "multi_select", "alias", "source_path", "quality", "repairs", "fields",
+            "expired", "project_key", "project_folder"}, ...],
+  "ask_coverage": {"complete": bool, "unknown_rows": [str, ...], "excluded_rows": [str, ...],
+                   "unscanned_sources": [str, ...]},
   "summary": {
       "counts": {"<class>": int, ...},                   # every class in CLASSES, zeros included
       "bound_reached": int, "visible": int, "historical": int, "total": int,
       "total_is_lower_bound": bool
   },
-  "report_path": "<absolute path of the published report>"
+  "safety_net": {"last_scan_at": str|null, "limit_seconds": int, "lapsed": bool|null},
+  "report_path": "<absolute path of the published report>"              # the real path, not sanitized
 }
 ```
 
-Every Run in `ctx.runs` has its own source row named `orca worker-list <run>` and another named `orca task-list <run>` (the `task-list --run <run>` call); `orca` there is the literal word, not `$ORCA_CLI_COMMAND`. A `call_failed` result sets the row's `unscanned` reason (for example `orca call failed (exit 1)`), and a Run whose call was never started because the time budget ran out gets `unscanned: time budget reached (90 s)` on the row. `collect` sets `truncated` when a Run's `worker-list` returns `WORKER_LIST_PAGE` (100) rows. The tab-map folder has the row `ccsession orca-tabs`. The list-incomplete rule of section 7.2 reads these rows.
+Every Run in `ctx.runs` has its own source row named `orca worker-list <run>` and another named `orca task-list <run>` (the `task-list --run <run>` call); `orca` there is the literal word, not `$ORCA_CLI_COMMAND`. A `call_failed` result sets the row's `unscanned` reason (for example `orca call failed (exit 1)`), and a Run whose call was never started because the time budget ran out gets `unscanned: time budget reached (90 s)` on the row. `collect` reads a Run's `worker-list` in pages of up to `WORKER_LIST_PAGE` (100) workers, at most `WORKER_LIST_MAX_PAGES` (50) pages; when a worker is left unread (for example a missing page cursor, a failed later page or the page cap) it adds an `unscanned` source row and sets `truncated`. The tab-map folder has the row `ccsession orca-tabs`. The list-incomplete rule of section 7.2 reads these rows.
 
-Pinned v1 key set (NFR-009 golden test): the SPEC top-level keys (`schema_version`, `observed_at`, `scope`, `window`, `orca_available`, `sources`, `rows`, `worktrees`, `waiting`, `summary`, `report_path`), the SPEC row keys (`row_id`, `class`, `rule`, `evidence`, `notes`, `safe_to_close`), the SPEC worktree keys (line 392) and the SPEC summary keys. The design additions `collected`, `waiting_kind`, `policy`, `person_started` and `summary.counts` as the container for per-class counts are in the v1 set from the first release, so they are additive, not a later change. `rows[].class` values are the `CLASSES` strings; `unpushed` is a bool or null, never a count (M7). `safe_to_close.worktree` is never `"yes"` (FR-012). NFR-005: two renders from one fixture give equal JSON apart from `report_path`.
+Pinned v1 key set (NFR-009 golden test): the SPEC top-level keys (`schema_version`, `observed_at`, `scope`, `window`, `orca_available`, `sources`, `rows`, `worktrees`, `waiting`, `summary`, `report_path`), the SPEC row keys (`row_id`, `class`, `rule`, `evidence`, `notes`, `safe_to_close`), the SPEC worktree keys (line 392) and the SPEC summary keys. The design additions `collected`, `waiting_kind`, `policy`, `person_started` and `summary.counts` as the container for per-class counts are in the v1 set from the first release, so they are additive, not a later change. `rows[].class` is a `CLASSES` string on an `orca:` or `transcript:` row, `open pull request` on a `pr:` row and `inbox message` on an `inbox:` row; `unpushed` is a bool or null, never a count (M7). `safe_to_close.worktree` is never `"yes"` (FR-012). NFR-005: two renders from one fixture give equal JSON apart from `report_path`. The keys `progress`, `asks`, `ask_coverage`, `safety_net`, `rows[].detail`, `worktrees[].branch` and `worktrees[].origin_repo` were added later, also additively.
+
+#### 7.4.1 What standard output carries (issue 939)
+
+Decision: **version 2 is the default, and `--json-version 1` is the compatibility path.** The full object grows with every session and worktree and a caller that reads standard output can cut it off, so the short object is a new schema version that callers get by default, and the full one is asked for by version. Saved files and in-memory readers stay version 1. The option `--json-version 1|2` changes standard output only; any other value is a usage error (exit 2) before anything is collected or written.
+
+Version 2 is one line:
+
+```
+{"schema_version": 2, "report_path": "<absolute path of the published report>",
+ "summary": {"counts": {"<class>": int, ...}, "bound_reached": int, "visible": int,
+             "historical": int, "total": int, "total_is_lower_bound": bool}}
+```
+
+`report.to_compact` copies `report_path` and `summary` from the version 1 object, so the two cannot disagree. The object holds no list and is at most 1,024 bytes plus the encoded path. A new key may be added to version 2 only if its size is constant; removing a key, changing its meaning or adding a list needs version 3. A reader ignores keys it does not know.
+
+The ask relay (`superclaude asks relay`) reads lists, so it asks for `--json-version 1` and treats any other `schema_version` as a failed scan.
 
 ### 7.5 Report layout
 
-The layout is SPEC section 9 (lines 342-392), copied from #409 at `495eb96d` because #409 is unmerged. `render(result)` joins the output of each function in `SECTIONS`, in this order, and returns one string ending in `Report complete\n`. Every function is pure over `SweepResult`; no function reads a clock, a file or an environment variable.
+The layout is SPEC section 9 (lines 342-392), copied from #409 at `495eb96d` because #409 is unmerged. `render(result, ctx)` joins the output of each function in `SECTIONS`, in this order, and returns one string ending in `Report complete\n`. Every function takes `result` and `ctx`, and none reads a clock. One reads outside them: through `_recovery_outcomes`, the Sessions function reads the unstick job's `outcomes.jsonl` in the engine state folder, which `$XDG_STATE_HOME` can move.
 
 ```
 READ ONLY . observed <UTC ISO> . collected <start> to <end> (not an atomic runtime snapshot)
 Scope: Runs <ids> . worktrees <n> . sessions <shown>/<total> (lower bound: remote hosts not scanned) . window <6h>
 Orca binary: <resolved binary name>
-Sources: <name> <coverage> (age <s>s) . ...
+Sources: <n> source rows (<u> unscanned), listed under Source coverage     (or: Sources: none)
 Messages coverage: partial
 Orca lock risk: unlikely (checked for Orca 1.4.245)
             or: UNVERIFIED (checked for Orca 1.4.245; observed <version or unknown>)
@@ -625,34 +664,57 @@ Untracked paths: listed per file (--untracked-files=all); not observed in a work
 [Orca rows: 100 shown; total is a lower bound (paging not yet captured)]                (full worker-list page)
 
 ## Source coverage
+| Source | Coverage | Age (s) | Unscanned |                                             (the only source list)
 ## Waiting on a person (a)
 | ID | Age | Question | Requested by | Decision owner | Affected | Evidence |
 Seen is not resolved
 Answered: could not determine
+## Asks waiting for the owner
 ## Waiting on a person (b)
 ### Ready Tasks needing ownership review (creator not observable in Phase 1)
 Ready Tasks: <N>
 ## Could not determine
+<n> sessions, <k> reasons. Each is in one reason group below and not in the Sessions table.
+Next inspection: <one sentence for all groups>
+Reason R1 (<m> sessions), rule <rule>
+- Note: <note>
+- Source reason (<kind>): <reason>
+- Evidence: <text>                        (or: - Evidence E1 (<x> sessions): <text>)
+- Same for all: <column> <value> . <column> <value> ...
+| ID | <the columns that differ inside the group> |
+### Settled workers with no contract read (<s>)
+<explanation, then these groups in the same form>
 ## Retained problems
-## Sessions (<shown>/<total>)
+- S1: <n> packages <problem>, see Worktrees
+## Sessions (<rows>/<total>)
+<a> here + <b> under Could not determine = <visible> visible; + <c> under Historical sessions = <total> total
 Stalled and fenced are not observed in Phase 1; a zero count does not mean none occurred.   (SP-24, D7)
 ## Worktrees
+| Path | Uncommitted | Unpushed | .dev/tasks/ unsaved | Packages | Removable | Reason |
+Packages of <main checkout, else root>: <N> packages in <k> sets, each package listed once
+S1 (state <state>, <p> packages, <w> worktrees)
+S1: <id>, <id>, ...
+Repository not confirmed as the same for every worktree; packages are matched by id     (only when one repository is not proven)
 ## Historical sessions
 ## Shift Brief
 ## What I could not determine
+- <u> source rows were not scanned: see the rows marked unscanned in Source coverage        (left out when 0)
 Inspection only.
-<source list>
 Report complete
 ```
 
 Rules the renderer applies:
 
-- `SECTIONS` is a tuple of 12 functions (header, source coverage, waiting a, waiting b, could not determine, retained problems, sessions, worktrees, historical, shift brief, what I could not determine, footer). A later phase appends a function; it does not edit one.
+- `SECTIONS` is a tuple of 13 functions (header, source coverage, waiting a, asks, waiting b, could not determine, retained problems, sessions, worktrees, historical, shift brief, what I could not determine, footer). A later phase appends a function; it does not edit one.
+- Sources are listed once, in Source coverage. The header and What I could not determine give the same count of unscanned rows.
+- An undetermined row is in exactly one reason group and not in the Sessions table. Rows share a group when they have the same rule, the same notes (the same evidence when there are no notes) and the same unread-source reasons. What every row of a group shares is printed once.
+- Each package id is listed once, in the catalog under Worktrees. A set is the ids that the same worktrees hold in the same state with the same shared mark, and a `Packages` cell names sets by label. A set whose state or mark differs between worktrees reads `S1=<state>`, with ` (shared)` where that worktree has the mark; its title says `state differs by worktree` when the states differ, and `active in several worktrees` when any holder has the mark. A cell says `worktree not fully read` when a package folder, package or ledger of that worktree was not read, or when no package was found and its `git status` source says `worktree not readable`; with any other unread status a worktree with no package reads `none`.
+- The labels `R1`, `E1` and `S1` hold inside one report only, are not stable ids and are never written to JSON. `row_id` is the stable id.
 - Waiting (a) rows sort oldest first, then rows of unknown age. Waiting (b) lists frozen-plan rows, then the Ready Tasks sub-heading and its count line.
 - The Sessions table has the ten #409 dimensions, then `Class`, `Rule`, `Evidence`, `Safe to close (terminal / worktree)`, `Notes`, `Next inspection`. The `next inspection` value comes from a fixed map keyed by rule name in `report.py` and names only a read or check (for example "read the worker's last transcript lines"). It is never empty and never names stop, retry, release, merge or removal (SPEC line 388).
 - The exact cap wording for the `bound_reached` line is the design's; the SPEC fixes only its meaning (FR-020). The test pins the design's string.
 - An empty section prints `No matching records. This is not an all-clear.` Every count over sessions prints `Distinct affected sessions: <N> (set union, not a sum)`.
-- Every table cell goes through `cell()`: `sanitize` first, then a cut at `CELL_MAX` (200) characters ending in `...` (SP-23, D4). JSON values are never cut.
+- A table cell goes through `cell()`: `sanitize` first, then a cut at `CELL_MAX` (200) characters ending in `...` (SP-23, D4). These cells are printed whole, through `sanitize` alone: `Source`, `Coverage` and `Unscanned` in Source coverage; every cell of a reason-group table; `Path` and `Packages` in Worktrees (so the package catalog's ids are whole too); and `Question` in the asks table. The Worktrees `Reason` cell and every cell of the Sessions table keep the cut. `to_json` does not call `cell()` (7.4).
 - The report holds no action control, no command to paste and no advice to delete anything under `.dev/tasks/`.
 
 ### 7.6 Command and skill surface
@@ -798,7 +860,7 @@ Every SPEC requirement (SPEC lines 95 to 120 and 130 to 144) maps to the design 
 | FR-014 | `package_state`, `PACKAGE_STATES`; `FINAL:` only at line start (2.2 GQ-102, GQ-105; 7.1, 7.2) | `sweep/test_classify.py` (one fixture per state, the `FINAL:` inside-text negative) |
 | FR-015 | `mark_shared_packages`; `--untracked-files=all` in `ALLOWED_GIT` (2.2 GQ-101, 7.3) | `sweep/test_classify.py` |
 | FR-016 | `sanitize`, `cell` (7.1, 2.2 GQ-107) | `sweep/test_report.py` |
-| FR-017 | `_publish` naming and suffixes; `to_json` printed after the commit point (3, 7.4) | `sweep/test_cli_contract.py` |
+| FR-017 | `_publish` naming and suffixes; `to_json` output, in its version 2 compact form unless `--json-version 1`, printed after the commit point (3, 7.4) | `sweep/test_cli_contract.py` |
 | FR-018 | Exit mapping in `commands.run` (3.4, 7.1) | `sweep/test_cli_contract.py` |
 | FR-019 | `OrcaResult` `unavailable`; disk-only continuation; banner (5, 7.1) | `sweep/test_cli_contract.py` |
 | FR-020 | `Budget` (7.1); byte limits in the readers (7.1, 7.3); WC-13 rows under Retained problems (7.2) | `sweep/test_probes_allowlist.py` (budget cases, the nine byte-limit boundary fixtures), `sweep/test_report.py` (header line, WC-13 Retained problems line) |
@@ -837,7 +899,7 @@ A deviation is a place where this design states something the SPEC text does not
 | D1 | Module table line 199: `report.py` holds `write_report(text, output_dir, now) -> Path`, the package's only write; line 200: `commands.py` calls `write_report`; section 11 line 448 names `OSError` in `write_report` | No `write_report`. The one write is `commands._publish`; `os` joins the `commands.py` may-import list; `report.py` is pure as a whole | SP-20 | 3.1, 4 |
 | D2 | Section 11 line 453: a killed process may leave a report file without the `Report complete` footer; G-1 (lines 637-645) leaves the exit-1 disk state open | Temp file, `fsync`, then `os.link` as the commit point; no report name ever holds partial bytes; the exit-1 rule of section 3.4 is added to SPEC section 5.3 | G-1, PANEL lines 289-296 | 3.2 to 3.4 |
 | D3 | FR-002 and FR-019 message `Orca unavailable; no Run binding could be established: pass --run <id>` | `Orca unavailable (<reason>); no Run binding could be established: pass --run <id>`, with the `OrcaResult.reason` in the parentheses | SP-21 | 5 |
-| D4 | No cell length limit | `report.cell` cuts a Markdown table cell at 200 characters ending `...`; JSON values are never cut | SP-23 | 7.1, 7.5 |
+| D4 | No cell length limit | `report.cell` cuts a Markdown table cell at 200 characters ending `...`; `to_json` does not call `cell()` | SP-23 | 7.1, 7.5 |
 | D5 | Age has no rule for a timestamp after `now` | A future timestamp is unknown age, adds note `timestamp in the future`, and never satisfies rule 7 (idle) | SP-26 | 7.2 |
 | D6 | WC-14 (WC-16 in this design) text of SPEC section 10 (lines 404-408) | The same text renumbered WC-16, with master's cadence "at most once every 5 minutes" (contract line 110) in place of "It sweeps on every wake"; `/sc:sweep` stated as an added read beside the unchanged line 110 sweep (not a replacement, not a second pass, no heartbeat update, no `--agent-wait` listing), with a sentence that its own reads are not L1 probes and do not count against the L1 cap; and one sentence appended: the coordinator records each admission or rejection in its run notes; `/sc:sweep` does not observe them. No new pin | SP-27 | 8 |
 | D7 | Rule 5 at line 253 reads only "`live`, `in_progress`, `agent_wait_present` and null"; the report says nothing about classes Phase 1 cannot observe | Rule 5 restated as four conditions, one per line, with each field source; the report adds the footnote that stalled and fenced are not observed in Phase 1 and a zero count does not mean none occurred. Update 2026-11-16: the live capture showed `in_progress` is `projection.outcome` (`dispatch.status` is `dispatched`), so condition 2 tests `outcome`; Rule 5 is active. The footnote covers stalled and fenced only: a zero `working` count now means no row met the four conditions. What a non-null `agentWait` means stays UNVERIFIED | SP-24 | 7.2, 7.5 |

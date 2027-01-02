@@ -19,7 +19,7 @@ Arguments: free text takes `--config <name>` and `--depth quick|standard|deep`; 
 | `v0` | The prompt in `~/.claude/skills/sc-decide-protocol/refs/v0-prompt.md` (else `.claude/skills/sc-decide-protocol/refs/v0-prompt.md`), used as written: steps 5 to 7 |
 | `quick-t3`, `quick-t4`, `quick-duo`, `quick-trio` | `## Quick and direct path` |
 | `direct-t3`, `direct-t4` | The direct route: `## Quick and direct path`, with no panel |
-| `standard`, `deep`, `deep-opus` | The full pipeline: the stages of `~/.claude/skills/sc-decide-protocol/refs/stages.md` (else `.claude/skills/sc-decide-protocol/refs/stages.md`), in order. If that file is missing or a stage command prints "not built", stop and report it |
+| `standard`, `deep`, `deep-opus` | The full pipeline: the stages of `~/.claude/skills/sc-decide-protocol/refs/stages.md` (else `.claude/skills/sc-decide-protocol/refs/stages.md`), in order. If that file is missing or a stage command prints "not built", stop and report it. The judge seat file of `deep-opus` is not shipped |
 
 - Any other `config`: stop with exit 2 and the reason "configuration <name> is not built yet" (`<name>` is the value given).
 

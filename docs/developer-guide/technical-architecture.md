@@ -45,7 +45,7 @@ The lists below give counts rather than every file name. The counts are for tag 
 │                                   # pm-agent.md, rf-qa.md, technical-writer.md,
 │                                   # issue-worker-t1.md (spawned by /sc:issue)
 ├── commands/
-│   └── sc/                         # 42 slash commands (/sc:<name>), e.g. implement.md,
+│   └── sc/                         # 41 slash commands (/sc:<name>), e.g. implement.md,
 │                                   # workflow.md, impact.md (/sc:impact), graph.md (/sc:graph),
 │                                   # release.md (/sc:release)
 ├── skills/                         # 33 skill folders (SKILL.md plus refs/, rules/,
@@ -57,8 +57,8 @@ The lists below give counts rather than every file name. The counts are for tag 
 │       └── hooks/
 │           ├── session-start.sh    # SessionStart (startup|resume)
 │           └── session-name.sh     # UserPromptSubmit and SessionEnd: keeps session names in step
-├── templates/                      # 53 document and workflow templates (documents/,
-│                                   # workflow/, modularization-template-review/)
+├── templates/                      # 18 templates installed now, not at the tag; the
+│                                   # review folder and five layouts are not installed
 ├── rules/                          # Rule groups core/, contextual/, prompts/; listed in
 │                                   # settings.json claudeMdExcludes, read on demand
 ├── output-styles/
@@ -67,7 +67,7 @@ The lists below give counts rather than every file name. The counts are for tag 
 │                                   # of pragmatic.md; sent to subagents by pragmatic-subagent.js
 │                                   # (regenerate: `uv run python src/superclaude/cli/pragmatic_helper.py --write`)
 ├── hooks/                          # Hook scripts deposited by install_hooks
-│   ├── session-init.sh             # Pre-existing init script (legacy)
+│   ├── session-init.sh             # SessionStart banner: git state and token-budget reminder
 │   ├── freshness-session-start.sh  # SessionStart envelope (startup + resume branches)
 │   ├── freshness-user-prompt.sh    # Per-turn <session-context> envelope injection
 │   ├── freshness-pre-edit.sh       # PreToolUse gate: blocks Edit/Write against unread/stale files
@@ -75,7 +75,6 @@ The lists below give counts rather than every file name. The counts are for tag 
 │   ├── freshness-subagent-start.sh # SubagentStart: background-agent counter increment, and injects the
 │   │                               # Bash inspection policy unless the subagent already gets it via CLAUDE.md
 │   ├── freshness-subagent-stop.sh  # Background-agent counter decrement
-│   ├── freshness-file-changed.sh   # Copied but NOT registered — see freshness-hooks.md
 │   ├── codegraph-session-start.sh  # SessionStart (startup): one detached `codegraph init --yes`
 │   │                               # in a git checkout with no .codegraph/codegraph.db (5.0.0)
 │   ├── auggie-flag-clear.sh        # PostToolUse after an auggie MCP call
@@ -89,6 +88,8 @@ The lists below give counts rather than every file name. The counts are for tag 
 │   │                               # in the Run ledger (`superclaude sweep ledger --add`), always exit 0
 │   ├── estimate-agent-guard.sh     # Copied, not in hooks.json: PreToolUse(Read|Grep|Glob|Write) guard declared in the
 │   │                               # frontmatter of the issue-estimator agent, so it runs only while that agent runs
+│   │                               # (not when, in an interactive session with agent teams on, the agent is
+│   │                               # started with a `name` from the main conversation; the claim never passes one)
 │   ├── pragmatic-subagent.js       # SubagentStart: injects output-styles/pragmatic-helper.md (needs node)
 │   ├── reject-workspace-writes.sh  # Copied; registered only by this repo's .claude/settings.json
 │   └── sc-recommend-phase0.sh      # Copied; registered only by this repo's .claude/settings.json
@@ -135,7 +136,7 @@ The hook registrations themselves come from `hooks.json` in the package and are 
 |-----------|---------|------------|---------|
 | **Commands** | Define workflow patterns | `/sc:[command]` (context trigger) | User types `/sc:implement` → reads `implement.md` |
 | **Agents** | Provide domain expertise | `@agent-[name]`, a command or skill delegating, or Claude's choice by `description` | `@agent-security-engineer` → reads `security-engineer.md` |
-| **Modes** | Modify interaction style | Not installed or loaded automatically; a mode flag such as `--brainstorm` is a hint Claude may honour | Mode files ship under `src/superclaude/modes/` and are not installed to `~/.claude/` |
+| **Modes** | Modify interaction style | Not installed or loaded automatically; a mode flag such as `--brainstorm` is a hint Claude may honour | No mode files ship |
 | **Core** | Set fundamental rules | `CLAUDE.md` always loaded; the rest on demand | `CLAUDE.md` always loaded; `RULES.md`, `PRINCIPLES.md`, `HOW-WE-WORK.md` read on demand |
 
 ## The Import System
@@ -239,7 +240,7 @@ When user types `/sc:implement "feature"` in Claude Code conversation:
 
 ### Behavioral Modes
 
-Modes modify Claude's interaction style. Mode files ship in the source tree under `src/superclaude/modes/` but are not installed to `~/.claude/` or loaded automatically: `CLAUDE.md` does not import them and no shipped command or skill reads them. A mode flag such as `--brainstorm` is a hint Claude may honour. The flag and keyword triggers listed inside a mode file are guidance, not automatic switches. A mode file looks like this:
+Modes modify Claude's interaction style. No mode files ship with the package. A mode flag such as `--brainstorm` is a hint Claude may honour. The flag and keyword triggers listed inside a mode file are guidance, not automatic switches. A mode file looked like this:
 
 ```markdown
 # MODE_[Name].md
@@ -326,7 +327,7 @@ User Input (in Claude Code): "/sc:analyze src/ --focus security"
 
 ### Adding New Modes
 
-There is no way to add a mode that switches on by itself. Modes ship under `src/superclaude/modes/` and are not installed, and `CLAUDE.md` imports only `BASH_INSPECTION_POLICY.md`, so a new `~/.claude/MODE_*.md` file is never loaded. To change interaction style, put the behavior in the command or skill that needs it.
+There is no way to add a mode that switches on by itself. No mode files ship, and `CLAUDE.md` imports only `BASH_INSPECTION_POLICY.md`, so a new `~/.claude/MODE_*.md` file is never loaded. To change interaction style, put the behavior in the command or skill that needs it.
 
 ### Best Practices
 
@@ -359,6 +360,8 @@ SuperClaude is mostly a well-organized collection of context files that Claude C
 These parts were moved out of the repo-root `CLAUDE.md` by issue 769 (start-up token trim, stage 1). Each part is kept byte for byte, heading line included, inside a four-backtick fence; `tests/core/test_project_claude_md_absolute_rules.py` pins the sha256 of every part.
 
 Because the parts are pinned, they are a snapshot and are not corrected here. Checked against tag `v6.4.0` (commit `f06c16c61`), these lines inside the fences are out of date: "Package Information" lists three dependencies, while `pyproject.toml` lists eight (it adds `pyyaml`, `jsonschema`, `jinja2`, `pexpect` and `httpx`); "Plugin System (Not Yet Available)" points to `docs/plugin-reorg.md`, which does not exist; and "Required Commands" and "Development Workflow" name `tests/pm_agent/`, which does not exist (use a real directory such as `tests/unit/`); and the fences still say `v6.1.0` and `Version: 6.1.0` (the headings "Slash Commands (v6.1.0)", "Current Installation Method (v6.1.0)" and "Claude Code Configuration (v6.1.0)", the "not part of 6.1.0" and "6.1.0 does not include it" plugin notes, the `**Version**` line and "Current v6.1.0 Architecture") while `pyproject.toml` says 6.4.0. Fixing any of them needs the issue 769 owner's yes, because the pin test must be refreshed in the same change.
+
+Also out of date since issue 1776: `execution/` now holds only `parallel.py`.
 
 ### 📦 Core Architecture
 
@@ -413,6 +416,8 @@ Registered via `pyproject.toml` entry point, automatically available after insta
 ````
 
 ### 🧪 Testing with PM Agent
+
+The pinned example below is a snapshot. Its confidence skip rule is now: the keyword arguments of `@pytest.mark.confidence_check` are the check results (for example `duplicate_check_complete=True`), and the test is skipped below 70%. A bare marker states nothing to assess, so the test runs.
 
 ````markdown
 ## 🧪 Testing with PM Agent
@@ -620,7 +625,7 @@ KNOWLEDGE.md             # Accumulated insights
 
 ### Development Workflow (before stage 2)
 
-Broken: `make build-plugin` and `make sync-plugin-repo`, listed below, fail because `plugins/superclaude/manifest/` is missing.
+Removed: `make build-plugin` and `make sync-plugin-repo`, listed below, no longer exist; issue 1786 removed the plugin copy and its build.
 
 ````markdown
 ## 🔧 Development Workflow

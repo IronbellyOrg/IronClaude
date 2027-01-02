@@ -488,7 +488,7 @@ def supervise(value, jobs, old_mask):
                 forward(live, sid, signal.SIGKILL)
             if status is not None and not live:
                 return status if status >= 0 else 128 - status
-            time.sleep(0.03)
+            time.sleep(0.2)
     finally:
         # Only this job's session is ever signalled, including error cleanup.
         try:
@@ -503,7 +503,7 @@ def supervise(value, jobs, old_mask):
                 if child == 0:
                     if not members(sid):
                         break  # intentionally detached children are unsupported
-                    time.sleep(0.03)
+                    time.sleep(0.2)
         finally:
             # Failed cleanup retains stale evidence: survivors select unknown.
             if not members(sid):

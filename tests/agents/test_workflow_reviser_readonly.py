@@ -49,12 +49,6 @@ def test_remediation_checks_agent_precedence_and_untouched_files():
     assert "ends in `:workflow-reviser`" in text
 
 
-def test_agent_is_bundled_with_the_plugin_byte_for_byte():
-    plugin = _ROOT / "plugins/superclaude/agents/workflow-reviser.md"
-    assert plugin.is_file() and plugin.read_bytes() == _AGENT.read_bytes()
-    assert _tools(plugin.read_text(encoding="utf-8")) == _EXPECTED
-
-
 def test_agent_names_both_passes_and_rejects_a_mixed_brief():
     text = " ".join(_AGENT.read_text(encoding="utf-8").split())
     assert "pass_kind" in text

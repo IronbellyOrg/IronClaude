@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import uuid
 
 import click
 
 from superclaude.cli.review import ledger as led
+from superclaude.cli.review import ledger_files
 
 
 def _read(path: str) -> str:
@@ -16,6 +19,36 @@ def _read(path: str) -> str:
             return fh.read()
     except OSError as exc:
         raise click.ClickException(f"cannot read {path}: {exc}") from exc
+
+
+def _publish(merged: str, out: str, ledger: dict, ledger_path: str) -> None:
+    """Save the ledger, then move the report to `out`.
+
+    The report is written to a temporary file first: a round cannot be merged twice, so a disk or
+    permission error has to surface before the ledger advances.
+    """
+    tmp = f"{out}.{uuid.uuid4().hex}.tmp"  # plain open, so the report gets normal permissions
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        with open(tmp, "x", encoding="utf-8") as fh:
+            fh.write(merged)
+        if os.path.exists(out):
+            shutil.copymode(out, tmp)
+        led.save(ledger, ledger_path)
+    except BaseException as exc:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        if isinstance(exc, OSError):
+            raise click.ClickException(
+                f"nothing was published: cannot write {out} or {ledger_path}: {exc}"
+            ) from exc
+        raise
+    try:
+        os.replace(tmp, out)
+    except OSError as exc:
+        raise click.ClickException(
+            f"the ledger is saved but the report could not be moved to {out}: {exc}; it is in {tmp}"
+        ) from exc
 
 
 @click.command(name="merge")
@@ -29,9 +62,16 @@ def _read(path: str) -> str:
 @click.option(
     "--doc",
     "doc",
-    required=True,
+    default=None,
     type=click.Path(exists=True, dir_okay=False),
-    help="The candidate reviewed in this round.",
+    help="The candidate reviewed in this round (one file).",
+)
+@click.option(
+    "--files",
+    "file_list",
+    default=None,
+    type=click.Path(exists=True, dir_okay=False),
+    help="Several reviewed files, one 'repo path<TAB>content path' line each (instead of --doc).",
 )
 @click.option(
     "--round",
@@ -68,8 +108,14 @@ def _read(path: str) -> str:
     show_default=True,
     help="Review cap used when round 1 creates the ledger.",
 )
-def command(ledger_path, doc, round_n, reports, resolution, out, cap) -> None:
+def command(
+    ledger_path, doc, file_list, round_n, reports, resolution, out, cap
+) -> None:
     """Merge the reviewer reports of one round; print the verdict, decision and Reviser brief ids as JSON."""
+    if os.path.realpath(out) == os.path.realpath(ledger_path):
+        raise click.UsageError("--out and --ledger must be different files")
+    if (doc is None) == (file_list is None):
+        raise click.UsageError("give exactly one of --doc and --files")
     models: dict[str, str] = {}
     if resolution:
         try:
@@ -96,8 +142,12 @@ def command(ledger_path, doc, round_n, reports, resolution, out, cap) -> None:
                 "text": _read(path),
             }
         )
-    doc_text = _read(doc)
     try:
+        doc_text = (
+            ledger_files.read_file_list(file_list, deletions=False)
+            if file_list
+            else _read(doc)
+        )
         if os.path.exists(ledger_path):
             ledger = led.load(ledger_path)
         elif round_n == 1:
@@ -106,13 +156,17 @@ def command(ledger_path, doc, round_n, reports, resolution, out, cap) -> None:
             raise click.ClickException(
                 f"ledger {ledger_path} does not exist; round {round_n} needs the earlier rounds"
             )
-        result = led.merge_round(ledger, doc_text, round_n, reviewers)
+        # --resolution names who has to report; only a file-list round enforces it
+        result = led.merge_round(
+            ledger,
+            doc_text,
+            round_n,
+            reviewers,
+            expected_reviewers=list(models) if resolution and file_list else None,
+        )
         merged = led.render_merged_report(ledger, result, doc, doc_text, round_n)
     except led.LedgerError as exc:
         raise click.ClickException(str(exc)) from exc
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    with open(out, "w", encoding="utf-8") as fh:
-        fh.write(merged)
-    led.save(ledger, ledger_path)
+    _publish(merged, out, ledger, ledger_path)
     printable = {k: v for k, v in result.items() if not k.startswith("_")}
     click.echo(json.dumps(printable, indent=1, sort_keys=True))

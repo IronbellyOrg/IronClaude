@@ -7,13 +7,17 @@
 # governed; every other session is ordinary and never blocked (FR-L-53).
 # Ten-part layout (DD-1); part 8 holds the section 5.2 classifiers (Skill, Bash,
 # Monitor, edits, Agent/Task, Cron/Schedule, escape and MCP tools); others NONE.
-# launch-level-guard-version: 8
+# launch-level-guard-version: 13
 
 # 1. Settings
 export LC_ALL=C
 set -u -o pipefail
 set -f
 umask 077
+# The hook is killed at 5 s and a killed hook lets the command run. So a shell
+# command is classified by a second copy of this script under this shorter limit,
+# which leaves the first copy 2 s.
+LL_LIMIT_S=3
 
 # >>> printer (parts 2 and 3; the tests run this block on its own)
 # 2. Store path: three literal parts, so this text never names the joined path.
@@ -105,7 +109,7 @@ ll_say() {
         w='Its prompt text arrives later as a new turn and could look like a person typing a release prompt.'
         y='Wait until the person approves the plan, or use a background task or a monitor instead.' ;;
     LL-TAMPER)
-        b='touching the launch-level state, the Claude Code settings or hooks, a git configuration file or the git pre-push hook, or reinstalling the hooks.'
+        b='touching the launch-level state, the Claude Code settings or hooks, a git configuration file or the git pre-push hook, reading the stored GitHub login file, or reinstalling the hooks.'
         w='The session must not change its own limits.'
         y="Ask the person. To release this session they run, in their own terminal: rm \"$LL_STORE/sessions/$LL_SID\" \"$LL_STORE/sessions/$LL_SID.ok\"" ;;
     LL-SKILL)
@@ -113,8 +117,8 @@ ll_say() {
         w='The guard cannot tell whether the skill is allowed at this level.'
         y='Report it (the hook input format may have changed); the person can release the session.' ;;
     LL-BIG)
-        b='a command longer than 64 KB.'
-        w='The guard cannot check a command that long in time.'
+        b='a command longer than 64 KB, or one it could not check in time.'
+        w='The guard cannot check this command in time.'
         y='Write the content to a file with the Write tool, then run a short command.' ;;
     LL-NOBIND)
         b='this launch prompt.'
@@ -157,10 +161,15 @@ ll_deny() {
 # session is never blocked by a failure.
 LL_GOVERNED=0
 LL_BRANCH=
+# The second copy (--child) says "allowed" only with status 10, from the final
+# allow point. Its 0 is also what an early failure or an empty script gives, so
+# the first copy does not read 0 as allowed.
+LL_CHILD=0
+[ "${1:-}" != --child ] || LL_CHILD=1
 ll_on_exit() {
     local rc=$?
     trap - EXIT
-    if [ "$rc" = 0 ] || { [ "$rc" = 2 ] && [ "$LL_DENIED" = 1 ]; }; then
+    if [ "$rc" = 0 ] || { [ "$rc" = 2 ] && [ "$LL_DENIED" = 1 ]; } || { [ "$rc" = 10 ] && [ "$LL_CHILD" = 1 ]; }; then
         exit "$rc"
     fi
     if [ "$LL_GOVERNED" != 1 ]; then
@@ -276,31 +285,88 @@ LL_RE_BR='^[A-Za-z0-9_][A-Za-z0-9._/-]{0,254}$'
 # segment of T after the subcommand (tsegs, cut at the same separators as segs) is refused too. Reads ws,
 # LL_S, LL_SI, LL_SN and tsegs from the caller; at full-submit the class blocks, below it
 # the class is allowed as before.
+LL_PIECE=512 # how much of the command ll_quoted_sep reads at a time
+LL_QSEP=     # its answer for this command (0 or 1), found once and reused
+# A word longer than this is split for its last part: ${w##*/} is quadratic.
+# IFS=/ read gives the same value; "/." keeps the empty name of a word ending in "/".
+ll_long_base() {
+    local parts
+    IFS=/ read -r -d '' -a parts <<<"$1/."
+    LL_BASE=${parts[${#parts[@]} - 2]}
+}
+# The program word of the segment in ws when a listed wrapper option that takes a value is
+# skipped together with its value. Sets LL_VP, -1 when there is none. It only adds to the
+# position loop's answer: a word at either place counts as the program. A short option counts
+# only when the letters before its value letter take no value. An option whose value the
+# earlier splitting can remove (xargs -I, -E, -d, sudo -p) and env -S are not listed.
+ll_value_prog() {
+    local k w b wr=
+    LL_VP=-1
+    for ((k = 0; k < ${#ws[@]}; k++)); do
+        w=${ws[k]}
+        case $w in
+        -*)
+            case $wr in
+            sudo) [[ $w =~ ^(-[AbBEeHiKklNnPSsVv]*[ugCDhRrTtU]|--(user|group|host|close-from|chdir|chroot|role|type|command-timeout|other-user))$ ]] && k=$((k + 1)) ;;
+            doas) [[ $w =~ ^-[nLs]*[uCa]$ ]] && k=$((k + 1)) ;;
+            timeout) [[ $w =~ ^(-[fpv]*[sk]|--(signal|kill-after))$ ]] && k=$((k + 1)) ;;
+            nice) [[ $w =~ ^(-n|--adjustment)$ ]] && k=$((k + 1)) ;;
+            ionice) [[ $w =~ ^(-[cnpPu]|--(class|classdata|pid|pgid|uid))$ ]] && k=$((k + 1)) ;;
+            stdbuf) [[ $w =~ ^(-[ioe]|--(input|output|error))$ ]] && k=$((k + 1)) ;;
+            env) [[ $w =~ ^(-[i0v]*[uC]|--(unset|chdir))$ ]] && k=$((k + 1)) ;;
+            xargs) [[ $w =~ ^(-[0rtpxo]*[nPsaL]|--(max-args|max-procs|arg-file|max-chars))$ ]] && k=$((k + 1)) ;;
+            exec) [[ $w =~ ^-[cl]*a$ ]] && k=$((k + 1)) ;;
+            time) [[ $w =~ ^(-[fo]|--(format|output))$ ]] && k=$((k + 1)) ;;
+            esac
+            continue ;;
+        esac
+        if ((${#w} > 1024)); then ll_long_base "$w"; b=$LL_BASE; else b=${w##*/}; fi
+        case $b in
+        env | sudo | nohup | exec | command | builtin | timeout | xargs | setsid | time | nice | stdbuf | ionice | doas | unbuffer | eval | if | then | else | elif | do | while | until | coproc)
+            wr=$b
+            continue ;;
+        bash | sh | zsh | dash | ksh)
+            if [[ ${ws[k + 1]:-} =~ ^-[a-z]*c$ ]]; then
+                k=$((k + 1))
+                continue
+            fi ;;
+        esac
+        [[ $w =~ $LL_RE_NAME || $w =~ $LL_RE_NUM ]] && continue
+        LL_VP=$k
+        return
+    done
+}
 # True (0) when a separator (; & | ( ) or a newline) sits inside quotes or after a backslash, or
 # a quote is left open: T has lost its quotes and backslashes before it is cut, so such a
 # separator would move an option into a segment with no git word.
 ll_quoted_sep() {
-    local s=$1 c q= i=0 n=${#1}
-    while ((i < n)); do
-        c=${s:i:1}
-        if [ -n "$q" ]; then
-            if [ "$c" = "$q" ]; then
-                q=
-            elif [ "$c" = '\' ] && [ "$q" = '"' ]; then
-                i=$((i + 1))
-                c=${s:i:1}
+    # Read in pieces: ${s:i:1} on the whole of a long command is quadratic, past
+    # the hook limit. q (the open quote) and esc (the character before was an
+    # escaping backslash) carry from piece to piece.
+    local s=$1 c q= esc=0 i k=0 m part n=${#1}
+    while ((k < n)); do
+        part=${s:k:LL_PIECE}
+        m=${#part}
+        for ((i = 0; i < m; i++)); do
+            c=${part:i:1}
+            if [ "$esc" = 1 ]; then
+                esc=0
                 case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
-            else
-                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            elif [ -n "$q" ]; then
+                if [ "$c" = "$q" ]; then
+                    q=
+                elif [ "$c" = '\' ] && [ "$q" = '"' ]; then
+                    esc=1
+                else
+                    case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+                fi
+            elif [ "$c" = '\' ]; then
+                esc=1
+            elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
+                q=$c
             fi
-        elif [ "$c" = '\' ]; then
-            i=$((i + 1))
-            c=${s:i:1}
-            case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
-        elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
-            q=$c
-        fi
-        i=$((i + 1))
+        done
+        k=$((k + LL_PIECE))
     done
     [ -z "$q" ] || return 0
     return 1
@@ -325,7 +391,12 @@ ll_forceadd_scan() {
     # no text after add shows it (issue 1169). Refused whenever xargs or parallel is a word of
     # the command, so a later xargs on the same line is an over-block: run the two as separate calls.
     [[ $cmd =~ (^|[^[:alnum:]_.-])(xargs|parallel)($|[^[:alnum:]_.-]) ]] && hit=1
-    [ "$hit" = 1 ] || case $cmd in *[\'\"\\]*) ll_quoted_sep "$cmd" && hit=1 ;; esac
+    # Asked once per command: every add word would else scan the whole of it again.
+    if [ "$hit" = 0 ] && [ -z "$LL_QSEP" ]; then
+        LL_QSEP=0
+        case $cmd in *[\'\"\\]*) ll_quoted_sep "$cmd" && LL_QSEP=1 ;; esac
+    fi
+    [ "$LL_QSEP" != 1 ] || hit=1
     for ((j = LL_SI + 1; hit == 0 && j < ${#ws[@]}; j++)); do
         w=${ws[j]}
         [ "$w" = -- ] && break
@@ -532,10 +603,22 @@ if [ "$LL_BRANCH" = tool ]; then
     elif [ "$LL_TOOL" = Bash ] || [ "$LL_TOOL" = Monitor ]; then
         # FR-L-22 to FR-L-27: cmd is the decoded tool_input.command, kept raw; a
         # Monitor call with only ws has no text and stays NONE. No ${s//...}
-        # substitution runs over the text (fact T5); one sed and four tr.
+        # substitution runs over the text (fact T5); one sed and four tr. The
+        # exceptions are the login-command and .git folder checks below, which build their own copies.
         cmd=$LL_TEXT
         if [ "${#cmd}" -gt 65536 ]; then
             LL_CLASSES+='BIG ' # NM1: bytes under LC_ALL=C; nothing else is checked
+        elif [ "$LL_CHILD" = 0 ] && [ -n "$cmd" ] && command -v timeout >/dev/null 2>&1; then
+            # The deadline: only 10 allows, 2 refuses, anything else (killed,
+            # not started, 0) means the command was not checked.
+            timeout -s KILL "$LL_LIMIT_S" "$BASH" "${BASH_SOURCE[0]}" --child <<<"$LL_INPUT"
+            case $? in
+            10) exit 0 ;;
+            2)
+                LL_DENIED=1
+                exit 2 ;;
+            *) LL_CLASSES+='BIG ' ;;
+            esac
         elif [ -n "$cmd" ]; then
             # >>> normalise (NM1a to NM7; the tests run this block on its own)
             # NM1a: a backslash-newline continuation inside a word. The
@@ -561,6 +644,51 @@ if [ "$LL_BRANCH" = tool ]; then
             # so install_hooks is looked for in T.
             LL_TT=$T
             case $T in *install_hooks*) LL_CLASSES+='TAMPER ' ;; esac
+            # The stored GitHub login file (issue 2069): a gh config folder or the folder variable.
+            case $T in */gh/hosts.yml* | *GH_CONFIG_DIR/hosts.yml* | *'GH_CONFIG_DIR}/hosts.yml'*) LL_CLASSES+='TAMPER ' ;; esac
+            # Ways into a .git folder that the word rule below does not see (issue 2069):
+            # redirections or a line continuation before the name, characters the word view
+            # blanks, and folder options. Judged on cmd with continuations joined and quotes
+            # and backslashes removed. Text only: variables, wildcards and scripts pass.
+            if [[ $T == *.[gG][iI][tT]* ]]; then
+                LL_GC=${cmd//$'\\\n'/}
+                LL_GC=${LL_GC//\$\'/}
+                LL_GC=${LL_GC//\$\"/}
+                LL_GC=${LL_GC//[\"\'\\]/}
+                # A backquote bounds a command too; the text as it was stays, so this only adds.
+                [[ $LL_GC == *\`* ]] && LL_GC="$LL_GC;${LL_GC//\`/;}"
+                LL_WC='[^[:space:]<>&|;()]'                  # a path or option character
+                LL_RD='[0-9]*(&>>?|>>?[&|]?|<<<|<<?&?|<>)' # a redirection operator
+                LL_GD="(${LL_WC}*/)?\.[gG][iI][tT](\$|[/[:space:]<>&|;()])"
+                LL_RE="(^|[^[:alnum:]_./-])(cd|pushd)(([[:blank:]]+-${LL_WC}*)|([[:blank:]]*${LL_RD}[[:blank:]]*${LL_WC}+)){0,6}[[:blank:]]+${LL_GD}"
+                [[ $LL_GC =~ $LL_RE ]] && LL_CLASSES+='TAMPER '
+                # Folder options of env, sudo, make and tar, and find -execdir: one pass over
+                # each command part, so the time stays linear.
+                IFS=';' read -r -d '' -a LL_GS <<<"${LL_GC//[&|()$'\n']/;}"
+                for seg in "${LL_GS[@]}"; do
+                    ws=($seg)
+                    LL_GP= LL_GF=0 LL_GV=0 LL_GO=0 # program, .git start path of find, value next, option seen
+                    for w in "${ws[@]}"; do
+                        if ((${#w} > 1024)); then ll_long_base "$w"; b=$LL_BASE; else b=${w##*/}; fi
+                        LL_V=
+                        [ "$LL_GV" = 1 ] && LL_V=$w
+                        LL_GV=0
+                        case "$LL_GP $w" in
+                        'env -C' | 'env --chdir' | 'sudo -D' | 'sudo --chdir' | 'make -C' | 'make --directory' | 'tar -C' | 'tar --directory') LL_GV=1 ;;
+                        'env -C'?* | 'make -C'?* | 'tar -C'?*) LL_V=${w#-C} ;;
+                        'sudo -D'?*) LL_V=${w#-D} ;;
+                        'env --chdir='* | 'sudo --chdir='* | 'make --directory='* | 'tar --directory='*) LL_V=${w#*=} ;;
+                        'find -execdir') [ "$LL_GF" = 1 ] && LL_CLASSES+='TAMPER ' ;;
+                        esac
+                        case ${LL_V,,} in .git | .git/* | */.git | */.git/*) LL_CLASSES+='TAMPER ' ;; esac
+                        case $b in env | sudo | make | tar | find) LL_GP=$b ;; esac
+                        [[ $LL_GP == find && $w == -* ]] && LL_GO=1
+                        if [ "$LL_GP" = find ] && [ "$LL_GO" = 0 ]; then
+                            case ${w,,} in .git | .git/* | */.git | */.git/*) LL_GF=1 ;; esac
+                        fi
+                    done
+                done
+            fi
             # G2: the coordinator-side issue-pipeline commands write the approval rows and the
             # worker's release (.ok) file; a bound worker must not run them (plan-hash and
             # check-approval stay allowed: the worker needs them).
@@ -576,11 +704,22 @@ if [ "$LL_BRANCH" = tool ]; then
             # "issue_pipeline" before the word "advance" (a path, a grep) is refused.
             # `issue-pipeline handoff-create` and `handoff-mark` write the handoff record the
             # coordinator starts the work agent from; a bound worker must not run them (the
-            # unbound claim agent can). `handoff-show` is read-only and stays allowed.
+            # unbound claim agent can). `handoff-show` and `start-mark show` only read; other `start-mark` verbs write (issue 985).
             # `issue-pipeline publish-ok` writes the owner's order to publish a failed plan (issue 1147);
             # a bound worker must not run it. The read-only plan gate (`remediate.py gate`) stays allowed.
             # Not matched: names built from strings (getattr, importlib with a split name).
-            case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue-pipeline*publish-ok* |*issue-pipeline*handoff-mark* | *issue-pipeline*handoff-create* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue-pipeline[[:space:]]advance[[:space:]]* | *issue-pipeline[[:space:]]advance | *issue_pipeline*advance* | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
+            case $T in *release-worker* | *release_worker* | *issue-pipeline*adopt-* | *issue-pipeline*record-* | *issue-pipeline*publish-ok* |*issue-pipeline*handoff-mark* | *issue-pipeline*handoff-create* | *issue-pipeline*start-mark*reserve* | *issue-pipeline*start-mark*confirm* | *issue-pipeline*start-mark*register* | *issue_pipeline*release* | *issue_pipeline*approval_record* | *issue-pipeline[[:space:]]complete[[:space:]]* | *issue-pipeline[[:space:]]complete | *issue-pipeline[[:space:]]advance[[:space:]]* | *issue-pipeline[[:space:]]advance | *issue_pipeline*advance* | *issue_pipeline.complete* | *issue_pipeline/complete.py* | *issue_pipeline*import*complete* | *issue_pipeline*complete.run*) LL_CLASSES+='TAMPER ' ;; esac
+            # `project-setup apply` creates a GitHub Project, fields and labels, or writes starter
+            # files (issue 1089); a bound worker must not run it. `check` stays allowed.
+            # Continuations are joined first; any spacing, `--` and redirections may stand between the words.
+            if [[ $T == *project-setup* ]]; then
+                LL_PS=${cmd//$'\\\n'/}
+                LL_PS=${LL_PS//\$\'/} LL_PS=${LL_PS//\$\"/}
+                LL_PS=${LL_PS//[\"\'\\]/}
+                LL_RD='[0-9]*(&>>?|>>?[&|]?|<<<|<<?&?|<>)[[:blank:]]*[^[:space:]<>&|;()]+'
+                LL_RE="project-setup(([[:blank:]]+--)|([[:blank:]]*${LL_RD}))*[[:blank:]]+apply(\$|[[:space:]<>&|;()\`])"
+                [[ $LL_PS =~ $LL_RE ]] && LL_CLASSES+='TAMPER '
+            fi
             LL_CL=0 LL_CF=0 LL_SA=0 LL_PN=orca-ide # a claude word; a claude launch flag word (whole command); an orca send or ask word
             LL_GLOB=0 # once per command: a glob character in the text
             case $T in *[\*\?\[\{]*) LL_GLOB=1 ;; esac
@@ -589,7 +728,7 @@ if [ "$LL_BRANCH" = tool ]; then
                 LL_SC=0 # a superclaude word earlier in this segment
                 for ((i = 0; i < ${#ws[@]}; i++)); do
                     w=${ws[i]}
-                    b=${w##*/}
+                    if ((${#w} > 1024)); then ll_long_base "$w"; b=$LL_BASE; else b=${w##*/}; fi
                     case $w in *.claude | *.claude/) LL_CLASSES+='TAMPER ' ;; esac
                     # cd or pushd into a .git folder: the first later word of the segment that does not
                     # start with "-", in lower case, with .git as a whole path part. Text only: a folder in a
@@ -699,6 +838,24 @@ if [ "$LL_BRANCH" = tool ]; then
             # H5 can only fire when G (lower case) holds one of these texts.
             LL_URL=0
             case $G in *repos/* | *api.github.com* | *uploads.github.com*) LL_URL=1 ;; esac
+            # A redirection, a brace or a line continuation right after gh hides
+            # the group word from H3 (gh <<<search auth token reads as search).
+            # Judged on a copy of cmd with continuations marked and quotes,
+            # backslashes and dollar signs removed. Two steps, the second on a
+            # captured group: one pattern, or a ${s#...} cut, is too slow on 64 KB.
+            if [ "$LL_GH" = 1 ]; then
+                LL_CC=${cmd//$'\\\n'/ < }
+                LL_CC=${LL_CC//[\"\'\\\$]/}
+                LL_RE='(^|[^[:alnum:]_.-])gh[[:space:]]*((-R|--repo)([[:space:]]*|=)[^[:space:]<>{}]*[[:space:]]*)?([0-9]*[<>]|&>|[{])(.*)'
+                if [[ $LL_CC == *gh* && $LL_CC == *auth* && $LL_CC =~ $LL_RE ]]; then
+                    LL_REST=${BASH_REMATCH[6]}
+                    LL_RE='[[:space:]<>{},]auth($|[^[:alnum:]_-])'
+                    [[ $LL_REST =~ $LL_RE ]] && LL_CLASSES+='UNKNOWN '
+                fi
+                # gh found through a lookup substitution, then a login command.
+                LL_RE='[(`][[:space:]]*(which|command[[:space:]]+-v|type[[:space:]]+-[pP])[[:space:]]+([^[:space:];()`]*/)?gh[[:space:]]*[)`][[:space:]]*((-R|--repo)([[:space:]]+|=)[^[:space:]]+[[:space:]]+)?auth($|[^[:alnum:]_-])'
+                [[ $LL_CC == *gh* && $LL_CC == *auth* && $LL_CC =~ $LL_RE ]] && LL_CLASSES+='UNKNOWN '
+            fi
             if [ "$LL_GH" = 1 ] && [[ $G == *' api '* ]]; then
                 # H2: a gh word and the word api anywhere is GHWRITE unless the
                 # raw cmd is one plain GET: the anchored form, no method, field
@@ -743,17 +900,37 @@ if [ "$LL_BRANCH" = tool ]; then
                 LL_RE_NAME='^[A-Za-z_][A-Za-z0-9_]*='
                 LL_RE_NUM='^[0-9]+(\.[0-9]+)?[smhd]?$'
                 LL_RE_DASH='^git-[a-z][a-z-]*$'
+                # Of the login commands only the plain status check is allowed,
+                # judged on the whole raw cmd. Matched once here: a match per gh
+                # word in the loop is too slow on a long command.
+                LL_AUTH_OK=0
+                LL_RE='^[[:space:]]*gh auth status( +(-a|--active|--help|(-h +|--hostname( +|=))[A-Za-z0-9][A-Za-z0-9.-]*))*( +(2>&1|>&2|2>/dev/null|>/dev/null))*( *\| *head( +-n +[0-9]+| +-[0-9]+)?)?[[:space:]]*$'
+                [[ $G == *auth* ]] && [[ $cmd =~ $LL_RE ]] && LL_AUTH_OK=1
                 LL_SN=-1 # index of the segment, the same index in tsegs
+                # Issue 2069: a web request program anywhere and a merge address or API host
+                # anywhere (assignments included) get H5's classes, whatever a gh word sets aside.
+                LL_WEB=0 LL_WM=0 LL_WG=0
                 for seg in "${segs[@]}"; do
                     LL_SN=$((LL_SN + 1))
                     ws=($seg)
                     LL_CP=-1 # index of the command-position word, -1 while skipping
                     LL_SGH=0 LL_H5= # a gh word in this segment; its H5 classes
+                    LL_VP=-2        # ll_value_prog's answer; -2 until it is asked
                     for ((i = 0; i < ${#ws[@]}; i++)); do
                         w=${ws[i]}
+                        if [ "$LL_URL" = 1 ]; then
+                            if ((${#w} > 1024)); then ll_long_base "$w"; LL_B=$LL_BASE; else LL_B=${w##*/}; fi
+                            case $LL_B in curl | wget) LL_WEB=1 ;; esac
+                            LL_LW=${w,,}
+                            if [[ $LL_LW == *repos/* && ($LL_LW == */merge || $LL_LW == */merges) ]]; then
+                                LL_WM=1
+                            fi
+                            case $LL_LW in *api.github.com* | *uploads.github.com*) LL_WG=1 ;; esac
+                        fi
                         if [ "$LL_CP" = -1 ]; then
                             case $w in -*) continue ;; esac
-                            LL_B=${w##*/} # wrappers and shells match by basename (NM7)
+                            # wrappers and shells match by basename (NM7)
+                            if ((${#w} > 1024)); then ll_long_base "$w"; LL_B=$LL_BASE; else LL_B=${w##*/}; fi
                             case $LL_B in
                             env | sudo | nohup | exec | command | builtin | timeout | xargs | setsid | time | nice | stdbuf | ionice | doas | unbuffer | eval | if | then | else | elif | do | while | until | coproc) continue ;;
                             bash | sh | zsh | dash | ksh)
@@ -773,7 +950,7 @@ if [ "$LL_BRANCH" = tool ]; then
                             fi
                             case $LL_LW in *api.github.com* | *uploads.github.com*) LL_H5+='GHWRITE ' ;; esac
                         fi
-                        b=${w##*/}
+                        if ((${#w} > 1024)); then ll_long_base "$w"; b=$LL_BASE; else b=${w##*/}; fi
                         if [ "$b" = gh ]; then
                             # H1: group and action, skipping -R and --repo values.
                             [ "$LL_CP" != "$i" ] || LL_SGH=1 # only gh as the segment's program sets H5 aside: a trailing "gh" must not hide a merge address
@@ -800,12 +977,15 @@ if [ "$LL_BRANCH" = tool ]; then
                             ' ') [ "$LL_HV" = 1 ] || [ "$LL_CP" != "$i" ] || LL_CLASSES+='UNKNOWN ' ;;
                             *' merge' | *' update-branch' | *' sync') LL_CLASSES+='MERGE ' ;;
                             'alias '* | 'extension '* | *'$'*) LL_CLASSES+='UNKNOWN ' ;;
-                            'search '* | 'status '* | 'auth '* | 'browse '* | 'help '* | 'completion '*) ;;
+                            'auth '*) [ "$LL_AUTH_OK" = 1 ] || LL_CLASSES+='UNKNOWN ' ;;
+                            'search '* | 'status '* | 'browse '* | 'help '* | 'completion '*) ;;
                             *' view' | *' list' | *' status' | *' diff' | *' checks' | *' watch' | *' checkout') ;;
                             'project item-list' | 'project field-list') ;;
                             'issue '* | 'label '* | 'project '*) LL_CLASSES+='ISSUE ' ;;
                             'pr create' | 'pr edit' | 'pr comment' | 'pr ready') LL_CLASSES+='SUBMIT ' ;;
-                            *) [ "$LL_CP" != "$i" ] || LL_CLASSES+='UNKNOWN ' ;;
+                            *)
+                                [ "$LL_VP" != -2 ] || ll_value_prog
+                                [ "$LL_CP" != "$i" ] && [ "$LL_VP" != "$i" ] || LL_CLASSES+='UNKNOWN ' ;;
                             esac
                             # H4: each pr create needs a nonempty repo operand in its own segment.
                             if [ "$LL_GG $LL_GA" = 'pr create' ]; then
@@ -850,8 +1030,11 @@ if [ "$LL_BRANCH" = tool ]; then
                         # ignored files; every git word and dashed git word, in command position
                         # or not (find -exec git add -f), checked in its own segment.
                         case $LL_S in add | apply | stash) ll_forceadd_scan ;; esac
-                        [ "$LL_CP" = "$i" ] || continue
-                        # G3: the subcommand table, command position only.
+                        if [ "$LL_CP" != "$i" ]; then
+                            [ "$LL_VP" != -2 ] || ll_value_prog
+                            [ "$LL_VP" = "$i" ] || continue
+                        fi
+                        # G3: the subcommand table: command position, or behind a listed wrapper option.
                         LL_NX=${ws[LL_SI + 1]:-}
                         case $LL_S in
                         '') [ "$LL_HV" = 1 ] || [ "$LL_LV" = '$' ] || LL_CLASSES+='UNKNOWN ' ;;
@@ -871,6 +1054,8 @@ if [ "$LL_BRANCH" = tool ]; then
                     done
                     [ "$LL_SGH" = 1 ] || LL_CLASSES+=$LL_H5 # H5 only where no gh word is
                 done
+                [ "$LL_WEB$LL_WM" = 11 ] && LL_CLASSES+='MERGE '
+                [ "$LL_WEB$LL_WG" = 11 ] && LL_CLASSES+='GHWRITE '
                 # Canonical push (FR-L-33, FR-L-34): only one plain git push to origin passes.
                 case $LL_CLASSES in
                 *' PUSH '*)
@@ -981,6 +1166,7 @@ if [ "$LL_BRANCH" = tool ]; then
         *) ll_deny LL-BROKEN ;;
         esac
     done
+    [ "$LL_CHILD" = 0 ] || exit 10
     exit 0
 fi
 

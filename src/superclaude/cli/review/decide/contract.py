@@ -97,7 +97,7 @@ STATUSES = ("ok", "BLOCKED", "failed")
 CONFIDENCE = ("high", "moderate", "low")
 MAX_RATIONALE_WORDS = 150
 BAD_REPLY = "reply is not one JSON object with a decisions list"
-_TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+UTC_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def _is_int(value: Any) -> bool:
@@ -106,13 +106,13 @@ def _is_int(value: Any) -> bool:
 
 def _is_utc(value: Any) -> bool:
     try:
-        datetime.strptime(value, _TIME_FORMAT)
+        datetime.strptime(value, UTC_FORMAT)
     except (TypeError, ValueError):
         return False
     return True
 
 
-def _wrong_schema(request: Any) -> bool:
+def wrong_schema(request: Any) -> bool:
     return (
         isinstance(request, dict)
         and "schema" in request
@@ -125,7 +125,7 @@ def validate_request(obj: Any) -> list[str]:
     if not isinstance(obj, dict):
         return ["request is not a JSON object"]
     problems = [f"missing required key: {k}" for k in REQUIRED_KEYS if k not in obj]
-    if _wrong_schema(obj):
+    if wrong_schema(obj):
         problems.append(
             f"wrong schema {obj['schema']!r}, expected {SCHEMAS['request']!r}"
         )
@@ -299,7 +299,7 @@ def validate_row(obj: Any) -> list[str]:
     return problems
 
 
-def _reply_rows(reply: Any) -> list[Any] | None:
+def rows_of_reply(reply: Any) -> list[Any] | None:
     ok = isinstance(reply, dict) and isinstance(reply.get("decisions"), list)
     return reply["decisions"] if ok else None
 
@@ -315,7 +315,7 @@ def _failed_row(row_id: str, cause: str) -> dict[str, Any]:
     }
 
 
-def _grade_one(decision: dict[str, Any], matches: list[Any] | None) -> dict[str, Any]:
+def grade_one(decision: dict[str, Any], matches: list[Any] | None) -> dict[str, Any]:
     """One result row for one request decision; nothing is repaired."""
     rid = decision["id"]
     if matches is None:
@@ -349,7 +349,7 @@ def _grade_one(decision: dict[str, Any], matches: list[Any] | None) -> dict[str,
     return out
 
 
-def _grade(
+def grade_rows(
     request: dict[str, Any], rows: list[Any] | None
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Result rows in request order, plus reply rows that match no decision."""
@@ -365,7 +365,7 @@ def _grade(
         else:
             by_id.setdefault(rid, []).append(row)
     results = [
-        _grade_one(d, None if rows is None else by_id.get(d["id"], []))
+        grade_one(d, None if rows is None else by_id.get(d["id"], []))
         for d in request["decisions"]
     ]
     return results, extras
@@ -376,7 +376,7 @@ def validate_reply(obj: Any, request: dict[str, Any]) -> list[str]:
     problems = validate_request(request)
     if problems:
         return [f"request: {p}" for p in problems]
-    results, extras = _grade(request, _reply_rows(obj))
+    results, extras = grade_rows(request, rows_of_reply(obj))
     failed = [
         f"{r['id']}: {r['rationale']}" for r in results if r["status"] == "failed"
     ]
@@ -463,7 +463,9 @@ def validate_result_extras(extra: Any, config: str) -> list[str]:
     if "timings" in extra:
         problems += _timings_problems(extra["timings"])
     limit = extra.get("stage_limit", "none set")
-    if limit != "none set" and not (isinstance(limit, (int, float)) and limit > 0):
+    if limit != "none set" and not (
+        isinstance(limit, (int, float)) and not isinstance(limit, bool) and limit > 0
+    ):
         problems.append('stage_limit must be a number above 0 or "none set"')
     for key in ("module_version", "min_cli_version"):
         if key in extra and not (isinstance(extra[key], str) and extra[key]):
@@ -474,7 +476,7 @@ def validate_result_extras(extra: Any, config: str) -> list[str]:
     return problems
 
 
-def _blocked_row(row_id: str, cause: str) -> dict[str, Any]:
+def blocked_row(row_id: str, cause: str) -> dict[str, Any]:
     return {
         "id": row_id,
         "class": "OPEN",
@@ -528,7 +530,7 @@ def _build(
     """(exit code, result object or None, error lines). Touches no file."""
     problems = validate_request(request)
     if problems:
-        return (EXIT_MISMATCH if _wrong_schema(request) else EXIT_USAGE), None, problems
+        return (EXIT_MISMATCH if wrong_schema(request) else EXIT_USAGE), None, problems
     if not (_is_utc(started) and _is_utc(finished)):
         return (
             EXIT_USAGE,
@@ -564,9 +566,11 @@ def _build(
         state, code, reason = "EMPTY", EXIT_EMPTY, "request has no decisions"
     else:
         # the pipeline builds its rows from cards, with their class: nothing to grade
-        results, extras = (graded, []) if graded is not None else _grade(request, rows)
+        results, extras = (
+            (graded, []) if graded is not None else grade_rows(request, rows)
+        )
         results = [
-            _blocked_row(r["id"], blocked[r["id"]]) if r["id"] in blocked else r
+            blocked_row(r["id"], blocked[r["id"]]) if r["id"] in blocked else r
             for r in results
         ]
         failed = [r for r in results if r["status"] == "failed"]
@@ -613,12 +617,16 @@ def _build(
     return code, result, []
 
 
-def _write_atomic(path: Path, text: str) -> None:
+def write_atomic(path: Path, text: str, mode: int | None = None) -> None:
     """Write under a temporary name, then rename; a failure leaves no partial file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
         with open(tmp, "x", encoding="utf-8") as fh:
+            if (
+                mode is not None
+            ):  # before the first byte: the file may hold private text
+                os.fchmod(fh.fileno(), mode)
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())
@@ -686,7 +694,7 @@ def write_result(
         print(f"dry-run: would exit {code} ({summary})")
         return code
     try:
-        _write_atomic(path, json.dumps(result, indent=2) + "\n")
+        write_atomic(path, json.dumps(result, indent=2) + "\n")
     except OSError as exc:
         print(f"cannot write {path}: {exc}", file=sys.stderr)
         return EXIT_FAILURE
@@ -704,12 +712,12 @@ def write_run_clock(output_dir: str | os.PathLike[str]) -> Path:
     `timings.panel_s` (the quantity of the reversal rule). A new intake of the same folder
     starts a new clock, so an old `first_call_reserved` never survives it."""
     path = Path(output_dir) / RUN_CLOCK
-    stamp = datetime.now(timezone.utc).strftime(_TIME_FORMAT)
-    _write_atomic(path, json.dumps({"intake_start": stamp}, indent=2) + "\n")
+    stamp = datetime.now(timezone.utc).strftime(UTC_FORMAT)
+    write_atomic(path, json.dumps({"intake_start": stamp}, indent=2) + "\n")
     return path
 
 
-def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+def no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, value in pairs:
         if key in out:
@@ -718,13 +726,13 @@ def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def _load(text: str) -> Any:
-    return json.loads(text, object_pairs_hook=_no_duplicate_keys)
+def parse_strict(text: str) -> Any:
+    return json.loads(text, object_pairs_hook=no_duplicate_keys)
 
 
 def _read_request(path: str) -> Any:
     try:
-        return _load(Path(path).read_text(encoding="utf-8"))
+        return parse_strict(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         print(f"cannot read request {path}: {exc}", file=sys.stderr)
         sys.exit(EXIT_USAGE)
@@ -754,7 +762,7 @@ def intake_main(args: list[str]) -> None:
     for line in problems:
         print(line, file=sys.stderr)
     if problems:
-        sys.exit(EXIT_MISMATCH if _wrong_schema(request) else EXIT_USAGE)
+        sys.exit(EXIT_MISMATCH if wrong_schema(request) else EXIT_USAGE)
     off = switched_off(request)
     if off:
         print(off, file=sys.stderr)
@@ -801,11 +809,11 @@ def finalize_main(args: list[str]) -> None:
             print(f"cannot read rows {ns.rows}: {exc}", file=sys.stderr)
             sys.exit(EXIT_USAGE)
         try:
-            rows = _reply_rows(_load(raw.decode("utf-8")))
+            rows = rows_of_reply(parse_strict(raw.decode("utf-8")))
         except ValueError:
             rows = None
         _cut_long_rationales(rows)
-    now = datetime.now(timezone.utc).strftime(_TIME_FORMAT)
+    now = datetime.now(timezone.utc).strftime(UTC_FORMAT)
     out = "result.json"
     if isinstance(request, dict) and isinstance(request.get("output_dir"), str):
         out = os.path.join(request["output_dir"], "result.json")

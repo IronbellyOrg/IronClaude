@@ -63,7 +63,7 @@ def reflect_group():
     Examples:
         superclaude reflect run path/to/TASK.md
         superclaude reflect run path/to/TASK.md --tmux
-        superclaude reflect run path/to/TASK.md --depth deep --print-command
+        superclaude reflect run path/to/TASK.md --print-command
     """
     # FR-2 recursion breaker (contract Section 3). This GROUP callback runs
     # during parsing BEFORE the ``run`` subcommand's ``exists=True`` tasklist
@@ -219,6 +219,34 @@ def _contract_status_next_command(diagnosis) -> str:
     return f"superclaude reflect contract-status{repo_arg}{pr_arg}"
 
 
+def _note_flags_without_effect(transport: str, tier2_fallback: bool) -> None:
+    """Say which typed flags change nothing on the current review route."""
+    context = click.get_current_context()
+
+    def typed(name: str) -> bool:
+        source = context.get_parameter_source(name)
+        return source is click.core.ParameterSource.COMMANDLINE
+
+    notes = []
+    if typed("depth"):
+        notes.append("--depth has no effect: standard and deep run the same review.")
+    for name, why in (
+        ("promote", "this route never promotes the task"),
+        ("reachability", "this route runs no reachability check"),
+    ):
+        if typed(name):
+            flag = f"--{name}" if context.params[name] else f"--no-{name}"
+            notes.append(f"{flag} has no effect: {why}.")
+    if typed("max_fix_iterations"):
+        notes.append("--max-fix-iterations has no effect: nothing is fixed.")
+    if typed("tier2_fallback") and tier2_fallback and transport.lower() == "stub":
+        notes.append(
+            "--tier2-fallback has no effect: the stub transport turns the fallback off."
+        )
+    for note in notes:
+        click.echo(f"Note: {note}", err=True)
+
+
 @reflect_group.command()
 @click.argument(
     "tasklist",
@@ -236,13 +264,13 @@ def _contract_status_next_command(diagnosis) -> str:
     "--promote/--no-promote",
     "promote",
     default=True,
-    help="Allow reflect's gated Wave-7 promotion (default: --promote). O2 callers pass --no-promote.",
+    help="Has no effect: this route never promotes the task, with either value (default: --promote).",
 )
 @click.option(
     "--reachability/--no-reachability",
     "reachability",
     default=True,
-    help="Enable the §6.1 step-5.6 contracted-sink reachability gate (default: --reachability). Pass --no-reachability to disable (telemetry-only skip).",
+    help="Has no effect: this route runs no reachability check, with either value (default: --reachability).",
 )
 @click.option(
     "--timeout",
@@ -254,7 +282,7 @@ def _contract_status_next_command(diagnosis) -> str:
     "--depth",
     type=click.Choice(["standard", "deep"], case_sensitive=False),
     default="standard",
-    help="Reflect depth passthrough (POST never runs quick).",
+    help="Has no effect: standard and deep run the same review (default: standard).",
 )
 # --transport enum guard (Whittaker sentinel/divergence).
 # transport_enum:
@@ -290,19 +318,26 @@ def _contract_status_next_command(diagnosis) -> str:
 @click.option(
     "--resume",
     is_flag=True,
-    help="Skip the launch when the prior reflect_post is a pass on the current HEAD.",
+    help=(
+        "Skip the launch when the prior reflect_post is a pass on the current HEAD "
+        "and nothing changed since: same task file text, no other uncommitted or "
+        "untracked change outside the output folder."
+    ),
 )
 @click.option(
     "--fix/--no-fix",
     "fix",
     default=False,
-    help="Run the bounded audit->apply->re-verify auto-fix loop (Click default --no-fix; the O1/O2 gates pass --fix).",
+    help=(
+        "Does nothing: nothing is fixed, because the current review route writes no "
+        "remediation plan. --fix only prints a warning (default --no-fix)."
+    ),
 )
 @click.option(
     "--max-fix-iterations",
     type=int,
     default=2,
-    help="Max apply->verify cycles before terminal HALT (D3, default 2).",
+    help="No effect, like --fix: nothing is applied (default 2).",
 )
 @click.option(
     "--base",
@@ -361,6 +396,17 @@ def run(
     """
     from .config import resolve_config
     from .runner import ReflectRunner
+
+    # The window run is handed flags nobody typed; the outer run already spoke.
+    if os.environ.pop(_IN_WINDOW_ENV, None) != "1":
+        _note_flags_without_effect(transport, tier2_fallback)
+
+    if fix:
+        click.echo(
+            "Warning: --fix does nothing on the current review route, which writes no "
+            "remediation plan. Nothing will be fixed; the review runs as usual.",
+            err=True,
+        )
 
     model = os.environ.get("ANTHROPIC_MODEL", "").strip() or _DEFAULT_MODEL
 
@@ -428,8 +474,16 @@ def run(
         sys.exit(_BLOCKED_EXIT)
 
     # --tmux opt-in: delegate to the detached-window mechanic (fail-closed).
-    if config.tmux and _is_tmux_available():
+    # A preview never opens a window: it launches nothing.
+    preview = config.dry_run or config.print_command
+    if config.tmux and not preview and _is_tmux_available():
         sys.exit(_launch_tmux(config))
+    if config.tmux:
+        click.echo(
+            "Note: --tmux has no effect: no window is opened (a preview launches "
+            "nothing, and a window needs tmux installed and not already in use).",
+            err=True,
+        )
 
     # Foreground (default / inner --no-tmux reinvocation) path.
     # D2: crash-durability wrap. If run() raises ANY exception (a crash the
@@ -526,10 +580,23 @@ def _write_exit_sentinel(output_dir: Path, exit_code: int) -> None:
         pass
 
 
+_IN_WINDOW_ENV = "SUPERCLAUDE_REFLECT_IN_WINDOW"
+_INNER_BOOT = (
+    "import os, sys; sys.path[:] = [p for p in sys.path if p]; "
+    f"os.environ[{_IN_WINDOW_ENV!r}] = '1'; "
+    "from superclaude.cli.main import main; main(prog_name='superclaude')"
+)
+
+
 def _build_inner_command(config) -> list[str]:
     """Build the inner foreground ``reflect run`` argv (no --tmux, same output)."""
     cmd = [
-        "superclaude",
+        # The running interpreter, not a `superclaude` that may be off the window's PATH.
+        sys.executable,
+        # Not `-m`: that imports from the current folder first, so an untrusted
+        # checkout could supply its own `superclaude`. (`-P` needs Python 3.11.)
+        "-c",
+        _INNER_BOOT,
         "reflect",
         "run",
         str(config.tasklist_path),
@@ -566,6 +633,11 @@ def _build_inner_command(config) -> list[str]:
     )
     if config.resume:
         cmd.append("--resume")
+    cmd += [
+        "--fix" if config.fix else "--no-fix",
+        "--max-fix-iterations",
+        str(config.max_fix_iterations),
+    ]
     # Forward --base so --tmux + --base does not silently lose the base ref in the
     # inner foreground reinvocation (R1 Section 1b gap). Single-ref pass-through, no `..` range.
     if config.base_override:
@@ -582,17 +654,43 @@ def _launch_tmux(config) -> int:
     """
     name = _session_name(config.output_dir)
     inner = _build_inner_command(config)
-    subprocess.run(
-        ["tmux", "new-session", "-d", "-s", name, "-x", "120", "-y", "40", *inner],
-        check=True,
-    )
+    sentinel = config.output_dir / _EXIT_SENTINEL_NAME
+
+    # A session of this name may be a live run: leave it and its files alone.
+    if (
+        subprocess.run(
+            ["tmux", "has-session", "-t", f"={name}"], capture_output=True
+        ).returncode
+        == 0
+    ):
+        click.echo(
+            f"reflect: tmux session {name} already exists; attach to it or end it "
+            "first",
+            err=True,
+        )
+        return _BLOCKED_EXIT
+
+    # An earlier run's code must never be read as this run's result.
+    try:
+        sentinel.unlink(missing_ok=True)
+    except OSError as exc:
+        click.echo(f"reflect: cannot remove {sentinel}: {exc}", err=True)
+        return _BLOCKED_EXIT
+
+    try:
+        subprocess.run(
+            ["tmux", "new-session", "-d", "-s", name, "-x", "120", "-y", "40", *inner],
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        click.echo(f"reflect: tmux could not start the run: {exc}", err=True)
+        return _BLOCKED_EXIT
     try:
         subprocess.run(["tmux", "attach-session", "-t", name])
     except Exception:
         subprocess.run(["tmux", "kill-session", "-t", name], check=False)
         raise
 
-    sentinel = config.output_dir / _EXIT_SENTINEL_NAME
     try:
         return int(sentinel.read_text(encoding="utf-8").strip())
     except (OSError, ValueError):

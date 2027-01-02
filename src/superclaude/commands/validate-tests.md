@@ -3,7 +3,7 @@ name: validate-tests
 description: "Validate tier classification behavior against YAML test specifications"
 category: testing
 complexity: moderate
-allowed-tools: Read, Glob, Grep, Bash, TodoWrite, Task, Skill
+allowed-tools: Read, Glob, Grep, Bash, Write, TodoWrite, Task, Skill
 personas: [qa, analyzer]
 ---
 
@@ -14,18 +14,18 @@ Validate tier classification behavior against YAML test specifications.
 ## Usage
 
 ```bash
-/sc:validate-tests [target] [flags]
+/sc:validate-tests <target> [flags]
 ```
 
 ## Arguments
 
-- `target`: Test file or directory (default: `tests/sc-task/`)
+- `target`: Test file or directory (required; there is no default). With no target, say that a target is required and stop.
 
 ## Flags
 
 | Flag | Description |
 |------|-------------|
-| `--all` | Run all test files |
+| `--all` | Run all test files in the target directory |
 | `--verbose` | Show detailed trace for each test |
 | `--summary` | Show only pass/fail counts (default) |
 | `--category [name]` | Run specific category: classification, routing, compound, boosters, comparison, edge, integration |
@@ -36,16 +36,16 @@ Validate tier classification behavior against YAML test specifications.
 
 ```bash
 # Run all tests
-/sc:validate-tests --all
+/sc:validate-tests <test-dir> --all
 
 # Run specific category
-/sc:validate-tests --category classification
+/sc:validate-tests <test-dir> --category classification
 
 # Verbose output for debugging
-/sc:validate-tests tests/sc-task/test_compound_phrases.yaml --verbose
+/sc:validate-tests <test-dir>/test_compound_phrases.yaml --verbose
 
 # Save report
-/sc:validate-tests --all --report claudedocs/validation-report.md
+/sc:validate-tests <test-dir> --all --report claudedocs/validation-report.md
 ```
 
 ## Behavior
@@ -57,15 +57,17 @@ Validate tier classification behavior against YAML test specifications.
 
 ## Test Categories
 
-| Category | Tests | Purpose |
-|----------|-------|---------|
-| `classification` | 100 | Golden dataset for tier assignment |
-| `routing` | 40 | Verification method selection |
-| `compound` | 30 | Compound phrase overrides |
-| `boosters` | 25 | Context-based adjustments |
-| `comparison` | 40 | Unified vs dual-command |
-| `edge` | 35 | Boundary and unusual inputs |
-| `integration` | 30 | End-to-end workflows |
+| Category | Purpose |
+|----------|---------|
+| `classification` | Golden dataset for tier assignment |
+| `routing` | Verification method selection |
+| `compound` | Compound phrase overrides |
+| `boosters` | Context-based adjustments |
+| `comparison` | Unified vs dual-command |
+| `edge` | Boundary and unusual inputs |
+| `integration` | End-to-end workflows |
+
+The repository ships no test files: the categories are read from the files in the target you give.
 
 ## Classification Algorithm
 
@@ -94,15 +96,14 @@ STRICT (1) > EXEMPT (2) > LIGHT (3) > STANDARD (4)
 
 RESULTS
 ───────────────────────────────────────────────────────────
-  Total:    300 tests
-  ✅ Pass:   287 (95.7%)
-  ❌ Fail:   11  (3.7%)
-  ⏭️ Skip:   2   (0.7%)
+  Total:    <total> tests
+  ✅ Pass:   <passed> (<pct>%)
+  ❌ Fail:   <failed> (<pct>%)
+  ⏭️ Skip:   <skipped> (<pct>%)
 
 BY CATEGORY
 ───────────────────────────────────────────────────────────
-  classification    96/100  ████████████████████░  96%
-  routing          38/40   ███████████████████░░  95%
+  <category>       <passed>/<total>  <bar>  <pct>%
   ...
 ```
 
@@ -125,6 +126,7 @@ The full behavioral specification is in the protocol skill.
 **Will Not:**
 
 - Modify test specification files
+- Write any file other than the `--report` path you give
 - Change the classification algorithm itself
 - Skip test categories without explicit user request
 

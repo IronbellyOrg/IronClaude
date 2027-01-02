@@ -51,11 +51,11 @@ command -v gh >/dev/null 2>&1 || die "gh CLI not found on PATH" 2
 command -v jq >/dev/null 2>&1 || die "jq not found on PATH" 2
 
 # Resolve the target repo (owner/repo). The SKILL normally passes --repo; absent it,
-# resolve from the current checkout (the origin remote, then gh repo view). Every gh
+# resolve from the current checkout's origin remote (never gh's default). Every gh
 # api / graphql target below is COMPUTED from this — never a literal owner/repo.
 REPO="${REPO:-$(git remote get-url origin 2>/dev/null | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##' || true)}"
-[ -n "$REPO" ] || REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || true)"
-[ -n "$REPO" ] || die "could not resolve target repo (pass --repo <owner/repo>)" 2
+[[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /\.\.?/ ]] \
+    || die "no owner/name target repo (got '${REPO}'); pass --repo <owner/repo>" 2
 REPO_OWNER="${REPO%%/*}"
 REPO_NAME="${REPO##*/}"
 
@@ -74,7 +74,8 @@ for ((page=1; page<=1000; page++)); do
       query($owner:String!,$repo:String!,$pr:Int!,$endCursor:String){
         repository(owner:$owner,name:$repo){pullRequest(number:$pr){
           reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
-            nodes{id isResolved comments(first:1){nodes{databaseId replyTo{databaseId}}}}
+            nodes{id isResolved comments(first:1){nodes{databaseId replyTo{databaseId}}}
+              recent: comments(last:20){nodes{body viewerDidAuthor replyTo{databaseId}}}}
           }
         }}
       }' -f owner="$REPO_OWNER" -f repo="$REPO_NAME" -F pr="$PR" \
@@ -91,7 +92,10 @@ for ((page=1; page<=1000; page++)); do
             type == "object" and (.id | text) and (.isResolved | type == "boolean") and
             (.comments.nodes | type == "array" and length == 1 and all(.[];
               type == "object" and (.databaseId | type == "number" and . > 0 and floor == .) and
-              has("replyTo") and .replyTo == null))
+              has("replyTo") and .replyTo == null)) and
+            (.recent.nodes | type == "array" and length <= 20 and all(.[];
+              type == "object" and (.body | type == "string") and
+              (.viewerDidAuthor | type == "boolean") and has("replyTo")))
           ))
         ))' "$_tmp/page.json" >/dev/null 2>&1 || die "incomplete/malformed review threads" 3
     next="$(jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.endCursor // ""' "$_tmp/page.json")"
@@ -126,16 +130,25 @@ if [ "$(jq -r '.[0].isResolved' "$_tmp/matches.json")" = true ]; then
     exit 0
 fi
 
-# Reply FIRST, then resolve. Stage body/response so large replies never enter argv.
-jq -n --rawfile body "$BODY_FILE" '{body:$body}' > "$_tmp/reply.json"
-gh api --method POST "repos/${REPO}/pulls/${PR}/comments/${COMMENT_ID}/replies" \
-    --input "$_tmp/reply.json" > "$_tmp/reply-response.json" \
-    || die "reply POST failed for comment ${COMMENT_ID}" 1
-jq -es --arg cid "$COMMENT_ID" 'length == 1 and (.[0] | type == "object" and
-    (.id | type == "number" and . > 0 and floor == .) and (.in_reply_to_id | tostring) == $cid)' \
-    "$_tmp/reply-response.json" >/dev/null 2>&1 || die "reply POST returned an invalid response" 1
+# A retry after a failed resolve must not post twice. Comment bodies are other
+# people's text, so they are compared inside jq only.
+DONE_TEXT="replied to ${COMMENT_ID}"
+if jq -e --rawfile body "$BODY_FILE" 'def trim: sub("\\s+$"; "");
+    any(.[0].recent.nodes[]; .replyTo != null and .viewerDidAuthor and (.body | trim) == ($body | trim))' \
+    "$_tmp/matches.json" >/dev/null; then
+    DONE_TEXT="reply already on ${COMMENT_ID}"
+else
+    # Reply FIRST, then resolve. Stage body/response so large replies never enter argv.
+    jq -n --rawfile body "$BODY_FILE" '{body:$body}' > "$_tmp/reply.json"
+    gh api --method POST "repos/${REPO}/pulls/${PR}/comments/${COMMENT_ID}/replies" \
+        --input "$_tmp/reply.json" > "$_tmp/reply-response.json" \
+        || die "reply POST failed for comment ${COMMENT_ID}" 1
+    jq -es --arg cid "$COMMENT_ID" 'length == 1 and (.[0] | type == "object" and
+        (.id | type == "number" and . > 0 and floor == .) and (.in_reply_to_id | tostring) == $cid)' \
+        "$_tmp/reply-response.json" >/dev/null 2>&1 || die "reply POST returned an invalid response" 1
+fi
 if [ "$DO_RESOLVE" -eq 0 ]; then
-    printf 'replied to %s (resolve skipped)\n' "$COMMENT_ID"
+    printf '%s (resolve skipped)\n' "$DONE_TEXT"
     exit 0
 fi
 gh api graphql -f query='
@@ -146,5 +159,5 @@ jq -es --arg tid "$THREAD_ID" 'length == 1 and (.[0] | type == "object" and
     ((has("errors") | not) or .errors == []) and
     (.data.resolveReviewThread.thread | type == "object" and .id == $tid and .isResolved == true))' \
     "$_tmp/resolve-response.json" >/dev/null 2>&1 || die "resolveReviewThread returned an invalid response" 3
-printf 'replied to %s and resolved thread %s\n' "$COMMENT_ID" "$THREAD_ID"
+printf '%s and resolved thread %s\n' "$DONE_TEXT" "$THREAD_ID"
 exit 0

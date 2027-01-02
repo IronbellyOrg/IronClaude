@@ -25,7 +25,7 @@ from pathlib import Path
 import pytest
 
 from superclaude.cli.issue_pipeline import approval_record, discover, stage_steps
-from superclaude.cli.issue_watch import cycle, record
+from superclaude.cli.issue_watch import cycle, notice, record
 
 NOW = datetime(2026, 12, 4, 5, 0, 0, tzinfo=timezone.utc)
 NOW_TEXT = "2026-12-04T05:00:00Z"
@@ -37,7 +37,7 @@ def entry(n: int, **fields: object) -> record.Entry:
         "issue": n,
         "state": "claimed",
         "attempts": 0,
-        "launches": 0,
+        "launches": 1,  # the watcher launched it: a never-launched one is manual-claim
         "operation_id": None,
         "approver_id": 7,
         "approval_event_id": 1000 + n,
@@ -45,8 +45,8 @@ def entry(n: int, **fields: object) -> record.Entry:
         "launch_cwd": None,
         "launch_login": "bot",
         "launch_account_id": 5,
-        "consumed_at": None,
-        "pending_at": None,
+        "consumed_at": NOW,
+        "pending_at": NOW,
         "created_at": NOW,
         "updated_at": NOW,
         "lease_expires_at": None,
@@ -196,7 +196,9 @@ def test_every_list_is_sorted_by_issue(world):
 
 @pytest.mark.parametrize("state", ["reserved", "uncertain", "started"])
 def test_each_adoption_state_is_adopted_and_not_listed(world, state):
-    approval_record.adopt_create(world.approvals, 9, "spec", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 9, "spec", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     stamp = ROW_TIME
     if state == "uncertain":
         stamp = "2026-12-03T01:00:00Z"
@@ -219,7 +221,9 @@ def test_each_adoption_state_is_adopted_and_not_listed(world, state):
 
 
 def test_an_adoption_row_for_another_stage_does_not_adopt_this_one(world):
-    approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 9, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     out = world.run(entry(9, launch_prompt=prompt(9, "none", "spec")))
     assert [r["stage"] for r in out["unadopted"]] == ["spec"]
 
@@ -233,7 +237,9 @@ def _epoch(text: str) -> int:
 
 def _settle(world: World, n: int, stage: str, created: str, settled: str | None = None):
     """Round 1 of (n, stage): reserved at ``created``, started, then settled at ``settled``."""
-    approval_record.adopt_create(world.approvals, n, stage, created)
+    approval_record.adopt_create(
+        world.approvals, n, stage, created, repo="IronbellyOrg/IronClaude"
+    )
     approval_record.adopt_mark(world.approvals, n, stage, "started", "d-1", created)
     approval_record.adopt_mark(
         world.approvals, n, stage, "settled", "d-1", settled or created
@@ -428,7 +434,9 @@ def test_touching_the_claim_files_does_not_reset_the_round_count(world):
     # count of rounds is read from the adoption records, so adopt-create refuses at the limit
     claim = _claim(world)
     for n in range(1, approval_record.MAX_ROUNDS + 1):
-        approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+        approval_record.adopt_create(
+            world.approvals, 9, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+        )
         approval_record.adopt_mark(
             world.approvals, 9, "plan", "started", f"d-{n}", ROW_TIME
         )
@@ -441,7 +449,9 @@ def test_touching_the_claim_files_does_not_reset_the_round_count(world):
         _stamp_claim_files(world, 9, newer, newer)  # touched again and again
         assert [r["issue"] for r in world.run(claim)["unadopted"]] == [9]
         with pytest.raises(approval_record.ApprovalError) as refused:
-            approval_record.adopt_create(world.approvals, 9, "plan", ROW_TIME)
+            approval_record.adopt_create(
+                world.approvals, 9, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+            )
         assert refused.value.reason == "round-limit"
     assert sorted(p.name for p in world.approvals.iterdir()) == before
 
@@ -816,7 +826,9 @@ def _raw_entry(n: int) -> dict:
         issue=n,
         state="claimed",
         attempts=0,
-        launches=0,
+        launches=1,  # the watcher launched it: a never-launched one is manual-claim
+        consumed_at=_T,
+        pending_at=_T,
         created_at=_T,
         updated_at=_T,
         last_reason="claimed",
@@ -844,8 +856,8 @@ def test_an_older_store_is_read_and_its_bytes_and_time_do_not_change(world, vers
     assert sorted(p.name for p in world.state.iterdir()) == names
 
 
-def test_the_closed_report_words_are_seven_and_every_row_uses_one(world):
-    assert len(discover.REPORT_WORDS) == 7 and len(set(discover.REPORT_WORDS)) == 7
+def test_the_closed_report_words_are_nine_and_every_row_uses_one(world):
+    assert len(discover.REPORT_WORDS) == 9 and len(set(discover.REPORT_WORDS)) == 9
     assert set(discover.REPORT_WORDS) == {
         "level-unknown",
         "level-conflict",
@@ -854,6 +866,8 @@ def test_the_closed_report_words_are_seven_and_every_row_uses_one(world):
         "adoption-row-invalid",
         "next-steps-unreadable",
         "worktree-too-large",
+        "approval-cancelled",
+        "manual-claim",
     }
     (world.approvals / "adoption-4-plan.json").write_text("junk")
     world.keep(n5=prompt(5, "none", "plan"))
@@ -863,10 +877,12 @@ def test_the_closed_report_words_are_seven_and_every_row_uses_one(world):
         entry(3, launch_prompt=prompt(3, "none", "implement")),
         entry(4, launch_prompt=prompt(4, "none", "plan")),
         entry(5, launch_cwd=world.cwd(5, steps="Stage: spec\nLevel: none\n")),
+        entry(6, launches=0, consumed_at=None, pending_at=None),  # manual-claim
     )
     assert {r["word"] for r in out["report"]} == set(discover.REPORT_WORDS) - {
         "next-steps-unreadable",
         "worktree-too-large",
+        "approval-cancelled",  # a row of ``build``, tested below
     }
 
 
@@ -1047,7 +1063,9 @@ def test_build_lists_fresh_result_and_stage_files_with_the_closed_row_shape(worl
 
 
 def test_the_all_mode_adds_the_adopted_and_governed_rows(world):
-    approval_record.adopt_create(world.approvals, 2, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 2, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     store(
         world,
         entry(1, launch_prompt=prompt(1, "none", "plan")),
@@ -1409,7 +1427,9 @@ def test_the_output_holds_no_file_text_and_no_issue_text(world):
 
 
 def test_the_counts_match_the_lists(world):
-    approval_record.adopt_create(world.approvals, 2, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 2, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     store(
         world,
         entry(1, launch_prompt=prompt(1, "none", "plan")),
@@ -1441,7 +1461,9 @@ def test_build_is_read_only_and_leaves_every_tree_unchanged(
     (steps / "issue-summary.md").write_text("s")
     (steps / "next-steps.md").write_text("Stage: spec\nLevel: none\n")
     cwd9 = world.cwd(9, steps="Stage: plan\nLevel: none\n")
-    approval_record.adopt_create(world.approvals, 11, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 11, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     (world.approvals / "adoption-12-plan.json").write_text("junk")
     world.keep(n10=prompt(10, "none", "spec"))
     store(
@@ -1562,3 +1584,135 @@ def test_build_never_saves_the_store_it_expands__w13s2(world):
     listing(world, True)
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
     assert sorted(record.FileStore(world.state).load().completed) == [9]  # still a row
+
+
+# --- issue 775: the cancelled approvals the watcher noted ------------------------------
+
+NOTED = NOW - timedelta(days=1)
+NOTED_TEXT = "2026-12-03T05:00:00Z"
+
+
+def _cancelled(world: World, **kwargs) -> list[dict]:
+    out = discover.build(world.state, world.approvals, world.root, now=NOW, **kwargs)
+    assert out["counts"]["report"] == len(out["report"])
+    assert {r["word"] for r in out["report"]} <= set(discover.REPORT_WORDS)
+    return [r for r in out["report"] if r["word"] == "approval-cancelled"]
+
+
+def test_a_noted_cancelled_approval_is_a_report_row_without_last_seen(world):
+    store(world)  # no entry: a cancelled approval usually never launched
+    assert notice.remember_cancelled(world.state, 7, 42, NOTED)
+    assert notice.remember_cancelled(world.state, 7, 42, NOW)  # seen again later
+    assert _cancelled(world) == [
+        {
+            "issue": 7,
+            "word": "approval-cancelled",
+            "approval_event_id": 42,
+            "noted_at": NOTED_TEXT,
+        }
+    ]
+
+
+def test_cancelled_rows_join_the_report_list_in_its_order(world):
+    store(world, entry(4), entry(9))
+    notice.remember_cancelled(world.state, 9, 2000, NOTED)  # newer than entry 9
+    notice.remember_cancelled(world.state, 2, 43, NOTED)
+    out = discover.build(world.state, world.approvals, world.root, now=NOW)
+    assert words(out) == [
+        (2, "approval-cancelled"),
+        (4, "level-unknown"),
+        (9, "approval-cancelled"),
+        (9, "level-unknown"),
+    ]
+    assert out["counts"]["report"] == 4
+
+
+@pytest.mark.parametrize(
+    ("state", "held_id", "listed"),
+    [
+        ("claimed", 43, False),  # work was started on a newer approval
+        ("pending", 43, False),
+        ("launched", 43, False),
+        ("claimed", 42, True),
+        ("claimed", 41, True),  # re-approved, cancelled, not restarted: the older id
+        ("claimed", None, True),
+        ("unknown", 43, True),
+        ("failed", 43, True),
+        ("abandoned", 43, True),
+    ],
+)
+def test_only_work_started_on_a_newer_approval_hides_the_row(
+    world, state, held_id, listed
+):
+    # the store refuses a ``failed`` entry that counts a launch
+    launch = (
+        {"launches": 0, "consumed_at": None, "pending_at": None}
+        if state == "failed"
+        else {}
+    )
+    store(world, entry(7, state=state, approval_event_id=held_id, **launch))
+    notice.remember_cancelled(world.state, 7, 42, NOTED)
+    assert [r["issue"] for r in _cancelled(world)] == ([7] if listed else [])
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{bad",
+        "[]",
+        json.dumps({"x7": {"approval_event_id": 42, "noted_at": NOTED_TEXT}}),
+        json.dumps(
+            {
+                "7": {
+                    "approval_event_id": 42,
+                    "noted_at": NOTED_TEXT,
+                    "last_seen": "2026-11-19T04:59:59Z",  # 15 days before NOW
+                }
+            }
+        ),
+    ],
+    ids=["malformed", "not_an_object", "non_numeric_key", "not_seen_for_15_days"],
+)
+def test_a_bad_or_stale_notes_file_gives_no_row_and_no_refusal(world, content):
+    store(world, entry(4))
+    before = discover.build(world.state, world.approvals, world.root, now=NOW)
+    (world.state / notice.CANCELLED_FILE).write_text(content)
+    assert discover.build(world.state, world.approvals, world.root, now=NOW) == before
+
+
+def test_a_notes_file_that_cannot_be_read_gives_no_row_and_no_refusal(
+    world, monkeypatch
+):
+    store(world, entry(4))
+    before = discover.build(world.state, world.approvals, world.root, now=NOW)
+
+    def broken(state_dir, now):
+        raise OSError("fake: unreadable")
+
+    monkeypatch.setattr(notice, "read_cancelled", broken)
+    assert discover.build(world.state, world.approvals, world.root, now=NOW) == before
+
+
+def test_a_missing_notes_file_gives_the_same_listing_as_no_cancelled_row(world):
+    store(world, entry(4), entry(9, launch_prompt=prompt(9, "none", "plan")))
+    missing = discover.build(world.state, world.approvals, world.root, now=NOW)
+    notice.remember_cancelled(world.state, 7, 42, NOTED)
+    listed = discover.build(world.state, world.approvals, world.root, now=NOW)
+    rest = [r for r in listed["report"] if r["word"] != "approval-cancelled"]
+    assert rest == missing["report"]
+    assert listed["counts"]["report"] == missing["counts"]["report"] + 1
+    for key in ("unadopted", "files", "schema"):
+        assert listed[key] == missing[key]
+    # the default clock is the current time: a row last seen in 2026-12 is past 14 days
+    # only after that, and the call needs no ``now``
+    assert discover.build(world.state, world.approvals, world.root)["schema"]
+
+
+def test_a_listing_with_cancelled_rows_changes_nothing_on_disk(world, monkeypatch):
+    store(world, entry(4))
+    notice.remember_cancelled(world.state, 7, 42, NOTED)
+    before = tree_snapshot(world.state, world.approvals, world.root)
+    with writers_forbidden(monkeypatch) as attempts:
+        rows = _cancelled(world)
+    assert [r["issue"] for r in rows] == [7] and attempts == []
+    assert tree_snapshot(world.state, world.approvals, world.root) == before

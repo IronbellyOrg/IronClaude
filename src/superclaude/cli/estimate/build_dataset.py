@@ -370,12 +370,15 @@ def finalize(root=visibility.ROOT):
 
 
 if __name__ == "__main__":
-    interval = (
-        visibility.pending_root(visibility.NON_PUBLIC, visibility.ROOT)
-        / "transcript-intervals.jsonl"
-    )
-    result = run(interval_path=interval)
-    print(
-        f"included {result['included']}, excluded {result['excluded']}; manifest policy {result['policy_sha256'][:12]}"
-    )
-    print(f"snapshot {finalize()}")
+    from superclaude.cli.dev_submodule import guard
+
+    with guard():
+        interval = (
+            visibility.pending_root(visibility.NON_PUBLIC, visibility.ROOT)
+            / "transcript-intervals.jsonl"
+        )
+        result = run(interval_path=interval)
+        print(
+            f"included {result['included']}, excluded {result['excluded']}; manifest policy {result['policy_sha256'][:12]}"
+        )
+        print(f"snapshot {finalize()}")

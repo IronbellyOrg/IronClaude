@@ -41,6 +41,18 @@
         ]
       }
     ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "^sc:troubleshoot$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/preflight-troubleshoot.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
@@ -119,6 +131,16 @@
             "type": "command",
             "command": "~/.claude/hooks/block-detached-background.sh",
             "timeout": 3
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|Read|Grep|Glob)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/hooks/coordinator-project-guard.py\" ] || python3 -I \"$HOME/.claude/hooks/coordinator-project-guard.py\"",
+            "timeout": 20
           }
         ]
       },

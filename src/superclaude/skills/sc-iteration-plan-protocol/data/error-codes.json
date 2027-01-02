@@ -64,9 +64,16 @@
       "exit": 2
     },
     {
+      "code": "E-ITER-INTERNAL",
+      "wave": "any",
+      "when": "a verb stopped on an unexpected error; the line names its class only",
+      "effect": "stop",
+      "exit": 2
+    },
+    {
       "code": "E-ITER-GH-READ",
       "wave": "any",
-      "when": "a GitHub read failed three times (at intake the read of people access is recorded as `unknown` instead, and wherever the blocked-by list is read)",
+      "when": "a GitHub answer is not JSON, or a GitHub read failed three times (at intake the read of people access is recorded as `unknown` instead, and wherever the blocked-by list is read)",
       "effect": "stop",
       "exit": 3
     },
@@ -122,7 +129,7 @@
     {
       "code": "E-ITER-LIVE-STALE",
       "wave": "9-11",
-      "when": "there is no live read, the map or the rulings changed after the newest live read, the newest live read found drift, `apply-plan.tsv` is missing or older than the map, the rulings or the newest live read (also in `prepare qa`), `brief` builds plan rows that differ from the file, or at wave 11 the newest live read is not later than the approval; a plain `apply` (the dry run) makes none of these checks",
+      "when": "there is no live read, the map or the rulings changed after the newest live read, the newest live read found drift, `apply-plan.tsv` is missing or was not made from the current map, rulings and newest live read (also in `prepare qa`), `brief` builds plan rows that differ from the file, or at wave 11 the newest live read is not later than the approval; a plain `apply` (the dry run) makes none of these checks",
       "effect": "stop",
       "exit": 4
     },
@@ -142,8 +149,8 @@
     },
     {
       "code": "E-ITER-APPROVAL-REFUSED",
-      "wave": "10",
-      "when": "the approval line is not the exact line (a `without` part with a bad list, or extra words after it), names another run, comes through a relay without a name or with `--relayed-by` on the chat channel, or has an `--at` that is not ISO 8601",
+      "wave": "10, 11",
+      "when": "the approval line is not the exact line (a `without` part with a bad list, or extra words after it), names another run, comes through a relay without a name or with `--relayed-by` on the chat channel, or has an `--at` that is not ISO 8601 with Z or an offset; also `apply` finding a recorded approval time without one",
       "effect": "stop",
       "exit": 4
     },

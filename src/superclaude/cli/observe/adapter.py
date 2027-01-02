@@ -1,7 +1,7 @@
 """The one read-only edge to the Orca CLI (AD-3, AD-4, AD-5).
 
 Only three argv shapes are ever run: the worker-list template (with optional run and cursor
-pairs), the one-time binary discovery probe that ``_find_orca`` makes, and the one R2
+pairs), the one-time binary discovery probe that ``find_orca`` makes, and the one R2
 message template for a single named Run (used only past the gate guard in ``commands.py``).
 Every argv is checked against a forbidden set before any call, and the set only ever grows.
 """
@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from superclaude.cli.install_user_setup import _find_orca
+from superclaude.cli.install_user_setup import find_orca
 from superclaude.cli.observe.sanitize import sanitize
 
 Runner = Callable[
@@ -26,7 +26,15 @@ Runner = Callable[
 ]  # (argv, timeout) -> (returncode, stdout[, stderr])
 Discover = Callable[[], "str | None"]
 
-WORKER_LIST_TEMPLATE = ("orchestration", "worker-list", "--json", "--limit", "100")
+# --full: since Orca 1.4.295 the plain reply has no ``result.page`` and no ``projection``.
+WORKER_LIST_TEMPLATE = (
+    "orchestration",
+    "worker-list",
+    "--json",
+    "--limit",
+    "100",
+    "--full",
+)
 DISCOVERY_TEMPLATE = ("skills", "list", "--json")
 # R2 message template: these five items, then ``--run <runId>``, then ``--json``.
 QUESTION_TEMPLATE = ("orchestration", "check", "--all", "--types", "question")
@@ -124,8 +132,8 @@ def _option_positions(tokens: list[str]) -> set[int]:
     if _is_question_shape(tokens):
         # The verb of the whole template and its two values are not forbidden tokens.
         return positions - {1, 4, 6}
-    if tokens[:5] == list(WORKER_LIST_TEMPLATE):
-        i = 5
+    if tokens[: len(WORKER_LIST_TEMPLATE)] == list(WORKER_LIST_TEMPLATE):
+        i = len(WORKER_LIST_TEMPLATE)
         while i + 1 < len(tokens) and tokens[i] in ("--run", "--cursor"):
             positions.discard(i + 1)
             i += 2
@@ -150,9 +158,9 @@ def assert_allowed(argv: list) -> None:
     if _is_question_shape(tokens):
         check_run_id(tokens[6])
         return
-    if tokens[:5] != list(WORKER_LIST_TEMPLATE):
+    if tokens[: len(WORKER_LIST_TEMPLATE)] != list(WORKER_LIST_TEMPLATE):
         raise ArgvRejected("argv", "not an allow-listed argv")
-    rest = tokens[5:]
+    rest = tokens[len(WORKER_LIST_TEMPLATE) :]
     seen: list[str] = []
     while rest:
         if len(rest) < 2 or rest[0] not in ("--run", "--cursor") or rest[0] in seen:
@@ -349,7 +357,7 @@ class LiveSource:
     def __init__(
         self,
         runner: Runner = production_runner,
-        discover: Discover = _find_orca,
+        discover: Discover = find_orca,
         per_call_timeout: float = PER_CALL_TIMEOUT,
     ) -> None:
         self._runner = runner

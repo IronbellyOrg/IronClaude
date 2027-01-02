@@ -30,11 +30,10 @@ from unittest.mock import patch
 import pytest
 
 from superclaude.cli.install_hooks import (
-    _atomic_write_json,
     install_hooks,
-    validate_session_id,
+    write_user_json,
 )
-from superclaude.cli.install_keep import _backup_target
+from superclaude.cli.install_keep import backup_target
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -52,9 +51,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
     pkg_root = tmp_path / "pkg"
     hooks_pkg = pkg_root / "hooks"
     scripts_pkg = hooks_pkg / "scripts"
-    legacy_scripts_pkg = pkg_root / "scripts"
     scripts_pkg.mkdir(parents=True)
-    legacy_scripts_pkg.mkdir(parents=True)
 
     hooks_json = {
         "hooks": {
@@ -87,11 +84,11 @@ def fake_source_hooks(tmp_path, monkeypatch):
     (hooks_pkg / "hooks.json").write_text(json.dumps(hooks_json, indent=2))
 
     for name in [
+        "session-init.sh",
         "freshness-session-start.sh",
         "freshness-user-prompt.sh",
         "freshness-pre-edit.sh",
         "freshness-post-read.sh",
-        "freshness-file-changed.sh",
         "freshness-subagent-start.sh",
         "freshness-subagent-stop.sh",
         "auggie-flag-clear.sh",
@@ -101,6 +98,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "codegraph-session-start.sh",
         "block-bare-python.sh",
         "require-orca-worktree-agent.sh",
+        "coordinator-project-guard.py",
         "block-detached-background.sh",
         "launch-job-identity.sh",
         "launch-level-guard.sh",
@@ -109,9 +107,9 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "estimate-agent-guard.sh",
         "worker-stop-guard.sh",
         "ask-format-check.sh",
+        "preflight-troubleshoot.sh",
     ]:
         (scripts_pkg / name).write_text("#!/usr/bin/env bash\nexit 0\n")
-    (legacy_scripts_pkg / "session-init.sh").write_text("#!/usr/bin/env bash\nexit 0\n")
 
     # Seed data file (auggie-first-hook-proposal-v2.1.md §8): example file lives in
     # hooks/ root, not hooks/scripts/. _deploy_seed_files() copies it to the user's
@@ -127,10 +125,6 @@ def fake_source_hooks(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "superclaude.cli.install_hooks._get_hooks_scripts_source",
         lambda: scripts_pkg,
-    )
-    monkeypatch.setattr(
-        "superclaude.cli.install_hooks._get_legacy_scripts_source",
-        lambda: legacy_scripts_pkg,
     )
     monkeypatch.setattr(
         "superclaude.cli.install_hooks._get_hooks_source_root",
@@ -516,7 +510,7 @@ def test_case_8_atomic_write_no_partial(tmp_path):
         side_effect=OSError("simulated crash"),
     ):
         with pytest.raises(OSError):
-            _atomic_write_json(target, {"version": 2})
+            write_user_json(target, {"version": 2})
 
     # Target still has the original (atomic guarantee)
     assert target.read_text() == original
@@ -533,24 +527,10 @@ def test_case_8_atomic_write_no_partial(tmp_path):
 def test_settings_backup_name_format(tmp_path):
     target = tmp_path / "settings.json"
     target.touch()
-    b1 = _backup_target(target)
+    b1 = backup_target(target)
     # Has the .bak. prefix and a Zulu timestamp suffix
     assert ".bak." in b1.name
     assert b1.name.endswith("Z")
-
-
-# ---------------------------------------------------------------------------
-# Bonus: session_id sanitization helper
-# ---------------------------------------------------------------------------
-
-
-def test_session_id_validator():
-    assert validate_session_id("abc123")
-    assert validate_session_id("session_id-42")
-    assert not validate_session_id("../etc/passwd")
-    assert not validate_session_id("a b")
-    assert not validate_session_id("")
-    assert not validate_session_id(None)  # type: ignore[arg-type]
 
 
 # ---------------------------------------------------------------------------
@@ -709,7 +689,7 @@ def test_real_hooks_json_registers_ccsession():
 _CODEGRAPH_HOOK = "~/.claude/hooks/codegraph-session-start.sh"
 
 
-@pytest.mark.parametrize("tree", ["src", "plugins"])
+@pytest.mark.parametrize("tree", ["src"])
 def test_real_hooks_json_registers_codegraph_session_start(tree):
     hooks_json = (
         Path(__file__).resolve().parents[2] / tree / "superclaude/hooks/hooks.json"
@@ -727,15 +707,13 @@ def test_real_hooks_json_registers_codegraph_session_start(tree):
     assert hook == {"type": "command", "command": _CODEGRAPH_HOOK, "timeout": 5}
 
 
-def test_codegraph_hook_script_is_packaged_listed_and_mirrored():
+def test_codegraph_hook_script_is_packaged_listed():
     from superclaude.cli import install_hooks
 
     root = Path(__file__).resolve().parents[2]
     source = root / "src/superclaude/hooks/scripts/codegraph-session-start.sh"
-    mirror = root / "plugins/superclaude/hooks/scripts/codegraph-session-start.sh"
     assert "codegraph-session-start.sh" in install_hooks._FRESHNESS_SCRIPTS
-    assert os.access(source, os.X_OK) and os.access(mirror, os.X_OK)
-    assert source.read_bytes() == mirror.read_bytes()
+    assert os.access(source, os.X_OK)
     assert source.read_text().startswith("#!/bin/sh\n")
 
 
@@ -794,7 +772,7 @@ def test_real_hooks_json_gates_write_in_pre_tool_use():
 _BLOCK_BARE_PYTHON_HOOK = "~/.claude/hooks/block-bare-python.sh"
 
 
-@pytest.mark.parametrize("tree", ["src", "plugins"])
+@pytest.mark.parametrize("tree", ["src"])
 def test_real_hooks_json_registers_block_bare_python(tree):
     hooks_json = (
         Path(__file__).resolve().parents[2] / tree / "superclaude/hooks/hooks.json"
@@ -812,15 +790,13 @@ def test_real_hooks_json_registers_block_bare_python(tree):
     assert hook == {"type": "command", "command": _BLOCK_BARE_PYTHON_HOOK, "timeout": 3}
 
 
-def test_block_bare_python_script_is_packaged_listed_and_mirrored():
+def test_block_bare_python_script_is_packaged_listed():
     from superclaude.cli import install_hooks
 
     root = Path(__file__).resolve().parents[2]
     source = root / "src/superclaude/hooks/scripts/block-bare-python.sh"
-    mirror = root / "plugins/superclaude/hooks/scripts/block-bare-python.sh"
     assert "block-bare-python.sh" in install_hooks._FRESHNESS_SCRIPTS
-    assert os.access(source, os.X_OK) and os.access(mirror, os.X_OK)
-    assert source.read_bytes() == mirror.read_bytes()
+    assert os.access(source, os.X_OK)
 
 
 def _assert_block_bare_python_installed(claude_dir: Path) -> None:
@@ -886,7 +862,7 @@ def test_install_hooks_registers_sc_recommend_phase0_once(tmp_path, force):
 _REQUIRE_ORCA_AGENT_HOOK = "~/.claude/hooks/require-orca-worktree-agent.sh"
 
 
-@pytest.mark.parametrize("tree", ["src", "plugins"])
+@pytest.mark.parametrize("tree", ["src"])
 def test_real_hooks_json_registers_require_orca_worktree_agent(tree):
     hooks_json = (
         Path(__file__).resolve().parents[2] / tree / "superclaude/hooks/hooks.json"
@@ -908,26 +884,56 @@ def test_real_hooks_json_registers_require_orca_worktree_agent(tree):
     }
 
 
-def test_require_orca_worktree_agent_script_is_packaged_listed_and_mirrored():
+def test_require_orca_worktree_agent_script_is_packaged_listed():
     from superclaude.cli import install_hooks
 
     root = Path(__file__).resolve().parents[2]
     source = root / "src/superclaude/hooks/scripts/require-orca-worktree-agent.sh"
-    mirror = root / "plugins/superclaude/hooks/scripts/require-orca-worktree-agent.sh"
     assert "require-orca-worktree-agent.sh" in install_hooks._FRESHNESS_SCRIPTS
-    assert os.access(source, os.X_OK) and os.access(mirror, os.X_OK)
-    assert source.read_bytes() == mirror.read_bytes()
+    assert os.access(source, os.X_OK)
 
 
-def test_run_ledger_record_script_is_packaged_listed_and_mirrored():
+def test_coordinator_project_guard_is_listed_and_registered():
+    from superclaude.cli import install_hooks
+
+    root = Path(__file__).resolve().parents[2]
+    name = "coordinator-project-guard.py"
+    source = root / "src/superclaude/hooks/scripts" / name
+    assert name in install_hooks._FRESHNESS_SCRIPTS
+    assert source.is_file()
+    script = f'"$HOME/.claude/hooks/{name}"'
+    # -I: an inherited PYTHONPATH must not supply the modules the hook imports.
+    command = f"[ ! -f {script} ] || python3 -I {script}"
+    data = json.loads((root / "src/superclaude/hooks/hooks.json").read_text())
+    matchers = [
+        reg.get("matcher")
+        for reg in data["hooks"]["PreToolUse"]
+        for h in reg["hooks"]
+        if h["command"] == command and h["timeout"] == 20
+    ]
+    assert matchers == ["^(Bash|Read|Grep|Glob)$"]
+
+
+def test_coordinator_project_guard_command_allows_when_the_file_is_absent(tmp_path):
+    root = Path(__file__).resolve().parents[2]
+    data = json.loads((root / "src/superclaude/hooks/hooks.json").read_text())
+    (command,) = [
+        h["command"]
+        for reg in data["hooks"]["PreToolUse"]
+        for h in reg["hooks"]
+        if "coordinator-project-guard" in h["command"]
+    ]
+    done = subprocess.run(["sh", "-c", command], env={"HOME": str(tmp_path)})
+    assert done.returncode == 0
+
+
+def test_run_ledger_record_script_is_packaged_listed():
     from superclaude.cli import install_hooks
 
     root = Path(__file__).resolve().parents[2]
     source = root / "src/superclaude/hooks/scripts/run-ledger-record.sh"
-    mirror = root / "plugins/superclaude/hooks/scripts/run-ledger-record.sh"
     assert "run-ledger-record.sh" in install_hooks._FRESHNESS_SCRIPTS
-    assert os.access(source, os.X_OK) and os.access(mirror, os.X_OK)
-    assert source.read_bytes() == mirror.read_bytes()
+    assert os.access(source, os.X_OK)
     # A separate change registers the hook; this change must not.
     assert (
         "run-ledger-record"
@@ -992,7 +998,7 @@ def test_estimate_agent_guard_is_listed_executable_and_installed(tmp_path, monke
 _LAUNCH_IDENTITY_HOOK = "~/.claude/hooks/launch-job-identity.sh"
 
 
-@pytest.mark.parametrize("tree", ["src", "plugins"])
+@pytest.mark.parametrize("tree", ["src"])
 def test_real_hooks_json_registers_launch_identity_without_replacing_policy(tree):
     root = Path(__file__).resolve().parents[2]
     pre_tool = json.loads((root / tree / "superclaude/hooks/hooks.json").read_text())[
@@ -1027,15 +1033,13 @@ def test_real_hooks_json_registers_launch_identity_without_replacing_policy(tree
     )
 
 
-def test_launch_identity_script_is_packaged_listed_executable_and_mirrored():
+def test_launch_identity_script_is_packaged_listed_executable():
     from superclaude.cli import install_hooks
 
     root = Path(__file__).resolve().parents[2]
     source = root / "src/superclaude/hooks/scripts/launch-job-identity.sh"
-    mirror = root / "plugins/superclaude/hooks/scripts/launch-job-identity.sh"
     assert "launch-job-identity.sh" in install_hooks._FRESHNESS_SCRIPTS
-    assert os.access(source, os.X_OK) and os.access(mirror, os.X_OK)
-    assert source.read_bytes() == mirror.read_bytes()
+    assert os.access(source, os.X_OK)
     assert source.read_text().startswith("#!/bin/bash\n")
 
 
@@ -1193,15 +1197,13 @@ def _real_source_hooks() -> dict:
     return json.loads((root / "src/superclaude/hooks/hooks.json").read_text())["hooks"]
 
 
-def test_launch_level_guard_script_is_packaged_listed_executable_and_mirrored():
+def test_launch_level_guard_script_is_packaged_listed_executable():
     from superclaude.cli import install_hooks
 
     root = Path(__file__).resolve().parents[2]
     source = root / "src/superclaude/hooks/scripts/launch-level-guard.sh"
-    mirror = root / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
     assert "launch-level-guard.sh" in install_hooks._FRESHNESS_SCRIPTS
-    assert os.access(source, os.X_OK) and os.access(mirror, os.X_OK)
-    assert source.read_bytes() == mirror.read_bytes()
+    assert os.access(source, os.X_OK)
     assert source.read_text().startswith("#!/bin/bash\n")
 
 
@@ -1211,15 +1213,13 @@ L2_VERSION_LINE = "# launch-level-pre-push-version: 6"
 L2_HOOK_SHA256 = "b7660113716ab322111639d8c44a44e1bbb80fe50c5d3b6c01c5df1679600985"
 
 
-def test_launch_level_pre_push_script_is_packaged_listed_executable_and_mirrored():
+def test_launch_level_pre_push_script_is_packaged_listed_executable():
     from superclaude.cli import install_hooks
 
     root = Path(__file__).resolve().parents[2]
     source = root / "src/superclaude/hooks/scripts/launch-level-pre-push.sh"
-    mirror = root / "plugins/superclaude/hooks/scripts/launch-level-pre-push.sh"
     assert "launch-level-pre-push.sh" in install_hooks._FRESHNESS_SCRIPTS
-    assert os.access(source, os.X_OK) and os.access(mirror, os.X_OK)
-    assert source.read_bytes() == mirror.read_bytes()
+    assert os.access(source, os.X_OK)
     # OC-5: the hook's own shebang; the guard keeps its `#!/bin/bash\n` pin.
     assert source.read_text().startswith("#!/bin/bash -p\n")
     assert source.read_text().splitlines()[1] == L2_VERSION_LINE
@@ -1229,7 +1229,7 @@ def test_launch_level_pre_push_script_sha256_pin():
     import hashlib
 
     root = Path(__file__).resolve().parents[2]
-    for rel in ("src", "plugins"):
+    for rel in ("src",):
         path = root / rel / "superclaude/hooks/scripts/launch-level-pre-push.sh"
         assert hashlib.sha256(path.read_bytes()).hexdigest() == L2_HOOK_SHA256, rel
 

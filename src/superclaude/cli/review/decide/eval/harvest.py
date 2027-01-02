@@ -92,7 +92,7 @@ def _norm(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
 
 
-_DN_RE = cases._DN_RE  # moved to cases: build_case reads clicked answers the same way
+_DN_RE = cases.DECISION_RE  # moved to cases: build_case reads clicked answers the same way
 _OPT_RE = re.compile(
     r"^\s*(?:[-*]\s+)?(?:\*\*)?"
     r"(?:\(?(?:option\s+)?([A-Za-z]|\d{1,2})[).:]|option\s+([A-Za-z]|\d{1,2})\s*[:.)-])"
@@ -313,33 +313,35 @@ class Cand:
 
 def _utc(value: Any) -> tuple[str | None, datetime | None]:
     try:
-        moment = cases._parse_iso(value)
+        moment = cases.parse_iso(value)
     except cases.CaseError:
         return None, None
     return cases.format_utc(moment), moment
 
 
-_result_text = cases._result_text  # moved to cases, see `_DN_RE`
-_PAIR_RE = cases._PAIR_RE
+_result_text = cases.result_text  # moved to cases, see `_DN_RE`
+_PAIR_RE = cases.PAIR_RE
 
 
 def _asks_in(entry: dict[str, Any]) -> list[dict[str, Any]]:
     """The asks of one assistant entry: a DECISION NEEDED text or AskUserQuestion calls."""
     asks: list[dict[str, Any]] = []
-    text = cases._entry_text(entry)
+    text = cases.entry_text(entry)
     if _DN_RE.search(text):
         options, rec = parse_options(text)
         asks.append(
             {"question": text[_DN_RE.search(text).start() :], "options": options,
              "recommended": rec, "tool_id": None}
         )  # fmt: skip
-    for block in cases._blocks(entry):
+    for block in cases.content_blocks(entry):
         if not (isinstance(block, dict) and block.get("type") == "tool_use"):
             continue
         if block.get("name") != "AskUserQuestion":
             continue
-        for q in (block.get("input") or {}).get("questions") or []:
-            raw = [o for o in q.get("options") or [] if isinstance(o, dict)]
+        for q in cases.as_list(cases.as_dict(block.get("input")).get("questions")):
+            if not isinstance(q, dict):
+                continue
+            raw = [o for o in cases.as_list(q.get("options")) if isinstance(o, dict)]
             labels = [str(o.get("label", "")) for o in raw]
             rec = next((i for i, lb in enumerate(labels) if _TAG_RE.search(lb)), None)
             asks.append(
@@ -347,7 +349,7 @@ def _asks_in(entry: dict[str, Any]) -> list[dict[str, Any]]:
                     "question": f"{q.get('header', '')} {q.get('question', '')}".strip(),
                     "options": [_TAG_RE.sub("", lb).strip() for lb in labels],
                     "recommended": rec,
-                    "tool_id": block.get("id"),
+                    "tool_id": block.get("id") if isinstance(block.get("id"), str) else None,
                     "raw_question": str(q.get("question", "")),
                 }
             )
@@ -368,7 +370,7 @@ def s1_candidates(path: Path) -> list[Cand]:
     out: list[Cand] = []
     for pos, n in enumerate(lines):
         entry = entries[n]
-        if _is_sidechain(entry) or cases._role(entry) != "assistant":
+        if _is_sidechain(entry) or cases.entry_role(entry) != "assistant":
             continue
         asks = _asks_in(entry)
         if not asks:
@@ -377,30 +379,31 @@ def s1_candidates(path: Path) -> list[Cand]:
         tool_ids = {a["tool_id"] for a in asks if a["tool_id"]}
         answer_line, tool_text = None, None
         superseded = False
-        between_text = len(cases._entry_text(entry).encode("utf-8"))
+        between_text = len(cases.entry_text(entry).encode("utf-8"))
         for m in lines[pos + 1 :]:
             later = entries[m]
             if _is_sidechain(later):
                 continue
-            if cases._role(later) == "user":
+            if cases.entry_role(later) == "user":
                 result = next(
                     (
                         b
-                        for b in cases._blocks(later)
+                        for b in cases.content_blocks(later)
                         if isinstance(b, dict)
                         and b.get("type") == "tool_result"
-                        and b.get("tool_use_id") in tool_ids
+                        and isinstance(b.get("tool_use_id"), str)
+                        and b["tool_use_id"] in tool_ids
                     ),
                     None,
                 )
                 if result is not None:
                     answer_line, tool_text = m, _result_text(result)
                     break
-                if cases._is_owner_turn(later):
+                if cases.is_owner_turn(later):
                     answer_line = m
                     break
-            elif cases._role(later) == "assistant":
-                between_text += len(cases._entry_text(later).encode("utf-8"))
+            elif cases.entry_role(later) == "assistant":
+                between_text += len(cases.entry_text(later).encode("utf-8"))
                 if _asks_in(later):
                     superseded = True
         if answer_line is None:
@@ -412,7 +415,7 @@ def s1_candidates(path: Path) -> list[Cand]:
             other_before = bool(others) and others[0] < answer_dt
         else:
             other_before = False
-        raw_text = cases._entry_text(answer)
+        raw_text = cases.entry_text(answer)
         pairs = dict(_PAIR_RE.findall(tool_text)) if tool_text is not None else {}
         for index, ask in enumerate(asks):
             partial = False
@@ -607,7 +610,7 @@ def failed_rules(c: Cand) -> list[str]:
         failed.append("E6")
     if _CHAT_ONLY_RE.search(c.answer):
         failed.append("E7")
-    if cases._secret_hit(combined):
+    if cases.secret_hit(combined):
         failed.append("E8")
     relay = _RELAY_RE.search(c.answer) and not _QUOTE_RE.search(c.answer)
     if (
@@ -948,8 +951,12 @@ def _jsonl(rows: list[dict[str, Any]]) -> str:
     return "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows)
 
 
+_ERRORS = (HarvestError, cases.CaseError, OSError, UnicodeDecodeError, _proc.Timeout)
+
+
 def _fail(exc: Exception) -> None:
-    code = getattr(exc, "code", "E-ERROR")
+    default = "E-TIMEOUT" if isinstance(exc, _proc.Timeout) else "E-ERROR"
+    code = getattr(exc, "code", default)
     print(f"{code}: {exc}", file=sys.stderr)
     sys.exit(1)
 
@@ -979,7 +986,7 @@ def harvest_main(args: list[str]) -> None:
         )
         cases.write_text(out, _jsonl(result.rows))
         cases.write_text(out.with_name("excluded.jsonl"), _jsonl(result.excluded))
-    except (HarvestError, cases.CaseError, OSError) as exc:
+    except _ERRORS as exc:
         _fail(exc)
     st = result.stats
     print(f"pool: {out} ({st['eligible']} eligible); excluded: {out.with_name('excluded.jsonl')}")
@@ -1012,7 +1019,7 @@ def fetch_comments_main(args: list[str]) -> None:
         cases.assert_outside_git(out.parent)
         comments = fetch_comments()
         cases.write_json(out, comments)
-    except (HarvestError, cases.CaseError, OSError) as exc:
+    except _ERRORS as exc:
         _fail(exc)
     print(f"comments: {len(comments)}")
     sys.exit(0)
@@ -1048,7 +1055,7 @@ def select_main(args: list[str]) -> None:
             sys.exit(2)
         selection["pool_sha256"] = hashlib.sha256(data).hexdigest()
         cases.write_json(out, selection)
-    except (HarvestError, cases.CaseError, OSError) as exc:
+    except _ERRORS as exc:
         _fail(exc)
     drawn = len(selection["chosen"])
     if ns.n is not None:

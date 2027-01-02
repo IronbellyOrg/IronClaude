@@ -21,11 +21,13 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.conftest import dev_unfetched
+
 _REPO = Path(__file__).resolve().parents[2]
 _FIXTURES = Path(__file__).resolve().parent / "fixtures"
 STYLE = _REPO / "src/superclaude/output-styles/pragmatic.md"
 
-_SCAN_TREES = ("src", "plugins", "commands", "agents", "skills")
+_SCAN_TREES = ("src",)
 
 
 def _flat(text: str) -> str:
@@ -170,9 +172,7 @@ def test_a_matcher_ignores_the_new_rule_text():
 
 
 def test_a_no_any_severity_wording_in_tracked_primitives():
-    hits = _scan_phrases(
-        _files_under("src", "plugins", "commands", "agents"), BANNED_SEVERITY_PHRASES
-    )
+    hits = _scan_phrases(_files_under("src"), BANNED_SEVERITY_PHRASES)
     assert not hits, "any-severity wording survives:\n" + "\n".join(hits)
 
 
@@ -288,14 +288,14 @@ def _failing_rows(fixture: str) -> list[str]:
 
 def test_e_every_cap_edits_row_holds():
     rows = _rows("review_severity_cap_edits.yaml")
-    assert len(rows) == 51
+    assert len(rows) == 47
     bad = _failing_rows("review_severity_cap_edits.yaml")
     assert not bad, "cap-edits rows not applied:\n" + "\n".join(bad)
 
 
 def test_j_every_sweep_edits_row_holds():
     rows = _rows("review_severity_sweep_edits.yaml")
-    assert len(rows) == 24
+    assert len(rows) == 23
     bad = _failing_rows("review_severity_sweep_edits.yaml")
     assert not bad, "sweep-edits rows not applied:\n" + "\n".join(bad)
 
@@ -339,9 +339,7 @@ def test_f_regression_matcher_fires(scratch):
 
 def test_f_no_old_cap_numbers_outside_implement_protocol():
     files = {
-        p: t
-        for p, t in _files_under("src", "plugins").items()
-        if "sc-implement-protocol" not in p
+        p: t for p, t in _files_under("src").items() if "sc-implement-protocol" not in p
     }
     hits, used = [], set()
     for path, text in sorted(files.items()):
@@ -357,26 +355,6 @@ def test_f_no_old_cap_numbers_outside_implement_protocol():
     assert used == CAP_REGRESSION_ALLOW, (
         f"stale allowlist entries: {CAP_REGRESSION_ALLOW - used}"
     )
-
-
-# --- (h) sc-implement-protocol plugin twins ---------------------------------
-
-
-def test_h_implement_protocol_plugin_twins_byte_equal():
-    plugin_root = "plugins/superclaude/skills/sc-implement-protocol/"
-    files = sorted(p for p in _tracked_text() if p.startswith(plugin_root))
-    assert files, "no plugin sc-implement-protocol files tracked"
-    diff = [
-        p
-        for p in files
-        if (_REPO / p).read_bytes()
-        != (
-            _REPO
-            / "src/superclaude/skills/sc-implement-protocol"
-            / p[len(plugin_root) :]
-        ).read_bytes()
-    ]
-    assert not diff, f"plugin twins differ from src: {diff}"
 
 
 # --- (i) site-sweep wordings -------------------------------------------------
@@ -401,15 +379,7 @@ _FIX_LOOP_RES = {k: re.compile(p, re.IGNORECASE) for k, p in FIX_LOOP_PATTERNS.i
 _PM_EXAMPLE_REASON = "pm-agent example: describes the PM agent's self-improvement doc update after a mistake, not a review fix loop"
 SWEEP_ALLOW = {
     (
-        "agents/sc-pm-agent.md",
-        "- Adds prevention checklist if issues found",
-    ): _PM_EXAMPLE_REASON,
-    (
         "src/superclaude/agents/pm-agent.md",
-        "- Adds prevention checklist if issues found",
-    ): _PM_EXAMPLE_REASON,
-    (
-        "plugins/superclaude/agents/pm-agent.md",
         "- Adds prevention checklist if issues found",
     ): _PM_EXAMPLE_REASON,
 }
@@ -471,10 +441,6 @@ _FORGERY_REASON = "closes the 'Penalty for Forgery - ZERO TOLERANCE' rule (fabri
 ZERO_TOLERANCE_ALLOW = {
     (
         "src/superclaude/rules/core/anti_hallucination_task_completion_rules.md",
-        "- This is a zero-tolerance rule with NO exceptions",
-    ): _FORGERY_REASON,
-    (
-        "src/superclaude/rules/core/anti_sycophancy.md",
         "- This is a zero-tolerance rule with NO exceptions",
     ): _FORGERY_REASON,
 }
@@ -565,18 +531,25 @@ _RETIRED_TEMPLATE_HISTORY = {
 
 
 def _tracked_hits(name: str) -> list[str]:
-    """Tracked files whose text holds ``name``; git exit code 1 means no hit."""
-    proc = subprocess.run(
-        ["git", "grep", "-l", "-z", "-F", "-e", name],
-        cwd=_REPO,
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode == 1:
-        return []
-    if proc.returncode != 0:
-        raise RuntimeError(f"git grep failed ({proc.returncode}): {proc.stderr}")
-    return sorted(filter(None, proc.stdout.split("\0")))
+    """Tracked files whose text holds ``name``; git exit code 1 means no hit.
+
+    A fetched ``.dev`` submodule is its own repository and is searched too.
+    """
+    repos = [(_REPO, "")]
+    if (_REPO / ".dev" / ".git").exists():
+        repos.append((_REPO / ".dev", ".dev/"))
+    hits: list[str] = []
+    for where, prefix in repos:
+        proc = subprocess.run(
+            ["git", "grep", "-l", "-z", "-F", "-e", name],
+            cwd=where,
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode not in (0, 1):
+            raise RuntimeError(f"git grep failed ({proc.returncode}): {proc.stderr}")
+        hits += [prefix + p for p in proc.stdout.split("\0") if p]
+    return sorted(hits)
 
 
 def _history_key(path: str) -> str | None:
@@ -605,7 +578,10 @@ def test_retired_template_names_only_in_history():
             problems.append(f"unexplained reference: {path}")
         else:
             keys_hit.add(key)
+    unfetched = dev_unfetched(_REPO)
     for key in _RETIRED_TEMPLATE_HISTORY:
+        if unfetched and key.startswith(".dev/"):
+            continue  # those files are in the submodule that is not fetched
         if key not in keys_hit:
             problems.append(f"stale key, no tracked hit: {key}")
     for key, reason in _RETIRED_TEMPLATE_HISTORY.items():

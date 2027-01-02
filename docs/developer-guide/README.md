@@ -59,7 +59,6 @@ This Developer Guide provides documentation for understanding SuperClaude's cont
 - [Branch Roles and the Release Pipeline](release-pipeline.md): the three branch roles, the staging branch, and the chain `/sc:release-prep`, `/sc:release-testing` and `/sc:release` (the model behind the procedure above)
 - [pr-submit Merge Guard and `--frozen-head`](pr-submit-merge-guard.md): how `/sc:pr-submit` holds a pull request as a draft until one final decision, and the frozen-head form
 - [Test Suite Layout and CI](test-suite-and-ci.md): how `tests/` is laid out, which tests pin text byte for byte and what CI runs
-- [The Plugin Mirror](plugin-mirror.md): what `plugins/superclaude/` holds, which files a test ties to the source, and what to do when a source primitive changes
 - [The Pragmatic Output Style and Its Generated Helper](pragmatic-helper-style.md): why the style has a generated 9,600-character helper and the gates that keep it current
 - [Orca run-use Test](orca-run-use-test.md): isolated manual test of switching a bound terminal between Runs, with the [result record](orca-run-use-test-result.md)
 - [Branch Protection](branch-protection.md): the rulesets that make `master` and `integration` pull-request-only, with apply, check and break-glass commands; a fourth ruleset file, `protect-staging.json`, is applied by an admin when the staging branch is created
@@ -73,7 +72,6 @@ This Developer Guide provides documentation for understanding SuperClaude's cont
 - [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md): how the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (added after tag `v6.1.0`; in tag `v6.4.0`)
 - [Coordinator Standing Session: Interface for the Coder Script](coordinator-standing-interface.md): what `superclaude coordinator-standing` answers after a restart, its call line, output, reason codes and exit codes (interface version 1; added in 6.4.1)
 - [Private Repository Protection: Decision Record](private-repo-protection-decision.md): the issue 839 decision on how private repositories get protection (revision 2: option C, accept no protection, chosen 2026-12-14; not yet posted or confirmed on the issue)
-- [Git Standards and Repository Protocols](git-standards-protocols.md): imported from another project and not IronClaude's process; do not follow it (see the [Documentation Index](documentation-index.md))
 
 ## Key Framework Concepts
 

@@ -32,7 +32,7 @@ stage's files before the next stage starts. All files sit in the request's `outp
 - Mark every stage: `contract --run <dir> --stage <name> --status running`, then `done`, `skipped`
   or `failed`. With `done`, pass `--context <agent id>` for the agent that ran it: the claim check
   refuses a verifier without these lines.
-- Before each model call, reserve it with `models-ledger`, with the `call_cap` of the run state.
+- Before each model call, reserve it with `models-ledger`, with the `call_cap` of the run state and `--agent <agent name, without .md>`.
   `--picker-id` is the `model` line of the agent's file. `--requested-model` is the model
   `panel-resolution.json` gives the seat; for an agent whose file names a shared name instead of
   one model (`haiku`, a tier), pass the picker id as `--requested-model` too.

@@ -1,6 +1,6 @@
 # IronClaude Flags Guide 🏁
 
-**Flags do not activate automatically.** No keyword or pattern matching runs in code, and mode files under `src/superclaude/modes/` are not installed or loaded automatically. A mode flag such as `--brainstorm` is a hint Claude may honour. Where this page says a flag "auto-activates" or lists "Auto-Triggers", it describes when Claude is guided to apply it from your request, not code that switches it on.
+**Flags do not activate automatically.** No keyword or pattern matching runs in code, and no mode files ship. A mode flag such as `--brainstorm` is a hint Claude may honour. Where this page says a flag "auto-activates" or lists "Auto-Triggers", it describes when Claude is guided to apply it from your request, not code that switches it on.
 
 Most flags on this page are hints Claude may honour; the System Flags section lists real `superclaude` terminal options. A command's own options are defined in its file under `~/.claude/commands/sc/` (listed in the [Commands Reference](commands.md)); a flag that a command does not list may be ignored or rejected, so check there before passing one.
 
@@ -166,7 +166,7 @@ The full guide is [brainstorm.md](brainstorm.md).
 
 > This table lists the most-used flags. For the full surface (promotion controls, `--coverage-floor`, tier pins, MCP toggles, etc.) read `~/.claude/commands/sc/reflect.md` or see the `/sc:reflect` command reference.
 
-**CLI wrapper:** The `superclaude reflect run` CLI wrapper layers auto-fix flags on top of this skill surface, `--fix/--no-fix`, `--max-fix-iterations`, and `--base`, and flips `--promote` on by default. It has 17 options besides `--help`; the Tier 2 ones are `--transport openai_compat|stub` (default `openai_compat`), `--reviewers N` (default `3`), `--reachability/--no-reachability` (default on), `--isolate-reviewers/--no-isolate-reviewers` (default off) and `--tier2-fallback/--no-tier2-fallback` (default on); `--timeout` defaults to 3600 seconds. They are described in [the commands reference](commands.md#superclaude-reflect-run-cli-auto-fix-wrapper). See [docs/guides/reflect-cli-tools-guide.md](../guides/reflect-cli-tools-guide.md) for the full CLI surface.
+**CLI wrapper:** The `superclaude reflect run` CLI wrapper layers its own flags on top of this skill surface, `--fix/--no-fix`, `--max-fix-iterations`, and `--base`, and has a `--promote` flag that defaults to on. On the current review route (every CLI run) a reviewer's regression or drift finding halts the check, but no remediation plan is written there, so `--fix` only prints a warning and nothing is fixed. `--depth`, `--promote` / `--no-promote`, `--reachability` / `--no-reachability` and `--max-fix-iterations` have no effect on this command, which never promotes the task; a run says so when you type one. That route sends the task file and the change itself to the configured external reviewer models, leaving out files whose names mark them as secrets. It has 17 options besides `--help`; the Tier 2 ones are `--transport openai_compat|stub` (default `openai_compat`), `--reviewers N` (default `3`), `--reachability/--no-reachability` (default on), `--isolate-reviewers/--no-isolate-reviewers` (default off) and `--tier2-fallback/--no-tier2-fallback` (default on); `--timeout` defaults to 3600 seconds. They are described in [the commands reference](commands.md#superclaude-reflect-run-cli-wrapper). See [docs/guides/reflect-cli-tools-guide.md](../guides/reflect-cli-tools-guide.md) for the full CLI surface.
 
 **Legacy grammar (preserved for v1 callers):**
 
@@ -223,7 +223,7 @@ Operations: `status`, `add <path>...`, `commit [<path>...]`, `branch [list | cre
 | `--monitor` | Autonomy ceiling | `0` (open the PR only), `1`, `2`, `3` (default `3`) |
 | `--pr` | Attach to an existing PR instead of opening one | PR number |
 | `--resume` | Rebuild state from a run log | Path to `monitor-run-<N>.jsonl` |
-| `--max-rounds` | Remediation cycles | Number (default `4`, hard cap `6`) |
+| `--max-rounds` | Remediation cycles; at monitor `3` one extra Medium-only fix push may follow the last round | Number (default `4`, hard cap `6`) |
 | `--conflict-max-tier` | Highest merge-conflict tier permitted, subject to the monitor ceiling | `0` (default: detect and report only), `1` (also root `uv.lock` regeneration, opt-in), `2` (also initial intent-based text/tree resolution at monitor `3`) |
 | `--merge-guard` | Hold the PR as a draft from create or attach until the final decision, at monitor `3` only | `draft` (default), `off` |
 | `--frozen-head` | Review a PR whose head must not change: caps the effective monitor at `1` (`0` stays `0`), forces the conflict tier to `0` and skips the plan gate; no edit, commit, push, reply, resolve, re-trigger or draft change | Switch with no value (default off); type it with `--monitor 3`; the run log records the freeze, so `--resume` keeps it |
@@ -320,7 +320,7 @@ A person, or the coordinator after the person's yes for that exact worktree (nev
 
 ### Coordinator Command (`/sc:coordinator`)
 
-No flags: any argument prints the usage block and stops with nothing written. Operator only, and a skeleton: only Wave 0 (load the running Orca's orchestration guide) is built. See [the commands reference](commands.md#sccoordinator---project-coordinator-session-skeleton).
+No flags: any argument prints the usage block and stops with nothing written. Operator only, and a skeleton: Wave 0 (the guide loader), the Run rule step, the Decide step of Wave 5 and the result block of Wave 9 are built; the other steps are placeholders. See [the commands reference](commands.md#sccoordinator---project-coordinator-session-skeleton).
 
 ### Spec Panel Stoprule Command Flags (`/sc:spec-panel-stoprule`, experimental)
 

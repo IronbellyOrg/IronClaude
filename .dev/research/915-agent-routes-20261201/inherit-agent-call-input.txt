@@ -1,2 +1,0 @@
-{"description":"Route test agent","prompt":"say OK","subagent_type":"routes915-inherit"}
-{"description":"Route test agent","prompt":"say OK","subagent_type":"routes915-nomodel"}

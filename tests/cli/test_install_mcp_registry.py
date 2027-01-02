@@ -1,8 +1,5 @@
 """Focused contracts for pinned, compatibility-preserving MCP registry entries."""
 
-import json
-import shlex
-from pathlib import Path
 from types import SimpleNamespace
 
 from superclaude.cli import install_mcp
@@ -38,32 +35,6 @@ def test_removed_mcp_servers_are_not_in_registry():
         "serena",
     ):
         assert name not in install_mcp.MCP_SERVERS
-
-
-def test_distributable_mcp_templates_match_pinned_registry_commands():
-    root = Path(__file__).resolve().parents[2]
-    expected = {
-        "morphllm.json": ["-y", "@morphllm/morphmcp"],
-    }
-    server_names = {
-        "morphllm.json": "morphllm-fast-apply",
-    }
-
-    for base in (
-        root / "src/superclaude/mcp/configs",
-        root / "plugins/superclaude/mcp/configs",
-    ):
-        for filename, args in expected.items():
-            template = json.loads((base / filename).read_text())
-            server_name = server_names[filename]
-            server = template[server_name]
-            assert server["args"] == args
-            assert [server["command"], *server["args"]] == shlex.split(
-                install_mcp.MCP_SERVERS[server_name]["command"]
-            )
-            if filename == "morphllm.json":
-                assert "@morph-llm/morph-fast-apply" not in json.dumps(template)
-                assert "/home/" not in server["args"]
 
 
 def test_auggie_global_binary_reconciles_stale_version(monkeypatch):

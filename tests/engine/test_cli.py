@@ -182,8 +182,8 @@ def test_the_real_module_set_passes_validate_and_keeps_its_order():
 
     registry.validate(
         specs
-    )  # raises nothing: 100 + 45 + 60 + 30 is within the tick budget
-    assert [s.name for s in specs] == ["sweep", "asks", "coord_watch"]
+    )  # raises nothing: 100 + 45 + 60 + 65 + 30 is within the tick budget
+    assert [s.name for s in specs] == ["sweep", "asks", "coord_watch", "unstick"]
 
 
 def test_tick_module_asks_is_no_longer_a_usage_error_and_runs_the_sweep_it_needs(
@@ -449,10 +449,11 @@ def status_json(where):
     return json.loads(result.stdout)
 
 
-def test_status_lists_exactly_the_three_modules(where):
+def test_status_lists_exactly_the_four_modules(where):
     body = status_json(where)
 
-    sweep, asks, watch = body["modules"]
+    sweep, asks, watch, unstick = body["modules"]
+    assert unstick["name"] == "unstick"
     assert (watch["name"], watch["trigger"], watch["cadence_s"]) == (
         "coord_watch",
         "engine-tick",
@@ -471,7 +472,7 @@ def test_status_lists_exactly_the_three_modules(where):
     )
     # issue 1399: the ask relay is a tick module, so it has a state record and health like the others
     assert asks["state"] is None and asks["health"]["healthy"] is False
-    assert len(body["modules"]) == 3
+    assert len(body["modules"]) == 4
 
 
 def test_status_writes_nothing_and_takes_no_lock(where, monkeypatch):
@@ -646,13 +647,18 @@ def test_status_workspace_with_one_project_prints_one_block(where, wspace):
 
     [project] = body["projects"]
     assert project["root"] == str(a)
-    assert [m["name"] for m in project["modules"]] == ["sweep", "asks", "coord_watch"]
+    assert [m["name"] for m in project["modules"]] == [
+        "sweep",
+        "asks",
+        "coord_watch",
+        "unstick",
+    ]
     assert 90 <= project["modules"][0]["age_s"] < 150
     assert project["modules"][1]["age_s"] is None
     lines = text.splitlines()
     assert lines[0] == f"project: {a}"
     assert f"last_attempt_finished_at={finished} age=" in lines[1]
-    assert len(lines) == 4
+    assert len(lines) == 5
 
 
 def test_status_workspace_with_many_projects_prints_a_block_each(where, wspace):
@@ -717,16 +723,14 @@ def test_status_workspace_never_runs_a_planted_orca(
         "elsewhere": clone(tmp_path, "elsewhere"),
     }[planted_in]
     marker = tmp_path / "ran-the-planted-orca"
-    planted = folder / "orca"
+    planted = folder / "orca-ide"
     planted.write_text(
         f"#!/bin/sh\n/bin/touch {marker}\necho '{{}}'\n", encoding="utf-8"
     )
     planted.chmod(0o755)
     trusted = tmp_path / "trusted-bin"
     trusted.mkdir()
-    monkeypatch.delenv(
-        "ORCA_CLI_COMMAND"
-    )  # the default lookup: orca-ide, then orca, on PATH
+    monkeypatch.delenv("ORCA_CLI_COMMAND")  # the default lookup: orca-ide, on PATH
     monkeypatch.setenv("PATH", os.pathsep.join([".", str(folder), str(trusted)]))
     monkeypatch.chdir(folder)
 
@@ -759,12 +763,14 @@ def test_status_root_output_is_byte_identical_to_the_task_8_output(where, monkey
         f"reason_code=send_refused last_attempt_finished_at={done} age=30s\n"
         "asks: trigger=engine-tick cadence_s=300 UNHEALTHY (no state file)\n"
         "coord_watch: trigger=engine-tick cadence_s=300 UNHEALTHY (no state file)\n"
+        "unstick: trigger=engine-tick cadence_s=300 UNHEALTHY (no state file)\n"
     )
     body = json.loads(as_json.stdout)
     assert list(body) == ["checked_at", "modules", "root", "schema_version"]
     assert (body["checked_at"], body["root"]) == (iso_utc(NOW), str(where.root))
     assert as_json.stdout.endswith("\n") and as_json.stdout.count("\n") == 1
-    sweep, asks, watch = body["modules"]
+    sweep, asks, watch, unstick = body["modules"]
+    assert unstick["name"] == "unstick"
     assert sweep == {
         "name": "sweep",
         "trigger": "engine-tick",

@@ -55,3 +55,25 @@ def test_reopened_producers_require_discriminator_pairs(tmp_path: Path) -> None:
     p.rows[0]["surviving"] = "no"
     md = write_producers_md(p, tmp_path / "producers.md")
     assert check_rows("indistinguishable: P1", md)["invalid"]
+
+
+def test_insufficient_verdict_and_pair_budget() -> None:
+    head = "**discriminator-required**: yes  verdict: insufficient\n"
+    assert check_rows(head, PRODUCERS)["verdict"] is None
+    rows = "".join(f"| p{i}-exact | 1 | 0 |\n| p{i}-ref | 0 | 0 |\n" for i in range(9))
+    table = "| row | a | b |\n|---|---|---|\n" + rows
+    assert check_rows("probe-rows-truncated: 1\n" + table, PRODUCERS)["invalid"]
+    two = (
+        PRODUCERS + "| P2 | a.sh:2 | y | return | before | yes | y | surviving=yes |\n"
+    )
+    one = "| row | a | b |\n|---|---|---|\n| P1-exact | 1 | 0 |\n| P1-ref | 0 | 0 |\n"
+    assert check_rows(one, two)["invalid"]
+
+
+def test_a_truncation_header_does_not_excuse_missing_pairs() -> None:
+    nine = PRODUCERS + "".join(
+        f"| P{i} | a.sh:{i} | y | return | before | yes | y | surviving=yes |\n"
+        for i in range(2, 10)
+    )
+    one = "| row | a | b |\n|---|---|---|\n| P1-exact | 1 | 0 |\n| P1-ref | 0 | 0 |\n"
+    assert check_rows("probe-rows-truncated: 1\n" + one, nine)["invalid"]

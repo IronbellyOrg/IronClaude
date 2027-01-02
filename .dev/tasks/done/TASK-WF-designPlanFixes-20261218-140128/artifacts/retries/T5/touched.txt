@@ -1,2 +1,0 @@
-src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh
-tests/skills/test_release_testing_build_template.py

@@ -14,7 +14,6 @@ import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -154,15 +153,12 @@ class OrcaFake:
     def __call__(self, *args, timeout=10.0):
         from superclaude.cli.sweep import probes
 
-        check = getattr(probes, "check_orca_argv", None)
-        if check is not None:  # added by item 8.10; the real seam checks first
-            check(tuple(args))
+        probes.check_orca_argv(tuple(args))  # the real seam checks first
         self.calls.append({"args": tuple(args), "timeout": timeout})
         kind, data, reason = self.responses.get(
             tuple(args), ("call_failed", None, "no canned response")
         )
-        factory = getattr(probes, "OrcaResult", None) or SimpleNamespace
-        return factory(kind=kind, data=data, reason=reason)
+        return probes.OrcaResult(kind=kind, data=data, reason=reason)
 
 
 @pytest.fixture
@@ -410,3 +406,9 @@ def reads(monkeypatch) -> list[int]:
         raising=False,
     )
     return log
+
+
+@pytest.fixture(autouse=True)
+def no_real_state_folder(tmp_path_factory, monkeypatch):
+    """A test that collects saves readings: never in the person's own state folder."""
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path_factory.mktemp("state")))

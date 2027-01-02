@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import time
@@ -9,7 +10,9 @@ import time
 import pytest
 
 from superclaude.cli.issue_watch import runner as runner_mod
+from superclaude.cli.issue_watch.launch import OrcaLauncher
 from superclaude.cli.issue_watch.runner import (
+    LAUNCH_STDERR_CAP_BYTES,
     STDERR_CAP_BYTES,
     CommandResult,
     SubprocessRunner,
@@ -224,3 +227,17 @@ def test_real_child_timeout_returns_quickly__nfr008():
     assert result.timed_out is True
     assert result.returncode is None
     assert elapsed < 4.0
+
+
+def test_only_the_launch_runner_keeps_a_long_stderr(tmp_path):
+    """A real child: an operation id past byte 500 of the launch reply on stderr is read."""
+    reply = json.dumps({"pad": "y" * 600, "result": {"operationId": "op-long-0001"}})
+    launcher_cli = tmp_path / "launcher"
+    launcher_cli.write_text(f"#!/bin/sh\necho '{reply}' >&2\nexit 1\n")
+    launcher_cli.chmod(0o700)
+    launcher = OrcaLauncher(SubprocessRunner(LAUNCH_STDERR_CAP_BYTES))
+    prompt = "/sc:issue --claim 9 --pipeline none --stage research"
+    got = launcher.launch(str(launcher_cli), tmp_path, prompt, 30.0)
+    assert got.operation_id == "op-long-0001"
+    short = SubprocessRunner().run([str(launcher_cli)], 30).stderr
+    assert len(short) == STDERR_CAP_BYTES

@@ -1,3 +1,0 @@
-$ uv run ruff format --check src/ tests/
-2480 files already formatted
-rc=0

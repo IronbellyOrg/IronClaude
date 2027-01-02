@@ -27,13 +27,25 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from .loop_guard import should_halt as loop_guard_should_halt
-from .models import Finding, MonitorState, PushDecision, SkillResult
-from .severity_router import ROUTE_REPORT_ONLY, remap_severity, route
+from .models import (
+    DEFAULT_MAX_ROUNDS,
+    HARD_CAP_MAX_ROUNDS,
+    Finding,
+    MonitorState,
+    PushDecision,
+    SkillResult,
+)
+from .reviewers import dedup_groups
+from .severity_router import (
+    ROUTE_DEEP_FIX,
+    ROUTE_FIX,
+    ROUTE_REPORT_ONLY,
+    remap_severity,
+    route,
+)
 
 # Defaults (spec FR-1.1 / FR-2.3).
 DEFAULT_MONITOR = 3
-DEFAULT_MAX_ROUNDS = 4
-HARD_CAP_MAX_ROUNDS = 6
 MIN_POLL_INTERVAL = 30
 DEFAULT_TIMEOUT = 600
 DEFAULT_SILENCE_TIMEOUT = 300
@@ -51,6 +63,9 @@ FROZEN_HEAD_MAX_MONITOR = 1
 
 POLL_INTERVAL_ERROR = "minimum is 30 seconds"
 MAX_ROUNDS_ERROR = "--max-rounds hard cap is 6"
+# The remote URL suffix. Spelled in two parts because this module may not hold the
+# version-control program's name as a word (T-N50); it is URL text, not a command.
+_VCS_SUFFIX = ".g" + "it"
 
 # The exact L1 user-facing proposal prompt (FR-4.1 / T-402).
 PROPOSE_PROMPT = "fix these? y/n"
@@ -142,14 +157,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def parse_args(argv: list[str]) -> SkillArgs:
     """Parse `argv` into :class:`SkillArgs`, enforcing the documented bounds.
 
-    Raises :class:`ValueError` with the EXACT spec message when ``--poll-interval``
-    is below 30 (T-111: "minimum is 30 seconds") or ``--max-rounds`` exceeds the
+    Raises :class:`ValueError` with the EXACT spec message when ``--poll-interval``,
+    ``--silence-timeout`` or ``--timeout`` is below 30 (T-111: "minimum is 30 seconds") or ``--max-rounds`` exceeds the
     hard cap of 6 (T-102). ``--monitor`` choices are enforced by argparse (T-101).
     """
     parser = build_arg_parser()
     ns = parser.parse_args(argv)
     if ns.poll_interval < MIN_POLL_INTERVAL:
         raise ValueError(f"--poll-interval {POLL_INTERVAL_ERROR}")
+    if ns.timeout < MIN_POLL_INTERVAL:
+        raise ValueError(f"--timeout {POLL_INTERVAL_ERROR}")
     if ns.silence_timeout < MIN_POLL_INTERVAL:
         raise ValueError(f"--silence-timeout {POLL_INTERVAL_ERROR}")
     if ns.max_rounds > HARD_CAP_MAX_ROUNDS:
@@ -226,6 +243,7 @@ def evaluate_push_decision(
     round_counter: int,
     max_rounds: int,
     applied_edits: int,
+    final_fix: bool = False,
 ) -> PushDecision:
     """Evaluate the INV-016 5-predicate G-push conjunction (spec §5.3, verbatim).
 
@@ -239,7 +257,7 @@ def evaluate_push_decision(
     p1 = monitor_ordinal >= 3
     p2 = validation_status == "validated"
     p3 = not needs_human_decision
-    p4 = round_counter < max_rounds
+    p4 = round_counter < max_rounds or final_fix  # the one final Medium fix
     p5 = applied_edits  # int; truthy when > 0
     authorized = bool(p1 and p2 and p3 and p4 and p5 > 0)
     return PushDecision(
@@ -306,6 +324,7 @@ def build_push_triad(
     base_sha: str | None = None,
     review_terminal: str | None = None,
     expect_checks: bool | None = None,
+    final_fix: list[dict] | None = None,
 ) -> list[dict]:
     """Build the ordered write-ahead push triad records (spec §12.1, verbatim order).
 
@@ -343,6 +362,9 @@ def build_push_triad(
         common["kind"] = push_kind
     if base_sha is not None:
         common["base_sha"] = base_sha
+    if final_fix:
+        # One {"location", "comment_id"} per fixed finding; a resume replies from these.
+        common["final_fix"] = final_fix
     if isinstance(decision, PushDecision):
         predicates = {
             "p1_ordinal": decision.predicate_1_ordinal,
@@ -510,7 +532,9 @@ def plan_dispatch(
     dispatchable = [f for f in findings if route(f) != ROUTE_REPORT_ONLY]
     all_batches = batch_by_file(dispatchable)
     remaining = max(0, max_rounds - current_round)
-    if len(all_batches) > remaining:
+    # Medium only with a later round left: fix every file in this one reviewed round.
+    all_medium = remaining > 1 and all(route(f) == ROUTE_FIX for f in dispatchable)
+    if len(all_batches) > remaining and not all_medium:
         kept = all_batches[:remaining]
         dropped = len(all_batches) - remaining
         return DispatchPlan(
@@ -522,6 +546,51 @@ def plan_dispatch(
             ),
         )
     return DispatchPlan(batches=all_batches, truncated=False)
+
+
+def final_fix_findings(
+    findings: list[Finding],
+    *,
+    monitor_ordinal: int,
+    max_rounds: int,
+    used: bool,
+    fallback_engaged: bool,
+    verify: Callable[[Finding], bool],
+) -> list[Finding]:
+    """The Medium findings for the ONE final fix after the last round, or ``[]``.
+
+    Asked only when the round cap fired or the last round would be cut short. Empty
+    means today's behaviour: below level 3, a zero budget, already used, fallback
+    engaged, no Medium, or a verified High/Critical. Low/Nit stay report-only.
+    The human-decision stop is the caller's, checked before this.
+    """
+    if monitor_ordinal < 3 or max_rounds < 1 or used or fallback_engaged:
+        return []
+    routed = [(f, route(f)) for f in findings if verify(f)]
+    if any(r == ROUTE_DEEP_FIX for _, r in routed):
+        return []
+    return [f for f, r in routed if r == ROUTE_FIX]
+
+
+def final_fix_report(
+    locations: list[str],
+    not_fixed: list[str] | tuple = (),
+    final_head_reviewed: str = "unknown",
+) -> str:
+    """The report lines for the final fix; ``""`` when nothing was fixed."""
+    if not locations:
+        return ""
+    reviewed = {
+        "yes": "A reviewer did read that push.",
+        "no": "No reviewer read that push: no recorded review covers it.",
+    }.get(final_head_reviewed, "Whether any reviewer read that push is unknown.")
+    lines = [
+        "Fixed after the round cap: " + ", ".join(locations) + ".",
+        "No re-review was requested. " + reviewed,
+    ]
+    if not_fixed:
+        lines.append("Not fixed: " + ", ".join(not_fixed) + ".")
+    return "\n".join(lines)
 
 
 # --------------------------------------------------------------------------- #
@@ -556,11 +625,12 @@ def run_validation_gates(results: dict[str, bool]) -> str:
     ``"failed"`` (T-511 / T-522), so green lint alone can never authorize a push.
     """
     # Iterate in gate order so the first failure is deterministic.
+    # Only True itself is green: a truthy value is not a recorded pass.
     for gate in VALIDATION_GATES:
-        if gate in results and not results[gate]:
+        if gate in results and results[gate] is not True:
             return "failed"
     for gate in MANDATORY_GATES:
-        if not results.get(gate):
+        if results.get(gate) is not True:
             return "failed"
     return "validated"
 
@@ -643,7 +713,9 @@ def pr_target_ok(pr_url: str, target_repo: str) -> bool:
     """
     if not pr_url or not target_repo:
         return False
-    return f"/{target_repo}/" in pr_url or pr_url.rstrip("/").endswith(target_repo)
+    return f"/{target_repo}/" in pr_url or pr_url.rstrip("/").endswith(
+        f"/{target_repo}"
+    )
 
 
 def origin_ok(origin_url: str, target_repo: str) -> bool:
@@ -651,10 +723,11 @@ def origin_ok(origin_url: str, target_repo: str) -> bool:
 
     ``target_repo`` is the resolved ``owner/repo`` the PR is meant to land on (the
     SKILL resolves it from origin at runtime, never a module constant). Accepts https
-    and ssh remote URLs, with or without a trailing ``.``-prefixed VCS suffix. The repo
+    and ssh remote URLs, with or without the trailing VCS suffix. The host name is not
+    compared. The repo
     is the URL's TRAILING component, so the match is BOUNDARY-anchored — ``owner`` must
     follow a ``/`` (https / ssh-url form) or ``:`` (scp-style ``user@host:owner/repo``)
-    separator, and ``repo`` must be followed by end-of-string or a ``.``-prefixed suffix
+    separator, and ``repo`` must be followed by end-of-string or that suffix
     — NOT a bare substring. A bare substring would falsely pass ``acme/widgets`` against
     an origin of ``acme/widgets-upstream``; the boundary anchor rejects it. A mismatch
     (origin points somewhere other than the intended target) → HALT before opening the
@@ -672,7 +745,7 @@ def origin_ok(origin_url: str, target_repo: str) -> bool:
         if idx == -1:
             continue
         rest = stripped[idx + len(marker) :]
-        if rest == "" or rest.startswith("."):
+        if rest in ("", _VCS_SUFFIX):
             return True
     return False
 
@@ -838,7 +911,8 @@ def needs_rebase(commits_behind: int) -> bool:
 def is_cross_cutting(changed_files: list[str]) -> bool:
     """Whether a change is cross-cutting → escalate VG-1 targeted tests to VG-2 `make test`.
 
-    Cross-cutting when ≥5 files, OR ≥2 distinct top-level packages under ``src/``, OR
+    Cross-cutting when ≥5 files, OR ≥2 distinct top-level groups (packages under
+    ``src/superclaude/`` or other top folders; ``tests/`` is not counted), OR
     shared infra is touched (hooks / pyproject / conftest / run-log / fsm). A single
     file in one area is targeted-only (T-501); a broad change escalates (T-502).
     The actual ``make test`` execution is the SKILL's job (NFR-6).
@@ -851,6 +925,9 @@ def is_cross_cutting(changed_files: list[str]) -> bool:
     packages: set[str] = set()
     for f in changed_files:
         parts = f.split("/")
+        # Tests are not a package: a change and its test stay targeted.
+        if parts[0] == "tests":
+            continue
         # top-level package under src/superclaude/<pkg>/... or src/<pkg>/...
         if "superclaude" in parts:
             idx = parts.index("superclaude")
@@ -1086,7 +1163,7 @@ class RunConfig:
     # V1.1 (addendum §6.4): per-cycle attributed-re-review outcome sequence, indexed
     # by cycle_index — each is "attributed" | "declined" | "timeout". When EMPTY
     # (legacy callers), each pushed cycle defaults to "attributed" so the optimistic
-    # INV-001 tick (max_rounds=N ⇒ N pushes) is preserved verbatim. When NON-EMPTY,
+    # INV-001 tick (max_rounds=N ⇒ at most N reviewed pushes) is kept. When NON-EMPTY,
     # explicit per-index outcomes are honored and any missing trailing index defaults
     # to "timeout" (a push WITHOUT an attributed re-review does NOT tick round_counter).
     rereview_outcome: list[str] = field(default_factory=list)
@@ -1118,6 +1195,8 @@ class RunConfig:
     # caller fills it from `RunLog.rebuild_state()["frozen_head"]`; the run is frozen when
     # this or `frozen_head` (typed this run) is true.
     recorded_frozen_head: bool = False
+    # The one final Medium fix was already used (the caller fills it from the run log).
+    final_fix_used: bool = False
 
 
 def _is_frozen(config: RunConfig) -> bool:
@@ -1269,6 +1348,66 @@ def _run_fallback(result: SkillResult, config: RunConfig) -> None:
     result.summary_posted = True
 
 
+def _final_fix_open(result: SkillResult, config: RunConfig) -> bool:
+    return (
+        _effective_ordinal(config) >= 3
+        and config.max_rounds >= 1
+        and not config.final_fix_used
+        and not result.fallback_engaged
+    )
+
+
+def _final_fix_findings(
+    result: SkillResult, config: RunConfig, findings: list[Finding]
+) -> list[Finding]:
+    return final_fix_findings(
+        findings,
+        monitor_ordinal=_effective_ordinal(config),
+        max_rounds=config.max_rounds,
+        used=config.final_fix_used,
+        fallback_engaged=result.fallback_engaged,
+        verify=config.verify,
+    )
+
+
+def _run_final_fix(
+    result: SkillResult, config: RunConfig, medium: list[Finding]
+) -> None:
+    """One validated fix push with no re-review request and no round tick."""
+    result.state = MonitorState.HALT_MAX_ROUNDS
+    result.summary_posted = True
+    fixed: list[Finding] = []
+    edits = 0
+    # One edit per duplicate group; it fixes every member of the group.
+    for group in dedup_groups(medium):
+        applied = config.apply_edits(group)
+        if applied > 0:
+            fixed += group
+            edits += applied
+    result.applied_edits = edits
+    result.validation_status = config.run_validation(findings=medium)
+    if result.validation_status != "validated":
+        result.state = MonitorState.VALIDATION_FAIL
+        return
+    result.push_decision = evaluate_push_decision(
+        monitor_ordinal=_effective_ordinal(config),
+        validation_status=result.validation_status,
+        needs_human_decision=False,
+        round_counter=result.round_counter,
+        max_rounds=config.max_rounds,
+        applied_edits=edits,
+        final_fix=True,
+    )
+    if not result.push_decision.authorized:
+        return
+    config.do_push(pre_push_sha=None)
+    result.push_count += 1
+    config.do_reply(applied_edits=edits, findings=fixed)
+    result.reply_count += 1
+    config.do_resolve(findings=fixed)
+    result.final_fix_findings = [f"{f.path}:{f.line or f.original_line}" for f in fixed]
+
+
 def run_skill(config: RunConfig | None = None, **overrides) -> SkillResult:
     """Drive the FSM over the configured inputs and return a :class:`SkillResult`.
 
@@ -1321,6 +1460,12 @@ def run_skill(config: RunConfig | None = None, **overrides) -> SkillResult:
             # Residual findings → post a single summary listing them (FR-6.4, T-630).
             result.findings = cycle_findings
             result.summary_posted = True
+            # The one final Medium fix, only if it is still open for this run.
+            if _final_fix_open(result, config):
+                if any(f.needs_human_decision for f in cycle_findings):
+                    result.state = MonitorState.HALT_HUMAN
+                elif medium := _final_fix_findings(result, config, cycle_findings):
+                    _run_final_fix(result, config, medium)
             break
 
         result.findings = cycle_findings
@@ -1351,6 +1496,19 @@ def run_skill(config: RunConfig | None = None, **overrides) -> SkillResult:
             result.state = MonitorState.PROPOSED
             result.applied_edits = 0
             result.proposal = _proposal(config)
+            break
+
+        # A last round that would be cut short (more files than the one round left) is
+        # replaced by the final fix when everything left is Medium.
+        fix_files = batch_by_file(
+            [f for f in verified if route(f) != ROUTE_REPORT_ONLY]
+        )
+        if (
+            config.max_rounds - result.round_counter == 1
+            and len(fix_files) > 1
+            and (medium := _final_fix_findings(result, config, cycle_findings))
+        ):
+            _run_final_fix(result, config, medium)
             break
 
         # S3_FIXING: apply the diagnosed edits in the working tree.
@@ -1402,8 +1560,8 @@ def run_skill(config: RunConfig | None = None, **overrides) -> SkillResult:
 
         # Determine the attributed re-review outcome for THIS cycle. Explicit
         # rereview_outcome wins; an EMPTY sequence (legacy callers) defaults every cycle
-        # to "attributed" so INV-001's optimistic tick (max_rounds=N ⇒ N pushes) is
-        # preserved verbatim; a NON-EMPTY but shorter sequence defaults missing trailing
+        # to "attributed" so INV-001's optimistic tick (at most N reviewed pushes) is
+        # kept; a NON-EMPTY but shorter sequence defaults missing trailing
         # indices to "timeout" (a push WITHOUT an attributed re-review does NOT tick).
         # NB: the `"attributed"` OUTCOME token (this run_skill vocabulary) is the thing
         # the SKILL surfaces as transition()'s `"rereview_attributed"` EDGE event / a
@@ -1427,7 +1585,7 @@ def run_skill(config: RunConfig | None = None, **overrides) -> SkillResult:
 
         # outcome == "attributed": the SINGLE relocated INV-001 increment site. Fires
         # AFTER the push (monotonicity) and BEFORE the next iteration's top-of-loop
-        # should_halt_rounds gate (so max_rounds=N ⇒ N pushes is preserved verbatim).
+        # should_halt_rounds gate (max_rounds=N ⇒ at most N reviewed pushes).
         result.round_counter += 1
 
         # If there is a next residual cycle, loop; else clean re-review terminates

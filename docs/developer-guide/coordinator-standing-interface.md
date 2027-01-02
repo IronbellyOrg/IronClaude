@@ -69,7 +69,7 @@ One JSON object on one line:
 | `worktree-missing` | `wait` | a record exists and the Coordinator worktree is missing; a person decides |
 | `marker-spent` | `wait` | the creation marker is spent and no session has appeared (a failed launch lands here) |
 | `saved-evidence-blocks-create` | `ambiguous` | no record, nothing connected, no marker, but saved conversations or tab records exist for the Coordinator folder |
-| `identity-check-failed` | `ambiguous` | one matched terminal, no record, and its title is not `COORD-<Repo>` or `COORD-<Repo>-<digits>` (compared case-insensitively) |
+| `identity-check-failed` | `ambiguous` | one matched terminal, no record, and its title is not `COORD-<Repo>` or `COORD-<Repo>-<digits>` (compared case-insensitively, after dropping one exact ` · Claude Code` ending that Orca adds) |
 | `several-connected-terminals` | `ambiguous` | no record and two or more matched connected terminals |
 | `no-match-for-connected-terminal` | `unknown` | no record and a connected terminal has no tab record |
 | `unreadable-input` | `unknown` | an input could not be read or parsed (terminal list, tab records, record, a terminal row without a handle) |

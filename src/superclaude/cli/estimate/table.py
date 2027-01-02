@@ -15,7 +15,8 @@ Per class (a class key is a pair, issue type plus a complexity word) it holds n,
 
 ``FAMILIES`` lists the class-key families: ``evidence_only`` (issue type plus the recorded complexity word) and
 ``draft_registry`` (issue type plus the structural word ``complex`` or ``not-complex`` that ``classify_paths.py`` wrote
-into each record's ``subsystems``; a claim with no linked merged pull request and no flag label is class ``no-paths``).
+into each record's ``subsystems``; a claim with no linked merged pull request and no flag label, or with a cut file list that does not already
+show ``complex``, is class ``no-paths``).
 A family with an ``applies`` test is skipped for a snapshot whose records lack ``subsystems``. Every table and report
 section loops over the families.
 
@@ -68,7 +69,7 @@ LABELS = {
     "overhead_hours": "overhead hours",
     "overhead_share": "overhead share (overhead / active hours)",
 }
-NO_PATHS = "no-paths"  # a claim with no linked merged pull request and no flag label has no structural word
+NO_PATHS = "no-paths"  # no structural word: no linked merged pull request and no flag label, or a cut file list
 # The ``issue_type`` key of the class of the records with no issue type. It is JSON false: not
 # None (the key of the pooled row) and not a string, so no issue type named in GitHub, whatever
 # its spelling, can equal it, and the lookup (which compares strings) never reads it.
@@ -82,7 +83,13 @@ def structural_class(r):
     """
     sub = r["subsystems"]
     word = classify_paths.structural_of(sub)
-    if word != sub["structural"]:
+    # a record stored before cut file lists lost their word still reads ``not-complex``
+    stored_cut = (
+        word is None
+        and sub["basis"] == "files-truncated"
+        and sub["structural"] == classify_paths.NOT_COMPLEX
+    )
+    if word != sub["structural"] and not stored_cut:
         raise TableError(
             f"{r['record_key']}: stored structural word {sub['structural']!r} differs from the rule ({word!r})"
         )
@@ -698,10 +705,13 @@ def run(folder, families=FAMILIES):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: table.py <snapshot folder>")
-    result = run(sys.argv[1])
-    print(
-        f"table of snapshot {result['snapshot_id']}: {result['counts']['records']} records, "
-        f"{result['counts']['active_authoritative']} with authoritative active hours"
-    )
+    from superclaude.cli.dev_submodule import guard
+
+    with guard():
+        if len(sys.argv) != 2:
+            sys.exit("usage: table.py <snapshot folder>")
+        result = run(sys.argv[1])
+        print(
+            f"table of snapshot {result['snapshot_id']}: {result['counts']['records']} records, "
+            f"{result['counts']['active_authoritative']} with authoritative active hours"
+        )

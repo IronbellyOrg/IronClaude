@@ -15,6 +15,7 @@ import logging
 import os
 import signal
 import subprocess
+import threading
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -72,11 +73,12 @@ class PromptTooLargeForArgv(ValueError):
 class ClaudeProcess:
     """Manages a single claude -p subprocess with signal handling.
 
-    Uses process groups (os.setpgrp) so we can kill the entire
-    child tree on shutdown. CLAUDECODE= env prefix prevents nested
+    Starts the child in its own session (so its own process group) to kill the
+    entire child tree on shutdown. CLAUDECODE= env prefix prevents nested
     session detection. stdout/stderr redirected to files.
 
-    Lifecycle hooks (all optional, default None):
+    Lifecycle hooks (all optional, default None) are an extension point:
+    ``cli/eval/claude_process.py`` passes them through from its callers.
       on_spawn(pid)           — called after Popen in start()
       on_signal(pid, signal)  — called before signal send in terminate()
       on_exit(pid, returncode)— called before _close_handles() in wait()/terminate()
@@ -130,6 +132,8 @@ class ClaudeProcess:
         self._process: Optional[subprocess.Popen] = None
         self._stdout_fh = None
         self._stderr_fh = None
+        self._stdin_thread: Optional[threading.Thread] = None
+        self._stdin_error: Optional[BaseException] = None
 
     def build_command(self) -> list[str]:
         """Build the claude CLI command.
@@ -196,39 +200,58 @@ class ClaudeProcess:
             )
         self._prompt_bytes = prompt_bytes  # consumed by stdin write below
 
-        if self.tool_write_mode:
-            # LLM writes output_file via Write tool; stdout goes to .log
-            self._stdout_fh = open(self.output_file.with_suffix(".log"), "w")
-        else:
-            self._stdout_fh = open(self.output_file, "w")
-        self._stderr_fh = open(self.error_file, "w")
-
         popen_kwargs = {
             "stdin": subprocess.PIPE,
-            "stdout": self._stdout_fh,
-            "stderr": self._stderr_fh,
             "env": self.build_env(env_vars=self._extra_env_vars),
+            "start_new_session": True,
         }
-        if hasattr(os, "setpgrp"):
-            popen_kwargs["preexec_fn"] = os.setpgrp
         # L2 reviewer-isolation: ground the child in the snapshot worktree when set.
         if self.cwd is not None:
             popen_kwargs["cwd"] = str(self.cwd)
 
-        self._process = subprocess.Popen(self.build_command(), **popen_kwargs)
+        try:
+            if self.tool_write_mode:
+                # LLM writes output_file via Write tool; stdout goes to .log
+                self._stdout_fh = open(self.output_file.with_suffix(".log"), "w")
+            else:
+                self._stdout_fh = open(self.output_file, "w")
+            self.error_file.parent.mkdir(parents=True, exist_ok=True)
+            self._stderr_fh = open(self.error_file, "w")
+            self._process = subprocess.Popen(
+                self.build_command(),
+                stdout=self._stdout_fh,
+                stderr=self._stderr_fh,
+                **popen_kwargs,
+            )
+        except BaseException:
+            self._close_handles()
+            raise
 
         # Deliver the prompt via stdin to bypass the Linux MAX_ARG_STRLEN
-        # (128 KB per-argv-entry) kernel ceiling. Deadlock-safe: stdout/stderr
-        # are real file handles, not pipes, so the parent never reads from the
-        # child and a blocked stdin write cannot deadlock.
-        #
-        # Chunked write protects against (a) parent-thread stall on a full
-        # kernel pipe buffer (typically 64 KiB on Linux) by yielding control
-        # between syscalls, (b) EINTR from signal delivery, (c) silent
-        # BrokenPipe masking. Errors are captured in self._stdin_error and
+        # (128 KB per-argv-entry) kernel ceiling. The write runs in a daemon
+        # thread so a child that never reads cannot block start() past the
+        # timeout wait() enforces. Errors are captured in self._stdin_error and
         # surfaced via _log.warning from wait()/terminate().
-        self._stdin_error: Optional[BaseException] = None
-        self._write_prompt_to_stdin(self._prompt_bytes)
+        self._stdin_error = None
+        thread = threading.Thread(
+            target=self._write_prompt_to_stdin,
+            args=(self._prompt_bytes,),
+            daemon=True,
+        )
+        try:
+            thread.start()
+        except BaseException:
+            # No writer means no prompt: do not leave the child waiting for it.
+            if hasattr(os, "killpg"):
+                # The child leads its own group, so this reaches its children too.
+                os.killpg(self._process.pid, signal.SIGKILL)
+            else:
+                self._process.kill()
+            self._process.wait()
+            self._process.stdin.close()
+            self._close_handles()
+            raise
+        self._stdin_thread = thread
 
         if self._on_spawn is not None:
             self._on_spawn(self._process.pid)
@@ -243,6 +266,7 @@ class ClaudeProcess:
         return self._process
 
     _STDIN_CHUNK_SIZE = 64 * 1024  # match typical Linux pipe-buffer size
+    _STDIN_JOIN_SECONDS = 5
 
     def _write_prompt_to_stdin(self, payload: bytes) -> None:
         """Write payload to child stdin in chunks; close stdin in finally.
@@ -251,7 +275,7 @@ class ClaudeProcess:
         (Python's BufferedWriter does not surface InterruptedError reliably
         on partial writes). Closes stdin in finally so claude --print receives
         EOF even on unexpected exception (BrokenPipe, OSError, etc.). Errors
-        land in self._stdin_error rather than propagating out of start().
+        land in self._stdin_error rather than propagating out of the thread.
         """
         if self._process is None or self._process.stdin is None:
             return
@@ -292,14 +316,22 @@ class ClaudeProcess:
             return 124  # match bash timeout exit code
 
         rc = self._process.returncode if self._process.returncode is not None else -1
-        if getattr(self, "_stdin_error", None) is not None:
-            _log.warning(
-                "stdin_error pid=%s err=%r", self._process.pid, self._stdin_error
-            )
+        self._report_stdin_error()
         if self._on_exit is not None:
             self._on_exit(self._process.pid, rc)
         self._close_handles()
         return rc
+
+    def _report_stdin_error(self) -> None:
+        """Join the stdin writer once the child has ended, then log its error."""
+        if self._stdin_thread is not None:
+            self._stdin_thread.join(timeout=self._STDIN_JOIN_SECONDS)
+            if self._stdin_thread.is_alive():
+                _log.warning("stdin writer still running pid=%s", self._process.pid)
+        if self._stdin_error is not None:
+            _log.warning(
+                "stdin_error pid=%s err=%r", self._process.pid, self._stdin_error
+            )
 
     def terminate(self) -> None:
         """Graceful shutdown: SIGTERM, wait 10s, then SIGKILL."""
@@ -340,10 +372,7 @@ class ClaudeProcess:
             self._process.pid,
             self._process.returncode,
         )
-        if getattr(self, "_stdin_error", None) is not None:
-            _log.warning(
-                "stdin_error pid=%s err=%r", self._process.pid, self._stdin_error
-            )
+        self._report_stdin_error()
         if self._on_exit is not None:
             self._on_exit(self._process.pid, self._process.returncode)
         self._close_handles()

@@ -198,7 +198,7 @@ Orchestrate parallel brainstorming via:
    - `skipped` — enrichment not invoked
    - Record as `enrichment_used: [{source, quality_tier}, ...]` in state.
 
-3. **Token budget for enrichment**: ~30000 tokens total cap. Priority order if exceeded: codebase > research-light > research-deep. Truncate by priority.
+3. **Token budget for enrichment**: ~30000 tokens total cap on enrichment material. Priority order if exceeded: codebase > research-light > research-deep. Truncate by priority.
 
 4. **Append enrichment summary** to `seed-brief.md` via Edit tool under new `## Enrichment Context` section (~5000-8000 tokens summary, full artifacts saved separately).
 
@@ -229,24 +229,24 @@ Orchestrate parallel brainstorming via:
    - Templates may reference `{domain}` and `{strategy}` placeholders — NEVER reference the raw user topic string (injection risk per spec §4 Wave 2B step 3)
 
 4. **Serialization with sanitization** (mandatory):
-   - Wrap each instruction in single-quoted strings
+   - Wrap each instruction in double-quoted strings
    - Sanitize all interpolated parameters (`{domain}`, `{strategy}`): strip `,`, `:`, `'`, `"`, and control characters before substitution
-   - Escape any embedded single-quotes in templates as `\'`
-   - Validate the final agent-spec string round-trips through the adversarial parser (per `refs/agent-spec-builder.md` §Validation): split on `,`, then on `:` (max 3 segments per agent, with the 3rd segment respecting single-quote boundaries)
+   - An instruction holds no comma, colon, single quote or double quote, so nothing is escaped
+   - Validate the final agent-spec string round-trips through the adversarial parser (per `refs/agent-spec-builder.md` §Validation): split on `,`, then on `:` (max 3 segments per agent, with the 3rd segment respecting double-quote boundaries)
    - If validation fails → STOP with `"Agent-spec serialization produced invalid output. This is a bug — please report. Spec: <serialized>"`
 
 5. **Token-budget pre-flight**:
    - Estimate Wave 3 cost: `estimate = proposals × depth_multiplier × persona_weight`
-     - depth_multiplier: quick=80K, standard=150K, deep=350K per proposal
+     - depth_multiplier: quick=8000, standard=15000, deep=35000 per proposal
      - persona_weight: 1.0 default, 1.3 for architect/analyzer
-   - If `estimate > 500000` AND `depth == deep`: auto-downgrade `proposals` to 3 + emit WARN. Re-validate agent-spec with new count.
-   - If `estimate > 650000` post-downgrade: STOP with `"Token budget exhausted. Reduce --proposals or --depth."`
-   - Hard kill threshold (Wave 3): abort if cumulative tokens > 1.25 × estimate
+   - If `estimate > 250000` AND `depth == deep`: auto-downgrade `proposals` to 3 + emit WARN. Re-validate agent-spec with new count.
+   - If `estimate > 350000` post-downgrade: STOP with `"Token budget exhausted. Reduce --proposals or --depth."`
+   - Hard kill threshold (Wave 3): abort if cumulative tokens > 12.5 × estimate
 
 6. **Final output**: validated agent-spec string. Example:
 
    ```
-   opus:architect:'prioritize maintainability and scaffolding',sonnet:refactorer:'focus on technical debt + minimal-risk transformation paths',haiku:devops:'deployment + observability'
+   opus:architect:"prioritize maintainability and scaffolding",sonnet:refactorer:"focus on technical debt + minimal-risk transformation paths",haiku:devops:"deployment + observability"
    ```
 
 **Dry-run gate**: If `--dry-run`:
@@ -352,7 +352,7 @@ enrichment_used:
     quality_tier: primary | fallback_1 | skipped
 handoff_action: none | design
 handoff_output_path: <path> | null
-unresolved_conflicts: [<list of strings>]
+unresolved_conflicts: <integer>
 ```
 
 ### Worker fields (only with `--unattended`)
@@ -413,7 +413,7 @@ enrichment_artifact_sizes:
 | `--resume-from` domain staleness | WARN, require `--force-stale` | None |
 | Topic contains adversarial-flag-like chars (`:`, `,`, quotes) | Sanitized in Wave 2B step 4 — NOT a STOP | None |
 | Output dir collision | Append `-N` suffix; cap at 99 with STOP; WARN at N≥10 | None |
-| Mid-Wave-3 token usage > 1.25 × estimate | Hard abort with partial-state preservation | `--resume-from` to retry |
+| Mid-Wave-3 token usage > 12.5 × estimate | Hard abort with partial-state preservation | `--resume-from` to retry |
 
 ## 6. Will Do / Will Not Do
 
@@ -437,4 +437,4 @@ enrichment_artifact_sizes:
 
 ## 7. Spec Reference
 
-Full spec at `.dev/eval-workspaces/sc-brainstorm/SPEC.md` (684 lines, 17 sections) — authoritative for all behavioral decisions. This SKILL.md is the working protocol; the spec is the design rationale + acceptance criteria.
+Full spec at `.dev/eval-workspaces/sc-brainstorm/SPEC.md` (684 lines, 17 sections) — authoritative for all behavioral decisions. This SKILL.md is the working protocol; the spec is the design rationale + acceptance criteria. Where they differ on agent-spec quoting or token limits, this SKILL.md and its refs win.

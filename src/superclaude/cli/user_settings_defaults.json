@@ -38,7 +38,6 @@
     "dropbox@claude-plugins-official": true,
     "google-cloud-storage@claude-plugins-official": true,
     "skill-creator@claude-plugins-official": true,
-    "understand-anything@ironclaude": true,
     "ponytail@ironclaude": true,
     "typesafe@ironclaude": true
   },

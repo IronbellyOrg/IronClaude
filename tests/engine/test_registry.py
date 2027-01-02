@@ -24,13 +24,13 @@ def test_a_set_of_100_plus_30_is_accepted():
     registry.validate([spec("sweep", timeout_s=100.0)])
 
 
-def test_the_sum_of_the_tick_timeouts_plus_30_may_be_240():
-    registry.validate([spec("a", timeout_s=100.0), spec("b", timeout_s=110.0)])
+def test_the_sum_of_the_tick_timeouts_plus_30_may_be_300():
+    registry.validate([spec("a", timeout_s=100.0), spec("b", timeout_s=170.0)])
 
 
-def test_a_sum_above_210_is_rejected():
+def test_a_sum_above_270_is_rejected():
     with pytest.raises(ValueError, match="tick budget"):
-        registry.validate([spec("a", timeout_s=100.0), spec("b", timeout_s=110.5)])
+        registry.validate([spec("a", timeout_s=100.0), spec("b", timeout_s=170.5)])
 
 
 def test_a_tick_module_with_timeout_not_below_cadence_is_rejected():
@@ -83,17 +83,18 @@ def test_a_need_that_comes_later_in_the_list_is_rejected():
 
 def test_the_tick_budget_counts_the_timeout_of_a_module_with_needs():
     registry.validate(
-        [spec("a", timeout_s=100.0), spec("b", timeout_s=110.0, needs=("a",))]
+        [spec("a", timeout_s=100.0), spec("b", timeout_s=170.0, needs=("a",))]
     )
     with pytest.raises(ValueError, match="tick budget"):
         registry.validate(
-            [spec("a", timeout_s=100.0), spec("b", timeout_s=110.5, needs=("a",))]
+            [spec("a", timeout_s=100.0), spec("b", timeout_s=170.5, needs=("a",))]
         )
 
 
-def test_the_registry_lists_the_three_modules_by_name_only():
+def test_the_registry_lists_the_four_modules_by_name_only():
     assert registry.MODULES == (
         "superclaude.cli.sweep.module:SPEC",
         "superclaude.cli.asks.module:SPEC",
         "superclaude.cli.coord_watch.module:SPEC",
+        "superclaude.cli.unstick.module:SPEC",
     )

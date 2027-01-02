@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import dataclasses
 import hashlib
 import importlib.util
 import json
@@ -443,6 +444,18 @@ def test_pins_a_repin_before_the_first_start_and_a_conflict_after_it() -> None:
     )
     ok = _measure(plan, _ledger(_pin(plan), _start("1")))
     assert ok.state == "ok"
+
+
+def test_task_records_without_a_start_line_are_still_held_to_the_pin() -> None:
+    plan = _plan(3)
+    for stale, reason in (
+        ("PLAN: sha256=" + "e" * 64 + " source_sha256=" + _sha(SOURCE), "plan-changed"),
+        ("PLAN: sha256=" + _sha(plan) + " source_sha256=" + "e" * 64, "source-changed"),
+    ):
+        facts = _measure(plan, _ledger(stale, _done("1")))
+        assert (facts.state, facts.reason) == ("conflict", reason)
+    unpinned = _measure(plan, _ledger(_done("1")))
+    assert (unpinned.state, unpinned.reason) == ("unknown", "ledger-nonconforming")
 
 
 def test_a_ledger_over_the_bound_is_unknown_and_never_read_from_its_tail() -> None:
@@ -1209,3 +1222,76 @@ def test_the_consumer_rejects_a_damaged_detail_count(damaged: dict) -> None:
     assert got.worktrees[0].packages[0].tasks is None
     # absent keys, as on project totals, still read as 0
     assert (got.project.tasks.retrying, got.project.tasks.unstarted) == (0, 0)
+
+
+# --------------------------------------------------------------------------- issue 1173: task steps
+
+
+def _steps_package(plan: str, ledger: str | None):
+    plan = f"---\nschema: workflow-plan/1.2\nslug: pk\n---\n{plan}"
+    text = None
+    if ledger is not None:
+        sha = "a" * 64
+        text = f"PLAN: sha256={sha} source_sha256={'b' * 64}\n{ledger}"
+    return progress.measure_package(
+        package_key="pk",
+        plan_text=plan,
+        plan_sha="a" * 64,
+        source_sha="b" * 64,
+        ledger_text=text,
+        ledger_failed=None,
+    )
+
+
+def test_task_steps_carry_the_four_states_and_the_titles():
+    plan = "## Task 1: one\n## Task 2: two\n## Task 3: three\n## Task 4: four\n"
+    sha = "c" * 40
+    ledger = (
+        f"T1: start sha={sha}\n"
+        "T1: complete verdict=compliant ac=T1.AC1 evidence=a:1 "
+        "extras=lint:skip,typecheck:skip,test:skip files=a\n"
+        f"T2: start sha={sha}\n"
+        "T2: halt review=2 reason=budget\n"
+        f"T3: start sha={sha}\n"
+    )
+    assert _steps_package(plan, ledger).task_steps == (
+        ("1", "one", "done"),
+        ("2", "two", "failed"),
+        ("3", "three", "running"),
+        ("4", "four", "open"),
+    )
+
+
+def test_task_steps_are_capped_and_absent_for_an_unknown_package():
+    plan = "".join(f"## Task {n}: {'x' * 200}\n" for n in range(1, 46))
+    steps = _steps_package(plan, None).task_steps
+    assert len(steps) == progress.TASK_STEPS_MAX
+    assert len(steps[0][1]) == progress.TASK_STEP_NAME_MAX
+    assert _steps_package("no headings\n", None).task_steps == ()
+
+
+def test_task_steps_validate_are_consumed_and_are_dropped_before_any_row():
+    facts = _steps_package("## Task 1: one\n", None)
+    worktree = dataclasses.replace(
+        progress.unknown_worktree("w", "w", "unread"),
+        active=True,
+        reason=None,
+        packages=(facts,),
+    )
+    doc = progress.build_document(
+        [worktree],
+        producer={"name": "t", "version": "1"},
+        project_key="/r",
+        observed_at="2026-12-27T00:00:00Z",
+        generated_at="2026-12-27T00:00:00Z",
+        discovered=1,
+        unreadable=0,
+    )
+    assert progress.validate_document(doc) == []
+    consumed = progress.parse_consumer(doc)
+    assert consumed.worktrees[0].packages[0].task_steps == (("1", "one", "open"),)
+    size = len(json.dumps(doc, ensure_ascii=False).encode())
+    fitted, over = progress.fit_budget(doc, 0, size - 10)
+    assert over == 0
+    assert len(fitted["worktrees"]) == 1
+    assert "taskSteps" not in fitted["worktrees"][0]["packages"][0]

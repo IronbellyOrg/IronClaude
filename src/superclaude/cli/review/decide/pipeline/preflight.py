@@ -25,7 +25,6 @@ session group skips the smoke calls and writes `preflight_calls: 0`.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -35,6 +34,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from superclaude.cli.engine.clock import TIME_FORMAT
+from superclaude.cli.engine.digest import sha256_hex as _sha256
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import resolve as rs
 
@@ -55,7 +56,7 @@ HELP = (
 EFFORT = "high"
 EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_EMPTY, EXIT_MISMATCH = 0, 1, 2, 21, 22
 REMAP_VAR = "CLAUDE_CODE_SUBAGENT_MODEL"
-_TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+_TIME_FORMAT = TIME_FORMAT
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 _HOOK_EVENTS = ("PreToolUse", "SubagentStart")
 
@@ -69,10 +70,6 @@ class Outcome:
     preflight_calls: int | None = None
     record_path: str | None = None
     resolution_path: str | None = None
-
-
-def _sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 
 def default_agent_dirs() -> list[Path]:
@@ -173,23 +170,42 @@ def find_remap_hooks(settings_files: list[Path]) -> list[str]:
     found = []
     for path in settings_files:
         try:
-            hooks = json.loads(Path(path).read_text(encoding="utf-8")).get("hooks", {})
-        except (OSError, ValueError, AttributeError):
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        hooks = data.get("hooks") if isinstance(data, dict) else None
+        if not isinstance(hooks, dict):
             continue
         for event in _HOOK_EVENTS:
-            for entry in hooks.get(event, []) or []:
-                matcher = entry.get("matcher") or "*"
+            for command in _spawn_commands(hooks.get(event)):
+                body = _hook_text(command)
+                if "updatedInput" in body and re.search(r"model", body, re.I):
+                    found.append(f"{path.name}: {event} hook {command!r}")
+    return found
+
+
+def _spawn_commands(entries: Any) -> list[str]:
+    """The commands of the entries that can match a spawn; a part of the wrong type is skipped,
+    and a matcher that is no text or no valid pattern counts as one that may match."""
+    found = []
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        matcher = entry.get("matcher") or "*"
+        if isinstance(matcher, str):
+            try:
                 if not (
                     matcher == "*"
                     or any(re.search(matcher, tool) for tool in ("Agent", "Task"))
                 ):
                     continue
-                for hook in entry.get("hooks", []) or []:
-                    text = _hook_text(str(hook.get("command", "")))
-                    if "updatedInput" in text and re.search(r"model", text, re.I):
-                        found.append(
-                            f"{path.name}: {event} hook {hook.get('command')!r}"
-                        )
+            except (re.error, OverflowError, RecursionError):
+                pass
+        hooks = entry.get("hooks")
+        for hook in hooks if isinstance(hooks, list) else []:
+            command = hook.get("command") if isinstance(hook, dict) else None
+            if isinstance(command, str):
+                found.append(command)
     return found
 
 
@@ -473,7 +489,7 @@ def run_preflight(
         "created_at": datetime.now(timezone.utc).strftime(_TIME_FORMAT),
     }
     path = out / "preflight-record.json"
-    contract._write_atomic(path, json.dumps(record, indent=2) + "\n")
+    contract.write_atomic(path, json.dumps(record, indent=2) + "\n")
     outcome.record_path = str(path)
     outcome.preflight_calls = len(plan)
     outcome.state = "ready"
@@ -540,9 +556,9 @@ def preflight_main(args: list[str]) -> None:
     transcript with a time stamp that is no time exit 2."""
     ns = _parser().parse_args(args)
     try:
-        # `contract._load` refuses a repeated key, which could hide an `unknown`.
+        # `contract.parse_strict` refuses a repeated key, which could hide an `unknown`.
         request, frozen, smoke = (
-            contract._load(Path(p).read_text(encoding="utf-8")) if p else None
+            contract.parse_strict(Path(p).read_text(encoding="utf-8")) if p else None
             for p in (ns.request, ns.frozen, ns.smoke_results)
         )
     except (OSError, ValueError) as exc:

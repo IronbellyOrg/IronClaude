@@ -23,10 +23,11 @@ ref documents empty-ledger=FAIL + the both-consumers-classified requirement. Map
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from tests.troubleshoot.backtest._impl_guard import HARDENING_REFS, requires_impl_ref
-from tests.troubleshoot.backtest.catch_rate import VERDICT_MISS, EscapeResult
 from tests.troubleshoot.backtest.git_replay import (
     escape_by_id,
     is_git_worktree,
@@ -73,35 +74,26 @@ print(json.dumps({
 """
 
 
-def test_backtest_e4_old_protocol_misses_second_consumer() -> None:
+def test_backtest_e4_old_protocol_misses_second_consumer(tmp_path: Path) -> None:
     """Pre-fix `_evaluate_gate` halts despite the advisory flag at 1b0264f1 -- the OLD=MISS witness.
 
     Replayed against the pinned pre-fix parent, NOT HEAD (HEAD already healed via acd5631f / #158).
     """
-    observed = run_prefix_replay_snippet(_E4.prefix_parent_sha, _E4_SNIPPET)
+    observed = run_prefix_replay_snippet(
+        _E4.prefix_parent_sha,
+        _E4_SNIPPET,
+        scratch_root=tmp_path,
+    )
     assert observed["halted_despite_advisory"] is True, (
         "expected the LIVE-path PrdExecutor._evaluate_gate to return False (halt) DESPITE the "
         f"advisory check at parent {_E4.prefix_parent_sha}; got returned={observed['returned']!r}"
     )
-    result = EscapeResult(
-        escape_id="E4",
-        wave="H2",
-        verdict=VERDICT_MISS,
-        negative_witness=True,
-        card_path=None,
-        detail="pre-fix _evaluate_gate halted despite check.advisory (second-consumer gap)",
-    )
-    assert result.verdict == VERDICT_MISS and result.negative_witness is True
 
 
 @requires_impl_ref("contract-enumeration.md")
 def test_backtest_e4_new_gate_catches_via_contract_enumeration_ref() -> None:
     """NEW=CATCH proxy: the H2 ref documents empty-ledger=FAIL + BOTH consumers classified."""
     text = (HARDENING_REFS / "contract-enumeration.md").read_text(encoding="utf-8")
-    low = text.lower()
-    assert "ledger" in low, (
-        "H2 ref must document the consumer ledger (empty-ledger=FAIL)"
-    )
-    assert "gate_passed" in low and "_evaluate_gate" in low, (
-        "H2 ref must require BOTH gate_passed AND _evaluate_gate consumers be classified"
-    )
+    assert "a zero-row ledger cannot satisfy" in text
+    assert "both consumers must be classified in the ledger" in text
+    assert "`gate_passed` but not the PRD `_evaluate_gate`" in text

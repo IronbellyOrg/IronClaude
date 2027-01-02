@@ -31,6 +31,8 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
+from superclaude.cli.dev_submodule import FETCH_HINT, dev_unfetched
+from superclaude.cli.engine.atomic import fsync_dir as _fsync_dir
 from superclaude.cli.evidence.secrets import Sanitized, redact, sanitize
 
 SPOOL = ".dev/evidence"
@@ -98,14 +100,6 @@ def _create(path: Path):
     return os.fdopen(os.open(path, flags, 0o600), "wb")
 
 
-def _fsync_dir(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-
-
 def _file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with open(path, "rb") as handle:  # hashlib.file_digest needs Python 3.11
@@ -125,7 +119,11 @@ class Capture:
         stem: str,
         out: Path | str,
         ext: str = "log",
+        throwaway: bool = False,
     ):
+        """``throwaway``: the attempt id was made up for this run, so nobody can ask for the
+        identity again; its record and lock are not kept once they can serve no recovery."""
+        self.throwaway = throwaway
         self.root = Path(root).resolve()
         self.identity, self.stem, self.ext = identity, stem, ext
         self.out = Path(os.path.abspath(out))
@@ -148,6 +146,9 @@ class Capture:
         if not _EXT.fullmatch(self.ext):
             raise SpoolError("bad-spool-name", repr(self.ext))
         marker = self.root / SPOOL / ".gitignore"
+        # before any write: a file in an unfetched submodule would block the later fetch
+        if dev_unfetched(self.root):
+            raise SpoolError("spool-not-ignored", FETCH_HINT)
         for path in (self.staging, marker, self.out):
             _no_symlink(path, self.root)
         self.staging.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -183,7 +184,17 @@ class Capture:
                 elif self._raw:
                     self._raw.unlink(missing_ok=True)
         finally:
-            os.close(self._lock)
+            try:
+                if self.throwaway and not self._records():
+                    (self.dir / f".{self.identity.key()}.lock").unlink(missing_ok=True)
+            finally:
+                os.close(self._lock)
+
+    def forget(self, record: Record) -> None:
+        """Drop the record of a throwaway run; call it only after the summary is written."""
+        if self.throwaway:
+            name = f".{self.identity.key()}.{Path(record.path).name}.json"
+            (self.dir / name).unlink(missing_ok=True)
 
     def open_staging(self):
         """The private file that takes the raw output of a run."""
@@ -277,8 +288,12 @@ class Capture:
         return record
 
     def _require_ignored(self, rel: str) -> None:
+        where = self.root
+        if rel.startswith(".dev/") and (where / ".dev" / ".git").exists():
+            # .dev is its own repository, and only it answers for its paths
+            where, rel = where / ".dev", rel.removeprefix(".dev/")
         check = subprocess.run(
-            ["git", "-C", str(self.root), "check-ignore", "-q", "--", rel],
+            ["git", "-C", str(where), "check-ignore", "-q", "--", rel],
             capture_output=True,
         )
         if check.returncode != 0:

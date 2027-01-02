@@ -1,5 +1,7 @@
 # Design: a bound worker passes no `--to` (closes the run-address gap of PR #591)
 
+**Status:** Historical, shipped; the launch-level guard refuses `--to` from a bound worker.
+
 Grounding: index_state: fresh (checked_at 2026-11-17T14:36:00Z, codegraph_status only; the guard is a shell file and the rest was read with Read and Grep, so no lookup tool was used). Orca help read with `orca orchestration ask --help` on 2026-11-17.
 
 ## Problem

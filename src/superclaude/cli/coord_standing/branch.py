@@ -231,7 +231,7 @@ def _finds_the_checkouts_package(python: Path, checkout: Path) -> bool:
 
 
 def _start_argv(python: Path) -> list[str]:
-    """The default start check: load the command line and all three engine modules."""
+    """The default start check: load the command line and every engine module."""
     return [str(python), "-c", _START_CHECK]
 
 

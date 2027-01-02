@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from superclaude.cli.recommend.prompts import CLASSIFICATION_KEYS
+from tests.conftest import require_dev
 
 _REPO = Path(__file__).resolve().parents[2]
 _FIXTURE = Path(__file__).parent / "fixtures/routing_refresh_cases.json"
@@ -625,13 +626,13 @@ def test_retired_identities_have_no_shipped_command():
     assert retired == _RETIRED
     for name in retired:
         assert not (_COMMANDS / f"{name}.md").exists(), name
-        assert not (_REPO / "plugins/superclaude/commands" / f"{name}.md").exists()
     tokens = set(_TOKEN_RE.findall(_GUIDE.read_text(encoding="utf-8")))
     assert not {f"sc:{name}" for name in retired} & tokens
 
 
 def test_command_dispositions_trace_appendix_c_and_inventory():
     """T75: fixture, Appendix C, inventory and live commands agree on 47 (43 + 4)."""
+    require_dev(_REPO)
     spec = _spec_path()
     appendix = _section(
         spec.read_text(encoding="utf-8"),
@@ -683,6 +684,7 @@ def test_command_dispositions_trace_appendix_c_and_inventory():
 
 def test_analyst_reports_and_disposition_appendix_are_retained():
     """T76: every command keeps its analyst report and Appendix D stays present."""
+    require_dev(_REPO)
     spec = _spec_path()
     for command in _data()["commands"]:
         report = spec.parent / command["report"]

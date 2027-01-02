@@ -8,6 +8,7 @@ faked except the home directory.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ from click.testing import CliRunner
 from superclaude.cli.issue_pipeline import approval_record
 from superclaude.cli.issue_pipeline import cli as cli_mod
 from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
-from superclaude.cli.issue_watch import record
+from superclaude.cli.issue_watch import notice, record
 from tests.issue_pipeline.test_discover import (
     ROW_TIME,
     World,
@@ -57,6 +58,14 @@ ROW_KEYS = {
     },
     "governed": {"issue", "level", "claimed_at", "level_source"},
 }
+# the two extra keys belong to the word ``approval-cancelled`` only (issue 775)
+CANCELLED_KEYS = ROW_KEYS["report"] | {"approval_event_id", "noted_at"}
+
+
+def report_rows_have_the_closed_shape(out: dict) -> None:
+    for row in out["report"]:
+        cancelled = row["word"] == "approval-cancelled"
+        assert set(row) == (CANCELLED_KEYS if cancelled else ROW_KEYS["report"])
 
 
 @pytest.fixture
@@ -94,7 +103,9 @@ def run(world: World, *args: str, config: bool = True):
 
 def populate(world: World) -> None:
     """One claim of each kind: unadopted, adopted, governed and a report row."""
-    approval_record.adopt_create(world.approvals, 2, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 2, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     store(
         world,
         entry(1, launch_prompt=prompt(1, "none", "plan")),
@@ -126,6 +137,7 @@ def test_a_listing_prints_one_closed_json_line_with_unadopted_report_and_files(w
     assert out["schema"] == "sc-pending-list/v1" and out["repo"] == REPO
     assert [r["issue"] for r in out["unadopted"]] == [1]
     assert out["report"] == [{"issue": 4, "word": "level-unknown"}]
+    report_rows_have_the_closed_shape(out)
     assert [(r["issue"], r["kind"], r["copies"]) for r in out["files"]] == [
         (1, "result", 1),
         (1, "stage", 1),
@@ -307,7 +319,9 @@ def test_the_verb_is_read_only_through_the_real_cli(world, tmp_path, monkeypatch
     steps.mkdir(parents=True)
     (steps / "issue-summary.md").write_text("s")
     (steps / "next-steps.md").write_text("Stage: spec\nLevel: none\n")
-    approval_record.adopt_create(world.approvals, 11, "plan", ROW_TIME)
+    approval_record.adopt_create(
+        world.approvals, 11, "plan", ROW_TIME, repo="IronbellyOrg/IronClaude"
+    )
     (world.approvals / "adoption-12-plan.json").write_text("junk")
     cwd9 = world.cwd(9, steps="Stage: plan\nLevel: none\n")
     # issue 1626: a settled round whose claim files are newer is listed unadopted, read-only
@@ -380,3 +394,56 @@ def test_a_settled_pair_is_listed_unadopted_with_newer_claim_files_and_adopted_w
     assert [(r["issue"], r["state"]) for r in full["adopted"]] == [(2, "settled")]
     assert set(full["adopted"][0]) == ROW_KEYS["adopted"]
     assert full["counts"] == out["counts"]
+
+
+def test_a_cancelled_approval_note_prints_a_report_row_and_exits_zero__i775(world):
+    populate(world)
+    # the verb reads the real clock, so the note is written at the real time
+    noted = datetime.now(timezone.utc).replace(microsecond=0)
+    assert notice.remember_cancelled(world.state, 7, 42, noted)
+    result = run(world)
+    assert result.exit_code == 0, result.output
+    out = json.loads(result.output)
+    report_rows_have_the_closed_shape(out)
+    assert out["report"] == [
+        {"issue": 4, "word": "level-unknown"},
+        {
+            "issue": 7,
+            "word": "approval-cancelled",
+            "approval_event_id": 42,
+            "noted_at": noted.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
+    ]
+    assert out["counts"]["report"] == 2
+    assert "last_seen" not in result.output
+    help_text = CliRunner().invoke(issue_pipeline_group, ["pending-list", "--help"])
+    assert "approval-cancelled" in help_text.output
+
+
+def test_a_worktrees_root_that_cannot_be_listed_is_a_closed_refusal(world, monkeypatch):
+    """C-0539: no traceback from the folder scan."""
+    from superclaude.cli.issue_pipeline import discover
+
+    store(world, entry(1, launch_prompt=prompt(1, "none", "plan")))
+    real = discover.os.listdir
+
+    def refused(path):
+        if str(path) == str(world.root):
+            raise PermissionError("injected")
+        return real(path)
+
+    monkeypatch.setattr(discover.os, "listdir", refused)
+    result = CliRunner().invoke(
+        issue_pipeline_group,
+        [
+            "pending-list",
+            "--approvals-dir",
+            str(world.approvals),
+            "--worktrees-root",
+            str(world.root),
+            "--config",
+            str(write_config(world)),
+        ],
+    )
+    assert result.exit_code == 1
+    assert result.output == "refused:worktrees-root-missing\n"

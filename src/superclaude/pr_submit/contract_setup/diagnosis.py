@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from superclaude.cli.engine.digest import sha256_file as _sha256_file
 from superclaude.pr_submit.detection import (
     _CONTRACT_PATH,
     _LOCAL_OVERRIDE_REL,
     DetectionContract,
     _extract_yaml_block,
     _local_override_path,
+    links_inside_untracked,
+    untracked_by_git,
 )
 
 from .evidence import load_evidence
@@ -96,6 +98,26 @@ def diagnose(
             next_command=_next_command(ContractState.MISSING, repo, pr_number),
         )
 
+    if not untracked_by_git(override_path):
+        return Diagnosis(
+            state=ContractState.MISSING,
+            checked_paths=checked_paths,
+            override_present=True,
+            override_locked=None,
+            shipped_locked=shipped_locked,
+            evidence_path=None,
+            evidence_sha256=None,
+            repo=repo,
+            pr_number=pr_number,
+            validation_report_path=None,
+            validation_result=None,
+            blockers=[
+                "Local contract is ignored: git tracks it or could not say "
+                f"({override_path})."
+            ],
+            next_command=_next_command(ContractState.MISSING, repo, pr_number),
+        )
+
     contract, parse_error = _read_contract(override_path)
     if contract is None:
         return Diagnosis(
@@ -152,11 +174,32 @@ def diagnose(
             next_command=_next_command(ContractState.EVIDENCE_MISSING, repo, pr_number),
         )
 
-    evidence_sha256 = _evidence_sha256(evidence_path)
-    # The validation report lives in the probe DIRECTORY. Resolve it from the
-    # probe dir so a directory-valued probe_evidence is handled the same as a
-    # file-valued one (which sits inside that dir).
+    # The evidence and the validation report live in the probe DIRECTORY. Resolve
+    # it so a directory-valued probe_evidence is handled the same as a file-valued
+    # one (which sits inside that dir).
     probe_dir = evidence_path.parent if evidence_path.is_file() else evidence_path
+    # The folder and every link in it, before either is read.
+    if not (untracked_by_git(probe_dir) and links_inside_untracked(probe_dir)):
+        return Diagnosis(
+            state=ContractState.EVIDENCE_MISSING,
+            checked_paths=checked_paths,
+            override_present=True,
+            override_locked=True,
+            shipped_locked=shipped_locked,
+            evidence_path=None,
+            evidence_sha256=None,
+            repo=repo,
+            pr_number=pr_number,
+            validation_report_path=None,
+            validation_result=None,
+            blockers=[
+                "Probe folder is ignored: git tracks it or could not say "
+                f"({probe_dir})."
+            ],
+            next_command=_next_command(ContractState.EVIDENCE_MISSING, repo, pr_number),
+        )
+
+    evidence_sha256 = _evidence_sha256(evidence_path)
     validation_report_path = probe_dir / "validation-report.yaml"
     if not validation_report_path.exists():
         return Diagnosis(
@@ -302,14 +345,6 @@ def _evidence_sha256(path: Path) -> str:
         return _sha256_file(path) if path.is_file() else ""
 
 
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _read_yaml_file(path: Path) -> dict[str, Any]:
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -323,7 +358,8 @@ def _validation_result(data: dict[str, Any]) -> str | None:
         value = data.get(key)
         if isinstance(value, str):
             normalized = value.strip().lower()
-            if normalized in {"pass", "passed", "success", "ok"}:
+            # Only the word write_report writes is a pass.
+            if normalized == "passed":
                 return "passed"
             if normalized in {"fail", "failed", "error"}:
                 return "failed"
@@ -342,19 +378,21 @@ def _stale_blockers(
     report_pr = data.get("pr_number", data.get("pr"))
     report_hash = _first_str(data, "evidence_sha256", "sha256", "evidence_hash")
 
-    if repo and report_repo and report_repo != repo:
+    if repo and not report_repo:
+        blockers.append("Validation report names no repository.")
+    elif repo and report_repo != repo:
         blockers.append(
             f"Validation report repo {report_repo!r} does not match {repo!r}."
         )
-    if (
-        pr_number is not None
-        and report_pr is not None
-        and str(report_pr) != str(pr_number)
-    ):
+    if pr_number is not None and report_pr is None:
+        blockers.append("Validation report names no PR number.")
+    elif pr_number is not None and str(report_pr) != str(pr_number):
         blockers.append(
             f"Validation report PR {report_pr!r} does not match {pr_number!r}."
         )
-    if report_hash and report_hash != evidence_sha256:
+    if not report_hash:
+        blockers.append("Validation report has no evidence hash.")
+    elif report_hash != evidence_sha256:
         blockers.append(
             "Validation report evidence hash does not match current evidence."
         )

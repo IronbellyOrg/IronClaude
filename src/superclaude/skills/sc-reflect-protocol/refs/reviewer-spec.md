@@ -99,7 +99,7 @@ When `executor_class_source == unknown` (no flag, no env var, no log hint), refl
 |----------------|----------------|------------------|
 | 2 (`--reviewers 2`) | sonnet, haiku | analyzer, qa |
 | 3 (default) | sonnet, haiku, (qwen \| kimi \| deepseek if alias available; else opus) | analyzer, qa, refactorer |
-| 3 with `--strategy enterprise` | sonnet, haiku, opus | analyzer, qa, architect |
+| 3 with the caller's strategy set to `enterprise` | sonnet, haiku, opus | analyzer, qa, architect |
 
 ### Post-removal logic
 

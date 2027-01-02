@@ -16,8 +16,18 @@ from .models import Finding, MonitorState
 
 _MAX_FINDINGS = 10
 # Job logs prefix each line (`job<TAB>step<TAB>`); do not require start-of-line.
-_RUFF_LINE = re.compile(r"(?P<path>(?:src|tests)/\S+\.py):(?P<line>\d+):\d+:\s+\S+")
-_PYTEST_LINE = re.compile(r"(?P<path>(?:src|tests)/\S+\.py):(?P<line>\d+):\s")
+_RUFF_TAIL = r":(?P<line>\d+):\d+:\s+\S+"
+_PYTEST_TAIL = r":(?P<line>\d+):\s"
+_RUFF_LINE = re.compile(r"(?P<path>(?:src|tests)/\S+\.py)" + _RUFF_TAIL)
+_PYTEST_LINE = re.compile(r"(?P<path>(?:src|tests)/\S+\.py)" + _PYTEST_TAIL)
+# Any other relative ``.py`` path, read only from lines the two above do not match.
+_PATH_CHAR = r"[\w.\-+@/]"
+_ANY_PATH = rf"(?<!{_PATH_CHAR})(?P<path>{_PATH_CHAR}*[\w\-+@]\.py)"
+_RUFF_ANY = re.compile(_ANY_PATH + _RUFF_TAIL)
+_PYTEST_ANY = re.compile(_ANY_PATH + _PYTEST_TAIL)
+_PATH_RUN = re.compile(rf"{_PATH_CHAR}+")
+# Never a place for auto-fix: dependencies, parent steps and agent or CI config.
+_REFUSED_PARTS = frozenset({"..", ".venv", "site-packages", ".claude", ".github"})
 _RUN_ID = re.compile(r"/actions/runs/(\d+)")
 _HUMAN_NAME = "boundary"
 
@@ -27,17 +37,20 @@ def classify_checks(
 ) -> str:
     """Return ``polling`` / ``clean`` / ``findings``. Pure. No DetectionContract.
 
-    If ``wait_sha`` is set and ``payload['head_sha']`` differs, return
-    ``polling`` (PR head has not caught up to this wait).
+    If ``wait_sha`` is set and ``payload['head_sha']`` differs or is missing,
+    return ``polling`` (the PR head cannot be shown to match this wait).
+
+    A nonempty list is ``clean`` only when every entry is an object whose
+    bucket is ``pass`` or ``skipping``; anything else that is not already a
+    finding stays ``polling``.
 
     If ``expect_checks`` is true, a non-dict payload and an empty or missing
     check list return ``polling`` (never an early ``clean``). A nonempty list
     classifies the same either way.
     """
     if not isinstance(payload, dict):
-        return STATE_POLLING if expect_checks else STATE_CLEAN
-    head = payload.get("head_sha")
-    if wait_sha and head and head != wait_sha:
+        return STATE_POLLING if expect_checks or wait_sha else STATE_CLEAN
+    if wait_sha and payload.get("head_sha") != wait_sha:
         return STATE_POLLING
     checks = payload.get("checks")
     if payload.get("state") == STATE_POLLING and not checks:
@@ -52,7 +65,12 @@ def classify_checks(
         return STATE_FINDINGS
     if any(s == "action_required" for s in states):
         return STATE_FINDINGS
-    return STATE_CLEAN
+    if all(
+        isinstance(c, dict) and str(c.get("bucket", "")).lower() in {"pass", "skipping"}
+        for c in checks
+    ):
+        return STATE_CLEAN
+    return STATE_POLLING
 
 
 def _evidence_is_zero(value: object) -> bool:
@@ -145,18 +163,53 @@ def _log_for(check: dict, logs_by_run: dict[str, str]) -> str:
     return ""
 
 
+def _reported_path(log: str, start: int, path: str, legacy: bool) -> str | None:
+    """The repository path a log match names, or ``None`` when it must not be used.
+
+    ``legacy`` matches begin at ``src/`` or ``tests/``; a relative folder prefix
+    directly before one is kept. The line is absolute when any path run earlier
+    in the same tab-separated field starts with ``/``, so a space inside a folder
+    name does not hide it.
+    """
+    field = max(log.rfind("\n", 0, start), log.rfind("\t", 0, start)) + 1
+    before = log[field:start]
+    prefix = re.search(rf"{_PATH_CHAR}*$", before)[0]
+    # An old-style match holds folders only; runs inside it are not earlier text.
+    earlier = before if legacy else before + path
+    absolute = any(run.startswith("/") for run in _PATH_RUN.findall(earlier))
+    if not legacy and absolute:
+        return None
+    reported = path if absolute else (prefix + path).removeprefix("./")
+    token = re.search(r"\S*$", before)[0] + path
+    parts = {*reported.split("/"), *token.split("/")}
+    if "://" in token or parts & _REFUSED_PARTS:
+        return None
+    return reported
+
+
 def _parse_file_line(log: str) -> list[tuple[str, int, str]]:
     """pytest ``path:line:`` and ruff ``path:line:col:`` only. First N unique."""
     hits: list[tuple[str, int, str]] = []
     seen: set[tuple[str, int]] = set()
-    for rx in (_RUFF_LINE, _PYTEST_LINE):
+    for rx, legacy in (
+        (_RUFF_LINE, True),
+        (_PYTEST_LINE, True),
+        (_RUFF_ANY, False),
+        (_PYTEST_ANY, False),
+    ):
         for match in rx.finditer(log):
-            path = match.group("path")
+            start = match.start()
+            if not legacy:
+                head = log.rfind("\n", 0, start) + 1
+                end = log.find("\n", start)
+                text = log[head : len(log) if end < 0 else end + 1]
+                if _RUFF_LINE.search(text) or _PYTEST_LINE.search(text):
+                    continue
+            path = _reported_path(log, start, match.group("path"), legacy)
             line = int(match.group("line"))
-            key = (path, line)
-            if line <= 0 or key in seen:
+            if path is None or line <= 0 or (path, line) in seen:
                 continue
-            seen.add(key)
+            seen.add((path, line))
             hits.append((path, line, match.group(0).strip()))
             if len(hits) >= _MAX_FINDINGS:
                 return hits

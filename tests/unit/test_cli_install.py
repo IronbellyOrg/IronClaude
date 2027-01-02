@@ -3,12 +3,13 @@ Unit tests for CLI install command
 
 Tests the command installation functionality, plus durable installed-package
 resource checks: every resource class the baseline wheel ships must be present
-at the imported package location (and its force-included ``_src``/``_plugins``
-duplicates), and each installer must copy it into an isolated temp target.
+at the imported package location (and its force-included ``_src`` duplicate),
+and each installer must copy it into an isolated temp target.
 
 Resources are resolved from the imported ``superclaude`` package and its
 distribution metadata only, so this file also runs when copied outside the
-checkout against an installed (non-editable) wheel.
+checkout against an installed (non-editable) wheel; the one exception reads
+the checkout's ``pyproject.toml`` and skips outside it.
 """
 
 import importlib.metadata
@@ -18,6 +19,11 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import pytest
+
+try:
+    import tomllib
+except ImportError:  # Python 3.10: pytest itself depends on tomli there
+    import tomli as tomllib
 
 import superclaude
 from superclaude.cli import install_agents as agents_mod
@@ -70,7 +76,7 @@ technical-writer.md
     ),
     "cli": _names(
         """
-audit/wiring_whitelist.yaml eval/pty/CHECKLIST.md eval/pty/PROVENANCE.md
+eval/pty/CHECKLIST.md eval/pty/PROVENANCE.md
 eval/schemas/summary.schema.json eval/suites/README.md
 eval/suites/adversarial_merge_consistency.yaml
 eval/suites/agent_grounding_drift.yaml eval/suites/audit_wiring_guard.yaml
@@ -110,34 +116,19 @@ CODEGRAPH.md HOW-WE-WORK.md PRINCIPLES.md RESEARCH_CONFIG.md RULES.md __init__.p
     ),
     "examples": _names(
         """
-__init__.py deep_research_workflows.md release-spec-template.md tdd_template.md
+__init__.py deep_research_workflows.md release-spec-template.md
 """
     ),
     "hooks": _names(
         """
 README.md __init__.py auggie-projects.txt.example hooks.json
 scripts/auggie-flag-clear.sh scripts/block-bare-python.sh
-scripts/codegraph-session-start.sh scripts/freshness-file-changed.sh
+scripts/codegraph-session-start.sh
 scripts/freshness-post-read.sh scripts/freshness-pre-edit.sh
 scripts/freshness-session-start.sh scripts/freshness-subagent-start.sh
 scripts/freshness-subagent-stop.sh scripts/freshness-user-prompt.sh
 scripts/pragmatic-subagent.js scripts/reject-workspace-writes.sh
-scripts/require-orca-worktree-agent.sh scripts/sc-recommend-phase0.sh
-"""
-    ),
-    "mcp": _names(
-        """
-MCP_Airis-Agent.md MCP_Auggie.md MCP_Context7.md MCP_Mindbase.md MCP_Morphllm.md
-MCP_Playwright.md MCP_Tavily.md __init__.py configs/__init__.py
-configs/airis-agent.json configs/auggie.json configs/context7.json
-configs/mindbase.json configs/morphllm.json configs/playwright.json
-"""
-    ),
-    "modes": _names(
-        """
-MODE_Brainstorming.md MODE_Business_Panel.md MODE_DeepResearch.md
-MODE_Introspection.md MODE_Orchestration.md MODE_Task_Management.md
-MODE_Token_Efficiency.md __init__.py
+scripts/require-orca-worktree-agent.sh scripts/sc-recommend-phase0.sh scripts/session-init.sh
 """
     ),
     "output-styles": _names(
@@ -162,7 +153,7 @@ prompts/recruiting_expert_worker_prompt.md
     ),
     "scripts": _names(
         """
-README.md __init__.py clean_command_names.py ic session-init.sh
+README.md __init__.py ic
 """
     ),
     "skills": _names(
@@ -173,14 +164,14 @@ ccsession-tag/ccsession-models.json ccsession-tag/ccsession.env.example
 ccsession-tag/hooks/session-start.sh ccsession-tag/install.sh
 ccsession-tag/local-gateway-alias-proxy.py ccsession-tag/models.py
 ccsession-tag/unseed-env.py confidence-check/SKILL.md
-confidence-check/__init__.py confidence-check/confidence.ts
+confidence-check/confidence.ts
 sc-adversarial-protocol/SKILL.md
-sc-adversarial-protocol/__init__.py sc-adversarial-protocol/refs/agent-specs.md
+sc-adversarial-protocol/refs/agent-specs.md
 sc-adversarial-protocol/refs/artifact-templates.md
 sc-adversarial-protocol/refs/debate-protocol.md
 sc-adversarial-protocol/refs/scoring-protocol.md
 sc-adversarial-protocol/scripts/validate_scoring.py
-sc-auggie-review-protocol/SKILL.md sc-auggie-review-protocol/evals/evals.json
+sc-auggie-review-protocol/SKILL.md
 sc-auggie-review-protocol/refs/auggie-prompts.md
 sc-auggie-review-protocol/refs/remediation-handoff.md
 sc-auggie-review-protocol/refs/severity-rubric.md sc-bare-review/SKILL.md
@@ -189,7 +180,7 @@ sc-brainstorm-protocol/SKILL.md
 sc-brainstorm-protocol/refs/agent-spec-builder.md
 sc-brainstorm-protocol/refs/handoff-routing.md
 sc-brainstorm-protocol/refs/socratic-templates.md
-sc-cleanup-audit-protocol/SKILL.md sc-cleanup-audit-protocol/__init__.py
+sc-cleanup-audit-protocol/SKILL.md
 sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
 sc-cleanup-audit-protocol/rules/pass1-surface-scan.md
 sc-cleanup-audit-protocol/rules/pass2-structural-audit.md
@@ -198,18 +189,19 @@ sc-cleanup-audit-protocol/rules/verification-protocol.md
 sc-graph-protocol/SKILL.md sc-cleanup-audit-protocol/scripts/repo-inventory.sh
 sc-cleanup-audit-protocol/templates/batch-report.md
 sc-cleanup-audit-protocol/templates/final-report.md
-sc-cleanup-audit-protocol/templates/finding-profile.md
 sc-cleanup-audit-protocol/templates/pass-summary.md
-sc-cli-eval-protocol/SKILL.md sc-cli-eval-protocol/__init__.py
+sc-cli-eval-protocol/SKILL.md
 sc-cli-eval-protocol/refs/create-pipeline.md
 sc-cli-eval-protocol/refs/eval-contracts.md
 sc-cli-eval-protocol/refs/integration-map.md
 sc-cli-eval-protocol/refs/run-pipeline.md
 sc-cli-eval-protocol/templates/run-report.md
 sc-cli-eval-protocol/templates/suite-manifest.yaml sc-crash-recovery/SKILL.md
+sc-crash-recovery/refs/git-guard.md
 sc-crash-recovery/refs/investigators.md sc-crash-recovery/refs/pipelines.md
 sc-crash-recovery/refs/report-template.md
 sc-crash-recovery/scripts/bootstrap_scan.sh
+sc-crash-recovery/scripts/guarded_git.sh
 sc-crash-recovery/scripts/parse_session_log.py sc-impact-protocol/SKILL.md
 sc-implement-protocol/SKILL.md sc-implement-protocol/refs/ledger.md
 sc-implement-protocol/refs/managed-workspace.md sc-implement-protocol/refs/qa.md
@@ -244,7 +236,7 @@ sc-pr-submit-protocol/scripts/retrigger-review.sh sc-recommend/SKILL.md
 sc-recommend/refs/delegation-vs-native-heuristics.md
 sc-recommend/refs/plugin-ecosystem-sources.md
 sc-recommend/refs/surface-enumeration.md sc-reflect-protocol/SKILL.md
-sc-reflect-protocol/__init__.py sc-reflect-protocol/refs/cost-profile.yaml
+sc-reflect-protocol/refs/cost-profile.yaml
 sc-reflect-protocol/refs/coverage-mapping.md
 sc-reflect-protocol/refs/deviation-taxonomy.md
 sc-reflect-protocol/refs/grader-extensions.md
@@ -256,7 +248,6 @@ sc-reflect-protocol/refs/remediation-handoff.md
 sc-reflect-protocol/refs/report-template.md
 sc-reflect-protocol/refs/reviewer-spec.md
 sc-reflect-protocol/refs/runtime-surface.md sc-release-split-protocol/SKILL.md
-sc-release-split-protocol/__init__.py
 sc-release-split-protocol/refs/adversarial-integration.md
 sc-release-split-protocol/refs/phase-templates.md
 sc-release-split-protocol/refs/verification-protocol.md
@@ -264,7 +255,7 @@ sc-swarm-wizard-protocol/SKILL.md sc-swarm-wizard-protocol/refs/cli-contract.md
 sc-swarm-wizard-protocol/refs/interview.md
 sc-swarm-wizard-protocol/refs/run-monitor-summarize.md
 sc-swarm-wizard-protocol/templates/summary.md sc-task-protocol/SKILL.md
-sc-task-protocol/__init__.py sc-troubleshoot-protocol/SKILL.md
+sc-troubleshoot-protocol/SKILL.md
 sc-troubleshoot-protocol/refs/agent-assertions.md
 sc-troubleshoot-protocol/refs/calibrator-eval-cases.md
 sc-troubleshoot-protocol/refs/contract-enumeration.md
@@ -283,7 +274,8 @@ sc-troubleshoot-protocol/refs/report-template.md
 sc-troubleshoot-protocol/refs/runtime-entrypoint-verification.md
 sc-troubleshoot-protocol/refs/triage-checklist.md
 sc-troubleshoot-protocol/refs/unmask-and-sweep.md
-sc-validate-tests-protocol/SKILL.md sc-validate-tests-protocol/__init__.py
+sc-troubleshoot-protocol/scripts/proof_seal.py
+sc-validate-tests-protocol/SKILL.md
 sc-validate-tests-protocol/classification-algorithm.yaml
 sc-workflow-protocol/SKILL.md
 sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
@@ -337,96 +329,11 @@ workflow/02_mdtm_template_complex_task.md
 workflow/03_component_authoring_template.md workflow/03_project_plan_template.md
 workflow/04_feature_brief_template.md workflow/05_prd_template.md
 workflow/06_architecture_proposal_template.md
-workflow/99_mdtm_template_generic_task_old.md workflow/changelog_template.md
+workflow/changelog_template.md
 """
     ),
 }
 
-# Baseline superclaude/_plugins/superclaude/<class>/ members (force-include of
-# plugins/), every member listed; "." is the plugin package root itself.
-_PLUGIN_RESOURCES = {
-    ".": _names(
-        """
-__init__.py
-"""
-    ),
-    "agents": _names(
-        """
-__init__.py backend-architect.md deep-research-agent.md
-deep-research.md devops-architect.md implement-retry-adviser.md
-performance-engineer.md pm-agent.md python-expert.md
-quality-engineer.md refactoring-expert.md repo-index.md requirements-analyst.md
-root-cause-analyst.md security-engineer.md self-review.md socratic-mentor.md
-system-architect.md technical-writer.md
-"""
-    ),
-    "commands": _names(
-        """
-__init__.py agent.md analyze.md brainstorm.md business-panel.md cleanup.md
-design.md document.md explain.md git.md help.md implement.md
-pm.md recommend.md reflect.md research.md
-spec-panel.md task.md test.md troubleshoot.md workflow.md
-"""
-    ),
-    "core": _names(
-        """
-BUSINESS_PANEL_EXAMPLES.md BUSINESS_SYMBOLS.md CODEGRAPH.md PRINCIPLES.md
-RESEARCH_CONFIG.md RULES.md __init__.py
-"""
-    ),
-    "examples": _names(
-        """
-__init__.py deep_research_workflows.md
-"""
-    ),
-    "hooks": _names(
-        """
-__init__.py hooks.json scripts/auggie-flag-clear.sh
-scripts/freshness-file-changed.sh scripts/freshness-post-read.sh
-scripts/freshness-pre-edit.sh scripts/freshness-session-start.sh
-scripts/freshness-subagent-start.sh scripts/freshness-subagent-stop.sh
-scripts/freshness-user-prompt.sh
-"""
-    ),
-    "mcp": _names(
-        """
-MCP_Context7.md MCP_Morphllm.md MCP_Playwright.md MCP_Tavily.md
-__init__.py configs/__init__.py configs/context7.json configs/morphllm.json
-configs/playwright.json
-"""
-    ),
-    "modes": _names(
-        """
-MODE_Brainstorming.md MODE_Business_Panel.md MODE_DeepResearch.md
-MODE_Introspection.md MODE_Orchestration.md MODE_Task_Management.md
-MODE_Token_Efficiency.md __init__.py
-"""
-    ),
-    "scripts": _names(
-        """
-__init__.py clean_command_names.py session-init.sh
-"""
-    ),
-    "skills": _names(
-        """
-__init__.py confidence-check/SKILL.md confidence-check/__init__.py
-confidence-check/confidence.ts sc-implement-protocol/SKILL.md
-sc-implement-protocol/refs/ledger.md sc-implement-protocol/refs/managed-workspace.md
-sc-implement-protocol/refs/qa.md sc-implement-protocol/refs/retry.md
-sc-implement-protocol/scripts/archive_workspace.py
-sc-recommend/SKILL.md sc-recommend/refs/HOW-WE-WORK.md
-sc-recommend/refs/delegation-vs-native-heuristics.md
-sc-recommend/refs/plugin-ecosystem-sources.md
-sc-recommend/refs/surface-enumeration.md sc-workflow-protocol/SKILL.md
-sc-workflow-protocol/refs/00_mdtm_template_simple_task.md
-sc-workflow-protocol/refs/input-parse.md
-sc-workflow-protocol/refs/overlap-routing.md
-sc-workflow-protocol/refs/phase-templates.md
-sc-workflow-protocol/refs/quality-gates.md
-sc-workflow-protocol/refs/return-contract.md
-"""
-    ),
-}
 
 # Baseline entry_points.txt (pyproject [project.scripts] and pytest11).
 _BASELINE_ENTRY_POINTS = {
@@ -436,11 +343,10 @@ _BASELINE_ENTRY_POINTS = {
 }
 
 
-def _force_include_roots() -> tuple:
-    """Return where pyproject's force-include ``src``/``plugins`` live for this install.
+def _force_include_src() -> Path:
+    """Return where pyproject's force-included ``src`` lives for this install.
 
-    Wheel: ``<pkg>/_src`` and ``<pkg>/_plugins``. Editable: the force-include
-    sources ``<project>/src`` and ``<project>/plugins``, with the project taken
+    Wheel: ``<pkg>/_src``. Editable: ``<project>/src``, with the project taken
     from the distribution's ``direct_url.json``.
     """
     dist = importlib.metadata.distribution("superclaude")
@@ -449,10 +355,10 @@ def _force_include_roots() -> tuple:
     if info.get("dir_info", {}).get("editable"):
         project = Path(unquote(urlparse(info["url"]).path)).resolve()
         assert PKG == project / "src" / "superclaude", (PKG, project)
-        return project / "src", project / "plugins"
+        return project / "src"
     located = Path(dist.locate_file("superclaude/__init__.py")).resolve()
     assert located == PKG / "__init__.py", (located, PKG)
-    return PKG / "_src", PKG / "_plugins"
+    return PKG / "_src"
 
 
 def _assert_present(root: Path, names) -> None:
@@ -831,10 +737,9 @@ class TestInstalledPackageResources:
     """Every baseline resource class exists at the resolved package location."""
 
     def test_package_location_matches_distribution(self):
-        src_root, plugins_root = _force_include_roots()
+        src_root = _force_include_src()
         assert (PKG / "__init__.py").is_file()
         assert (src_root / "superclaude").is_dir(), src_root
-        assert (plugins_root / "superclaude").is_dir(), plugins_root
 
     def test_baseline_entry_points_registered_and_loadable(self):
         dist = importlib.metadata.distribution("superclaude")
@@ -850,18 +755,10 @@ class TestInstalledPackageResources:
 
     @pytest.mark.parametrize("resource_class", sorted(_PACKAGE_RESOURCES))
     def test_src_duplicate_resource_class_present(self, resource_class):
-        src_root, _plugins_root = _force_include_roots()
+        src_root = _force_include_src()
         _assert_present(
             src_root / "superclaude" / resource_class,
             _PACKAGE_RESOURCES[resource_class],
-        )
-
-    @pytest.mark.parametrize("resource_class", sorted(_PLUGIN_RESOURCES))
-    def test_plugins_duplicate_resource_class_present(self, resource_class):
-        _src_root, plugins_root = _force_include_roots()
-        _assert_present(
-            plugins_root / "superclaude" / resource_class,
-            _PLUGIN_RESOURCES[resource_class],
         )
 
     def test_missing_member_fails_not_skips(self, tmp_path):
@@ -871,6 +768,21 @@ class TestInstalledPackageResources:
             _assert_present(tmp_path, ["present.md", "absent.md"])
 
 
+def test_no_plugins_folder_is_packaged():
+    """Issue 1786: no built package carries a ``plugins`` folder again."""
+    pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    if not pyproject.is_file():
+        pytest.skip("copied outside the checkout: no pyproject.toml to read")
+    targets = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    packaged = []
+    for target in targets["tool"]["hatch"]["build"]["targets"].values():
+        packaged += target.get("include", []) + target.get("packages", [])
+        for source, destination in target.get("force-include", {}).items():
+            packaged += [source, destination]
+    assert packaged, "no packaged paths read from pyproject.toml"
+    assert not [p for p in packaged if "plugins" in p], packaged
+
+
 # The skill starter retired by issue 1583. It must stay out of every shipped
 # location and out of the baseline table above.
 RETIRED = "documents/skill_template.md"
@@ -878,7 +790,7 @@ RETIRED = "documents/skill_template.md"
 
 def test_retired_skill_template_not_packaged():
     """The retired skill starter is not listed, not on disk and not in the baseline."""
-    src_root, _plugins_root = _force_include_roots()
+    src_root = _force_include_src()
     violations = []
     if RETIRED in templates_mod.list_available_templates():
         violations.append(f"listed as an installable template: {RETIRED}")
@@ -892,6 +804,56 @@ def test_retired_skill_template_not_packaged():
     assert not violations, violations
 
 
+# Unused package markers removed by issues 1782 and 1781: nothing imports these folders.
+@pytest.mark.parametrize(
+    "skill",
+    [
+        "sc-cleanup-audit-protocol",
+        "sc-release-split-protocol",
+        "confidence-check",
+        "sc-cli-eval-protocol",
+        "sc-task-protocol",
+        "sc-validate-tests-protocol",
+    ],
+)
+def test_removed_skill_package_marker_not_packaged(skill):
+    assert not (PKG / "skills" / skill / "__init__.py").exists()
+
+
+def test_removed_finding_profile_template_not_packaged():
+    """The unused profile template of the cleanup audit stays removed (issue 1782)."""
+    path = "skills/sc-cleanup-audit-protocol/templates/finding-profile.md"
+    assert not (PKG / path).exists()
+
+
+def test_removed_clean_command_names_script_not_packaged():
+    """The command-name cleaner that cannot run stays removed (issue 1775)."""
+    assert not (PKG / "scripts/clean_command_names.py").exists()
+
+
+def test_session_init_installs_from_the_hooks_scripts_folder(tmp_path, _isolated_home):
+    """session-init.sh lives with the other hook scripts (issue 1775)."""
+    source = PKG / "hooks/scripts/session-init.sh"
+    assert "session-init.sh" in hooks_mod._FRESHNESS_SCRIPTS
+    assert source.exists()
+    assert not (PKG / "scripts/session-init.sh").exists()
+
+    settings = tmp_path / "target" / "settings.json"
+    success, message = hooks_mod.install_hooks(target_path=settings, force=True)
+
+    assert success is True, message
+    installed = settings.parent / "hooks/session-init.sh"
+    assert installed.read_bytes() == source.read_bytes()
+    assert installed.stat().st_mode & 0o777 == 0o755
+    registered = [
+        hook["command"]
+        for groups in json.loads(settings.read_text())["hooks"].values()
+        for group in groups
+        for hook in group["hooks"]
+    ]
+    assert "~/.claude/hooks/session-init.sh" in registered
+
+
 # Installer source lookups and the package-relative path each must resolve to.
 _RESOLVERS = {
     "core": (core_mod._get_core_source, "core"),
@@ -900,7 +862,6 @@ _RESOLVERS = {
     "templates": (templates_mod._get_templates_source, "templates"),
     "hooks-json": (hooks_mod._get_hooks_source, "hooks/hooks.json"),
     "hooks-scripts": (hooks_mod._get_hooks_scripts_source, "hooks/scripts"),
-    "hooks-legacy-scripts": (hooks_mod._get_legacy_scripts_source, "scripts"),
     "hooks-seed-root": (hooks_mod._get_hooks_source_root, "hooks"),
     "rules": (lambda: user_setup_mod._package_dir("rules"), "rules"),
     "output-styles": (
@@ -977,19 +938,39 @@ def _install_skills(target):
     return result, target, expected
 
 
+# Shipped in the package, not installed (issue 1785).
+_TEMPLATES_NOT_INSTALLED = tuple(
+    n
+    for n in _PACKAGE_RESOURCES["templates"]
+    if n.startswith("modularization-template-review/")
+    or n.startswith(("workflow/03_", "workflow/04_", "workflow/05_", "workflow/06_"))
+)
+
+
 def _install_templates(target):
     result = templates_mod.install_templates(target_path=target, force=True)
-    return result, target, list(_PACKAGE_RESOURCES["templates"])
+    expected = [
+        n for n in _PACKAGE_RESOURCES["templates"] if n not in _TEMPLATES_NOT_INSTALLED
+    ]
+    return result, target, expected
+
+
+def test_review_and_planning_templates_are_not_installed(tmp_path):
+    ok, message = templates_mod.install_templates(target_path=tmp_path, force=True)
+    assert ok, message
+    assert len(_TEMPLATES_NOT_INSTALLED) == 33
+    assert not [n for n in _TEMPLATES_NOT_INSTALLED if (tmp_path / n).exists()]
+    listed = set(templates_mod.list_available_templates())
+    assert not listed.intersection(_TEMPLATES_NOT_INSTALLED)
 
 
 def _install_hooks(target):
     result = hooks_mod.install_hooks(target_path=target / "settings.json", force=True)
-    assert "session-init.sh" in _PACKAGE_RESOURCES["scripts"]
     expected = [
         "hooks/" + n.split("/", 1)[1]
         for n in _PACKAGE_RESOURCES["hooks"]
         if n.startswith("scripts/")
-    ] + ["hooks/session-init.sh", "settings.json"]
+    ] + ["settings.json"]
     for src_name, dest_name in hooks_mod._SEED_FILES:
         assert src_name in _PACKAGE_RESOURCES["hooks"], src_name
         expected.append(dest_name)

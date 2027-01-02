@@ -681,7 +681,7 @@ S5A_START = (
 )
 PREPUSH_SENTENCE = (
     "**Pre-push head guard, before `push_decision`:** re-read "
-    '`gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository` '
+    '`gh pr view <N> --repo "${REPO:?}" --json headRefName,headRefOid,isCrossRepository` '
     "and require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, "
     "isCrossRepository)` and `headRefName == HEAD_BRANCH`."
 )
@@ -801,7 +801,10 @@ def test_the_plan_gate_bullet_states_the_attach_order_and_the_create_command_is_
     assert "a created PR is opened after the gate, as a draft" in gate
     assert "merge-guard" not in gate and "merge_guard" not in gate
     zero = _skill_line("- **Wave 0 (all ordinals):**")
-    assert 'gh pr create --repo "$REPO" --base <base> --head <head>' in zero
+    assert (
+        'gh pr create --repo "${REPO:?}" --base "${BASE:?}" --head "${HEAD_BRANCH:?}"'
+        in zero
+    )
     assert "(at L3 with the guard on the command also carries `--draft`" in zero
     assert zero.count("--draft") == 1
     engage = _skill_line("- **Wave 0 create-or-attach engage")
@@ -878,7 +881,7 @@ def test_the_state_machine_overlay_says_guard_phases_are_folded_values():
 # --- the command file (argument hint, Options row, "Merge guard" section) ---------
 
 COMMAND = REPO_ROOT / "src" / "superclaude" / "commands" / "pr-submit.md"
-CLEAR_COMMAND = 'gh pr ready <N> --repo "$REPO"'
+CLEAR_COMMAND = "gh pr ready <N> --repo <checked-owner/name>"
 
 
 def _command() -> str:

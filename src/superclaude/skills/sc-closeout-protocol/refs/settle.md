@@ -135,7 +135,7 @@ These two lists are documentation, not a data file: the script accepts any `--ki
 
 A `not_done` run is not an escalation, so its sentence has no `why` token and is not in the table. When `issue.handback` is `remaining`, `issue.handback_text` holds exactly this sentence, with the issue's number filled in by the printing step and nothing else changed:
 
-The issue is not done and stays open with one note of what remains. The orchestrator takes the rest from here; by hand, run `/sc:issue --plan <N>` and start a worker on what remains.
+The issue is not done and stays open with one note of what remains. The orchestrator takes the rest from here; by hand, plan the remaining work and start a worker on what remains.
 
 `settle.sh check` does not read this sentence (it checks the two item lines); a test does.
 
@@ -143,7 +143,7 @@ The issue is not done and stays open with one note of what remains. The orchestr
 
 When the `audit` field of the result is `flagged` and the issue item did not itself end with the hand-back above (`issue.handback` would be `none`: in practice an issue that was already closed when this run read it), `issue.handback_text` holds exactly this sentence, with the issue's number and the count filled in by the printing step and nothing else changed:
 
-This pull request names the issue with a closing word, but the done-check lists <k> criteria that are not delivered. Closeout reopened nothing and edited nothing; the orchestrator takes the rest from here; by hand, run `/sc:issue --plan <N>` and start a worker on what remains.
+This pull request names the issue with a closing word, but the done-check lists <k> criteria that are not delivered. Closeout reopened nothing and edited nothing; the orchestrator takes the rest from here; by hand, plan the remaining work and start a worker on what remains.
 
 The count is the `remaining=<k>` value of the `AUDIT` line. A test reads this sentence too.
 
@@ -159,9 +159,9 @@ The closing note carries one sentence, `--what`, written by the model: one plain
 
 ## 6. The name rule and the matching rule
 
-No output names the agent or the model, and the pull request title is never quoted. People are credited by name: the name on the merger's public profile, else the login; a merger that GitHub does not report is written "someone GitHub does not name".
+No output names the agent or the model, and the pull request title is never quoted when it is long enough to be a quotation: 12 characters or 3 words. A shorter title, such as one word, is an ordinary word and may appear in a sentence. People are credited by name: the name on the merger's public profile, else the login; a merger that GitHub does not report is written "someone GitHub does not name". A profile name that fails the name, dash, marker or token checks below is not written, and the login is used in its place.
 
-`scripts/deny-names.txt` holds the names (it is the one accepted place that lists them). The script refuses a verdict file, and replaces a `--what` sentence, whose text holds a listed name, the target pull request's title (any letter case), an em dash or an en dash, or the text of a closeout marker (`sc:closeout pr=`) or a precedent marker (`sc:precedent`), which only this script writes, so a criterion copied from an issue can never plant one in a posted note. The precedent step applies the same rule to its `--what` sentence, which is cut to 25 words and falls back to "`<k>` files changed." when refused. Matching rule for a name: case-insensitive, as a whole word; a name inside a path or file-name token (a run of letters, digits, underscore, dot, slash and hyphen that holds a slash, or a dot followed by a letter or digit, such as `skills/x.md` or `.config/settings.json`) is not a match, so a criterion that cites a repository path passes.
+`scripts/deny-names.txt` holds the names (it is the one accepted place that lists them). The script refuses a verdict file, and replaces a `--what` sentence, whose text holds a listed name, the target pull request's title (any letter case; only a title of 12 characters or 3 words or more), an em dash or an en dash, or the text of a closeout marker (`sc:closeout pr=`) or a precedent marker (`sc:precedent`), which only this script writes, so a criterion copied from an issue can never plant one in a posted note. The precedent step applies the same rule to its `--what` sentence, which is cut to 25 words and falls back to "`<k>` files changed." when refused. Matching rule for a name: case-insensitive, as a whole word; a name inside a path or file-name token (a run of letters, digits, underscore, dot, slash and hyphen that holds a slash, or a dot followed by a letter or digit, such as `skills/x.md` or `.config/settings.json`) is not a match, so a criterion that cites a repository path passes.
 
 The same refusal covers a token-shaped string: a key, token or password written the way the credential scanner of the audit command looks for them (an access key, a GitHub or Slack or Stripe token, a private key header, or a password, token or API key written as a name, a colon or equals sign and a long value). The script reads the text with `grep`, prints only the fixed line "the text holds a token-shaped string", and never prints or copies the match. If the check itself cannot run (`grep` fails), the text is refused with the fixed line "the text could not be checked for token-shaped strings"; nothing is sent. The scanner's placeholder exclusion is not applied, so a token-shaped string is refused even when its line holds a placeholder word.
 

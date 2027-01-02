@@ -1,6 +1,7 @@
 """Create the trigger label on a repository and check the ``Approved`` field (plan Task 20).
 
-This module and ``issue_pipeline/complete.py`` are the only code that writes to GitHub. Only the
+This module, ``issue_watch/notice.py`` and ``issue_pipeline/complete.py`` are the only code that
+writes to GitHub. Only the
 per-repo first run (Task 21) calls ``ensure_trigger_label``, which creates the label when it is
 missing; the loop that runs from cron only calls ``trigger_label_state``, which reads (R14).
 
@@ -22,7 +23,7 @@ import json
 import re
 
 from .defaults import Defaults
-from .github import _repo_arg
+from .github import repo_argument
 from .runner import CommandResult, Runner
 
 TIMEOUT_S = 30.0
@@ -61,7 +62,7 @@ def argv_label_list(repo: str) -> list[str]:
         "label",
         "list",
         "--repo",
-        _repo_arg(repo),
+        repo_argument(repo),
         "--json",
         "name",
         "--limit",
@@ -76,7 +77,7 @@ def argv_label_create(repo: str, label: str) -> list[str]:
         "create",
         label,
         "--repo",
-        _repo_arg(repo),
+        repo_argument(repo),
         "--color",
         LABEL_COLOR,
         "--description",

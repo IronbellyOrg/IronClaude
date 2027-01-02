@@ -1244,6 +1244,28 @@ def test_no_call_that_deletes_a_file_and_no_rm_command():
     assert cleanup, (
         "_remove_scratch must be called in a finally block of read_unshared_work"
     )
+    # issue 1442: a worktree's own modules/.dev git folder (no git command makes unforced
+    # removal work, t1 C08), and its parent "modules" folder once empty. Nothing else.
+    dropper = [
+        f
+        for f in ast.walk(tree)
+        if isinstance(f, ast.FunctionDef) and f.name == "_drop_dev_checkout"
+    ]
+    assert len(dropper) == 1
+    dropped = [
+        n
+        for n in ast.walk(dropper[0])
+        if isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and n.func.attr in banned_attrs
+    ]
+    assert [
+        (n.func.value.id, n.func.attr, ast.unparse(n.args[0])) for n in dropped
+    ] == [
+        ("shutil", "rmtree", "dev.module"),
+        ("os", "rmdir", "modules"),
+    ]
+    exempt = {*exempt, *(id(n) for n in dropped)}
     for node in ast.walk(tree):
         if (
             isinstance(node, ast.Call)

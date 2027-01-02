@@ -14,7 +14,7 @@ Limits: only issue and pull-request conversation comments are read, so an inline
 gives no owner label; a state word left out of `legend-map.json` goes unnoticed (the verifier
 stage checks the mapping).
 
-Exit 0: everything is kept. Exit 20: an entry was dropped. Exit 1: a named source is not
+Exit 0: everything is kept. Exit 20: this run dropped an entry. Exit 1: a named source is not
 covered, or a listed comment could not be read (`evidence.json` is then left as it was).
 Exit 2: the input cannot be read.
 """
@@ -22,16 +22,16 @@ Exit 2: the input cannot be read.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review import findings
 from superclaude.cli.review.decide import contract
-from superclaude.cli.review.decide.eval import _proc
 from superclaude.cli.review.decide.pipeline import legend as lg
 
 EVIDENCE_FILE = "evidence.json"
@@ -96,13 +96,22 @@ class FetchFailed(Exception):
     pass
 
 
+GH_TIMEOUT_S = 60
+
+
 def comment_body(ref: str) -> str:
     """The listed comment as GitHub holds it; empty when there is no such comment."""
     if not re.fullmatch(r"[0-9]+", ref):
         return ""
     path = f"repos/{contract.REPO}/issues/comments/{ref}"
     try:
-        done = _proc.run_readonly(["gh", "api", path])
+        done = subprocess.run(  # one fixed read; the number is checked above
+            ["gh", "api", path],
+            capture_output=True,
+            text=True,
+            timeout=GH_TIMEOUT_S,
+            check=False,
+        )
         if done.returncode == 0:
             return str(json.loads(done.stdout).get("body") or "")
     except Exception as exc:  # gh missing, refused, timed out or not JSON
@@ -152,7 +161,7 @@ def _record_entry(
         raw = record.read_bytes()
     except OSError:
         return None
-    if entry["digest"] != hashlib.sha256(raw).hexdigest():
+    if entry["digest"] != sha256_hex(raw):
         return None  # the cited lines must be the record's own
     first, last = entry["location"]["lines"]
     found = [
@@ -182,7 +191,7 @@ def _snapshot(entry: dict[str, Any], run_dir: Path) -> tuple[str | None, str]:
         raw = path.read_bytes()
     except OSError:
         return "the snapshot cannot be read", ""
-    if entry["digest"] != hashlib.sha256(raw).hexdigest():
+    if entry["digest"] != sha256_hex(raw):
         return "the snapshot changed since it was saved", ""
     text = raw.decode("utf-8", errors="replace")
     lines = text.splitlines()
@@ -310,17 +319,20 @@ def evidence_main(args: list[str]) -> None:
         problems = contract.validate_request(request)
         if problems:
             raise lg.BadInput("the request is not valid: " + "; ".join(problems))
-        data, uncovered = check(ns.dir, request, lg.read_json(path))
+        given = lg.read_json(path)
+        data, uncovered = check(ns.dir, request, given)
     except lg.BadInput as exc:
         print(exc, file=sys.stderr)
         sys.exit(2)
     except FetchFailed as exc:  # a network fault never drops an entry for good
         print(exc, file=sys.stderr)
         sys.exit(1)
-    contract._write_atomic(path, json.dumps(data, indent=2) + "\n")
+    contract.write_atomic(path, json.dumps(data, indent=2) + "\n")
     for row in data["dropped"]:
         print(f"dropped {row.get('id')}: {row.get('reason')}", file=sys.stderr)
     for name in uncovered:
         print(f"no quotation and no searched line for {name}", file=sys.stderr)
     print(json.dumps({"kept": len(data["entries"]), "dropped": len(data["dropped"])}))
-    sys.exit(1 if uncovered else 20 if data["dropped"] else 0)
+    # the `dropped` list is a log: only a drop of this run asks for a repair
+    fresh = len(data["dropped"]) > len(given.get("dropped") or [])
+    sys.exit(1 if uncovered else 20 if fresh else 0)

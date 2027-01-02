@@ -40,8 +40,8 @@ def gate_passed(
     define code_assertions, the assertions are skipped -- this skip-path is
     PRESERVED (R1.6 CI-vs-runtime split decision): it is the CORRECT behavior
     for CI-only/source-tree assertions on a pipx-installed package (which has
-    no ``src/`` tree at runtime) and for live callers (``execute_pipeline``)
-    that validate rendered output rather than the envelope. CI-only assertions
+    no ``src/`` tree at runtime) and for live callers that validate rendered
+    output rather than the envelope. CI-only assertions
     (``CodeAssertion.ci_only=True``) are additionally skipped even when the
     envelope IS plumbed -- they are enforced exclusively by their dedicated CI
     tests -- so only runtime-safe assertions ever fire in the live gate path.
@@ -57,7 +57,10 @@ def gate_passed(
         return False, f"File not found: {output_file}"
 
     # LIGHT, STANDARD, STRICT: file must be non-empty
-    content = output_file.read_text(encoding="utf-8")
+    try:
+        content = output_file.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        return False, f"File is not valid UTF-8: {output_file} ({exc.reason})"
     if len(content.strip()) == 0:
         return False, f"File empty (0 bytes): {output_file}"
 
@@ -115,7 +118,7 @@ def gate_passed(
             # envelope/repo_root, all code_assertions are skipped. This is the
             # CORRECT behavior -- for CI-only/source-tree assertions on a
             # pipx-installed package (no ``src/`` tree at runtime) and for live
-            # callers (execute_pipeline) that gate on rendered output. NOT a
+            # callers that gate on rendered output. NOT a
             # backward-compat shim to be deleted: runtime assertions fire only
             # when a caller (e.g. verify-implementation) plumbs the envelope.
             return True, None

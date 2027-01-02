@@ -1,12 +1,12 @@
-"""Retire step: remove stale MCP registrations IronClaude can prove it wrote.
+"""Retire step: remove stale MCP registrations of shapes it knows.
 
-Runs at the end of ``superclaude install`` and never changes its exit code.
-Only user-scope registrations are touched, and only when their shape proves
-IronClaude code wrote them (Tier R). A shape another writer could also have
-produced (Coder's bundle, a hand-typed docs command) is kept and reported with
-the exact removal command (Tier K). Binaries, uv tools, indexes, caches and
-memories are never touched; IronClaude's own receipt and marker files are
-deleted once the binary they describe is gone.
+Runs at the end of ``superclaude install``; never changes its exit code. User scope.
+A codebase-memory-mcp entry goes by shape (absolute path to that name, stdio, no
+args, env or headers), even one added by hand; kept if ~/.local/bin holds its binary
+and codegraph is not ready, or its .local/bin path is under another HOME. Serena goes
+if IronClaude wrote its argv (Tier R); else it is kept (Tier K) until codegraph is
+ready, then any plain launcher but serena-local goes. Binaries, uv tools, indexes,
+caches and memories stay; receipt and marker files go once the binary is gone.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from typing import Callable, NamedTuple
 import click
 
 from . import install_mcp
-from .install_mcp import _remove_exact_user_entry, read_user_mcp_servers
+from .install_mcp import read_user_mcp_servers, remove_exact_user_entry
 
 CBM_NAME = "codebase-memory-mcp"
 SERENA_NAME = "serena"
@@ -431,7 +431,7 @@ def run_retire_step(codegraph_ready: bool = False) -> dict[str, str]:
             outcomes[name] = "skipped"
         else:
             classify = RETIRED_MCP_SERVERS.get(name, _classify_serena)
-            status = _remove_exact_user_entry(
+            status = remove_exact_user_entry(
                 name,
                 lambda entry, _c=classify: (
                     _c(entry, home, codegraph_ready)[0] == "remove"

@@ -338,3 +338,38 @@ def test_argv_is_redacted_in_the_record(root):
     assert record.argv == ("curl", "-H", "[redacted:github-token]")
     for path in (root / ".dev/evidence").rglob("*"):
         assert path.is_dir() or token.encode() not in path.read_bytes()
+
+
+def _throwaway(root, identity=IDENTITY):
+    return Capture(root, identity, stem="t1", out=root / "t1.md", throwaway=True)
+
+
+def _hidden(root) -> list[str]:
+    folder = root / ".dev/evidence/TASK-1"
+    return sorted(p.name for p in folder.glob(".*") if p.is_file())
+
+
+def test_a_throwaway_run_that_published_leaves_no_record_and_no_lock(root):
+    with _throwaway(root) as spool:
+        with spool.open_staging() as handle:
+            handle.write(RAW)
+        record = spool.publish(argv=ARGV, exit_code=0, result="pass")
+        assert _hidden(root)  # both exist until the summary is written
+        _summarize(root, record)
+        spool.forget(record)
+    assert _hidden(root) == []
+    assert (root / record.path).exists()
+
+
+def test_a_throwaway_run_that_published_nothing_leaves_no_lock(root):
+    with pytest.raises(RuntimeError), _throwaway(root):
+        raise RuntimeError("the command never ran")
+    assert _hidden(root) == []
+
+
+def test_a_throwaway_run_whose_summary_was_not_written_keeps_its_record(root):
+    with _throwaway(root) as spool:
+        with spool.open_staging() as handle:
+            handle.write(RAW)
+        spool.publish(argv=ARGV, exit_code=0, result="pass")
+    assert any(name.endswith(".json") for name in _hidden(root))

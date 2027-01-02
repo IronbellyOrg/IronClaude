@@ -41,7 +41,7 @@ The review runs on the session's own model; there is no model option to pass.
 - **Strict-once (INV-R2):** the invocation is gated on the durable `auggie_review_invoked` idempotency
   set (keyed on `pr_number`, comment-independent, survives resume) — `/sc:auggie-review` is invoked
   **at most once per PR**. The fallback contributes at most one push, so `push_count <= max_rounds + 1`
-  for the whole run.
+  for the whole run. Once engaged, the final Medium fix (`SKILL.md` Wave 7) is refused.
 - **Clamp (INV-R3):** on engage, `effective_max_rounds := min(effective_max_rounds, 1)` — a one-way,
   monotone non-increasing clamp recorded once via the `max_rounds_clamped` event.
 - **Single-shot:** the fallback re-enters the V0.1 pipeline (classify → re-grade → verify-before-remediate

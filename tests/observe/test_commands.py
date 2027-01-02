@@ -32,6 +32,7 @@ from superclaude.cli.observe.commands import (
     run_loop,
 )
 from superclaude.cli.observe.view import GAP_NOTICE, Key
+from tests.conftest import require_dev
 from tests.observe.conftest import (
     SCHEMA,
     FakeDiscover,
@@ -148,8 +149,8 @@ def test_live_once_only_ever_produces_allow_listed_argv(fake_clock, argv_log):
     assert code == 0 and "mode=live" in out.splitlines()[0]
     assert len([l for l in out.splitlines() if l.startswith("dispatchId=")]) == 3
     assert argv_log[0][1:] == ["skills", "list", "--json"]
-    assert [a[1:6] for a in argv_log[1:]] == [
-        ["orchestration", "worker-list", "--json", "--limit", "100"]
+    assert [a[1:7] for a in argv_log[1:]] == [
+        ["orchestration", "worker-list", "--json", "--limit", "100", "--full"]
     ]
     deps = deps_for(fake_clock, runner=runner, discover=FakeDiscover(argv_log))
     once(Options(once=True, run_id="run-a"), deps)
@@ -759,6 +760,8 @@ def test_the_guard_is_true_only_with_a_cited_owner_record_that_exists():
         record = re.search(r"owner record: (\S+)", found[0][1])
         assert record, "the guard is True but no owner record is cited"
         root = Path(__file__).resolve().parents[2]
+        if record.group(1).startswith(".dev/"):
+            require_dev(root)
         assert (root / record.group(1)).is_file()
     assert "release-gates.md" in text and "Task 18" in text
 

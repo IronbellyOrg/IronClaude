@@ -1568,6 +1568,8 @@ def test_the_asks_group_has_the_relay_retire_status_check_repair_retire_copy_out
         "check",
         "repair",
         "retire-copy",
+        "halt-code",
+        "verify-relay",
         "outstanding",
         "answer",
         "create-ledger",
@@ -1592,12 +1594,14 @@ def test_superclaude_asks_help_lists_exactly_the_commands_the_user_guide_names()
         "create-ledger",
         "decide",
         "decided",
+        "halt-code",
         "net-status",
         "outstanding",
         "relay",
         "repair",
         "retire-copy",
         "retire-net",
+        "verify-relay",
     ]
 
 
@@ -1921,9 +1925,72 @@ def test_run_sweep_passes_the_run_id_to_the_sweep(monkeypatch):
 
     monkeypatch.setattr(relay.subprocess, "run", fake_run)
     relay.run_sweep("run_abcdef123456")
-    assert seen["argv"][-2:] == ["--run", "run_abcdef123456"]
+    assert seen["argv"][1:] == [
+        "sweep",
+        "run",
+        "--json-version",
+        "1",
+        "--run",
+        "run_abcdef123456",
+    ]
     relay.run_sweep()
-    assert "--run" not in seen["argv"]
+    assert seen["argv"][1:] == ["sweep", "run", "--json-version", "1"]
+
+
+@pytest.mark.parametrize(
+    ("stdout", "reason"),
+    [
+        pytest.param(
+            '{"schema_version": 2, "report_path": "/r.md", "summary": {}}',
+            "sweep JSON schema_version is 2, not 1",
+            id="compact-object",
+        ),
+        pytest.param(
+            '{"schema_version": true, "asks": []}',
+            "sweep JSON schema_version is True, not 1",
+            id="version-true",
+        ),
+        pytest.param(
+            '{"asks": []}',
+            "sweep JSON schema_version is None, not 1",
+            id="no-version",
+        ),
+        pytest.param(
+            '{"schema_version": 1}', "sweep JSON has no asks list", id="no-asks"
+        ),
+        pytest.param("[]", "sweep JSON has no asks list", id="not-an-object"),
+    ],
+)
+def test_run_sweep_never_reads_another_object_as_an_empty_scan(
+    monkeypatch, stdout, reason
+):
+    calls = []
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        return type("P", (), {"returncode": 0, "stdout": stdout, "stderr": ""})()
+
+    monkeypatch.setattr(relay.subprocess, "run", fake_run)
+
+    assert relay.run_sweep(RUN) == (None, reason)
+    assert len(calls) == 1  # no second command
+
+
+def test_run_sweep_reports_an_older_sweep_that_rejects_the_option(monkeypatch):
+    calls = []
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        stderr = "Error: No such option: --json-version\n"
+        return type("P", (), {"returncode": 2, "stdout": "", "stderr": stderr})()
+
+    monkeypatch.setattr(relay.subprocess, "run", fake_run)
+
+    assert relay.run_sweep(RUN) == (
+        None,
+        "sweep exited 2: Error: No such option: --json-version",
+    )
+    assert len(calls) == 1
 
 
 def test_run_sweep_puts_no_window_flag_in_the_command_so_the_default_6h_applies(
@@ -2363,3 +2430,9 @@ def test_the_relay_message_of_a_bare_legacy_marker_prints_the_legacy_quality_onl
     body = relay.format_body(_row(quality=["legacy_marker"], options=[]))
     assert "Quality: legacy marker, no fields" in body.splitlines()
     assert "missing" not in body and "Category" not in body
+
+
+def test_check_counts_bytes_not_characters():
+    text = "é" * (commands.CHECK_MAX_BYTES // 2 + 1)  # under the cap in characters
+    result, out = _run_check("stop", text)
+    assert result.exit_code == 0 and out["result"] == "unavailable"

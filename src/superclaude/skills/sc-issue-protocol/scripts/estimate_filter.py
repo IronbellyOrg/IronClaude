@@ -106,10 +106,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import posixpath
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import atomic_file  # noqa: E402
+from estimate_lookup import constants_spans  # noqa: E402
 
 MASK_TEXT = "[masked line]"
 CLAIM_MARKER = "<!-- sc:issue:claim -->"
@@ -261,6 +267,16 @@ def filter_text(text: str) -> tuple[list[str], int, int]:
     return lines, kept, masked
 
 
+def defuse(lines: list[str]) -> list[str]:
+    """A backslash before issue text that would read as a section built from the scout."""
+    return [
+        "\\" + line
+        if _PR_SECTION.match(line.lstrip()) or _COMMIT_SECTION.match(line.lstrip())
+        else line
+        for line in lines
+    ]
+
+
 def is_marked(body: str) -> bool:
     return CLAIM_MARKER in body or ACCURACY_MARKER in body
 
@@ -377,7 +393,7 @@ def build_input(
         kept += k
         masked += m
         number = len(comment_blocks) + 1
-        comment_blocks.append(f"### Comment {number}\n\n" + "\n".join(lines))
+        comment_blocks.append(f"### Comment {number}\n\n" + "\n".join(defuse(lines)))
     prs, commits = parse_scout(scout_text, ignore)
     pr_lines = []
     for number, pr_title, merged, paths in prs:
@@ -389,13 +405,32 @@ def build_input(
     commit_lines = [f"- {sha} | {', '.join(paths)}" for sha, paths in commits]
     blocks = [
         f"# {title}",
-        "## Issue body\n\n" + _section(body_lines),
+        "## Issue body\n\n" + _section(defuse(body_lines)),
         "## Comments\n\n" + ("\n\n".join(comment_blocks) or "(none)"),
         "## Merged pull requests\n\n" + _section(pr_lines),
         "## Commits\n\n" + _section(commit_lines),
     ]
     stats = {"kept_lines": kept, "masked_lines": masked, "dropped_comments": dropped}
     return "\n\n".join(blocks) + "\n", stats
+
+
+def _dev_unfetched(path) -> bool:
+    """True when ``path``, as given or with links followed, lies in a ``.dev``
+    submodule that is not fetched (issue 1442)."""
+    for here in (Path(os.path.abspath(path)), Path(os.path.realpath(path))):
+        for folder in (here, *here.parents):
+            modules = folder.parent / ".gitmodules"
+            if (
+                folder.name == ".dev"
+                and not (folder / ".git").exists()
+                and modules.is_file()
+            ):
+                try:
+                    if ".dev" in modules.read_text("utf-8").split():
+                        return True
+                except (OSError, UnicodeDecodeError):
+                    pass
+    return False
 
 
 def _failed(cause: str) -> dict:
@@ -440,9 +475,6 @@ def default_definitions() -> Path:
     return Path(__file__).resolve().parent.parent / "refs" / "estimate.md"
 
 
-_FENCED_BLOCK = re.compile(r"^```[A-Za-z]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
-
-
 def registry_from_constants(definitions: Path, root: Path) -> str | None:
     """The registry file named by the ``registry_path`` of the constants block, in ``root``.
 
@@ -453,15 +485,9 @@ def registry_from_constants(definitions: Path, root: Path) -> str | None:
         text = Path(definitions).read_text(encoding="utf-8")
     except (OSError, ValueError):
         return None
-    blocks = []
-    for match in _FENCED_BLOCK.finditer(text):
-        try:
-            data = json.loads(match.group(1))
-        except ValueError:
-            continue
-        if isinstance(data, dict) and isinstance(data.get("estimate_constants"), dict):
-            blocks.append(data["estimate_constants"])
-    path = blocks[0].get("registry_path") if len(blocks) == 1 else None
+    blocks = [value for _, value in constants_spans(text.splitlines(keepends=True))]
+    one = len(blocks) == 1 and isinstance(blocks[0], dict)
+    path = blocks[0].get("registry_path") if one else None
     if not isinstance(path, str) or not path.strip():
         return None
     registry = root / path
@@ -505,15 +531,23 @@ def execute(args: argparse.Namespace) -> dict:
         "definitions": str(definitions),
         "root": str(root),
     }
+    for target in (run_folder, pointer):
+        if _dev_unfetched(target):
+            return _failed(
+                f"cannot write {target}: .dev is a submodule that is not fetched"
+            )
+    wrote_input = False
     try:
         run_folder.mkdir(parents=True, exist_ok=True)
-        input_path.write_bytes(text.encode("utf-8"))
+        atomic_file.write_text(input_path, text)
+        wrote_input = True
         pointer.parent.mkdir(parents=True, exist_ok=True)
-        pointer.write_bytes(
-            (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        atomic_file.write_text(
+            pointer, json.dumps(record, indent=2, sort_keys=True) + "\n"
         )
     except OSError as error:
-        input_path.unlink(missing_ok=True)
+        if wrote_input:  # an earlier run's input stays when this one wrote nothing
+            input_path.unlink(missing_ok=True)
         return _failed(f"cannot write {error.filename}: {error.strerror or error}")
     return {
         "status": "ok",

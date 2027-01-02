@@ -15,7 +15,6 @@ its replies.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -23,13 +22,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import legend as lg
 from superclaude.cli.review.decide.pipeline import resolve as rs
 from superclaude.cli.review.decide.pipeline.quick import (
     Refused,
-    _ref_text,
-    _refuse_links,
+    ref_text,
+    refuse_symlinks,
 )
 
 SEATS = ("judge", "advchg", "advmin", "advauth")
@@ -103,7 +103,7 @@ def require_text(row: dict[str, Any], keys: tuple[str, ...], what: str) -> None:
         raise DebateError(f"E-BAD-REPLY: {what}: no text for " + ", ".join(empty))
 
 
-def _section(text: str, heading: str) -> str:
+def brief_section(text: str, heading: str) -> str:
     """The text under `## heading` or `### heading`, up to the next heading of any level."""
     found = re.search(rf"(?ms)^##+ {re.escape(heading)}\n(.*?)(?=^##|\Z)", text)
     if not found:
@@ -120,9 +120,9 @@ def _pick_keys(rows: list[dict[str, Any]], keys: tuple[str, ...]) -> list[dict]:
 
 
 def _advocate_head(slot: str) -> tuple[str, str]:
-    role = _ref_text("roles/advocate.md")
+    role = ref_text("roles/advocate.md")
     intro = role.split("\n## Stances", 1)[0]
-    stance = _section(role, STANCES[slot])
+    stance = brief_section(role, STANCES[slot])
     return role, f"{intro}\n\n## Your stance\n\n{stance}"
 
 
@@ -132,7 +132,7 @@ def advocate_brief(
     """The first-round brief: the same neutral material for every advocate."""
     role, head = _advocate_head(slot)
     return "\n\n".join(
-        [head, _section(role, "First round"), *_material(questions, evidence)]
+        [head, brief_section(role, "First round"), *_material(questions, evidence)]
     )
 
 
@@ -154,7 +154,7 @@ def _material(
 def option_id(card: str, option: dict[str, Any]) -> str:
     """An id from the option's content: advocates cannot see each other's ids."""
     said = "\0".join([card, option["name"].strip(), option["description"].strip()])
-    return "opt-" + hashlib.sha256(said.encode()).hexdigest()[:8]
+    return "opt-" + sha256_hex(said.encode())[:8]
 
 
 def validate_advocate(text: str, cards: list[str]) -> list[dict[str, Any]]:
@@ -183,9 +183,7 @@ def _shuffled(items: list[Any]) -> list[Any]:
     """An order that follows from the content alone, so it says nothing about the stance."""
     return sorted(
         items,
-        key=lambda x: hashlib.sha256(
-            json.dumps(x, sort_keys=True).encode()
-        ).hexdigest(),
+        key=lambda x: sha256_hex(json.dumps(x, sort_keys=True).encode()),
     )
 
 
@@ -229,13 +227,14 @@ def _keep_unshown(out: Path, rows: list[dict[str, Any]]) -> None:
     if not rows:
         return
     path, record = out / UNSHOWN, out / RUN_RECORD
-    _refuse_links(out, path, record)
+    refuse_symlinks(out, path, record)
     kept = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
     kept += [row for row in rows if row not in kept]
-    contract._write_atomic(path, json.dumps(kept, indent=2) + "\n")
+    contract.write_atomic(path, json.dumps(kept, indent=2) + "\n")
     lines = record.read_text(encoding="utf-8") if record.is_file() else ""
     if UNSHOWN_LINE not in lines.splitlines():
-        contract._write_atomic(record, lines + UNSHOWN_LINE + "\n")
+        with record.open("a", encoding="utf-8") as fh:  # others append here too
+            fh.write(UNSHOWN_LINE + "\n")
 
 
 def _within(rows_by_seat: dict[str, list[dict[str, Any]]], ids: set[str]) -> dict:
@@ -259,7 +258,7 @@ def rebuttal_brief(
     return "\n\n".join(
         [
             head,
-            _section(role, "Rebuttal"),
+            brief_section(role, "Rebuttal"),
             *_material(questions, evidence),
             _block("Your option", own),
             _block("Objections", others),
@@ -287,7 +286,7 @@ def judge_brief(
 ) -> str:
     """The criteria first, then the material, the sealed options and the nameless objections.
     Notes the brief leaves out are saved in the run folder `out`."""
-    role = _ref_text("roles/judge.md")
+    role = ref_text("roles/judge.md")
     head = role.split("\n## Sensitivity", 1)[0]
     ids = {q["id"] for q in questions}
     outputs, rebuttals = _within(outputs, ids), _within(rebuttals, ids)
@@ -411,15 +410,15 @@ INPUTS = ("request.json", "classification.json", "evidence.json")
 RESOLUTION = "panel-resolution.json"
 
 
-def _input(run_dir: Path, name: str) -> Any:
+def debate_input(run_dir: Path, name: str) -> Any:
     path = run_dir / name
-    _refuse_links(run_dir, path)
+    refuse_symlinks(run_dir, path)
     return lg.read_json(path)
 
 
 def open_questions(run_dir: Path) -> list[dict[str, Any]]:
     """The request's decisions that `classification.json` leaves `OPEN`, in request order."""
-    request, classes = (_input(run_dir, name) for name in INPUTS[:2])
+    request, classes = (debate_input(run_dir, name) for name in INPUTS[:2])
     problems = contract.validate_request(request)
     if problems:
         raise lg.BadInput("the request is not valid: " + "; ".join(problems))
@@ -453,8 +452,8 @@ def open_questions(run_dir: Path) -> list[dict[str, Any]]:
     return [d for d in request["decisions"] if d["id"] in still]
 
 
-def _evidence(run_dir: Path) -> list[dict[str, Any]]:
-    data = _input(run_dir, INPUTS[2])
+def evidence_lines(run_dir: Path) -> list[dict[str, Any]]:
+    data = debate_input(run_dir, INPUTS[2])
     entries = data.get("entries") if isinstance(data, dict) else None
     if not (isinstance(entries, list) and all(isinstance(e, dict) for e in entries)):
         raise lg.BadInput(f"{INPUTS[2]} has no `entries` list of objects")
@@ -466,11 +465,11 @@ def _calls(
 ) -> list[dict[str, Any]]:
     """Every call of a round: its seat and the brief and reply files of one batch."""
     try:
-        seat = seats(_input(run_dir, RESOLUTION))
+        seat = seats(debate_input(run_dir, RESOLUTION))
     except (DebateError, KeyError, TypeError) as exc:
         raise lg.BadInput(f"{RESOLUTION}: {exc}") from None
     folder = run_dir / FOLDER
-    _refuse_links(folder)
+    refuse_symlinks(folder)
     calls = []
     for number, group in enumerate(groups, 1):
         for slot in ("judge",) if round_ == "judge" else tuple(STANCES):
@@ -496,7 +495,7 @@ def _replies(
     rows: dict[str, list[dict[str, Any]]] = {}
     for call in _calls(run_dir, round_, groups):
         path = Path(call["reply_path"])
-        _refuse_links(path)
+        refuse_symlinks(path)
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
@@ -521,7 +520,7 @@ def run_round(run_dir: Path, action: str, round_: str) -> dict[str, Any]:
     questions = open_questions(run_dir)
     if not questions:
         return {"calls": []} if action == "brief" else {"round": round_, "checked": 0}
-    evidence, groups = _evidence(run_dir), batches(questions)
+    evidence, groups = evidence_lines(run_dir), batches(questions)
     outputs: dict[str, list[dict[str, Any]]] = {}
     rebuttals: dict[str, list[dict[str, Any]]] = {}
     if round_ != "advocates" or action == "check":
@@ -542,8 +541,8 @@ def run_round(run_dir: Path, action: str, round_: str) -> dict[str, Any]:
             brief = rebuttal_brief(call["slot"], outputs, group, evidence)
         else:
             brief = judge_brief(group, evidence, outputs, rebuttals, run_dir)
-        _refuse_links(Path(call["brief_path"]), Path(call["reply_path"]))
-        contract._write_atomic(Path(call["brief_path"]), brief + "\n")
+        refuse_symlinks(Path(call["brief_path"]), Path(call["reply_path"]))
+        contract.write_atomic(Path(call["brief_path"]), brief + "\n")
     return {"calls": [{k: v for k, v in c.items() if k != "cards"} for c in calls]}
 
 

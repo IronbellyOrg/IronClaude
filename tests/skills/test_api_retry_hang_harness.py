@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import socket
 import time
@@ -11,14 +12,19 @@ from pathlib import Path
 
 import pytest
 
+from tests.skills import api_retry_hang_harness as harness
 from tests.skills.api_retry_hang_harness import (
     TOOL_CALLS,
     Gateway,
+    ProbeTerminal,
     Session,
     describe_hang,
+    escape_and_clear,
     longest_gap_without_turn_record,
     main,
+    screen_busy,
     terminal_busy,
+    type_resume,
 )
 
 CAPTURES = Path(__file__).parent / "fixtures" / "api_retry_hang"
@@ -115,6 +121,127 @@ def test_unknown_behaviour_is_refused(gateway):
         gateway.behaviour()
 
 
+def test_rate_limit_answers_429_with_the_ordered_wait(gateway):
+    gateway.control.write_text("rate_limit")
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        _post(gateway)
+    assert caught.value.code == 429
+    assert caught.value.headers["retry-after"] == "300"
+    assert gateway.requests[-1]["tools"] is False
+
+
+@pytest.mark.parametrize(
+    ("tail", "shown"),
+    [
+        (["500 error · Retrying in 36s · attempt 8/10"], True),
+        (["429 rate limit · retrying", "  in 5m 0s"], True),
+        (["✻ Working…", "esc to interrupt"], False),
+        ([], False),
+    ],
+)
+def test_the_countdown_is_seen_in_any_case_and_across_lines(tail, shown):
+    assert harness.shows_countdown({"tail": tail}) is shown
+
+
+class RetryClient:
+    """Stands in for the terminal and the client: a countdown, then a held request."""
+
+    def __init__(self, gateway_of, countdown=True):
+        self.gateway_of, self.countdown, self.closed = gateway_of, countdown, False
+        self.handle = "term_fake"
+
+    def read(self):
+        line = "retrying in 3s" if self.countdown else "no retry line"
+        return {"tail": [line]}
+
+    def send(self, text, enter=False):
+        pass
+
+    def close(self):
+        self.closed = True
+
+
+def _retry_probe(tmp_path, monkeypatch, behaviour, countdown=True):
+    made: list[Gateway] = []
+
+    class Recorded(Gateway):
+        def __init__(self, control):
+            super().__init__(control)
+            made.append(self)
+
+    term = RetryClient(lambda: made[0], countdown)
+
+    def wait(condition, cap_s):
+        if condition.__name__ == "held":  # the client asks again once silent is set
+            made[0].requests.append({"at": 0, "behaviour": "silent", "tools": True})
+        return bool(condition())
+
+    monkeypatch.setattr(harness, "Gateway", Recorded)
+    monkeypatch.setattr(harness, "ProbeTerminal", lambda command: term)
+    monkeypatch.setattr(harness, "idle_prompt", lambda screen: True)
+    monkeypatch.setattr(harness, "_wait", wait)
+    monkeypatch.setattr(harness.time, "sleep", lambda seconds: None)
+    args = argparse.Namespace(claude="/bin/true", out=tmp_path)
+    result = harness.run_retry_probe(behaviour, tmp_path, args)
+    assert term.closed
+    return result, sorted(p.name for p in tmp_path.glob("probe-retry-*.json"))
+
+
+@pytest.mark.parametrize(
+    ("behaviour", "labels"),
+    [
+        ("error", ["after-countdown", "countdown"]),
+        ("rate_limit", ["after-countdown", "countdown-later", "countdown"]),
+    ],
+)
+def test_a_retry_case_saves_the_live_and_the_left_over_screen(
+    tmp_path, monkeypatch, behaviour, labels
+):
+    result, files = _retry_probe(tmp_path, monkeypatch, behaviour)
+    assert files == [f"probe-retry-{behaviour}-{label}.json" for label in labels]
+    assert result["held_request_seen"] and "failed" not in result
+
+
+def test_a_retry_case_without_a_countdown_keeps_the_screen_and_fails(
+    tmp_path, monkeypatch
+):
+    result, files = _retry_probe(tmp_path, monkeypatch, "error", countdown=False)
+    assert result["failed"] == "no countdown"
+    assert files == ["probe-retry-error-countdown.json"]
+
+
+def test_the_retry_probe_runs_only_its_two_cases(tmp_path, monkeypatch, capsys):
+    ran = []
+    monkeypatch.setattr(
+        harness,
+        "run_retry_probe",
+        lambda behaviour, out, args: ran.append(behaviour) or {"run": behaviour},
+    )
+    monkeypatch.setattr(harness, "run_probe", None)  # calling it would fail a case
+    args = argparse.Namespace(out=tmp_path, retry_cases=harness.RETRY_RUNS)
+    assert harness.retry_probe_main(args, "9.9") == 0
+    assert ran == ["error", "rate_limit"]
+    assert (tmp_path / "retry-probe-result.json").is_file()
+    ran.clear()
+    args.retry_cases = ("rate_limit-45", "rate_limit-90")
+    assert harness.retry_probe_main(args, "9.9") == 0
+    assert ran == ["rate_limit-45", "rate_limit-90"]  # the first result file stays
+    name = "retry-probe-result-rate_limit-45-rate_limit-90.json"
+    assert (tmp_path / name).is_file()
+
+
+def test_a_rate_limit_case_orders_the_wait_it_names(gateway):
+    gateway.control.write_text("rate_limit 45")
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        _post(gateway)
+    assert caught.value.headers["retry-after"] == "45"
+
+
+def test_a_case_with_seconds_is_read_twice(tmp_path, monkeypatch):
+    _, files = _retry_probe(tmp_path, monkeypatch, "rate_limit-45")
+    assert "probe-retry-rate_limit-45-countdown-later.json" in files
+
+
 def _record(kind: str, second: int, **extra) -> dict:
     return {
         "type": kind,
@@ -191,3 +318,97 @@ def test_wait_quiet_counts_from_the_call_not_from_old_output():
     started = time.time()
     assert session.wait_quiet(0.4, 5.0) is True
     assert time.time() - started >= 0.4
+
+
+class FakeTerminal:
+    """Screens in order (the last one repeats); ``sent`` is every send with the reads before it."""
+
+    def __init__(self, *screens):
+        self.screens = list(screens)
+        self.reads = 0
+        self.sent = []
+
+    def read(self):
+        self.reads += 1
+        return self.screens[0] if len(self.screens) == 1 else self.screens.pop(0)
+
+    def send(self, text, enter=False):
+        self.sent.append((text, enter, self.reads))
+
+
+RULE = "─" * 40
+BUSY = {
+    "tail": [
+        "✻ Working…",
+        "  ⏵⏵ accept edits on (shift+tab to cycle) · esc to interrupt",
+    ]
+}
+IDLE = {"tail": [RULE, "❯", RULE, "  ⏵⏵ accept edits on (shift+tab to cycle)"]}
+
+
+def test_screen_busy_reads_the_last_line_that_is_not_empty():
+    assert screen_busy(BUSY["tail"]) is True
+    assert screen_busy(IDLE["tail"] + [""]) is False
+    assert screen_busy(BUSY["tail"] + ["user@host:~$"]) is None
+    assert screen_busy([]) is None
+
+
+def test_no_clearing_key_is_sent_while_the_screen_is_busy():
+    term = FakeTerminal(BUSY)
+    out = escape_and_clear(term, list, lambda *a: None, settle=0)
+    assert [sent for sent, _, _ in term.sent] == ["\x1b"]
+    assert out["busy_after_escape"] is True and out["cleared_with"] is None
+
+
+def test_the_clearing_keys_follow_a_screen_that_shows_the_busy_state_ended():
+    term = FakeTerminal(IDLE)
+    out = escape_and_clear(term, list, lambda *a: None, settle=0)
+    assert [(sent, reads) for sent, _, reads in term.sent] == [
+        ("\x1b", 0),
+        ("\x15" * 50, 1),
+        ("\x15" * 50, 2),
+    ]
+    assert out["cleared_with"] == "ctrl-u-x50" and out["empty_box_unchanged"] is True
+
+
+def test_with_enter_apart_the_screen_is_read_between_the_line_and_enter():
+    term = FakeTerminal({"draft": "something else"})
+    out = type_resume(term, list, lambda *a: None, two_step=True, settle=0)
+    assert [(enter, reads) for _, enter, reads in term.sent] == [(False, 0), (True, 1)]
+    assert out["draft_shows_the_line"] is False and out["record_equals_line"] is False
+
+
+@pytest.mark.parametrize("scenarios", ["error", "slow", "silent,slow"])
+def test_the_probe_refuses_the_error_and_slow_scenarios(
+    tmp_path, monkeypatch, capsys, scenarios
+):
+    argv = ["harness", "--out", str(tmp_path), "--unstick-probe"]
+    monkeypatch.setattr("sys.argv", [*argv, "--scenarios", scenarios])
+    with pytest.raises(SystemExit):
+        main()
+    assert "silent hang only" in capsys.readouterr().err
+
+
+def test_a_probe_terminal_takes_its_handle_from_the_create_reply_only():
+    handle = "term_01234567-89ab-cdef-0123-456789abcdef"
+    replies = {"create": {"ok": True, "result": {"terminal": {"handle": handle}}}}
+    seen = []
+
+    def run(args):
+        seen.append(args)
+        return 0, json.dumps(replies.get(args[1], {}))
+
+    term = ProbeTerminal("bash x", run=run)
+    term.send("\x1b")
+    assert term.handle == handle
+    assert seen[1] == [
+        "terminal",
+        "send",
+        "--terminal",
+        handle,
+        "--text",
+        "\x1b",
+        "--json",
+    ]
+    with pytest.raises(RuntimeError):
+        ProbeTerminal("bash x", run=lambda args: (1, "no"))

@@ -136,3 +136,12 @@ def test_module_does_not_import_the_decide_package():
     assert not re.search(
         r"^\s*(from|import)\s+superclaude\.cli\.review\.decide", text, re.M
     )
+
+
+@pytest.mark.parametrize("value", [["c1"], 3, "c1"])
+def test_aggregate_refuses_a_seat_file_that_is_not_an_object(tmp_path, value):
+    good, odd = tmp_path / "good.json", tmp_path / "odd.json"
+    good.write_text(json.dumps({"c1": True}))
+    odd.write_text(json.dumps(value))
+    out = CliRunner().invoke(aggregate_cmd, ["--mode", "majority", str(good), str(odd)])
+    assert out.exit_code == 1 and "GraderError: seat odd" in out.output, out.output

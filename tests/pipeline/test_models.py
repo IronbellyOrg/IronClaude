@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -236,3 +237,8 @@ class TestGateMode:
         assert s.id == "extract"
         assert s.retry_limit == 1
         assert s.gate_mode == GateMode.BLOCKING
+
+
+def test_pipeline_config_has_no_cosmetic_remediation_fields():
+    names = {f.name for f in dataclasses.fields(PipelineConfig)}
+    assert not names & {"cosmetic_remediator", "allow_cosmetic_remediation"}

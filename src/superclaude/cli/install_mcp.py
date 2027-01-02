@@ -23,16 +23,8 @@ import click
 
 from . import install_codegraph
 
-# AIRIS MCP Gateway - Unified MCP solution (recommended)
-AIRIS_GATEWAY = {
-    "name": "airis-mcp-gateway",
-    "description": "Unified MCP gateway with 60+ tools, HOT/COLD management, 98% token reduction",
-    "transport": "sse",
-    "endpoint": "http://localhost:9400/sse",
-    "docker_compose_url": "https://raw.githubusercontent.com/agiletec-inc/airis-mcp-gateway/main/docker-compose.dist.yml",
-    "mcp_config_url": "https://raw.githubusercontent.com/agiletec-inc/airis-mcp-gateway/main/config/mcp-config.template.json",
-    "repository": "https://github.com/agiletec-inc/airis-mcp-gateway",
-}
+# AIRIS MCP Gateway. Its setup is off until it is rebuilt against a reviewed version.
+AIRIS_GATEWAY = {"name": "airis-mcp-gateway"}
 
 # Pinned Tavily MCP package version — single source of truth for the pin (review L3).
 # Docs/YAML keep the literal `tavily-mcp@0.2.22`, guarded by test_tavily_version_single_pin.
@@ -163,17 +155,6 @@ def _run_command(cmd: List[str], **kwargs) -> subprocess.CompletedProcess:
         )
 
 
-def check_docker_available() -> bool:
-    """Check if Docker is available and running."""
-    try:
-        result = _run_command(
-            ["docker", "info"], capture_output=True, text=True, timeout=10
-        )
-        return result.returncode == 0
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return False
-
-
 def check_binary_available(
     binary_name: str, expected_version: Optional[str] = None
 ) -> bool:
@@ -264,286 +245,14 @@ def ensure_global_binary(req: Dict, dry_run: bool) -> bool:
 
 
 def install_airis_gateway(dry_run: bool = False) -> bool:
-    """
-    Install AIRIS MCP Gateway using Docker.
-
-    Installs to ~/.superclaude/airis-mcp-gateway/ to avoid polluting the host.
-
-    Returns:
-        True if successful, False otherwise
-    """
-    from pathlib import Path
-
-    click.echo("\n🚀 Installing AIRIS MCP Gateway (Recommended)")
+    """Say the gateway setup is off; run nothing, write nothing, return False."""
     click.echo(
-        "   This provides 60+ tools through a single endpoint with 98% token reduction.\n"
+        "AIRIS MCP Gateway setup is off until it is rebuilt against a reviewed "
+        "version. Nothing was downloaded or started. An earlier install in "
+        "~/.superclaude/airis-mcp-gateway/ is left as it is.",
+        err=True,
     )
-
-    install_dir = Path.home() / ".superclaude" / "airis-mcp-gateway"
-    compose_file = install_dir / "docker-compose.yml"
-    if dry_run:
-        click.echo(
-            f"[DRY RUN] Would create {install_dir}, download {AIRIS_GATEWAY['docker_compose_url']}, create .env, start Docker Compose and register with Claude Code. Docker is required only for actual installation."
-        )
-        return True
-    if not check_docker_available():
-        click.echo("Docker is required but not available.", err=True)
-        return False
-    click.echo("Docker is available")
-
-    # Create installation directory
-    install_dir.mkdir(parents=True, exist_ok=True)
-    click.echo(f"   📁 Installation directory: {install_dir}")
-
-    # Download docker-compose file
-    click.echo("   📥 Downloading docker-compose configuration...")
-    try:
-        result = _run_command(
-            [
-                "curl",
-                "-fsSL",
-                "-o",
-                str(compose_file),
-                AIRIS_GATEWAY["docker_compose_url"],
-            ],
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-        if result.returncode != 0:
-            click.echo(
-                f"   ❌ Failed to download docker-compose file: {result.stderr}",
-                err=True,
-            )
-            return False
-    except Exception as e:
-        click.echo(f"   ❌ Error downloading: {e}", err=True)
-        return False
-
-    # Download mcp-config.json (backend server definitions for the gateway)
-    mcp_config_file = install_dir / "mcp-config.json"
-    if not mcp_config_file.exists():
-        click.echo("   📥 Downloading MCP server configuration...")
-        try:
-            result = _run_command(
-                [
-                    "curl",
-                    "-fsSL",
-                    "-o",
-                    str(mcp_config_file),
-                    AIRIS_GATEWAY["mcp_config_url"],
-                ],
-                capture_output=True,
-                text=True,
-                timeout=60,
-            )
-            if result.returncode != 0:
-                click.echo(
-                    f"   ⚠️  Failed to download mcp-config.json: {result.stderr}",
-                    err=True,
-                )
-                # Create a minimal default config so the gateway can start
-                import json
-
-                default_config = {
-                    "mcpServers": {
-                        "memory": {
-                            "command": "npx",
-                            "args": ["-y", "@modelcontextprotocol/server-memory"],
-                            "env": {},
-                            "enabled": True,
-                            "mode": "hot",
-                            "description": "Session memory",
-                        }
-                    },
-                    "log": {"level": "info"},
-                }
-                mcp_config_file.write_text(json.dumps(default_config, indent=2))
-                click.echo("   ✅ Created minimal default mcp-config.json")
-            else:
-                # Disable servers that require containers not in docker-compose.dist.yml
-                import json
-
-                try:
-                    config = json.loads(mcp_config_file.read_text())
-                    servers_to_disable = ["airis-agent", "mindbase"]
-                    changed = False
-                    for server_name in servers_to_disable:
-                        if server_name in config.get("mcpServers", {}):
-                            config["mcpServers"][server_name]["enabled"] = False
-                            changed = True
-                    if changed:
-                        mcp_config_file.write_text(json.dumps(config, indent=2))
-                    click.echo("   ✅ MCP server configuration downloaded")
-                except (json.JSONDecodeError, KeyError):
-                    click.echo(
-                        "   ⚠️  Could not parse mcp-config.json, using as-is",
-                        err=True,
-                    )
-        except Exception as e:
-            click.echo(f"   ❌ Error downloading mcp-config.json: {e}", err=True)
-            # Create empty but valid config so Docker mount doesn't fail
-            mcp_config_file.write_text('{"mcpServers": {}}')
-    else:
-        click.echo("   ✅ MCP server configuration already exists")
-
-    # Create .env file if it doesn't exist
-    env_file = install_dir / ".env"
-    if not env_file.exists():
-        click.echo("   📝 Creating .env file with default configuration...")
-        workspace_dir = Path.home() / "github"
-        env_content = f"""# AIRIS MCP Gateway Configuration
-# Edit this file to customize your setup
-
-# Workspace directory (host path mounted into containers)
-HOST_WORKSPACE_DIR={workspace_dir}
-
-# AIRIS mode (embedded = single-container gateway only)
-AIRIS_MODE=embedded
-
-# Mindbase URL (if using mindbase MCP server)
-MINDBASE_URL=http://host.docker.internal:18003
-
-# Tavily API key for web search (get from https://app.tavily.com)
-TAVILY_API_KEY=
-"""
-        env_file.write_text(env_content)
-        click.echo(f"   ✅ Created .env file at {env_file}")
-        click.echo(
-            f"   💡 Edit {env_file} to customize settings (e.g., add TAVILY_API_KEY)"
-        )
-    else:
-        click.echo("   ✅ .env file already exists")
-
-    # Start the gateway from the installation directory
-    click.echo("   🐳 Starting AIRIS MCP Gateway containers...")
-    try:
-        result = _run_command(
-            [
-                "docker",
-                "compose",
-                "-f",
-                str(compose_file),
-                "--project-directory",
-                str(install_dir),
-                "up",
-                "-d",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-        if result.returncode != 0:
-            click.echo(f"   ❌ Failed to start containers: {result.stderr}", err=True)
-            return False
-    except subprocess.TimeoutExpired:
-        click.echo("   ❌ Timeout starting containers", err=True)
-        return False
-
-    click.echo("   ✅ Gateway containers started")
-
-    # Wait for gateway to become healthy
-    click.echo("   🔍 Checking gateway health...")
-    import time
-
-    gateway_healthy = False
-    for attempt in range(1, 7):
-        try:
-            result = _run_command(
-                ["curl", "-sf", "http://localhost:9400/health"],
-                capture_output=True,
-                text=True,
-                timeout=5,
-            )
-            if result.returncode == 0:
-                click.echo("   ✅ Gateway is healthy")
-                gateway_healthy = True
-                break
-        except Exception:
-            pass
-
-        if attempt < 6:
-            click.echo(f"   ⏳ Waiting for gateway to start (attempt {attempt}/6)...")
-            time.sleep(5)
-
-    if not gateway_healthy:
-        click.echo(
-            "   ⚠️  Gateway may still be starting. Check with: curl http://localhost:9400/health",
-            err=True,
-        )
-
-    # Register with Claude Code
-    # SSE transport takes the URL directly (not via npx mcp-remote)
-    click.echo("   📝 Registering with Claude Code...")
-    registered = False
-    try:
-        cmd = [
-            "claude",
-            "mcp",
-            "add",
-            "--scope",
-            "user",
-            "--transport",
-            "sse",
-            AIRIS_GATEWAY["name"],
-            AIRIS_GATEWAY["endpoint"],
-        ]
-        result = _run_command(cmd, capture_output=True, text=True, timeout=60)
-        if result.returncode == 0:
-            registered = True
-            click.echo("   ✅ Registered with Claude Code")
-        elif "already exists" in (result.stderr or "").lower():
-            # "Already exists" may be an entry with another address, or an entry
-            # outside the user's settings: only the user's own entry counts.
-            known, entry = read_user_mcp_entry(AIRIS_GATEWAY["name"])
-            if not known:
-                click.echo(
-                    "   ❌ The existing registration could not be confirmed: "
-                    "the user's Claude Code settings could not be read",
-                    err=True,
-                )
-            elif entry is None:
-                click.echo(
-                    "   ❌ The gateway is not registered in the user's settings",
-                    err=True,
-                )
-            elif (
-                entry.get("type") == AIRIS_GATEWAY["transport"]
-                and entry.get("url") == AIRIS_GATEWAY["endpoint"]
-            ):
-                registered = True
-                click.echo("   ✅ Already registered with Claude Code")
-            else:
-                click.echo(
-                    "   ❌ The existing registration has another address or transport "
-                    f"(expected {AIRIS_GATEWAY['transport']} {AIRIS_GATEWAY['endpoint']})",
-                    err=True,
-                )
-        else:
-            click.echo(
-                f"   ❌ The gateway is not registered: {result.stderr}", err=True
-            )
-    except Exception as e:
-        click.echo(f"   ❌ The gateway is not registered: {e}", err=True)
-
-    if not (gateway_healthy and registered):
-        missing = []
-        if not gateway_healthy:
-            missing.append("not healthy (check: curl http://localhost:9400/health)")
-        if not registered:
-            missing.append("not registered with Claude Code")
-        click.echo(f"\n❌ AIRIS MCP Gateway is {' and '.join(missing)}.", err=True)
-        click.echo("   Run the same command again once it is fixed", err=True)
-        return False
-
-    click.echo("\n✅ AIRIS MCP Gateway installed successfully!")
-    click.echo(f"\n📁 Installed to: {install_dir}")
-    click.echo("\n📖 Next steps:")
-    click.echo("   • Health check: curl http://localhost:9400/health")
-    click.echo("   • Web UI: http://localhost:9400")
-    click.echo(f"   • Manage: cd {install_dir} && docker compose logs -f")
-    click.echo(f"   • Documentation: {AIRIS_GATEWAY['repository']}")
-    return True
+    return False
 
 
 def _is_interactive() -> bool:
@@ -595,16 +304,6 @@ def check_prerequisites(
                 errors.append("npm is required to acquire the selected Auggie binary")
     except (OSError, subprocess.SubprocessError):
         errors.append("Selected npm executable readiness failed")
-    if "airis-mcp-gateway" in selected:
-        try:
-            if shutil.which("curl") is None:
-                errors.append("curl is required for AIRIS MCP Gateway installation")
-            if not check_docker_available():
-                errors.append(
-                    "Docker must be available and running for AIRIS MCP Gateway"
-                )
-        except (OSError, subprocess.SubprocessError):
-            errors.append("Docker readiness failed for AIRIS MCP Gateway")
     return not errors, errors
 
 
@@ -1000,7 +699,7 @@ def _run_argv(argv: list[str], timeout: float) -> tuple[int, str]:
     return _bounded(argv, timeout, capture=True)
 
 
-def _remove_exact_user_entry(
+def remove_exact_user_entry(
     name: str,
     matcher,
     *,
@@ -1176,7 +875,7 @@ def install_codegraph_mcp(
         _prune(launcher)
         return True, done
     if kind == "owned":
-        removed = _remove_exact_user_entry("codegraph", lambda e: e == previous)
+        removed = remove_exact_user_entry("codegraph", lambda e: e == previous)
         if removed not in ("removed", "absent"):
             if removed in ("timeout", "failed", "unverified") and _restore_user_entry(
                 "codegraph", previous, previous
@@ -1538,12 +1237,11 @@ def list_available_servers():
 
     # Show gateway option first
     click.echo("   ┌─────────────────────────────────────────────────────────────┐")
-    click.echo("   │  🚀 AIRIS MCP Gateway (Recommended)                         │")
+    click.echo("   │  🚀 AIRIS MCP Gateway (airis-mcp-gateway)                   │")
     gateway_installed = check_mcp_server_installed("airis-mcp-gateway")
     gateway_status = "✅ installed" if gateway_installed else "⬜ not installed"
     click.echo(f"   │     Status: {gateway_status:40} │")
-    click.echo("   │     60+ tools, 98% token reduction, Web UI                  │")
-    click.echo("   │     Install: superclaude mcp --servers airis-mcp-gateway    │")
+    click.echo("   │     Setup is off until rebuilt against a reviewed version   │")
     click.echo("   └─────────────────────────────────────────────────────────────┘")
     click.echo()
     click.echo("   Individual Servers (legacy):\n")
@@ -1564,13 +1262,11 @@ def list_available_servers():
         click.echo(f"      {description}{api_key_note}")
         click.echo()
 
-    click.echo(
-        f"Total: {len(MCP_SERVERS)} individual servers + AIRIS Gateway available"
-    )
+    click.echo(f"Total: {len(MCP_SERVERS)} individual servers available")
 
 
 def _show_mcp_install_choices() -> None:
-    click.echo("g. AIRIS MCP Gateway (recommended): airis-mcp-gateway; requires Docker")
+    click.echo("g. AIRIS MCP Gateway: airis-mcp-gateway; setup is off for now")
     for index, (name, info) in enumerate(MCP_SERVERS.items(), 1):
         key_note = f" (requires {info['api_key_env']})" if "api_key_env" in info else ""
         click.echo(f"{index}. {name}: {info['description']}{key_note}")
@@ -1613,7 +1309,6 @@ def install_mcp_servers(
         choice = (
             click.prompt(
                 "Select g for gateway, 0 for all, or comma-separated numbers",
-                default="g",
             )
             .strip()
             .lower()

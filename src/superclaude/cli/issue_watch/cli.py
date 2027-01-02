@@ -27,10 +27,10 @@ from uuid import uuid4
 
 import click
 
-from . import audit, cycle, defaults, dispatch, generate, record
+from . import audit, cycle, defaults, dispatch, generate, notice, record
 from .launch import MAX_ISSUE_NUMBER, OrcaLauncher, find_orca
 from .record import FileStore, LockError, LockHeld, StoreError
-from .runner import Runner, SubprocessRunner
+from .runner import LAUNCH_STDERR_CAP_BYTES, Runner, SubprocessRunner
 
 _DEFAULT_CONFIG = "~/.config/superclaude/issue-watch.json"
 
@@ -69,7 +69,7 @@ def build_deps(config: cycle.Config) -> cycle.Deps:
     return cycle.Deps(
         runner=runner,
         store=FileStore(config.state_dir),
-        launcher=OrcaLauncher(runner),
+        launcher=OrcaLauncher(SubprocessRunner(LAUNCH_STDERR_CAP_BYTES)),
         clock=cycle.SystemClock(),
         audit=audit.AuditLog(config.state_dir),
         config=config,
@@ -134,7 +134,10 @@ def once_command(dry_run: bool, config_path: Path) -> None:
     """Run one poll cycle and exit with its code (design 4.3)."""
     config = _load_config(config_path)
     try:
-        result = cycle.run_cycle(build_deps(config), dry_run)
+        deps = build_deps(config)
+        # One 240 s limit for the cycle and the notice step after it (issue 775).
+        deadline = cycle.Deadline(deps.clock)
+        result = cycle.run_cycle(deps, dry_run, deadline)
     except Exception as exc:  # never SystemExit, KeyboardInterrupt or BaseException
         # [PROPOSAL] (Gate C fix C-3, executor decision): reason cycle_crashed,
         # exit 1. The lock is already released by its context manager. Only the
@@ -142,6 +145,25 @@ def once_command(dry_run: bool, config_path: Path) -> None:
         audit.stderr_fallback("cycle_crashed", _EXIT_CRASH)
         click.echo(f"issue-watch: cycle_crashed: {type(exc).__name__}", err=True)
         sys.exit(_EXIT_CRASH)
+    if not dry_run and result.cancelled_approvals:
+        # Tell the approver (issue 775). The cycle's exit code does not gate this,
+        # and a failure here changes neither the exit code nor any line on stdout.
+        try:
+            notice.send_due(
+                cancelled=result.cancelled_approvals,
+                own_login=result.own_login,
+                cycle_id=result.cycle_id,
+                host=deps.host,
+                repo=config.repo,
+                state_dir=config.state_dir,
+                store=deps.store,
+                log=deps.audit,
+                runner=deps.runner,
+                clock=deps.clock,
+                timeout_for=lambda: deadline.timeout_for(cycle.GH_TIMEOUT_S),
+            )
+        except Exception as exc:  # only the class name, never the message
+            click.echo(f"issue-watch: notice_failed: {type(exc).__name__}", err=True)
     click.echo(f"cycle: {result.reason}")
     click.echo(f"exit: {result.exit_code}")
     # One line each, only the number: the dispatcher reads these from a child's output (R26).
@@ -217,6 +239,13 @@ def _print_status(report: dict) -> None:
         click.echo(
             f"  issue {item['issue']} {item['state']} {item['last_reason']}"
             f" updated {item['updated_at']}"
+        )
+    click.echo(f"blocked: {len(report['blocked'])}")
+    for item in report["blocked"]:
+        click.echo(
+            f"  issue {item['issue']}: marked blocked {item['updated_at']}; the cause"
+            " is not proven. Confirm that no claim session runs, then"
+            f" reset {item['issue']} --forfeit-guarantee"
         )
     click.echo(f"retry: {len(report['retry'])}")
     for item in report["retry"]:
@@ -410,17 +439,24 @@ def _save(store: FileStore, doc: record.StoreDoc) -> None:
 
 
 def _reset_locked(
-    store: FileStore, issue: int | None, now: datetime
+    store: FileStore, issue: int | None, now: datetime, wait_file: Path
 ) -> tuple[str, int]:
     """Load, check, change and save under the lock (DF-57 order).
 
-    Returns the audit reason and the exit code. The store is written only on
-    the two successes.
+    Returns the audit reason and the exit code. A refusal writes no store. The
+    store is saved before the wait file is removed, so a failed removal ends as
+    an error with the store already cleared.
     """
     try:
         doc = store.load()
         if issue is None:
             _save(store, record.reset_rate_limit(doc))
+            try:
+                wait_file.unlink(missing_ok=True)
+                # or a later read wait with the same second would count as a guess
+                (store.state_dir / record.GUESSED_WAIT_FILE).unlink(missing_ok=True)
+            except OSError:
+                raise StoreError("state_dir_unwritable") from None
             return "operator_reset", 0
         try:
             changed = record.reset_entry(doc, issue, now)
@@ -469,16 +505,35 @@ def _write_reset(
 @click.option(
     "--rate-limit",
     is_flag=True,
-    help="Clear next_permitted_at instead of resetting an issue.",
+    help="Clear next_permitted_at and the sweep's account wait instead of resetting an issue.",
+)
+@click.option(
+    "--state-dir",
+    type=click.Path(path_type=Path),
+    default=generate.DEFAULT_STATE_DIR,
+    show_default=True,
+    callback=_expand_config,
+    help="With --rate-limit: the run-all state folder that holds the account rate wait.",
 )
 @_config_option
 def reset_command(
-    issue: int | None, forfeit_guarantee: bool, rate_limit: bool, config_path: Path
+    issue: int | None,
+    forfeit_guarantee: bool,
+    rate_limit: bool,
+    state_dir: Path,
+    config_path: Path,
 ) -> None:
     """Forfeit the launch guarantee of one issue, or clear the rate limit.
 
     Use `reset ISSUE --forfeit-guarantee` (only for an abandoned or unknown
     issue) or `reset --rate-limit`, never both and never neither.
+
+    `--rate-limit` also removes the account wait of `run-all`. Another
+    repository that still holds its own wait can write it again.
+
+    For an issue that `status` lists as blocked, the cause is not proven: confirm
+    that no claim session runs before `reset ISSUE --forfeit-guarantee`.
+    Resetting a blocked entry gives its start back.
 
     Examples:
 
@@ -504,7 +559,9 @@ def reset_command(
     }
     try:
         with store.lock():
-            reason, code = _reset_locked(store, issue, now)
+            reason, code = _reset_locked(
+                store, issue, now, dispatch.rate_wait_path(state_dir)
+            )
             _write_reset(log, stamp, issue, reason, code, rotate=True)
     except LockHeld:
         reason, code = "lock_held", _EXIT_LOCK_HELD
@@ -573,7 +630,8 @@ def _report(result: dispatch.SweepResult, dry_run: bool) -> tuple[list[str], int
     )
     # a config that is refused stays refused until a person fixes it
     refused = any(
-        s.reason in ("config_invalid", "config_unreadable") for s in result.skipped
+        s.reason in ("config_invalid", "config_unreadable", "repo_mismatch")
+        for s in result.skipped
     )
     if not result.ok:
         overall, code = f"sweep: error {result.error}", _EXIT_UNHEALTHY
@@ -620,6 +678,7 @@ def _report(result: dispatch.SweepResult, dry_run: bool) -> tuple[list[str], int
     type=click.Path(path_type=Path),
     default=generate.WORKTREES_DIR,
     show_default=True,
+    callback=_expand_config,
     help="Holds <repo>/Coordinator for each repo.",
 )
 @click.option(

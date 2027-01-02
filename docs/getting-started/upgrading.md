@@ -33,8 +33,8 @@ styles, core files, agents and templates). The full lists of changes are in the
 
 From 4.x you also get the 5.0.0 changes: codegraph replaces
 codebase-memory-mcp and Serena, session memory moves to plain files, and the
-upgrade installs codegraph and removes the old MCP registrations IronClaude
-wrote (see the [5.0.0 release notes](../releases/v5.0.0.md)). The 4.x steps
+upgrade installs codegraph and removes old MCP registrations of known
+shapes (see the [5.0.0 release notes](../releases/v5.0.0.md)). The 4.x steps
 below were tested for 5.0.0 and were not re-run since; the upgrades from 5.0.0,
 from 6.1.0 and from 6.4.0 to the `v6.4.1` tag were run for this page (see
 [the end-to-end record](../testing/v6.0.0/post-release-report.md) for 6.0.0,
@@ -140,8 +140,13 @@ and installed 27 packages (`docs/testing/v6.4.1/c-e2e-transcript.txt`, scenario 
 2. Installs codegraph 1.6.2: downloads the release for your platform, checks its
    SHA-256, extracts it under `~/.codegraph/`, links `~/.local/bin/codegraph`
    and registers it as a user-scope MCP server.
-3. Retires old MCP registrations at user scope. It removes the
-   `codebase-memory-mcp` and `serena` entries IronClaude can prove it wrote.
+3. Retires old MCP registrations at user scope. It removes a
+   `codebase-memory-mcp` entry by its shape, also when you added it by hand: an
+   absolute path to a file of that name, stdio (or no type), no arguments and no
+   `env` or `headers`. It keeps that entry while the path is
+   `~/.local/bin/codebase-memory-mcp`, the binary exists and codegraph is not
+   ready, or when the path ends in `/.local/bin/codebase-memory-mcp` under a
+   different home folder. It removes the `serena` entries only IronClaude wrote.
    Once codegraph is ready it also removes the `codebase-memory-mcp` entry that
    points at `~/.local/bin/codebase-memory-mcp` and any uncustomised Serena
    launcher (a stdio entry that runs `start-mcp-server` with no `env` or
@@ -543,13 +548,19 @@ mkdir -p .superclaude/memory && cp -Rn .serena/memories/. .superclaude/memory/
 |-----------|-----|
 | `/sc:tdd`, `/task`, `/task-builder`, `/roadmap` and the skills `prd`, `tdd`, `tech-research`, `tech-reference`, `operational-guide` and `readme` | Removed in 6.1.0. `/sc:workflow` writes the plan and `/sc:implement` runs it. The list is in the [6.1.0 release notes](../releases/v6.1.0.md). |
 | `/sc:brainstorm --handoff task` | Refused since 6.1.0; `--handoff` takes `none` or `design`. Plan from `merged-requirements.md` with `/sc:workflow`. |
-| `superclaude reflect run --fix` with an old report that holds only `remediation_task_path` | Since 6.1.0 `--fix` always applies the corrective plan with `/sc:implement <remediation_plan_path>`; a report with only the task pointer ends as a terminal HALT. |
+| `superclaude reflect run --fix` | It only prints a warning and nothing is fixed: the current review route writes no remediation plan. The review runs as without the flag. |
 | `/sc:pr-submit` with the earlier round limit (since 6.4.0) | The default is 4 repair rounds and `--max-rounds` accepts up to 6; 7 is rejected. |
 | `/sc:pr-submit --monitor 3` that marks the PR ready after each fix cycle (since 6.4.0) | The PR is held as a draft from create or attach until one final decision, then marked ready once. New flags: `--frozen-head` (for a PR whose head must not change) and `--worktree <path>` (for a branch checked out in another worktree); `--merge-guard off` is the way back to no guard. |
 | `/sc:reflect` Tier 2 review (since 6.4.0) | The panel is the default engine; `--t2-engine legacy` is the way back to the earlier one. |
 | A removed agent such as `rf-team-lead` (since 6.4.0) | Gone after 6.1.0; see [the retire list](#commands-skills-and-agents-a-release-no-longer-ships). |
 | `/sc:post-release` writing the user and system-operator hand-test guides (since 6.4.0) | It no longer writes them and the two guide templates are gone; guide folders written by earlier runs stay as history. |
 | `superclaude review merge` with its earlier review cap (since 6.4.0) | `--cap` now defaults to 4 reviews (3 fix cycles) when round 1 creates the ledger; a round past the cap is refused. |
+
+### After 6.5.0 (not yet released)
+
+| Old usage | Now |
+|-----------|-----|
+| (new) `superclaude review merge --files LIST` and `review ledger revise --old-files LIST --new-files LIST` | Review several files in one ledger, format `review-ledger/2`. `--doc`, `--old`, `--new` and `review-ledger/1` ledgers work as before; an older `superclaude` cannot read a `/2` ledger. See [review ledger for several files](../reference/review-panel-callers.md#review-ledger-for-several-files). |
 
 ### From 6.4.1 to 6.5.0
 
@@ -586,7 +597,7 @@ The upgrade from a genuine 6.4.0 install to `v6.4.1` retired and kept nothing ("
 | `/sc:pr-submit --yes` | `--yes` is removed; drop it. With no `--monitor`, `/sc:pr-submit` now runs level 3 and pushes review and CI fixes; pass `--monitor 2` to stop before pushing. |
 | `superclaude mcp --uninstall` or `--yes` | Both options are removed; drop them. |
 | `superclaude mcp --servers serena` | Serena is no longer a registry server; the command reports an unknown selection. |
-| `superclaude reflect run` | Promotes by default; pass `--no-promote` for the old behaviour. |
+| `superclaude reflect run` | It does not promote: `--promote` and `--no-promote` have no effect on the current review route, and a run says so when you type one. |
 | `/sc:reflect --onboard` or `--with-hierarchy` | Removed; drop them. |
 | `/ccsession-tag` | Removed; use `/rename`. |
 

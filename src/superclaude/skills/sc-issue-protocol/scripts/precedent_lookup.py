@@ -42,6 +42,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -130,7 +131,7 @@ RESULT_KEYS = (
     "derived",
 )
 
-_REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 _MERGE_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 _BASE = re.compile(r"^[A-Za-z0-9._/-]{1,100}$")
 _KIND = re.compile(r"^[a-z][a-z0-9-]{1,39}$")
@@ -666,6 +667,8 @@ def _atomic_write(path: Path, text: str) -> None:
         try:
             with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
                 stream.write(text)
+            if path.exists():  # mkstemp makes 0600: keep the mode the file had
+                shutil.copymode(path, temp)
             os.replace(temp, path)
         except BaseException:
             Path(temp).unlink(missing_ok=True)
@@ -836,7 +839,7 @@ def derive_entry(reader: Reader, issue: int) -> tuple[dict | None, str]:
     """Build a read-only entry for a closed issue that exactly one merged pull request closes.
 
     Returns (entry, "") or (None, why) with why one of ``issue_state``, ``no_closing_pr``,
-    ``several_closing_prs``, ``bad_merge_commit``. The entry leaves kind, mode and area at
+    ``several_closing_prs``, ``bad_merge_commit``, ``bad_entry``. The entry leaves kind, mode and area at
     their unknown values (``uncategorized``, ``unknown``, ``other``), so no flag is filled
     from it; nothing is posted.
     """
@@ -870,8 +873,11 @@ def derive_entry(reader: Reader, issue: int) -> tuple[dict | None, str]:
         if not isinstance(refs, list) or not pr.get("mergedAt"):
             continue
         for ref in refs:
-            repo_of = ref.get("repository", {}) if isinstance(ref, dict) else {}
-            full = f"{(repo_of.get('owner') or {}).get('login', '')}/{repo_of.get('name', '')}"
+            repo_of = ref.get("repository") if isinstance(ref, dict) else None
+            repo_of = repo_of if isinstance(repo_of, dict) else {}
+            owner = repo_of.get("owner")
+            owner = owner if isinstance(owner, dict) else {}
+            full = f"{owner.get('login', '')}/{repo_of.get('name', '')}"
             if (
                 isinstance(ref, dict)
                 and ref.get("number") == issue
@@ -920,7 +926,7 @@ def derive_entry(reader: Reader, issue: int) -> tuple[dict | None, str]:
     try:
         validate_entry(entry, reader.repo)
     except EntryError:
-        return None, "bad_merge_commit"
+        return None, "bad_entry"
     return entry, ""
 
 
@@ -1075,7 +1081,8 @@ def revert_program(start: str) -> str:
     The number must end there: a body that starts ``Reverts <repo>#34`` does not revert #3.
     """
     return (
-        f'.items[] | select((.body // "") as $b | ($b | startswith("{start}")) and '
+        f'.items[] | select((.body // "" | ascii_downcase) as $b '
+        f'| ($b | startswith("{start.lower()}")) and '
         f'(($b[{len(start)}:{len(start) + 1}]) | test("[0-9]") | not)) | .number'
     )
 
@@ -1333,6 +1340,7 @@ def cmd_find(args: argparse.Namespace) -> int:
         "no_closing_pr",
         "several_closing_prs",
         "bad_merge_commit",
+        "bad_entry",
     ):
         print(f"no precedent for #{choice.issue} why={choice.why}")
     recorded = {e["pr"] for e in choice.entries}

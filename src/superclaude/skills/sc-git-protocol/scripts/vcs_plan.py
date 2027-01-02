@@ -36,7 +36,8 @@ The ledger reader (DD-8, design section 4.4) is pure: ``parse_ledger(text)`` tur
 text of an implement ledger into a ``LedgerView``. It copies, unchanged, the nine line
 regexes of ``archive_workspace.py`` (``_HEADER``, ``_PLAN``, ``_START``, ``_VERDICT``,
 ``_RULING``, ``_RETRY``, ``_HALT``, ``_FINAL``, ``_ARCH``); a parity test loads both files
-and compares the pattern strings. The design's DD-8 lists seven; ``_HEADER`` and
+and compares the pattern strings (how strict each ledger reader is:
+``~/.claude/skills/sc-implement-protocol/refs/ledger.md``). The design's DD-8 lists seven; ``_HEADER`` and
 ``_ARCH`` are the recorded override, because a fresh ledger holds only its header line
 and a managed ledger can end in ``ARCHIVE: failed``, and both are valid last lines
 (``refs/ledger.md``, Resume and the managed-package extension). Only the last line is
@@ -899,20 +900,33 @@ def derive_state(
     return "uncertain", "stop-uncertain"
 
 
+_TREE_VERBS = ("add", "ls-files", "ls-tree", "read-tree", "status", "write-tree")
+
+
+def exit_text(git: "GitRunner", rc: int) -> str:
+    """How a failed call ended, for a ``LookupFailed`` text."""
+    if rc == TIMEOUT_RC and git.last_stderr == "timeout":
+        return "ended in a timeout"
+    return f"exited {rc}"
+
+
 class GitRunner:
     """Runs allow-listed git commands for the helper; see the module docstring."""
 
     def __init__(
         self,
         top: Union[str, "os.PathLike[str]"],
-        timeout: float = 10,
+        timeout: Optional[float] = None,
         *,
         person_invoked: bool = False,
         record: bool = False,
         dry_run: bool = False,
     ) -> None:
         self.top = os.fspath(top)
-        self.timeout = timeout
+        # A limit the caller passed holds for every call; without one, the calls that
+        # read the whole tree get longer than the rest.
+        self.timeout = 10 if timeout is None else timeout
+        self.tree_timeout = 120 if timeout is None else timeout
         self.person_invoked = person_invoked
         self.record = record or dry_run
         self.dry_run = dry_run
@@ -925,8 +939,11 @@ class GitRunner:
         """Yield the path of a temporary index file the runner owns; remove it after."""
         folder = tempfile.mkdtemp(prefix="vcs-index-")
         path = os.path.join(folder, "index")
-        self._indexes.add(path)
         try:
+            # An index inside the work tree would be read by the snapshot itself.
+            if _under(os.path.realpath(folder), os.path.realpath(self.top)):
+                raise LookupFailed("the temporary folder is inside the work tree")
+            self._indexes.add(path)
             yield path
         finally:
             self._indexes.discard(path)
@@ -999,7 +1016,7 @@ class GitRunner:
                 cwd=self.top,
                 env=self._environment(index_file),
                 capture_output=True,
-                timeout=self.timeout,
+                timeout=self.tree_timeout if words[0] in _TREE_VERBS else self.timeout,
                 **kwargs,
             )
         except subprocess.TimeoutExpired:
@@ -1081,7 +1098,7 @@ def _read(
     """Run one read; any exit code outside ``ok`` (a timeout included) is a failed lookup."""
     rc, out = git.run(argv, input=input, binary=binary)
     if rc not in ok:
-        raise LookupFailed(f"git {argv[0]} exited {rc}")
+        raise LookupFailed(f"git {argv[0]} {exit_text(git, rc)}")
     return rc, out
 
 
@@ -1653,7 +1670,7 @@ def _tree_with(git: GitRunner, base: Optional[str], paths: Sequence[str]) -> str
         argv = ["read-tree", base] if base else ["read-tree", "--empty"]
         rc, _ = git.run(argv, index_file=index)
         if rc != 0:
-            raise LookupFailed(f"git read-tree exited {rc}")
+            raise LookupFailed(f"git read-tree {exit_text(git, rc)}")
         if present:
             names = "".join(f":(literal){p}\0" for p in present)
             rc, _ = git.run(
@@ -1662,10 +1679,10 @@ def _tree_with(git: GitRunner, base: Optional[str], paths: Sequence[str]) -> str
                 input=names,
             )
             if rc != 0:
-                raise LookupFailed(f"the private-index add exited {rc}")
+                raise LookupFailed(f"the private-index add {exit_text(git, rc)}")
         rc, out = git.run(["write-tree"], index_file=index)
     if rc != 0:
-        raise LookupFailed(f"git write-tree exited {rc}")
+        raise LookupFailed(f"git write-tree {exit_text(git, rc)}")
     return out.strip()
 
 
@@ -2111,10 +2128,12 @@ def _snapshot(git: GitRunner, base: str) -> str:
         for argv in (["read-tree", base], ["add", "-A"]):
             rc, _ = git.run(argv, index_file=index)
             if rc != 0:
-                raise LookupFailed(f"git {argv[0]} exited {rc} in the private index")
+                raise LookupFailed(
+                    f"git {argv[0]} {exit_text(git, rc)} in the private index"
+                )
         rc, out = git.run(["write-tree"], index_file=index)
     if rc != 0:
-        raise LookupFailed(f"git write-tree exited {rc}")
+        raise LookupFailed(f"git write-tree {exit_text(git, rc)}")
     return out.strip()
 
 
@@ -2658,7 +2677,8 @@ def _boundary_facts(
     text = _read_file(
         os.path.join(layout.retries, f"T{boundary.members[0]}", "q0-head")
     )
-    q0 = text.strip() if text else None
+    q0 = text.strip() if text else ""
+    q0 = q0 if _SHA40.match(q0) else None  # a branch name or other text is no record
     base = GitFacts(head=head, q0_head=q0)
     if derive_state(boundary, side, base, ctx.flag)[0] == "settled":
         return base, None

@@ -1,1 +1,0 @@
-"Add one checklist line to .github/PULL_REQUEST_TEMPLATE.md: 'Ledger: .dev/tasks/<pkg>/... (every task QA passed), or not applicable' (issue 807); update any test that pins the template text" @.dev/issues/807/issue-summary.md

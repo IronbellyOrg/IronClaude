@@ -7,7 +7,7 @@
   "rows": [
     {
       "row_id": "orca:disp_fixture_0001",
-      "class": "working",
+      "class": "working", "waiting_kind": null,
       "rule": "R3",
       "evidence": "fixture worker active",
       "notes": [],
@@ -16,8 +16,8 @@
       "detail": {
         "worktree_path": "/fixture/worktrees/issue-1",
         "branch": "fixture/issue-1-words",
-        "links": {"issue": {"number": 1, "url": "https://example.invalid/issues/1", "basis": "branch name"}},
-        "dimensions": {"lifecycle": "running", "health": "ok", "result": "none"},
+        "links": {"issue": {"number": 1, "url": "https://example.invalid/issues/1", "basis": "branch name"}, "pull_request": {"number": 2, "url": "https://github.com/ironbellyorg/ironclaude/pull/2", "draft": false, "title": "fixture pull request", "basis": "branch name"}},
+        "dimensions": {"lifecycle": "running", "health": "ok", "result": "none", "retry": "none"},
         "summary": "working: fixture worker active",
         "recommendation": "read the worker's last transcript lines to confirm it is active"
       }

@@ -22,12 +22,12 @@ SCRIPTS = ("probe-merge.sh", "finish-merge.sh", "collect-conflict-evidence.sh")
 BINDING_TOKENS = (
     "worktree_same_repo",
     "worktree_invalid",
-    'git -C "$WT"',
-    'make -C "$WT"',
-    'uv --directory "$WT"',
-    'uv --directory "$WT" lock',
-    '--root "$WT"',
-    '--worktree "$WT"',
+    'git -C "${WT:?}"',
+    'make -C "${WT:?}"',
+    'uv --directory "${WT:?}"',
+    'uv --directory "${WT:?}" lock',
+    '--root "${WT:?}"',
+    '--worktree "${WT:?}"',
     "scripts/probe-merge.sh",  # SKILL.md's own script starts rest on this sentence
     "scripts/finish-merge.sh",
     "evidence script",
@@ -77,7 +77,7 @@ def test_skill_has_required_input_row_and_binding_section() -> None:
     section = _binding_section()
     for token in BINDING_TOKENS:
         assert token in section, f"Worktree binding section lost {token!r}"
-    assert 'git -C "$WT" status --porcelain=v1 -z --untracked-files=all' in section
+    assert 'git -C "${WT:?}" status --porcelain=v1 -z --untracked-files=all' in section
     assert "OPERATOR_PENDING" in section and "adds no new rule" in section
 
 
@@ -90,16 +90,16 @@ def test_skill_error_row_and_head_binding_bullet_use_the_bound_folder() -> None:
     ]
     assert rows and "worktree_invalid" in rows[0], "Error Handling row missing"
     bullet = next(line for line in lines if line.startswith("- **Wave 0 head binding"))
-    assert 'git -C "$WT" branch --show-current' in bullet and "pr_head_ok" in bullet
+    assert 'git -C "${WT:?}" branch --show-current' in bullet and "pr_head_ok" in bullet
 
 
 def test_conflict_refs_open_with_a_preamble_before_any_git_line() -> None:
     for ref in (MECHANICAL, INTENT):
         number, preamble = _preamble(ref)
         for token in (
-            'git -C "$WT"',
-            'make -C "$WT"',
-            'uv --directory "$WT"',
+            'git -C "${WT:?}"',
+            'make -C "${WT:?}"',
+            'uv --directory "${WT:?}"',
             "lock_trust_findings",
         ):
             assert token in preamble, f"{ref.name} preamble lost {token!r}"
@@ -124,7 +124,7 @@ def test_each_script_start_sits_under_a_preamble_that_names_the_option() -> None
         "collect-conflict-evidence" not in mechanical
         and "the evidence script" in mechanical
     )
-    assert '--worktree "$WT"' in mechanical
+    assert '--worktree "${WT:?}"' in mechanical
     assert "scripts/collect-conflict-evidence.sh" in _preamble(INTENT)[1]
     # every start of one of the three scripts in a ref is named by that ref's preamble
     git_scripts = (

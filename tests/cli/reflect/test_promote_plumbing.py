@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
+
 from superclaude.cli.reflect.commands import reflect_group
 from superclaude.cli.reflect.config import resolve_config
 from superclaude.cli.reflect.runner import ReflectRunner
@@ -37,6 +39,8 @@ def test_o2_no_promote_prompt_contains_no_promote(temp_tasklist, patch_git) -> N
     assert config.promote is False
 
 
+@pytest.mark.usefixtures("patch_runner_env")
+@pytest.mark.usefixtures("single_process_route")
 def test_default_promote_is_on_regression_guard(
     temp_tasklist, patch_git, cli_runner
 ) -> None:
@@ -44,8 +48,8 @@ def test_default_promote_is_on_regression_guard(
 
     Exercised via --print-command so no launch occurs; the printed prompt must
     NOT carry --no-promote when no promote flag is passed (default flip to True).
-    Pins the legacy route: replacing the process class keeps the Tier-1 prompt
-    in the preview (the Tier-2 route prints the reviewer brief and the scorer).
+    Pins the single-process route, whose preview prints the Tier-1 prompt
+    (the Tier-2 route prints the reviewer brief and the scorer).
     """
     with patch("superclaude.cli.reflect.runner.ClaudeProcess") as mock_cls:
         result = cli_runner.invoke(
@@ -76,12 +80,14 @@ def test_no_reachability_prompt_contains_it_exactly_once(
     assert prompt.split().count("--no-reachability") == 1
 
 
+@pytest.mark.usefixtures("patch_runner_env")
+@pytest.mark.usefixtures("single_process_route")
 def test_cli_default_print_command_omits_no_reachability(
     temp_tasklist, patch_git, cli_runner
 ) -> None:
     """FR-RH1: bare CLI run --print-command (default-on) omits --no-reachability.
 
-    Pins the legacy route (the route taken when the process class is replaced).
+    Pins the single-process route, whose preview prints the Tier-1 prompt.
     """
     with patch("superclaude.cli.reflect.runner.ClaudeProcess") as mock_cls:
         result = cli_runner.invoke(
@@ -92,12 +98,14 @@ def test_cli_default_print_command_omits_no_reachability(
     assert "--no-reachability" not in result.output
 
 
+@pytest.mark.usefixtures("patch_runner_env")
+@pytest.mark.usefixtures("single_process_route")
 def test_cli_no_reachability_print_command_emits_it(
     temp_tasklist, patch_git, cli_runner
 ) -> None:
     """FR-RH1: CLI run --no-reachability --print-command forwards --no-reachability.
 
-    Pins the legacy route (the route taken when the process class is replaced).
+    Pins the single-process route, whose preview prints the Tier-1 prompt.
     """
     with patch("superclaude.cli.reflect.runner.ClaudeProcess") as mock_cls:
         result = cli_runner.invoke(
@@ -106,7 +114,7 @@ def test_cli_no_reachability_print_command_emits_it(
         )
     mock_cls.assert_not_called()
     assert result.exit_code == 0
-    assert "--no-reachability" in result.output
+    assert "--no-reachability" in result.stdout
 
 
 def test_tmux_inner_command_forwards_disabled_reachability(
@@ -123,6 +131,7 @@ def test_tmux_inner_command_forwards_disabled_reachability(
     assert _build_inner_command(disabled).count("--no-reachability") == 1
 
 
+@pytest.mark.usefixtures("single_process_route")
 def test_runner_forwards_promoting_into_derive_verdict(
     temp_tasklist, patch_git, patch_runner_env, make_claude_process_stub, monkeypatch
 ) -> None:

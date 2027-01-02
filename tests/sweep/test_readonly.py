@@ -261,8 +261,23 @@ def diff(before: dict[str, tuple], after: dict[str, tuple]):
     return added, removed, modified
 
 
+def _is_saved_reading(path: str) -> bool:
+    parts = Path(path).parts
+    if "sweep-cache" in parts:
+        return parts[parts.index("sweep-cache") - 1] == "superclaude"
+    return parts[-3:] == (".local", "state", "superclaude") or parts[-2:] == (
+        "state",
+        "superclaude",
+    )
+
+
 def assert_only_added(before, after, expected: set[Path]) -> None:
     added, removed, modified = diff(before, after)
+    # Saved readings (scan reuse) are the one other thing a sweep writes: only inside
+    # ``superclaude/sweep-cache`` of the state folder, and for this user only.
+    saved = {p for p in added if _is_saved_reading(p)}
+    assert all(not os.stat(p).st_mode & 0o077 for p in saved if "sweep-cache" in p)
+    added -= saved
     assert not removed, f"removed: {sorted(removed)}"
     assert not modified, f"modified: {sorted(modified)}"
     assert added == {str(p) for p in expected}, f"added: {sorted(added)}"
@@ -402,7 +417,9 @@ def sweep_env(
 
 
 def _invoke(env):
-    return CliRunner().invoke(sweep_group, ["run", "--root", str(env.root)])
+    return CliRunner().invoke(
+        sweep_group, ["run", "--json-version", "1", "--root", str(env.root)]
+    )
 
 
 def _prepare(env, existing: str) -> None:
@@ -554,6 +571,7 @@ def test_a_sweep_starts_no_process_and_records_only_allowlisted_argv(sweep_env):
         TASKS_ALL,
         WORKTREE_PS,
         WORKER_SHOW,
+        ("terminal", "list", "--json", "--limit", "10000"),
     }
     git_calls = sweep_env.git.calls
     assert [c["cwd"] for c in git_calls] == [
@@ -568,7 +586,7 @@ def test_a_sweep_starts_no_process_and_records_only_allowlisted_argv(sweep_env):
         args
     ) in orca_calls:  # each one is an allowlisted template (no ccsession, claude)
         probes.check_orca_argv(args)
-        assert args[0] in {"orchestration", "worktree"}
+        assert args[0] in {"orchestration", "worktree", "terminal"}
 
 
 # --- The real-git test (FR-025) ----------------------------------------------------------

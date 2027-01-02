@@ -25,13 +25,17 @@ asserts that statically.
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from superclaude.pr_submit.contract_setup.candidate import derive_candidate
 from superclaude.pr_submit.contract_setup.evidence import load_evidence
+from superclaude.pr_submit.contract_setup.lockgate import _dest_under_pr_monitor
 from superclaude.pr_submit.contract_setup.validation import validate_candidate
 from superclaude.pr_submit.contract_setup.writer import (
     ContractSetupRefused,
@@ -422,3 +426,180 @@ def test_confirmed_write_performs_no_pr_side_effects(repo_root, monkeypatch):
 
     assert result.exists()
     assert tripped == []
+
+
+# --- issue 1774, C-0706: the guard follows the path below the root only -------
+
+
+def test_write_lock_works_under_a_parent_folder_named_src(tmp_path, monkeypatch):
+    root = tmp_path / "src" / "project"
+    root.mkdir(parents=True)
+    monkeypatch.chdir(root)
+    candidate, evidence, report = _passing_bundle(root)
+    result = write_lock(candidate, evidence, report, confirmed=True)
+    assert result == root.resolve() / _LOCAL_OVERRIDE_REL
+
+
+@pytest.mark.parametrize("shipped", ["src", ".claude"])
+@pytest.mark.parametrize("linked", ["folder", "file"])
+def test_write_lock_refuses_a_symlinked_lock_path(repo_root, shipped, linked):
+    candidate, evidence, report = _passing_bundle(repo_root)
+    (repo_root / shipped).mkdir()
+    if linked == "folder":
+        target = repo_root / shipped / "moved" / _LOCAL_OVERRIDE_REL.name
+        monitor = repo_root / _LOCAL_OVERRIDE_REL.parent
+        monitor.rename(target.parent)
+        monitor.symlink_to(target.parent, target_is_directory=True)
+    else:
+        target = repo_root / shipped / "shipped.md"
+        (repo_root / _LOCAL_OVERRIDE_REL).symlink_to(target)
+    target.write_text("original", encoding="utf-8")
+
+    with pytest.raises(ContractSetupRefused, match="lock destination"):
+        write_lock(candidate, evidence, report, confirmed=True)
+    assert not _dest_under_pr_monitor(_LOCAL_OVERRIDE_REL).passed
+    assert target.read_text(encoding="utf-8") == "original"
+
+
+# ---------------------------------------------------------------------------
+# Report folder anchoring and safe writes (C-0764, C-0765).
+# ---------------------------------------------------------------------------
+
+
+def _report(base: Path, payload: dict | None = None):
+    probe_dir = _write_probe_dir(base, payload)
+    evidence = load_evidence(probe_dir)
+    candidate = derive_candidate(evidence)
+    report = validate_candidate(candidate, evidence, expected_result="clean")
+    return candidate, evidence, report
+
+
+def test_partial_capture_validates_as_failed(repo_root):
+    payload = _clean_augment_payload()
+    payload["metadata"]["pagination_complete"] = False
+    _, _, report = _report(repo_root, payload)
+    assert report.result == "failed"
+
+
+def test_write_report_refuses_probes_outside_the_repository(repo_root, monkeypatch):
+    _, evidence, report = _report(repo_root)
+    inner = repo_root / "inner"
+    inner.mkdir()
+    monkeypatch.chdir(inner)
+    outside = repo_root / ".dev" / "pr-monitor" / "probes" / "elsewhere"
+    with pytest.raises(ContractSetupRefused):
+        write_report(report, evidence, outside)
+    assert not outside.exists()
+
+
+@pytest.mark.parametrize("target_name", ["src", ".claude"])
+def test_write_report_refuses_a_symlinked_probes_folder(
+    tmp_path, monkeypatch, target_name
+):
+    _, evidence, report = _report(tmp_path / "evidence")
+    root = tmp_path / "repo"
+    target = root / target_name
+    target.mkdir(parents=True)
+    (root / ".dev" / "pr-monitor").mkdir(parents=True)
+    probes = root / ".dev" / "pr-monitor" / "probes"
+    probes.symlink_to(target, target_is_directory=True)
+    monkeypatch.chdir(root)
+    with pytest.raises(ContractSetupRefused):
+        write_report(report, evidence, probes / "p1")
+    assert list(target.iterdir()) == []
+
+
+def test_write_report_refuses_claude_folder_inside_probes(repo_root):
+    _, evidence, report = _report(repo_root)
+    nested = repo_root / ".dev" / "pr-monitor" / "probes" / ".claude" / "p1"
+    with pytest.raises(ContractSetupRefused, match="claude"):
+        write_report(report, evidence, nested)
+    assert not nested.exists()
+
+
+def test_write_report_works_when_the_checkout_is_under_claude(tmp_path, monkeypatch):
+    root = tmp_path / ".claude" / "repo"
+    _, evidence, report = _report(root)
+    monkeypatch.chdir(root)
+    dest = root / ".dev" / "pr-monitor" / "probes" / "pr-4242"
+    assert write_report(report, evidence, dest).is_file()
+
+
+@pytest.mark.parametrize("step", ["write", "fsync", "rename"])
+def test_failed_write_leaves_no_temporary_file(repo_root, monkeypatch, step):
+    _, evidence, report = _report(repo_root)
+    probe_dir = evidence.probe_dir
+    before = sorted(probe_dir.iterdir())
+
+    def _fail(*args):
+        raise OSError("disk full")
+
+    if step == "write":
+        # A lone surrogate cannot be encoded, so writing the text itself fails.
+        monkeypatch.setattr("yaml.safe_dump", lambda *a, **k: "\ud800")
+    elif step == "fsync":
+        monkeypatch.setattr("os.fsync", _fail)
+    else:
+        monkeypatch.setattr(Path, "replace", _fail)
+    with pytest.raises((OSError, UnicodeEncodeError)):
+        write_report(report, evidence, probe_dir)
+    assert sorted(probe_dir.iterdir()) == before
+
+
+def test_fsync_sees_the_full_text_before_the_rename(repo_root, monkeypatch):
+    _, evidence, report = _report(repo_root)
+    events: list[tuple[str, int]] = []
+    real_replace = Path.replace
+
+    def _fsync(fd):
+        # The size on disk counts only what has been flushed.
+        events.append(("fsync", os.fstat(fd).st_size))
+
+    def _replace(self, target):
+        events.append(("replace", self.stat().st_size))
+        return real_replace(self, target)
+
+    monkeypatch.setattr("os.fsync", _fsync)
+    monkeypatch.setattr(Path, "replace", _replace)
+    path = write_report(report, evidence, evidence.probe_dir)
+    assert [name for name, _ in events] == ["fsync", "replace"] * 2
+    assert events[0][1] == path.stat().st_size > 0
+
+
+def test_validate_candidate_raises_for_a_candidate_that_cannot_load(repo_root):
+    candidate, evidence, _ = _report(repo_root)
+    broken = replace(
+        candidate, contract=replace(candidate.contract, augment_author_association=1)
+    )
+    with pytest.raises(TypeError):
+        validate_candidate(broken, evidence, expected_result="clean")
+
+
+def test_write_lock_refuses_a_link_to_a_tracked_file_in_the_probe_folder(repo_root):
+    candidate, evidence, report = _passing_bundle(repo_root)
+    linked = evidence.probe_dir / "validation-report.yaml"
+    elsewhere = repo_root / "elsewhere.yaml"
+    linked.rename(elsewhere)
+    linked.symlink_to(elsewhere)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    for args in (["init", "-q"], ["add", "-f", "elsewhere.yaml"]):
+        subprocess.run(["git", "-C", str(repo_root), *args], check=True, env=env)
+
+    with pytest.raises(ContractSetupRefused, match="probe folder"):
+        write_lock(candidate, evidence, report, confirmed=True)
+
+    assert not (repo_root / _LOCAL_OVERRIDE_REL).exists()
+
+
+def test_write_lock_still_checks_a_dangling_probe_folder_link(repo_root):
+    candidate, evidence, report = _passing_bundle(repo_root)
+    dangling = repo_root / ".dev/pr-monitor/probes/dangling"
+    dangling.symlink_to(repo_root / "nothing-here")
+
+    with pytest.raises(ContractSetupRefused, match="probe folder"):
+        write_lock(
+            candidate,
+            replace(evidence, probe_dir=dangling),
+            report,
+            confirmed=True,
+        )

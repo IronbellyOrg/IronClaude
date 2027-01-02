@@ -17,6 +17,7 @@
 # Reuse: record.sh uses clip, make_work, catalogue_rows, find_candidates, read_subs,
 #   found_number and expand_rows (with the helpers and the state expand_rows needs) from here,
 #   and file-tests.sh and record.sh both use tests_mode and select_rows (the fast selection).
+# Site    : works only in a checkout of the IronbellyOrg/IronClaude repository and on its Coder site.
 
 # ---------------------------------------------------------------------------
 # State
@@ -285,12 +286,13 @@ find_candidates() {
     local list
     ME=$(gh api user -q .login </dev/null 2>/dev/null) || refuse gh_failed "gh api user failed"
     [[ "$ME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || refuse gh_failed "gh api user printed no login"
-    list=$(gh issue list --repo "$R" --state open --limit 500 --json number,title,body,author </dev/null 2>&1) ||
-        refuse gh_failed "gh issue list failed: ${list:-no message}"
-    # The author and title filter below runs after the 500 cap: a full list may have cut off a
-    # candidate parent, so stop loudly instead of reporting "no candidate" (open would file a second).
-    if jq -e 'type == "array" and length >= 500' <<<"$list" >/dev/null 2>&1; then
-        refuse gh_failed "gh issue list returned 500 open issues (the limit): a candidate parent may be missing"
+    # GitHub filters by author. Not --search: its index lags, and a missed parent is filed twice.
+    list=$(gh issue list --repo "$R" --state open --author "$ME" --limit 10000 --json number,title,body,author </dev/null 2>"$WORK/gh.err") ||
+        refuse gh_failed "gh issue list failed: $(clip "$(head -n 1 "$WORK/gh.err")")"
+    # A full list may have cut off a candidate parent, so stop loudly instead of reporting
+    # "no candidate" (open would file a second).
+    if jq -e 'type == "array" and length >= 10000' <<<"$list" >/dev/null 2>&1; then
+        refuse gh_failed "gh issue list returned 10000 open issues (the limit): a candidate parent may be missing"
     fi
     CAND=$(jq -c --arg me "$ME" '
         [ .[] | select((.author.login // "") == $me
@@ -470,7 +472,7 @@ tests_mode() {
 }
 
 # select_rows: run after expand_rows and read_subs. Full mode changes nothing. Fast mode keeps in
-# ROWS_JSON only the rows whose safety is yes (a Gnn goes with its GnnC row). Before that it
+# ROWS_JSON only the rows whose safety is yes. Before that it
 # refuses mode_conflict when a sub-issue of the running login under the parent carries the row
 # marker of an expanded row whose safety is not yes: a fast parent never files one, so its mode
 # line was edited after filing or an older copy filed it. It refuses bad_catalogue when no row is

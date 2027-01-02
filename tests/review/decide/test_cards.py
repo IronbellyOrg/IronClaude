@@ -732,7 +732,7 @@ def test_one_unverified_label_takes_both_labels_of_the_premise_down(run, field):
 def test_every_prose_field_of_the_card_template_may_be_marked_unverified():
     def prose(value: Any, where: tuple = ()) -> Iterator[str]:
         if value == "<text>":
-            yield claims._field(where)
+            yield claims.field_name(where)
         elif isinstance(value, (dict, list)):
             items = value.items() if isinstance(value, dict) else enumerate(value)
             for key, item in items:

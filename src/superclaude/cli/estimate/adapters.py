@@ -13,7 +13,7 @@ later) into the same interval record, so the aggregation code never changes when
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 FIELDS = (
     "source",
@@ -46,7 +46,11 @@ def unregister(name):
 
 
 def seconds(text):
-    return datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp()
+    """Epoch seconds of an ISO timestamp; one without a zone is UTC."""
+    moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.timestamp()
 
 
 def make_interval(

@@ -357,6 +357,44 @@ def test_429_twice_gives_rate_limited(monkeypatch, capsys, clean_env):
     assert len(fake.calls) == 2
 
 
+def test_429_asking_for_a_long_wait_gives_rate_limited_without_sleeping(
+    monkeypatch, capsys, clean_env
+):
+    fake = FakeClickUp(statuses=[(429, 3600)])
+    configure(monkeypatch, fake)
+    assert run(capsys) == (0, {"status": "error", "reason": "rate_limited"})
+    assert clean_env == []
+    assert len(fake.calls) == 1
+
+
+def test_429_asking_for_the_longest_allowed_wait_is_waited_out(
+    monkeypatch, capsys, clean_env
+):
+    fake = FakeClickUp(pages=[[task("86t", markdown=ISSUE_URL)]], statuses=[(429, 60)])
+    configure(monkeypatch, fake)
+    assert run(capsys)[1]["status"] == "assigned"
+    assert clean_env == [60.0]
+
+
+def test_the_token_does_not_follow_a_redirect(monkeypatch, capsys, clean_env):
+    seen = []
+
+    def urlopen(req, timeout=None):
+        seen.append(req)
+        raise urllib.error.HTTPError(req.full_url, 500, "x", {}, io.BytesIO(b""))
+
+    configure(monkeypatch, urlopen)
+    run(capsys)
+    [req] = seen
+    assert req.unredirected_hdrs["Authorization"]
+    assert "Authorization" not in req.headers
+    handler = urllib.request.HTTPRedirectHandler()
+    moved = handler.redirect_request(
+        req, io.BytesIO(b""), 302, "Found", {}, "https://example.invalid/x"
+    )
+    assert moved.get_header("Authorization") is None
+
+
 def test_other_http_error_gives_short_reason(monkeypatch, capsys):
     fake = FakeClickUp(statuses=[(500, None)])
     configure(monkeypatch, fake)

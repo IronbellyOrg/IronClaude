@@ -215,7 +215,7 @@ def _scan(fd: int, wanted: str, watch: str | None) -> _Scan:
                 break
             try:
                 parsed: Any = json.loads(raw)
-            except ValueError:
+            except (ValueError, RecursionError):
                 parsed = None
             if isinstance(parsed, dict):
                 version = parsed.get("v")
@@ -506,6 +506,7 @@ def read_source(path: Path) -> ReadResult:
     out = ReadResult()
     torn: set[int] = set()
     repaired: list[tuple[int, int]] = []  # (valid_bytes, offset of the repaired line)
+    ends: dict[int, int] = {}  # offset of each damaged line -> the offset after it
     try:
         handle = open(path, "rb")
     except FileNotFoundError:
@@ -525,10 +526,12 @@ def read_source(path: Path) -> ReadResult:
                 break
             if raw is None:
                 out.problems.append(Problem(label, offset, "oversized"))
+                ends[offset] = offset + size
             else:
                 checked = validate_line(raw, source=label, offset=offset)
                 if isinstance(checked, Problem):
                     out.problems.append(checked)
+                    ends[offset] = offset + size
                 else:
                     out.events.append(checked)
                     out.offsets.append(offset)
@@ -536,9 +539,15 @@ def read_source(path: Path) -> ReadResult:
                         checked["event"] == "flagged"
                         and checked["reason"] == "torn_tail"
                     ):
-                        torn.add(checked["offset"])
+                        # ``_commit`` writes the flag right after its fragment; a flag
+                        # replayed by a repair still names an offset of the old file
+                        if ends.get(checked["offset"]) == offset:
+                            torn.add(checked["offset"])
                     elif checked["event"] == "repaired":
-                        repaired.append((checked["valid_bytes"], offset))
+                        # earlier repaired lines at or after this prefix were replayed
+                        valid = checked["valid_bytes"]
+                        repaired = [r for r in repaired if r[1] < valid]
+                        repaired.append((valid, offset))
             offset += size
         out.bytes_read = offset
     out.covered = frozenset(
@@ -714,6 +723,35 @@ def coordinator_checkout(git_runner: GitRunner, root: Path | str) -> Checkout | 
     return Checkout(same[0].root)
 
 
+def _worktree_created(root: Path) -> float | None:
+    """When the linked worktree at ``root`` was made: the time of ``commondir`` in the git folder its
+    ``.git`` file names, which is written once. None for a main checkout or when it cannot be read."""
+    try:
+        head = (root / ".git").read_text(encoding="utf-8").strip()
+        if not head.startswith("gitdir: "):
+            return None
+        return (root / head.removeprefix("gitdir: ") / "commondir").stat().st_mtime
+    except (OSError, UnicodeError):
+        return None
+
+
+def own_mirrors(source: Source, coordinator: Checkout) -> list[Path]:
+    """The mirrors that can be this worktree's: one last written before the worktree was made belongs
+    to an earlier, retired worktree of the same name. An unknown time keeps every mirror."""
+    mirrors = coordinator.mirrors_of(source.name)
+    created = _worktree_created(source.root)
+    if created is None:
+        return mirrors
+    return [m for m in mirrors if not _older(m, created)]
+
+
+def _older(mirror: Path, created: float) -> bool:
+    try:
+        return mirror.stat().st_mtime < created
+    except OSError:
+        return False
+
+
 def read_registered(source: Source, coordinator: Checkout | None) -> ReadResult:
     """Read a registered source; a source file that is gone but has a mirror is ``missing_source``.
 
@@ -727,7 +765,7 @@ def read_registered(source: Source, coordinator: Checkout | None) -> ReadResult:
     if (
         coordinator is not None
         and coordinator.root != source.root
-        and coordinator.mirrors_of(source.name)
+        and own_mirrors(source, coordinator)
     ):
         return ReadResult(
             problems=[Problem(str(source.path), FILE_LEVEL, "missing_source")]

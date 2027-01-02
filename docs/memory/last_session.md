@@ -1,5 +1,7 @@
 # Last Session Summary
 
+> **Status (read first):** historical, 2025-10-17; the paths and commands below are not current and must not be run.
+
 **Date**: 2025-10-17
 **Duration**: ~2.5 hours
 **Goal**: テストスイート実装 + メトリクス収集システム構築
@@ -84,7 +86,7 @@ Optional Fields:
 
 **3. 分析スクリプト**
 
-**Created**: `scripts/analyze_workflow_metrics.py` (300行)
+**Created**: `scripts/analyze_workflow_metrics.py` (300行; removed in issue 1789)
 
 **機能**:
 
@@ -96,14 +98,7 @@ Optional Fields:
 - 非効率パターン検出
 - トークン削減率計算
 
-**使用方法**:
-
-```bash
-python scripts/analyze_workflow_metrics.py --period week
-python scripts/analyze_workflow_metrics.py --period month
-```
-
-**Created**: `scripts/ab_test_workflows.py` (350行)
+**Created**: `scripts/ab_test_workflows.py` (350行; removed in issue 1789)
 
 **機能**:
 
@@ -112,15 +107,6 @@ python scripts/analyze_workflow_metrics.py --period month
 - p値計算 (p < 0.05)
 - 勝者判定ロジック
 - 推奨アクション生成
-
-**使用方法**:
-
-```bash
-python scripts/ab_test_workflows.py \
-  --variant-a progressive_v3_layer2 \
-  --variant-b experimental_eager_layer3 \
-  --metric tokens_used
-```
 
 ---
 
@@ -216,7 +202,7 @@ Pattern 4: Dual Storage Strategy
 
 - [ ] **pytest環境セットアップ**
   - Docker内でpytestインストール
-  - 依存関係解決 (scipy for t-test)
+  - 依存関係解決
   - テストスイート実行
 
 - [ ] **テスト実行 & 検証**
@@ -260,11 +246,7 @@ Pattern 4: Dual Storage Strategy
 - 解決策: Docker内でpytestセットアップ
 - 優先度: High (テスト実行に必須)
 
-**scipy依存**:
-
-- A/B testing scriptがscipyを使用 (t-test)
-- Docker環境で`pip install scipy`が必要
-- 優先度: Medium (A/B testing開始時)
+**scipy依存** (解消: A/B testing script は issue 1789 で削除、scipy は不要)
 
 ---
 
@@ -275,8 +257,8 @@ Complete:
   ✅ tests/pm_agent/ (2,760行)
   ✅ docs/memory/WORKFLOW_METRICS_SCHEMA.md
   ✅ docs/memory/workflow_metrics.jsonl (初期化)
-  ✅ scripts/analyze_workflow_metrics.py
-  ✅ scripts/ab_test_workflows.py
+  ✅ scripts/analyze_workflow_metrics.py (removed in issue 1789)
+  ✅ scripts/ab_test_workflows.py (removed in issue 1789)
   ✅ docs/memory/last_session.md (this file)
 
 In Progress:

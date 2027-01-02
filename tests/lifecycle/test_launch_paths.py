@@ -247,7 +247,7 @@ def test_evidence_hook_copies_only_when_asked(row, tmp_path, monkeypatch):
 def test_sweep_child_surfaces_the_own_ask(make_row):
     """Spike (eval point E1): a real sweep child reads the fixture ask through the fake Orca."""
     row = make_row(World(asks=(ASK_OWN,)))
-    done = row.run(["superclaude", "sweep", "run", "--run", P])
+    done = row.run(["superclaude", "sweep", "run", "--json-version", "1", "--run", P])
     results = row.sweep_results()
     assert done.returncode == 0, row.explain() + done.stderr
     assert len(results) == 1, row.explain()
@@ -299,7 +299,7 @@ def test_fresh_session(make_row):
     assert all("--run" not in r["argv"] for r in relays), row.explain()
     assert all(r["pid"] != os.getpid() for r in relays), row.explain()
     seg = receipt[receipt.index(relays[-1]) :]  # the order of the --send pass
-    sweep_run = ["sweep", "run", "--run", P]
+    sweep_run = ["sweep", "run", "--json-version", "1", "--run", P]
     order = [
         _at(row, seg, "run-current", _fake("orchestration", "run-current")),
         _at(row, seg, "run-list", _fake("orchestration", "run-list")),

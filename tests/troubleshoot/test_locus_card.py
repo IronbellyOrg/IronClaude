@@ -38,7 +38,10 @@ def test_missing_run_site_fails_wave1() -> None:
 )
 def test_same_env_derivation(name: str, expect: str) -> None:
     """R-01: SAME-ENV derives yes/no/unknown from issue labels."""
-    assert derive_same_env((FIX / f"{name}.md").read_text()) == expect, name
+    assert (
+        derive_same_env((FIX / f"{name}.md").read_text(), run_site="ci-runner-sysbox")
+        == expect
+    ), name
 
 
 @pytest.mark.parametrize(
@@ -59,7 +62,11 @@ def test_same_env_derivation(name: str, expect: str) -> None:
 def test_environment_lists_are_scoped(
     issue: str, grounding: str, expected: str
 ) -> None:
-    assert derive_same_env(issue, grounding) == expected
+    assert derive_same_env(issue, grounding, "ci-a") == expected
+
+
+def test_one_label_that_is_not_the_run_site_is_unknown() -> None:
+    assert derive_same_env("runner: ci-a", run_site="ci-b") == "unknown"
 
 
 def test_card_without_runs_in_is_returned() -> None:

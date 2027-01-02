@@ -29,7 +29,7 @@ from .models import ReflectResult, Verdict
 # fail-open tokens (search_deps:lsp_unindexed, neighbour-search:auggie_unavailable)
 # do NOT over-HALT.
 _DEGRADED_COMPONENTS_HALT_SET = frozenset(
-    {"auggie", "env-aliases", "evidence-validator"}
+    {"auggie", "env-aliases", "evidence-validator", "review-input-incomplete"}
 )
 
 # verification_ran == False is exempt (NOT degradation) for these skip reasons.
@@ -96,7 +96,7 @@ def _extract_deviations(contract: dict | None) -> dict[str, int]:
     for key in _DEVIATION_KEYS:
         try:
             out[key] = int(raw.get(key, 0) or 0)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             out[key] = 0
     return out
 
@@ -170,9 +170,8 @@ def derive_verdict(
             Verdict.BLOCKED, reason="child-crash", contract=contract, child_rc=child_rc
         )
     if contract is None:
-        reason = "child-crash" if child_rc != 0 else "contract-missing"
         return _make_result(
-            Verdict.BLOCKED, reason=reason, contract=None, child_rc=child_rc
+            Verdict.BLOCKED, reason="contract-missing", contract=None, child_rc=child_rc
         )
 
     version = contract.get("contract_version")
@@ -219,6 +218,22 @@ def derive_verdict(
                     contract=contract,
                     child_rc=child_rc,
                 )
+
+    # A count that cannot be read must never pass as zero.
+    counts = contract.get("deviation_count_by_class")
+    if counts is not None:
+        try:
+            if not isinstance(counts, dict):
+                raise TypeError("deviation_count_by_class is not a mapping")
+            for key in _DEVIATION_KEYS:
+                int(counts.get(key, 0) or 0)
+        except (TypeError, ValueError, OverflowError):
+            return _make_result(
+                Verdict.BLOCKED,
+                reason="malformed-deviation-count",
+                contract=contract,
+                child_rc=child_rc,
+            )
 
     # -- 2. DEGRADED (chain-critical loss -> audit untrustworthy) -------------
     degraded_reason = _degraded_reason(

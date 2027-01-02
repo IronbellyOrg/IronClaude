@@ -1,4 +1,4 @@
-"""The `decide eval` click group: sixteen subcommands, each forwarding to one function.
+"""The `decide eval` click group: seventeen subcommands, each forwarding to one function.
 
 Eval subcommands exit 0, 1 or 2 only. A subcommand's options are defined by
 the task that owns its module; this file only routes the raw arguments.
@@ -76,3 +76,9 @@ _forward("judge", "runner", "judge_main", "Judge the differing decisions.")
 _forward("audit", "leak", "audit_main", "Search arm and judge prompts for owner words.")
 _forward("score", "runner", "score_main", "Score each arm.")
 _forward("report", "report", "report_main", "Write the public and private reports.")
+_forward(
+    "canary",
+    "canary",
+    "canary_main",
+    "Check that a decide arm session cannot reach a key file.",
+)

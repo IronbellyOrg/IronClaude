@@ -1,6 +1,8 @@
 # Conflict Intent (C-initial, Tier 2 only) — resolving text conflicts by stated intent
 
-> With `--worktree <path>` (SKILL.md, section "Worktree binding") every command below runs in `$WT`, the linked worktree where the PR branch is checked out: `git -C "$WT" <args>`, `make -C "$WT" <target>`, and `uv --directory "$WT" <subcommand>` for `uv run`, `uv lock` and `uv lock --check`. The `<python>` call for `lock_trust_findings` is the exception and follows that section. `--worktree "$WT"` is appended to the start of `scripts/collect-conflict-evidence.sh`. Without the option `$WT` is the current folder and nothing below changes.
+> Every shell call that names the repository starts with the Repository lines of `SKILL.md`, section Branch name commands.
+
+> With `--worktree <path>` (SKILL.md, section "Worktree binding") every command below runs in `$WT`, the linked worktree where the PR branch is checked out, and each shell call starts with the Folder lines of `SKILL.md`, section Branch name commands: `git -C "${WT:?}" <args>`, `make -C "${WT:?}" <target>`, and `uv --directory "${WT:?}" <subcommand>` for `uv run`, `uv lock` and `uv lock --check`. The `<python>` call for `lock_trust_findings` is the exception and follows that section. `--worktree "${WT:?}"` is appended to the start of `scripts/collect-conflict-evidence.sh`. Without the option `$WT` is the current folder and nothing below changes.
 
 > **Tier 2 only. Off by default.** This ref applies only when the run was started with `--conflict-max-tier 2`, at `--monitor 3` (L3), inside the Tier 2 merge cycle at `C-initial`. With a cap below 2 (the default is `--conflict-max-tier 0`) or below L3 it is never loaded and no text conflict is ever resolved: Tier 2 is reported, not acted on.
 
@@ -18,7 +20,9 @@
 Take the `text:*` paths in plan order (`plan.text_paths`). Finish one path (evidence, checklist, edit, stage) before you open the next. For path number `<n>` (1-based), with `<merge_base>` taken from the step 2 probe JSON and `<cycle_dir>` the attempt directory of `refs/conflict-mechanical.md` step 3 (`<output-dir>/sync/<cycle_id>/a<attempt>/`, new for every restart of the cycle):
 
 ```bash
-scripts/collect-conflict-evidence.sh --path <p> --out <cycle_dir><n>/ --base-sha <base_sha> --merge-base <merge_base>
+jq -Rse 'test("\\S")' <path-file> >/dev/null &&
+P="$(jq -Rsr 'rtrimstr("\n")' <path-file>)" &&
+scripts/collect-conflict-evidence.sh --path "${P:?}" --out <cycle_dir><n>/ --base-sha <base_sha> --merge-base <merge_base>
 ```
 
 - Success prints one JSON line `{"dir": "<out>", "files": [...], "missing": [...], "truncated": <bool>}`. The files are `stage1`, `stage2`, `stage3` (each stage the index lists for the path; an absent stage is named in `missing`, for example `stage1` for an add-add), `worktree` (the file with its zdiff3 conflict markers), `log.txt` (the left-right log of the merge) and `diff-ours.txt`, `diff-theirs.txt` (each side's diff from the merge base). A file cut at the byte limit ends with `[sc:pr-submit: truncated at <N> bytes]`.
@@ -26,7 +30,8 @@ scripts/collect-conflict-evidence.sh --path <p> --out <cycle_dir><n>/ --base-sha
 - To find callers of a symbol a side changed, a read-only search is allowed (R-181):
 
 ```bash
-git grep -n -F -- <symbol>
+jq -Rse 'test("\\S")' <symbol-file> >/dev/null &&
+git grep -n -F -f <symbol-file> --
 ```
 
 - `EVIDENCE_FAIL` of any kind (`usage`, `foreign_merge`, `out_not_empty`, `unreadable`, `timeout`), or a file you cannot read, escalates the cycle to Tier 3: abort, `sync_tier3` (R-84). When `truncated` is true and the part you need was cut, you cannot state the intents from the evidence: section 5 applies (Tier 3).
@@ -62,11 +67,17 @@ Give the file exactly one kind, name its structural root cause in one phrase (R-
 - Remove every conflict marker. Then stage the finished file at once (J-56), naming only that path:
 
 ```bash
-git add -- <path>
-git rm -- <path>
+jq -Rse 'test("\\S")' <list-file> >/dev/null && jq -Rsj 'split("\n")[] | select(test("\\S")) + "\u0000"' <list-file> > <list-file>.nul
 ```
 
-Use `git rm -- <path>` only when the resolution is a deletion. Never stage everything, never take one side for the whole tree, never stash, never skip hooks, never amend.
+Then, only when that exits 0, as its own shell call, one of:
+
+```bash
+git --literal-pathspecs add --pathspec-from-file=<list-file>.nul --pathspec-file-nul
+git --literal-pathspecs rm --pathspec-from-file=<list-file>.nul --pathspec-file-nul
+```
+
+`<list-file>` names that one path, written by the Write tool. Use the `rm` line only when the resolution is a deletion. Never stage everything, never take one side for the whole tree, never stash, never skip hooks, never amend.
 
 ## 6. The resolution record
 
@@ -123,7 +134,9 @@ Step 9 writes the message file from `merge_commit_message(base_ref=..., head_bra
 Once, right after the merge push, read the paths the PR's own diff touches:
 
 ```bash
-git diff --name-only origin/<base>...HEAD
+REPO="$(git remote get-url origin | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##')" && [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /[.][.]?/ ]] || REPO= &&
+BASE="$(gh pr view <N> --repo "${REPO:?}" --json baseRefName -q .baseRefName)" &&
+git diff --name-only "origin/${BASE:?}...HEAD"
 ```
 
 For the rest of the run, a review finding on a path not in that list is `REPORT_ONLY` with reason `base_authored` at Wave 3: it came from the base side of the merge, it is reported, never fixed, and it consumes no round.

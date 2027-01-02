@@ -4,7 +4,7 @@ This ref documents the seeding contract for dispatching **VERIFIED findings only
 the C3a verify-before-remediate wave) to `/sc:troubleshoot`. It treats `/sc:troubleshoot` as a
 **black box**: C3b constructs the invocation string + scope/issue seed; it does NOT reach inside
 troubleshoot's waves or reimplement its escalation rubric. The real troubleshoot flag surface is
-reused by reference (`sc-troubleshoot-protocol/SKILL.md:103`).
+reused by reference (`~/.claude/skills/sc-troubleshoot-protocol/SKILL.md`, section "Wave 0: Parse + Validate Input").
 
 ## The seeding contract (per verified finding)
 
@@ -15,11 +15,12 @@ For each verified finding, construct:
 - **`--scope <file:line>`** ← the finding's grounded `file:line` (T-320 asserts the dispatched
   `scope` contains the finding's file:line).
 - **`--type <category>`** ← the rubric category (security / performance / tests / …), so troubleshoot
-  skips its own auto-detect (`sc-troubleshoot-protocol/SKILL.md:104-111`).
+  skips its own auto-detect (`~/.claude/skills/sc-troubleshoot-protocol/SKILL.md`, section "Wave 0: Parse + Validate Input").
 - **route** ← from `severity-routing.md`'s tier→route map (FR-3.2):
   - Medium → `--fix` (which **defaults to `--depth standard`** — the safe form).
   - High / Critical → `--depth deep --fix` (`--depth deep` forces troubleshoot's own Tier-2
-    escalation, `escalation-rubric.md:60-61`).
+    escalation; `~/.claude/skills/sc-troubleshoot-protocol/refs/escalation-rubric.md`, section
+    "Escalation decision (Wave 2)").
   - Low / Nit → **report-only**: troubleshoot is NOT called; the finding is recorded in the
     report-only list.
 
@@ -35,7 +36,7 @@ shared `file:line`. The group gets one diagnosis and one set of edits (no double
 ## STOP — never emit `--depth quick --fix`
 
 `--depth quick` with `--fix` is an explicit troubleshoot conflict
-(`sc-troubleshoot-protocol/SKILL.md:131`). C3b emits ONLY `--fix` (Medium) or `--depth deep --fix`
+(`~/.claude/skills/sc-troubleshoot-protocol/SKILL.md`, section "Wave 0: Parse + Validate Input"). C3b emits ONLY `--fix` (Medium) or `--depth deep --fix`
 (High/Critical) — **never `--depth quick --fix`**. Do not "optimize" the Medium route to
 `--depth quick`; `--fix` alone already resolves to `--depth standard`.
 
@@ -45,6 +46,9 @@ shared `file:line`. The group gets one diagnosis and one set of edits (no double
   dispatch (T-330: 3 findings, same file → one batch).
 - **Never exceed the round budget.** If the verified findings exceed the remaining round budget,
   **truncate and HALT with a summary** (T-331) rather than opening more cycles than `max_rounds`.
+  Two exceptions when everything left is Medium: with more than one round left nothing is cut (one
+  reviewed round takes every file); with one round left the final Medium fix (`SKILL.md` Wave 7),
+  when allowed, replaces the cut round and is never truncated. A High or Critical keeps the cut.
 - **Append the `route_decision` run-log event BEFORE invoking** troubleshoot (the write-ahead
   audit ordering, §11.3).
 
@@ -52,7 +56,9 @@ shared `file:line`. The group gets one diagnosis and one set of edits (no double
 
 `/sc:troubleshoot --fix` **does NOT auto-apply edits** — `--fix` authorizes troubleshoot's Tier-3,
 which deliberately stops at a `sc:workflow` plan (`/sc:implement` is always user-initiated;
-`sc-troubleshoot-protocol/SKILL.md:445-448`, `refs/remediation-handoff.md:78-92`). Therefore
+`~/.claude/skills/sc-troubleshoot-protocol/SKILL.md`, section "Wave 6: Tier 3 — Remediation Chain";
+`~/.claude/skills/sc-troubleshoot-protocol/refs/remediation-handoff.md`, section
+"Phase C — Execution gate (always user-initiated)"). Therefore
 `sc:pr-submit` uses troubleshoot for **diagnosis** and **OWNS the edit application itself** in its own
 FSM `S3_FIXING` state (spec §5.1, `state-machine.md`). The dispatch here drives diagnosis; the
 working-tree edit is applied by `sc:pr-submit`, not by troubleshoot. C3b also inherits troubleshoot's

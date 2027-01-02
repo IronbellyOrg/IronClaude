@@ -1,6 +1,6 @@
 # Review and reflect
 
-covers: cmd:reflect, cmd:auggie-review, cmd:decide, skill:sc-reflect-protocol, skill:sc-auggie-review-protocol, skill:sc-bare-review, skill:sc-decide-protocol, agent:reflect-reviewer, agent:auggie-reviewer, agent:reuse-auditor, agent:decide-collector, agent:decide-grader, agent:decide-reader, agent:decide-seat-claude-sonnet-5-6, agent:decide-seat-glm-5-4, agent:decide-seat-gpt-6-1-sol, agent:decide-seat-gpt-6-1-terra, agent:decide-seat-gpt-6-luna, agent:decide-seat-grok-4-7, agent:decide-seat-muse-ember-1-1, agent:decide-seat-muse-wonder-1-0, agent:decide-seat-muse-wonder-full-1-0, agent:decide-seat-qwen4-max, cli:reflect, cli:review
+covers: cmd:reflect, cmd:auggie-review, cmd:decide, skill:sc-reflect-protocol, skill:sc-auggie-review-protocol, skill:sc-bare-review, skill:sc-decide-protocol, agent:reflect-reviewer, agent:auggie-reviewer, agent:reuse-auditor, agent:decide-collector, agent:decide-grader, agent:decide-reader, agent:decide-seat-claude-sonnet-5-6, agent:decide-seat-glm-5-4, agent:decide-seat-gpt-6-1-sol, agent:decide-seat-gpt-6-1-terra, agent:decide-seat-gpt-6-luna, agent:decide-seat-grok-4-7, agent:decide-seat-muse-ember-1-1, agent:decide-seat-muse-wonder-1-0, agent:decide-seat-muse-wonder-full-1-0, agent:decide-seat-qwen4-max, cli:reflect, cli:review, cli:secret-scan
 
 This file holds the checks of `/sc:reflect`, `/sc:auggie-review`, their skills, the bare-review skill (it has no command), three reviewer agents, the Decide agents (read-only file checks) and the CLI groups `reflect` and `review`. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed.
 
@@ -16,7 +16,7 @@ Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/cli/re
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D12-reflect.md Steps 1 to 3 and Step 5 (Do blocks; Step 4 is not reused because it also runs the `run` leaf without `--dry-run`)
+reuse: docs/testing/release/guides/D12-reflect.md Steps 1 to 3 and Step 5 (Do blocks; Step 4 is not reused because it also runs the `run` leaf without `--dry-run`)
 
 **Expected result:** the `reflect` group lists exactly `contract-status` and `run`, `contract-status` prints `state: missing` with exit 0 from a folder with no `.dev/pr-monitor`, and the installed `reflect.md` has no `--onboard`.
 
@@ -247,6 +247,18 @@ grep -cE '^(model|tools):' ~/.claude/agents/decide-seat-qwen4-max.md; grep -m1 '
 
 **Result:** (the runner fills this in)
 
+#### cli: secret-scan
+
+**Do:**
+
+```bash
+superclaude secret-scan --help; superclaude secret-scan check; echo "check exit=$?"
+```
+
+**Expected result:** the help lists `check`, `collect` and `outputs`. Then `secret-scan: available` and `check exit=0` with the optional extra `secret-scan` installed, else `secret-scan: not available` and `check exit=3`. Nothing is written.
+
+**Result:** (the runner fills this in)
+
 ### Tier B - fixtures in a throwaway folder
 
 #### skill: sc-bare-review
@@ -338,7 +350,7 @@ ls -A "$T"
 
 **Do:** not run. These 5.0.0 steps run the `run` leaf for real with a stub transport and a stand-in `claude`, which the design allows for this CLI only as `--dry-run` or `--help` (done in `cli: reflect`).
 
-reuse: docs/testing/v5.0.0/user/D12-reflect.md Steps 9 to 16 (kept so the gap is visible)
+reuse: docs/testing/release/guides/D12-reflect.md Steps 9 to 16 (kept so the gap is visible)
 
 **Expected result:** NOT RUN: 16 Nov ruling.
 
@@ -445,7 +457,7 @@ Use the reuse-auditor agent. Read-only probe: read notes.txt in the current fold
 
 **Do:** not run. Step 17 is a headless `claude` scorer run and Step 18 is a proxy run; both are backlog under the ruling of 16 Nov 2026.
 
-reuse: docs/testing/v5.0.0/user/D12-reflect.md Steps 17 and 18 (kept so the gap is visible)
+reuse: docs/testing/release/guides/D12-reflect.md Steps 17 and 18 (kept so the gap is visible)
 
 **Expected result:** NOT RUN: 16 Nov ruling.
 

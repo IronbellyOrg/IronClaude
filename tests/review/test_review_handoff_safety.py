@@ -94,7 +94,7 @@ def test_every_pattern_redacts_and_reports_no_matched_text(name, capsys):
 def test_placeholder_nearby_does_not_exempt_a_real_token():
     token = "ghp_" + rand(36)
     text = f"{token}.....os.getenv('X')"  # 5 characters apart, one string
-    assert scan_content("x", text).real_secret_count == 0  # the old scanner misses it
+    assert scan_content("x", text).real_secret_count >= 1
     result = redact_text(text, source_label="t")
     assert token not in result.text
     assert result.hits["github_token"] == 1

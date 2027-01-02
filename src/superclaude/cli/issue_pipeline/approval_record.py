@@ -33,17 +33,20 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.atomic import fsync_dir
 from superclaude.cli.issue_watch.record import FileStore, LockError, LockHeld
 from superclaude.cli.swarm.atomic import write_prepared_bytes
 
+from . import start_mark
 from .approval_line import record_id
 
 LOCK_FILE = "lock"
+_ADOPTION_NAME = re.compile(r"adoption-([1-9][0-9]*)-.+\.json")
 
-_STAGE = re.compile(r"[a-z][a-z0-9-]{0,31}")
-_HASH = re.compile(r"[0-9a-f]{64}")
-_ID = re.compile(r"[0-9A-Za-z_:.=-]{1,80}")
-_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+STAGE_PATTERN = re.compile(r"[a-z][a-z0-9-]{0,31}")
+HASH_PATTERN = re.compile(r"[0-9a-f]{64}")
+ID_PATTERN = re.compile(r"[0-9A-Za-z_:.=-]{1,80}")
+TIME_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 CHANNELS = ("label", "comment", "reply")
 ADOPTION_STATES = ("reserved", "started", "uncertain", "settled")
@@ -65,7 +68,7 @@ class ApprovalError(Exception):
         self.next_round: int | None = None  # only ``round-limit`` sets it
 
 
-def _now() -> str:
+def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -79,14 +82,6 @@ def _issue(issue: int) -> int:
     if isinstance(issue, bool) or not isinstance(issue, int) or issue < 1:
         raise ApprovalError("bad-issue")
     return issue
-
-
-def _fsync_dir(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
 
 
 def init_dir(directory: str | Path) -> None:
@@ -106,7 +101,7 @@ def init_dir(directory: str | Path) -> None:
     os.close(fd)
     os.chmod(path, 0o700)
     os.chmod(lock, 0o600)
-    _fsync_dir(path)
+    fsync_dir(path)
 
 
 def _locked(directory: Path):
@@ -116,7 +111,7 @@ def _locked(directory: Path):
     return FileStore(directory).lock()
 
 
-class _Guard:
+class FileGuard:
     def __init__(self, directory: Path) -> None:
         self._cm = _locked(directory)
 
@@ -136,7 +131,8 @@ class _Guard:
 
 def _adoption_path(directory: Path, issue: int, stage: str) -> Path:
     return (
-        directory / f"adoption-{_issue(issue)}-{_need(_STAGE, stage, 'bad-stage')}.json"
+        directory
+        / f"adoption-{_issue(issue)}-{_need(STAGE_PATTERN, stage, 'bad-stage')}.json"
     )
 
 
@@ -147,7 +143,7 @@ def _round_path(directory: Path, issue: int, stage: str, n: int) -> Path:
 
 
 def _approval_path(directory: Path, issue: int, stage: str, plan_hash: str) -> Path:
-    name = f"approval-{_issue(issue)}-{_need(_STAGE, stage, 'bad-stage')}-{_need(_HASH, plan_hash, 'bad-hash')}.json"
+    name = f"approval-{_issue(issue)}-{_need(STAGE_PATTERN, stage, 'bad-stage')}-{_need(HASH_PATTERN, plan_hash, 'bad-hash')}.json"
     return directory / name
 
 
@@ -225,9 +221,11 @@ def _valid_evidence(entries: object) -> bool:
     for e in entries:
         if not isinstance(e, dict) or set(e) != _EVIDENCE_KEYS:
             return False
-        if e["channel"] not in CHANNELS or not _matches(_ID, e["id"]):
+        if e["channel"] not in CHANNELS or not _matches(ID_PATTERN, e["id"]):
             return False
-        if not _matches(_ID, e["actor"]) or not _matches(_TIME, e["time"]):
+        if not _matches(ID_PATTERN, e["actor"]) or not _matches(
+            TIME_PATTERN, e["time"]
+        ):
             return False
         if (e["channel"], e["id"]) in seen:
             return False
@@ -269,13 +267,15 @@ def _row_is_valid(
         return False
     if row["issue"] != issue or type(row["issue"]) is not int or row["stage"] != stage:
         return False
-    if not _matches(_TIME, row["created_at"]) or not _matches(_TIME, row["updated_at"]):
+    if not _matches(TIME_PATTERN, row["created_at"]) or not _matches(
+        TIME_PATTERN, row["updated_at"]
+    ):
         return False
     if kind == "adoption":
         state, dispatch = row["state"], row["dispatch_id"]
         if state not in ADOPTION_STATES:
             return False
-        if dispatch is not None and not _matches(_ID, dispatch):
+        if dispatch is not None and not _matches(ID_PATTERN, dispatch):
             return False
         return (state in ("started", "settled")) == (
             dispatch is not None
@@ -321,7 +321,7 @@ def _write_row(path: Path, row: dict[str, Any]) -> None:
     text = json.dumps(row, sort_keys=True, indent=2, ensure_ascii=True)
     write_prepared_bytes(path, text.encode() + b"\n")
     os.chmod(path, 0o600)
-    _fsync_dir(path.parent)
+    fsync_dir(path.parent)
 
 
 # --- adoption rows ------------------------------------------------------------
@@ -336,12 +336,75 @@ def _refused_by(row: dict[str, Any]) -> ApprovalError:
     )
 
 
+def _claim_start_mark(directory: Path, repo: str, issue: int, stamp: str) -> None:
+    """Refuse unless the issue's start mark is this folder's coordinator mark (issue 985).
+
+    Called under the folder lock, after every other refusal and before the row is
+    written. With no mark, this folder's coordinator mark is created.
+    """
+    folder = os.path.realpath(directory)
+    try:
+        mark = start_mark.read(repo, issue)
+        if mark is None:
+            made = start_mark.coordinator_mark(repo, issue, folder, stamp)
+            if start_mark.create(made):
+                return
+            mark = start_mark.read(repo, issue)  # another side won the create
+    except start_mark.MarkInvalid as exc:
+        raise ApprovalError(exc.reason) from None
+    if mark is None:
+        raise ApprovalError("start-mark-invalid")
+    if mark["owner"] == "hand":
+        raise ApprovalError("hand-started")
+    if mark["approvals_dir"] != folder:
+        raise ApprovalError("start-mark-mismatch")
+
+
+def register_start_marks(directory: str | Path, repo: str) -> dict[str, Any]:
+    """Give every issue with an adoption row its coordinator mark, under the folder lock.
+
+    Rows made before the start marks existed have none. Existing marks are kept.
+    """
+    d = Path(directory)
+    with FileGuard(d):
+        found = (_ADOPTION_NAME.fullmatch(name) for name in os.listdir(d))
+        issues = sorted({int(m.group(1)) for m in found if m})
+        try:
+            marked, kept = start_mark.register(repo, str(d), issues)
+        except start_mark.MarkInvalid as exc:
+            raise ApprovalError(exc.reason) from None
+    return {"status": "registered", "marked": marked, "kept": kept}
+
+
+def has_unsettled_row(directory: str | Path, issue: int) -> bool:
+    """True when any adoption row of ``issue`` in the folder is not ``settled``.
+
+    Under the folder lock. A folder or a row that cannot be read is refused, never
+    taken as "no row".
+    """
+    d = Path(directory)
+    _issue(issue)
+    with FileGuard(d):
+        try:
+            for name in os.listdir(d):
+                found = _ADOPTION_NAME.fullmatch(name)
+                if not found or int(found.group(1)) != issue:
+                    continue
+                row = json.loads((d / name).read_bytes())
+                if not isinstance(row, dict) or row.get("state") != "settled":
+                    return True
+        except (OSError, ValueError, RecursionError):
+            raise ApprovalError("row-invalid") from None
+    return False
+
+
 def adopt_create(
     directory: str | Path,
     issue: int,
     stage: str,
     now: str | None = None,
     *,
+    repo: str,
     round: int | None = None,
     approval_words: str | None = None,
     approval_date: str | None = None,
@@ -375,12 +438,18 @@ def adopt_create(
     the three, ends stripped, under ``round_approval``. They are a record of what the
     caller says, never proof. For a round of ``MAX_ROUNDS`` or lower the three are
     ignored and not stored.
+
+    ``repo`` (``owner/name``) names the issue's start mark (issue 985). After every
+    refusal above, a mark of a hand launch refuses ``hand-started``, a mark of another
+    approvals folder ``start-mark-mismatch``, an unreadable one ``start-mark-invalid``
+    (a malformed ``repo``: ``bad-repo``), and nothing is written. With no mark, this
+    folder's coordinator mark is created before the row.
     """
     d = Path(directory)
     _adoption_path(d, issue, stage)  # issue and stage are checked before anything else
     if round is not None and type(round) is not int:
         raise ApprovalError("bad-round")
-    with _Guard(d):
+    with FileGuard(d):
         rows = _rounds(d, issue, stage)
         latest = max(rows) if rows else 0
         if round is None:
@@ -406,7 +475,7 @@ def adopt_create(
             if n > MAX_ROUNDS
             else None
         )
-        stamp = _need(_TIME, now or _now(), "bad-time")
+        stamp = _need(TIME_PATTERN, now or utc_now(), "bad-time")
         row: dict[str, Any] = {
             "kind": "adoption",
             "issue": issue,
@@ -420,6 +489,7 @@ def adopt_create(
             row["round"] = n
         if approval is not None:
             row["round_approval"] = approval
+        _claim_start_mark(d, repo, issue, stamp)
         _write_row(_round_path(d, issue, stage, n), row)
         return {"result": "created", "row": row, "round": n}
 
@@ -450,10 +520,10 @@ def adopt_mark(
     if state not in ("started", "uncertain", "settled"):
         raise ApprovalError("bad-move")
     if state in ("started", "settled"):
-        _need(_ID, dispatch_id or "", "bad-dispatch-id")
+        _need(ID_PATTERN, dispatch_id or "", "bad-dispatch-id")
     if round is not None and (type(round) is not int or round < 1):
         raise ApprovalError("bad-round")
-    with _Guard(d):
+    with FileGuard(d):
         rows = _rounds(d, issue, stage)
         if not rows:
             raise ApprovalError("no-row")
@@ -479,7 +549,7 @@ def adopt_mark(
         row["state"] = state
         if state == "started":
             row["dispatch_id"] = dispatch_id
-        row["updated_at"] = _need(_TIME, now or _now(), "bad-time")
+        row["updated_at"] = _need(TIME_PATTERN, now or utc_now(), "bad-time")
         _write_row(path, row)
         return {"result": "marked", "row": row, "round": n}
 
@@ -571,10 +641,10 @@ def record_create(
     path = _approval_path(d, issue, stage, plan_hash)
     if channel not in CHANNELS:
         raise ApprovalError("bad-channel")
-    _need(_ID, evidence_id, "bad-evidence-id")
-    _need(_ID, actor, "bad-actor")
-    stamp = _need(_TIME, now or _now(), "bad-time")
-    with _Guard(d):
+    _need(ID_PATTERN, evidence_id, "bad-evidence-id")
+    _need(ID_PATTERN, actor, "bad-actor")
+    stamp = _need(TIME_PATTERN, now or utc_now(), "bad-time")
+    with FileGuard(d):
         if _read_row(_adoption_path(d, issue, stage), "adoption", issue, stage) is None:
             raise ApprovalError("no-adoption")
         evidence = {
@@ -640,7 +710,9 @@ PUBLISH_CHANNELS = ("chat",)
 PUBLISH_STATES = ("recorded", "revoked")
 _HEAD = re.compile(r"[0-9a-f]{40}")
 _PACKAGE = re.compile(r"TASK-WF-[a-z][A-Za-z0-9]{0,15}-[0-9]{8}-[0-9]{6}(?:-[2-9])?")
-_REPOSITORY = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
+_REPOSITORY = re.compile(
+    r"(?!\.\.?/)[A-Za-z0-9_.-]{1,100}/(?!\.\.?(?![A-Za-z0-9_.-]))[A-Za-z0-9_.-]{1,100}"
+)
 _PUBLISH_KEYS = frozenset(
     {
         "kind",
@@ -688,12 +760,14 @@ def _valid_publish_row(row: object, issue: int) -> bool:
         not isinstance(ev, dict)
         or set(ev) != _EVIDENCE_KEYS
         or ev["channel"] not in PUBLISH_CHANNELS
-        or not _matches(_ID, ev["id"])
-        or not _matches(_ID, ev["actor"])
-        or not _matches(_TIME, ev["time"])
+        or not _matches(ID_PATTERN, ev["id"])
+        or not _matches(ID_PATTERN, ev["actor"])
+        or not _matches(TIME_PATTERN, ev["time"])
     ):
         return False
-    return _matches(_TIME, row["created_at"]) and _matches(_TIME, row["updated_at"])
+    return _matches(TIME_PATTERN, row["created_at"]) and _matches(
+        TIME_PATTERN, row["updated_at"]
+    )
 
 
 def publish_ok_read(store: str | Path, issue: int) -> dict[str, Any] | None:
@@ -735,16 +809,16 @@ def publish_ok_record(
         raise ApprovalError("bad-package")
     for p in packages:
         _need(_PACKAGE, p, "bad-package")
-    _need(_ID, evidence_id, "bad-evidence-id")
-    _need(_ID, actor, "bad-actor")
+    _need(ID_PATTERN, evidence_id, "bad-evidence-id")
+    _need(ID_PATTERN, actor, "bad-actor")
     _need(_REPOSITORY, repository, "bad-repo")
-    stamp = _need(_TIME, now or _now(), "bad-time")
+    stamp = _need(TIME_PATTERN, now or utc_now(), "bad-time")
     if Path(store).is_symlink():
         raise ApprovalError("bad-dir")
     d = publish_ok_dir(store)
     init_dir(d)
     path = publish_ok_path(store, issue)
-    with _Guard(d):
+    with FileGuard(d):
         row = {
             "kind": "publish_ok",
             "issue": issue,
@@ -770,9 +844,9 @@ def publish_ok_revoke(
 ) -> dict[str, Any]:
     """End the row of ``issue`` (state ``revoked``); a row already revoked is ``bad-move``."""
     _issue(issue)
-    stamp = _need(_TIME, now or _now(), "bad-time")
+    stamp = _need(TIME_PATTERN, now or utc_now(), "bad-time")
     d = publish_ok_dir(store)
-    with _Guard(d):
+    with FileGuard(d):
         row = publish_ok_read(store, issue)
         if row is None:
             raise ApprovalError("no-row")
@@ -797,8 +871,8 @@ def record_mark(
     path = _approval_path(d, issue, stage, plan_hash)
     if state not in APPROVAL_STATES[1:]:
         raise ApprovalError("bad-move")
-    stamp = _need(_TIME, now or _now(), "bad-time")
-    with _Guard(d):
+    stamp = _need(TIME_PATTERN, now or utc_now(), "bad-time")
+    with FileGuard(d):
         row = _read_row(path, "approval", issue, stage, plan_hash)
         if row is None:
             raise ApprovalError("no-row")

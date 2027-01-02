@@ -57,8 +57,11 @@ def test_backtest_checkout_worktree_teardown_fires_even_when_body_raises() -> No
     assert any(a[:4] == ["git", "worktree", "remove", "--force"] for a in argvs), (
         f"teardown must force-remove the worktree even on body exception, got {argvs}"
     )
-    assert any(a[:3] == ["git", "worktree", "prune"] for a in argvs), (
-        f"teardown must prune the admin record even on body exception, got {argvs}"
+    # Prune drops every missing worktree's record in the shared repository.
+    assert not any(a[:3] == ["git", "worktree", "prune"] for a in argvs), argvs
+    removes = [a for a in argvs if a[:4] == ["git", "worktree", "remove", "--force"]]
+    assert len(removes) == 2 and removes[0] == removes[1], (
+        f"teardown must remove its own path again after deleting the folder, got {argvs}"
     )
 
 

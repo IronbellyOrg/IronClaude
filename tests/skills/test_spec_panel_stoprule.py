@@ -93,6 +93,14 @@ BULLETS_2_TO_6 = dict(
         ["Grading", "Verdict", "Cap", "Re-review output", "Reviser contract"],
     )
 )
+# Issue 1037: the release-spec template is read from its installed location.
+TEMPLATE_READ_LINE = 218
+TEMPLATE_READ_OLD = "`src/superclaude/examples/release-spec-template.md`"
+TEMPLATE_READ_NEW = (
+    "`~/.claude/templates/documents/release-spec-template.md`, else "
+    "`.claude/templates/documents/release-spec-template.md`"
+)
+TEMPLATE_UNREADABLE = "; if neither can be read, say so and name both paths"
 MODE_BULLET = 256  # the cap rose to 4 reviews (issue 733): its `review: N of 3` header reads `of 4`
 PRECEDENCE = 262
 FR8, FR9 = 326, 327
@@ -141,6 +149,13 @@ def expected_lines(base_text):
             renamed = line.replace("/sc:spec-panel ", "/sc:spec-panel-stoprule ", 1)
             assert renamed != line, f"base line {n} holds no /sc:spec-panel to rename"
             out.append(renamed)
+        elif n == TEMPLATE_READ_LINE:
+            assert TEMPLATE_READ_OLD in line, (
+                f"base line {n} is not the template read line"
+            )
+            out.append(
+                line.replace(TEMPLATE_READ_OLD, TEMPLATE_READ_NEW) + TEMPLATE_UNREADABLE
+            )
         elif n == MODE_BULLET:
             adopted = line.replace("`review: N of 3` header", "`review: N of 4` header")
             assert adopted != line, f"base line {n} holds no `review: N of 3` header"
@@ -403,7 +418,11 @@ def test_drift_check_catches_a_lost_final_newline(tmp_path):
 def test_no_new_src_superclaude_paths():
     for path in (SKILL, RUBRIC, AGENT):
         assert "src/superclaude" not in text(path), path
-    assert text(VARIANT).count("src/superclaude") == text(BASE).count("src/superclaude")
+    # One fewer than the base: the template read line no longer names the source tree.
+    assert (
+        text(VARIANT).count("src/superclaude")
+        == text(BASE).count("src/superclaude") - 1
+    )
 
 
 def test_skill_uses_the_uv_no_project_form_and_installs_standalone():
@@ -420,6 +439,63 @@ def test_rubric_hash_is_pinned():
     assert hashlib.sha256(RUBRIC.read_bytes()).hexdigest()[:12] == RUBRIC_SHA12
 
 
+# Issue 1944: what the script does with a long grader reason, and when a grader model is recorded.
+ROW_PHRASES = {
+    "| S5 apply-grades |": (
+        "a reason of more than 25 words does not reject the reply",
+        "stores its first 25 words and marks the grade record `why_cut`",
+    ),
+    "| S9 finalize |": (
+        "read the served model id from each grader call's own result or transcript",
+        "every grader call of the review shows the same served model id",
+        "a requested model, an alias or a setting is never passed",
+        "otherwise the option is left out and the record says `unknown`",
+        "It never names a model that was not checked",
+    ),
+}
+
+
+def check_row_phrases(body):
+    for row, phrases in ROW_PHRASES.items():
+        (line,) = [ln for ln in body.splitlines() if ln.startswith(row)]
+        for phrase in phrases:
+            assert phrase in line, f"row {row} lacks {phrase!r}"
+    assert "--grader-model sonnet" not in body
+
+
+def test_skill_rows_state_the_cut_reason_and_the_unknown_grader_model():
+    check_row_phrases(text(SKILL))
+
+
+@pytest.mark.parametrize(
+    "phrase", [p for phrases in ROW_PHRASES.values() for p in phrases]
+)
+def test_row_phrase_check_fails_when_a_phrase_is_dropped(phrase):
+    with pytest.raises(AssertionError):
+        check_row_phrases(text(SKILL).replace(phrase, ""))
+
+
+def test_row_phrase_check_fails_when_the_sonnet_example_returns():
+    with pytest.raises(AssertionError):
+        check_row_phrases(text(SKILL) + "\nfinalize --grader-model sonnet\n")
+
+
 @pytest.mark.parametrize("path", [VARIANT, SKILL, AGENT])
 def test_files_exist(path):
     assert path.is_file()
+
+
+@pytest.mark.parametrize("name", ["spec-panel-stoprule.md", "spec-panel.md"])
+def test_both_commands_read_the_release_spec_template_from_its_installed_location(name):
+    """Issue 1037: no repository source layout is needed to find the template."""
+    body = text(_SRC / "commands" / name)
+    line = next(
+        x for x in body.splitlines() if x.startswith("- **Read**: Specification")
+    )
+    installed = "~/.claude/templates/documents/release-spec-template.md"
+    fallback = "`.claude/templates/documents/release-spec-template.md`"
+    assert installed in line and fallback in line, line
+    assert line.index(installed) < line.index(fallback)
+    assert "if neither can be read, say so and name both paths" in line
+    assert "src/superclaude/examples/" not in body
+    assert (_SRC / "templates/documents/release-spec-template.md").is_file()

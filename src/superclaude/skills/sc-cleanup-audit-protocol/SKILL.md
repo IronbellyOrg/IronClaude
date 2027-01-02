@@ -44,8 +44,7 @@ argument-hint: "[target-path] [--pass surface|structural|cross-cutting|all] [--b
 ## Target Scope
 
 - Target: $ARGUMENTS
-- Files in scope: !`find ${0:-.} -type f -not -path '*/.git/*' -not -path '*/node_modules/*' | wc -l`
-- File types: !`find ${0:-.} -type f | sed 's/.*\.//' | sort | uniq -c | sort -rn | head -10`
+- Files in scope and file types: taken from the output of `scripts/repo-inventory.sh` run on the parsed target path in the Discover step.
 
 ## Behavioral Flow
 
@@ -65,17 +64,17 @@ argument-hint: "[target-path] [--pass surface|structural|cross-cutting|all] [--b
    the form `EXCLUDE: <regex>` are added to the exclusion set. The default
    exclusions cannot be removed — they are a floor, not a ceiling.
 2. **Configure**: Parse `$ARGUMENTS` for pass selection and focus area. Load pass-specific rules from `rules/` supporting files. Create TodoWrite tasks for each batch. Initialize output directory at `.claude-audit/`.
-3. **Orchestrate**: Spawn parallel subagents via Task tool in waves of 7-8 concurrent agents. Pass 1 uses `audit-scanner`, Pass 2 uses `audit-analyzer`, Pass 3 uses `audit-comparator`; each agent's model is set in its agent file. Each agent writes batch reports incrementally to disk. Track progress via TodoWrite.
-4. **Validate**: Spawn `audit-validator` for 10% spot-check sampling (5 findings per 50 files). Verify grep claims match actual results. Enforce quality gates: all batch reports must have required sections and mandatory per-file profiles. Failed reports trigger regeneration.
-5. **Report**: Spawn `audit-consolidator` to merge batch reports into pass summaries. For `--pass all`, produce final report with executive summary, prioritized action items, cross-cutting findings, and discovered issues registry. Apply ultrathink synthesis for cross-pass pattern extraction. The final report of `--pass all` is `.claude-audit/final-report.md`.
+3. **Orchestrate**: Spawn parallel subagents via Task tool in waves of 7-8 concurrent agents. Pass 1 uses `audit-scanner`, Pass 2 uses `audit-analyzer`, Pass 3 uses `audit-comparator`; each agent's model is set in its agent file. These agents cannot write files: each brief says to return the complete batch report as the agent's final message, and you write that text unchanged to the report path under `.claude-audit/`. Track progress via TodoWrite.
+4. **Validate**: Spawn `audit-validator` for 10% spot-check sampling (5 findings per 50 files). It cannot write files: its brief says to return the validation report as its final message, and you write that text unchanged under `.claude-audit/`. Verify grep claims match actual results. Enforce quality gates: all batch reports must have required sections and mandatory per-file profiles. Failed reports trigger regeneration.
+5. **Report**: Spawn `audit-consolidator` to merge batch reports into pass summaries. It returns each summary and report as text in its final message; you write that text unchanged under `.claude-audit/`. For `--pass all`, produce final report with executive summary, prioritized action items, cross-cutting findings, and discovered issues registry. Apply ultrathink synthesis for cross-pass pattern extraction. The final report of `--pass all` is `.claude-audit/final-report.md`.
 
 Key behaviors:
 
 - **Surface-first escalation**: Pass 1 is a fast, read-only surface scan of every file; the deeper structural and comparison analysis of Passes 2-3 runs only on the flagged subset
 - **Evidence-gated classification**: Every DELETE requires grep proof; every KEEP requires reference citation; every CONSOLIDATE requires overlap quantification
-- **Incremental checkpointing**: Agents save after every 5-10 files; progress.json enables resume-from-checkpoint on session interruption
+- **Incremental checkpointing**: Agents audit in batches of 5-10 files and you save each returned report; progress.json enables resume-from-checkpoint on session interruption
 - **Conservative escalation**: When uncertain, agents classify as REVIEW/FLAG rather than DELETE — false negatives are cheaper than false positives
-- **Fan-out/fan-in orchestration**: Orchestrator divides work → spawns N parallel agents → agents write to disk → orchestrator reads and merges
+- **Fan-out/fan-in orchestration**: Orchestrator divides work → spawns N parallel agents → agents return reports → orchestrator writes them to disk and merges
 
 ## MCP Integration
 
@@ -98,7 +97,7 @@ Key behaviors:
 
 - **Surface-First Escalation**: All files → surface scan → flagged subset → deep analysis
 - **Evidence-Gated Classification**: File content → grep references + import check → evidence-backed recommendation
-- **Incremental Checkpoint**: Batch complete → write to disk → update progress.json → resume-safe state
+- **Incremental Checkpoint**: Batch returned → orchestrator writes it to disk → update progress.json → resume-safe state
 - **Fan-Out/Fan-In Orchestration**: File inventory → parallel agent waves (7-8) → disk-based results → consolidated report
 - **Conservative Escalation**: Uncertain classification → FLAG/REVIEW (never DELETE) → human review gate
 - **Scope Floor**: Hidden + BMAD directories are excluded by default in every project; per-project `SCOPE.md` can tighten further but never loosen

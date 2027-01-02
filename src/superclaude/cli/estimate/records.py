@@ -77,8 +77,8 @@ _HOURS = re.compile(
     r"(\d+(?:\.\d+)?)(?:\s*(?:-|to)\s*(\d+(?:\.\d+)?))?\s*hours?\b", re.I
 )
 _SUMMARY_EFFORT = re.compile(r"Effort estimate:\**\s*(\d+(?:\.\d+)?)\s*hours?", re.I)
-_BRANCH = re.compile(r"(?:^|[/_-])issue-(\d+)(?!\d)")
-_KEYWORD = re.compile(
+BRANCH_ISSUE = re.compile(r"(?:^|[/_-])issue-(\d+)(?!\d)")
+CLOSING_KEYWORD = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+(?:([\w.-]+/[\w.-]+))?#(\d+)",
     re.I,
 )
@@ -126,10 +126,10 @@ def parse_claim(body):
 def link_channels(number, repo, pr, issue_closed_at, timeline_prs):
     """Channels by which merged pull request ``pr`` links to issue ``number`` (sorted names)."""
     found = set()
-    for target, issue in _KEYWORD.findall(pr.get("body") or ""):
+    for target, issue in CLOSING_KEYWORD.findall(pr.get("body") or ""):
         if int(issue) == number and (not target or target.lower() == repo.lower()):
             found.add("closing_keyword")
-    m = _BRANCH.search((pr.get("head") or {}).get("ref") or "")
+    m = BRANCH_ISSUE.search((pr.get("head") or {}).get("ref") or "")
     if m and int(m.group(1)) == number:
         found.add("branch")
     if pr["number"] in timeline_prs and issue_closed_at and pr.get("merged_at"):
@@ -533,10 +533,10 @@ def _other_issue_numbers(pr, repo):
     """Issue numbers the pull request names by keyword or branch (to detect a pull request shared by issues)."""
     nums = {
         int(i)
-        for t, i in _KEYWORD.findall(pr.get("body") or "")
+        for t, i in CLOSING_KEYWORD.findall(pr.get("body") or "")
         if not t or t.lower() == repo.lower()
     }
-    m = _BRANCH.search((pr.get("head") or {}).get("ref") or "")
+    m = BRANCH_ISSUE.search((pr.get("head") or {}).get("ref") or "")
     if m:
         nums.add(int(m.group(1)))
     return nums

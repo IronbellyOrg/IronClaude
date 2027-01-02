@@ -1,3 +1,0 @@
-A=variant-1 (opus:architect)
-B=variant-2 (opus:refactorer)
-C=variant-3 (haiku:qa)

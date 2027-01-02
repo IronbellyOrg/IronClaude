@@ -35,10 +35,21 @@ class RouteError(Exception):
     """A write or finalize that the router refuses."""
 
 
+def run_program(args, timeout, **kwargs):
+    """Run a program of the estimate tools with captured text output.
+
+    The one ``subprocess.run`` behind their wrappers; each keeps its own error
+    handling and return value.
+    """
+    return subprocess.run(
+        args, capture_output=True, text=True, timeout=timeout, **kwargs
+    )
+
+
 def _run_gh(args):
     """Run a gh command; return (returncode, stdout). Never raises on failure."""
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=60)
+        proc = run_program(args, 60)
     except (OSError, subprocess.SubprocessError):
         return 1, ""
     return proc.returncode, proc.stdout
@@ -96,26 +107,6 @@ def write_record(visibility, path, text, root=ROOT):
     return target
 
 
-def write_aggregate_counts(owner_repo, counts, root=ROOT):
-    """Write the committed counts-only file of a non-public repository.
-
-    Every value must be a plain integer, so no per-record data can ride along.
-    """
-    if not counts or any(
-        not isinstance(k, str) or isinstance(v, bool) or not isinstance(v, int)
-        for k, v in counts.items()
-    ):
-        raise RouteError("aggregate counts must be a non-empty mapping of str to int")
-    name = owner_repo.replace("/", "__")
-    target = Path(root) / "dataset" / "pending" / "aggregate" / f"{name}.json"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    body = json.dumps(
-        {"repository": owner_repo, "counts": dict(sorted(counts.items()))}, indent=2
-    )
-    target.write_text(body + "\n", encoding="utf-8")
-    return target
-
-
 def finalize(snapshot_id, root=ROOT):
     """Move both pending roots into folders named ``snapshot_id``.
 
@@ -135,6 +126,14 @@ def finalize(snapshot_id, root=ROOT):
     moved = [(src, dst) for src, dst in pairs if src.exists()]
     if not moved:
         raise RouteError("nothing to finalize: no pending folder exists")
-    for src, dst in moved:
-        shutil.move(str(src), str(dst))
+    done = []
+    try:
+        for src, dst in moved:
+            shutil.move(str(src), str(dst))
+            done.append((src, dst))
+    except BaseException:
+        # half a snapshot would block the next build: put the moved folder back
+        for src, dst in reversed(done):
+            shutil.move(str(dst), str(src))
+        raise
     return [dst for _, dst in moved]

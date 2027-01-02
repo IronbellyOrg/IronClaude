@@ -1,1 +1,0 @@
-swarm run: dispatched job (mode=lens, workers=3, results=3)

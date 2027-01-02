@@ -195,6 +195,11 @@ def test_a_terminal_with_no_tab_record_is_unknown_without_a_record_and_wait_with
         "ironclaude-ask-net automation",
         "COORD-IronClaude-tools",
         "COORD-IronClaudeX",
+        "COORD-IronClaude-tools · Claude Code",
+        "COORD-IronClaude · Codex",
+        "COORD-IronClaude · Claude Code · Claude Code",
+        "COORD-IronClaude · Claude Code ",
+        "COORD-IronClaude - Claude Code",
     ],
 )
 def test_a_first_seen_terminal_failing_the_identity_check_is_ambiguous(lab, title):
@@ -211,6 +216,22 @@ def test_a_first_seen_terminal_failing_the_identity_check_is_ambiguous(lab, titl
         },
     )
     assert not (lab.state / f"standing-{REPO}.record.json").exists()
+
+
+@pytest.mark.parametrize(
+    "title",
+    # The form Orca reports for a Claude terminal: the session name, then " · Claude Code".
+    ["COORD-IronClaude · Claude Code", "COORD-Ironclaude-2 · Claude Code"],
+)
+def test_a_first_seen_terminal_with_orcas_title_ending_is_keep(lab, title):
+    lab.terminal("term_a", title=title)
+    lab.tab("sess-a", "term_a")
+    got = lab.run()
+    assert (got.answer, got.reason, got.session) == (
+        "keep",
+        "first-seen-recorded",
+        "sess-a",
+    )
 
 
 def test_two_matched_terminals_and_no_record_are_ambiguous_newest_first(lab):

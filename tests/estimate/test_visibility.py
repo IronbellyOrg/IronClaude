@@ -111,26 +111,6 @@ def test_per_record_write_under_local_is_allowed_beyond_pending(tmp_path):
     assert p.exists()
 
 
-def test_aggregate_counts_only(tmp_path):
-    p = v.write_aggregate_counts(
-        "IronbellyOrg/priv", {"claims": 3, "closed": 10}, tmp_path
-    )
-    assert (
-        p == tmp_path / "dataset" / "pending" / "aggregate" / "IronbellyOrg__priv.json"
-    )
-    assert json.loads(p.read_text())["counts"] == {"claims": 3, "closed": 10}
-    assert p.read_text().endswith("}\n")
-    for bad in (
-        {},
-        {"claims": "3"},
-        {"claims": 1.5},
-        {"claims": True},
-        {"claims": [1]},
-    ):
-        with pytest.raises(v.RouteError):
-            v.write_aggregate_counts("IronbellyOrg/priv", bad, tmp_path)
-
-
 def _seed(tmp_path):
     (tmp_path / "dataset" / "pending").mkdir(parents=True)
     (tmp_path / "dataset" / "pending" / "d.json").write_text("d")

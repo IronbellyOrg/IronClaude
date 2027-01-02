@@ -4,6 +4,85 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Removed: the unused pipeline modules (issue 1768)
+
+- This removes public code.
+- `superclaude.cli.pipeline` keeps `frontmatter`, `gates`, `models`, `process` and `validation_text`. The other modules, including the pipeline executor and the trailing-gate runner, are removed, and so is `superclaude.cli.vocabulary`.
+- The package no longer re-exports names: import them from their module, for example `from superclaude.cli.pipeline.gates import gate_passed`.
+- `PipelineConfig` no longer has `allow_cosmetic_remediation` or `cosmetic_remediator`, and the `CosmeticRemediator` protocol is gone.
+
+### Breaking: `superclaude sweep run` prints a short object by default (issue 939)
+
+- Standard output is now a compact JSON object with `schema_version` (2), `report_path` and `summary`. The new option `--json-version 1` prints the full object. A script that reads any other key from standard output must pass it. Saved files, `latest.json` included, keep the full version 1 object.
+- `superclaude asks relay` asks for version 1 itself and treats any other version as a failed scan.
+- The next release's test guide must pass `--json-version 1` where it reads the full object.
+
+### Changed: the template for new QA review agents lets an agent write its own report file and say when it cannot (issue 465)
+
+- An agent built from the template writes the report file its prompt names. With fixes off it still changes nothing else.
+- An agent that cannot deliver that report starts its reply with `[REPORT-NOT-DELIVERED]`. No caller checks or retries a delivery.
+- The two shipped review agents, `rf-qa` and `rf-qa-qualitative`, are **not** changed and still say "do not modify any files".
+- To get the new template, run `superclaude update`: a plain `superclaude install` keeps existing template files.
+
+### Removed: the reflection and self-correction modules (issue 1776)
+
+- This removes public code and belongs in version 7.0.0.
+- `superclaude.execution` no longer has the `reflection` and `self_correction` modules, their exports, or the three helpers `intelligent_execute`, `quick_execute` and `safe_execute`.
+- The task runner stays: `ExecutionPlan`, `ParallelExecutor`, `Task`, `TaskStatus` and `should_parallelize`.
+
+### Changed: `superclaude reflect run` says which flags have no effect (issue 1764)
+
+- `--depth`, `--promote` / `--no-promote`, `--reachability` / `--no-reachability` and `--max-fix-iterations` change nothing on the current review route, and it never promotes the task. A run now prints a note when you type one. The same holds for `--tmux` when no window can open and for `--tier2-fallback` with the stub transport. Behaviour and exit codes are unchanged.
+
+### Changed: `superclaude reflect run --fix` says that it does nothing (issue 1764)
+
+- The flag never fixed anything on the current review route, because no remediation plan is written there. It now prints a warning that nothing will be fixed, and the review runs as before. The exit code and the files written are unchanged.
+
+### Changed: the guides say which codebase-memory-mcp entry the install step removes (issue 1766, part 09)
+
+- The install step removes a user-scope `codebase-memory-mcp` entry by its shape, also one you added by hand. The guides and the install help text said it removes only what it can prove IronClaude wrote; they now state the rule. What the step does is unchanged.
+
+### Changed: the AIRIS gateway setup is off until rebuilt against a reviewed version (issue 1766, part 04)
+
+- Choosing the gateway in `superclaude mcp` now says the setup is off and downloads, writes and starts nothing. The command reports it as failed; other servers you chose are still installed. It asks for neither Docker nor curl.
+- The menu no longer defaults to the gateway or calls it recommended.
+- An install made earlier is left as it is. To stop it, run `docker compose down` in `~/.superclaude/airis-mcp-gateway/`.
+
+### Changed: the installer says when it switches off the permission prompt (issue 1766, part 08)
+
+- The default `skipDangerousModePermissionPrompt: true` is unchanged. A run that adds it now says that this switches off the safety question Claude Code asks before the mode that skips permission prompts, and how to get the question back: set it to `false` in your settings file, unless another settings file sets it to `true`. Deleting the key does not work, because the next run adds it again.
+
+### Removed: the old top-level `agents/`, `commands/` and `skills/` folders (issue 1787)
+
+- The repository root no longer holds its old copies of agents, commands and skills, or the root `.claude-plugin/plugin.json`. Loading the repository root itself as a Claude Code plugin no longer works; the maintained files are under `src/superclaude/`.
+- `superclaude install-skill` no longer looks in a source checkout's root `skills/` folder.
+
+### Changed: the installers share one copy step (issue 1766, part 11)
+
+- The step that keeps your file, or saves a copy of it and replaces it, is now written once instead of five times in the installers. Nothing you can see changes.
+
+### Added: offline secret scan in `/sc:auggie-review` (issue 1854)
+
+- With the optional extra `secret-scan` installed (`kingfisher-secret-scanner` 1.7.5), the review scans the reviewed files offline, reports hits as security findings, and saves only masked copies of its inputs. A new command group `superclaude secret-scan` does the work.
+- Without the extra the review works as before and its report says the scan was not run.
+- The commit hook is unchanged. Results and limits: `docs/developer-guide/auggie-review-secret-scan.md`.
+
+### Changed: Understand-Anything is no longer installed by default (issue 1766, part 13)
+
+- The settings defaults no longer switch the Understand-Anything plugin on, so a fresh install neither writes its `enabledPlugins` entry nor installs it.
+- Its pinned entry `understand-anything@ironclaude` (v2.10.6 at a fixed commit) stays in IronClaude's catalog. You can switch it on by hand: set `"understand-anything@ironclaude": true` under `enabledPlugins` in `~/.claude/settings.json` and run `superclaude install`; it is then installed at the pinned commit. For this the installer now also installs a catalog plugin that is not a default once you have switched it on; the default plugins behave as before.
+- An entry already in your settings, `true` or `false`, is left as it is. A switched-on `understand-anything@ironclaude` is still moved to its pinned commit; an unpinned `understand-anything@understand-anything` is left as it is.
+- The installer no longer adds the pinned copy beside an unpinned `understand-anything@understand-anything`. It never removes or switches off a copy you have.
+- The guide `docs/getting-started/installation.md` names the commands that remove a copy.
+- No separate issue asked for this plugin to be a default, so none is closed. The fresh-install check of part 03 for this plugin lapses.
+
+### Removed: unused installer code (issue 1766, part 10)
+
+- The unused session id check `validate_session_id` was removed from the hook installer. Nothing called it except its own test, and the hook scripts that put the session id into a file name check it themselves.
+- The unused module `src/superclaude/cli/prompt_policy.py` was removed; its test now reads the policy file `src/superclaude/core/BASH_INSPECTION_POLICY.md` directly.
+- The comment above the hook script list `_FRESHNESS_SCRIPTS` now says that the list holds every shipped hook script and that the name is historical.
+- Nothing a user can see changes.
+
 ### Changed: the MCP installer reports the gateway and installed servers honestly, starts programs without a shell, and registers a server's key by reference (issue 1766, part 05)
 
 - The gateway step of `superclaude mcp` now fails, with exit code 1, when the AIRIS gateway is not healthy or is not registered in the user's settings with the gateway's address and transport, and it says what is missing.
@@ -32,11 +111,8 @@ All notable changes to IronClaude are documented in this file.
 - `superclaude doctor` no longer crashes on a command file it cannot read (no permission, not UTF-8, broken link): the skills check fails and names the file. A `~/.claude/CLAUDE.md` that is not UTF-8 no longer crashes the codegraph check.
 - Loading the command line no longer adds a folder to Python's import path.
 
-### Changed: Understand-Anything and the browser download are pinned, and odd Orca output is no longer a crash (issue 1766, part 03)
+### Changed: the browser download is pinned, and odd Orca output is no longer a crash (issue 1766, part 03)
 
-- The default Understand-Anything plugin is now `understand-anything@ironclaude`, installed at tag v2.10.6 (commit `526d0b2a29bb4d63855e4f11e1bb2d9f6d219370`) through the pinned `ironclaude` marketplace. The settings defaults no longer add the `understand-anything` marketplace.
-- If you switched the old id `understand-anything@understand-anything` off, you stay switched off: the new key is added as `false`.
-- If the old, unpinned copy is on, the pinned one is added beside it, and while both are on and the pinned copy is installed at its pinned commit, every run that finds the `claude` program prints a line that names `claude plugin marketplace remove understand-anything` and says that the command also uninstalls the unpinned copy and, where it can, deletes the options and data Claude Code saved for it. The installer never removes the old copy itself.
 - The browser download runs `playwright@1.66.1` instead of whatever version the registry serves that day.
 - A program named `orca` or `orca-ide` whose answer to the installer's check has an odd `topics` value (not a list, or a list with entries that are not objects) or is nested too deeply to read no longer ends the Orca step in a traceback. Unless that list also holds an `orca-cli` entry, the program is treated as not being Orca. The issue watcher's own copy of this check now follows the same rule: an entry that is not an object is skipped instead of making it reject the whole list.
 

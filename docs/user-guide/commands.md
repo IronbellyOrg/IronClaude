@@ -8,7 +8,7 @@
 
 **Last Updated**: 2026-12-18, release `v6.5.0` (checked against the release-prep commit `52558486a`, before the tag exists). The per-command sections below were last checked against tag `v6.4.0` (commit `f06c16c61`) except where a line says 6.4.1 or 6.5.0; between `v6.4.0` and `v6.4.1` the changed command files are `handoff` (new), `pr-submit`, `release`, `release-prep`, `release-testing` and `workflow`; between `v6.4.1` and `v6.5.0` the new command files are `iteration-plan` and `iteration-clickup`, and the changed ones are `issue`, `post-release`, `release`, `release-prep` and `release-testing`.
 
-**Command count**: `v6.5.0` ships 44 commands: the 42 of `v6.4.1` plus `/sc:iteration-plan` and `/sc:iteration-clickup` (counted from the command files in the source at the release-prep commit, 45 files less the `README.md`; no install run was made before the tag, so the install count is UNVERIFIED until release testing's install rows run). `v6.4.1` shipped 42 commands: the 41 of `v6.4.0` plus `/sc:handoff` (the count is the number of command files `superclaude install` lays down; the run record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). `v6.4.0` shipped 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0. `/sc:iteration-plan` and `/sc:iteration-clickup` are new in 6.5.0, so a machine installed from the `v6.4.1` tag does not have them.
+**Command count**: `v6.5.0` ships 44 commands: the 42 of `v6.4.1` plus `/sc:iteration-plan` and `/sc:iteration-clickup` (counted from the command files in the source at the release-prep commit, 45 files less the `README.md`; no install run was made before the tag, so the install count is UNVERIFIED until release testing's install rows run). `v6.4.1` shipped 42 commands: the 41 of `v6.4.0` plus `/sc:handoff` (the count is the number of command files `superclaude install` lays down; the run record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). `v6.4.0` shipped 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0. `/sc:iteration-plan` and `/sc:iteration-clickup` are new in 6.5.0, so a machine installed from the `v6.4.1` tag does not have them. The table rows newer than tag `v6.5.0` are `/sc:decide` and `/sc:release-pipeline`; they are not in the 44.
 
 ---
 
@@ -45,7 +45,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief and, after the approval, the board write (new in 6.5.0) | `iteration-plan.md` | Writes its run folder; after the approver's exact line is recorded, `apply --approved` writes the approved rows to GitHub |
 | [`/sc:iteration-clickup`](#sciteration-clickup---build-the-clickup-items-of-an-iteration) | Person or coordinator only: read an approved iteration plan, live ClickUp and live GitHub and write a preview of the ClickUp items to create and the old items to settle (new in 6.5.0) | `iteration-clickup.md` | Writes its run folder under `state_root`; writes to ClickUp only on the approver's exact line (create items, comment on and close old ones); nothing is written to GitHub |
 | [`/sc:handoff`](#schandoff---session-log-to-handoff-document) | Turn one session log into a handoff document for the agent that resumes the work (new in 6.4.1) | `handoff.md` | Writes one handoff document |
-| [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new in 6.4.0) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
+| [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton (new in 6.4.0): Wave 0 (the guide loader), the Run rule step, the Decide step of Wave 5 and the result block of Wave 9 are built; the other steps are placeholders | `coordinator.md` | Wave 0 writes nothing; the placeholder steps are not built yet |
 
 ### 2. DISCOVERY
 
@@ -114,6 +114,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:release`](#screlease---release-a-tested-candidate) | Release a tested candidate: open the release pull request, wait in the background for its approval or merge, then tag, publish the GitHub release, settle the merge-back and close the issues; it asks nothing | `release.md` | Yes (merges and tags; posts to GitHub; opens pull requests through /sc:pr-submit) |
 | [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) | Read-only snapshot of a Run, its worktrees and person sessions | `sweep.md` | Report only (writes `.dev/sweeps/`) |
 | [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it plain `archive` writes to the evidence repo, `archive --as` does not (a dry run), and `prune` writes only its local report files |
+| [`/sc:decide`](#scdecide---recommendation-for-open-decisions) | Recommend a pick for each open decision; never an owner decision (added after tag `v6.5.0`) | `decide.md` | Report only (writes the run files) |
 | `/sc:recommend` | Paste-ready prompt for the right command | `recommend.md` | Report only (inside an IronClaude checkout it writes its cache and telemetry under `.claude/cache/`) |
 | `/sc:init-lite` | Safe audit of project-local context surfaces | `init-lite.md` | Report only |
 | `/sc:pr-submit` | Open fork PR and monitor review fixes | `pr-submit.md` | Yes |
@@ -188,6 +189,8 @@ Full option list: `~/.claude/commands/sc/adversarial.md`.
 
 **MCP servers:** litellm, codegraph
 
+**Secret scan (optional):** with the scanner library installed, the review checks the reviewed files for secrets offline, reports each hit as a finding, saves only masked copies of its inputs, and is instructed to read only those. Install it with `pipx install --force "superclaude[secret-scan] @ git+https://github.com/IronbellyOrg/IronClaude"`, or `uv pip install -e ".[dev,secret-scan]"` in a checkout. Without it the review works as before and the report says the scan was not run. A scan with no hit is not proof that there is no secret; see [the limits](../developer-guide/auggie-review-secret-scan.md).
+
 ---
 
 ### `/sc:cleanup-audit` - Multi-Pass Repository Audit
@@ -216,6 +219,24 @@ Full option list: `~/.claude/commands/sc/adversarial.md`.
 ```
 
 **MCP servers:** context7
+
+---
+
+### `/sc:decide` - Recommendation for Open Decisions
+
+**Status:** added after tag `v6.5.0`, so a machine installed from that tag or an older one does not have it.
+
+**When to use:** Get a recommended pick for each open decision of a `decide-request/1` file, or for one question with its options. The answer is a recommendation, never an owner decision, and the command reads and writes no GitHub state.
+
+**Syntax:**
+
+```
+/sc:decide <absolute path of a decide-request/1 file>
+/sc:decide "<question>" --option "<text>" [--option "<text>" ...]
+/sc:decide --request <absolute path of a decide-request/1 file>
+```
+
+Only the single-model `v0` prompt runs for now: `--depth` without `--config v0`, and every other `--config`, end with exit 2 before any model call.
 
 ---
 
@@ -568,11 +589,11 @@ A bad version, an unknown flag or a repeated flag prints the usage only, with no
 
 ### `/sc:coordinator` - Project Coordinator Session (Skeleton)
 
-**Status:** Operator only, and a skeleton. It is new in 6.4.0, so a machine installed from the `v6.1.0` tag does not have it. Only Wave 0 is built. The command file says so: "Wave 0 is built. The other wave bodies arrive with later items." Today it is useful to the person who runs the Orca coordinator, not to everyday users, and it is not part of the plugin copy.
+**Status:** Operator only, and a skeleton. It is new in 6.4.0, so a machine installed from the `v6.1.0` tag does not have it. Wave 0 (the guide loader), the Run rule step, the Decide step of Wave 5 and the result block of Wave 9 are built; the other steps are placeholders. The command file says: "The other wave bodies arrive with later items." Today it is useful to the person who runs the Orca coordinator, not to everyday users.
 
 **When to use:** You run the long-lived coordinator session of one project: the session that plans the work, creates one Orca Task per unit of work, starts one worker per Task and reads each worker's report. A person types it, or a script starts it on the person's recorded authorization. It is never a worker, and an assignment, a wake file or a message from another session does not start it.
 
-**What is built:** the skill (`~/.claude/skills/sc-coordinator-protocol/`) fixes the layout: a file table, ten numbered waves whose reference files are read one at a time, and three output templates that are written as a stub first and filled section by section. Wave 0 runs a loader first, before any Run lookup or worker start. The loader reads the orchestration guide of the Orca version that is running, keeps its text in context only (never in a file), and stops without starting any worker when the guide cannot be read (`E-COORD-NO-GUIDE`, loader exit 3 or 4). The wave files after Wave 0 that were read at the anchor (`wake`, `start-worker`, `plan-approval`, `chain`, `watch`, `pull-request`, `merge-gate`, `closeout`) each say "this file is a placeholder". Do not expect `/sc:coordinator` to start workers by itself yet.
+**What is built:** the skill (`~/.claude/skills/sc-coordinator-protocol/`) fixes the layout: a file table, ten numbered waves whose reference files are read one at a time, and two output templates that are written as a stub first and filled section by section. Wave 0 runs a loader first, before any Run lookup or worker start. The loader reads the orchestration guide of the Orca version that is running, keeps its text in context only (never in a file), and stops without starting any worker when the guide cannot be read (`E-COORD-NO-GUIDE`, loader exit 3 or 4). A Run rule step follows Wave 0: before any worker start the session finds the project's existing Orca Run and rebinds to it, on every start, restart and resume, and it never creates a Run on its own judgement. The Decide step of Wave 5 (`watch`) and the result block of Wave 9 are built. The other seven wave files (`wake`, `start-worker`, `plan-approval`, `chain`, `pull-request`, `merge-gate`, `closeout`) each say "this file is a placeholder"; their first versions belong to issue 1158 and their full designs to issue 1159. Do not expect `/sc:coordinator` to start workers by itself yet.
 
 **Syntax:**
 
@@ -751,6 +772,8 @@ PM Agent:
 /sc:pr-submit [--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--frozen-head] [--worktree <path>] [--output-dir <dir>] [--resume <run-log.jsonl>]
 ```
 
+**Round cap:** at `--monitor 3`, when the review rounds are used up and only verified Medium findings are left, the run fixes them in one more validated commit and push without asking and without requesting a re-review, then waits for CI and reports that push. It happens at most once per run, never after the oversized-PR fallback, and not with `--max-rounds 0`; a High or Critical finding left stops the run as before.
+
 **Merge conflicts:** `--monitor` defaults to `3`, but `--conflict-max-tier` defaults to `0` (detect and report only). These are independent ceilings: raising the conflict cap does not grant more monitor authority. Monitor 0 skips conflict handling; monitor 1 and above detect conflicts before the first review and report a per-file plan before editing. A branch that is merely behind the base is reported, not automatically rebased.
 
 | Conflict cap | What it permits |
@@ -924,7 +947,7 @@ An unknown flag, a flag with no value (`--fast` is the one flag that takes none)
 **What you get:**
 
 - One report, `<root>/.dev/sweeps/<YYYYMMDD-HHMMSS>-sweep.md`, ending with `Report complete`. It has thirteen sections: header, source coverage, waiting on a person (a), asks waiting for the owner (always printed), waiting on a person (b), could not determine, retained problems, sessions, worktrees, historical, shift brief, what could not be determined, and a footer. Every session lands in one of nine classes (waiting on a person, stalled (proved), fenced, working, finished, idle, person session (active), could not determine, live but silent). Workers that settled in Orca, have no readable contract and match no other rule are listed under "Settled workers with no contract read" inside could not determine, and having no readable contract never makes a worker finished or safe to close; the one exception is a worker whose Orca body starts with `guard refused:`, which its own rule can class as finished without a contract, and which is not in that group. The sessions table also states `Safe to close`, `Removable` and `Next inspection`; these are observations, not advice, and the coordinator or person decides.
-- One JSON object on standard output (schema version, scope, window, `orca_available`, sources, rows, worktrees, `summary` and `report_path`).
+- One JSON object on standard output. By default it is the compact one (`schema_version` 2, `report_path` and `summary`). `superclaude sweep run --json-version 1` prints the full one (schema version, scope, window, `orca_available`, sources, rows, worktrees, `summary`, `report_path` and more).
 - Exit codes: `0` the report was published; `1` an internal error or a publish failure (the message starts with `[sweep <stage>]`); `2` a usage error, with nothing written.
 - A chat reply that prints the session counts and the report path. It follows the normal reply format, except for the one narrowly defined reply that an assigned coordinator session sends after a successful run (see the sweep chat-summary exception in the `pragmatic` output style).
 
@@ -941,6 +964,23 @@ An unknown flag, a flag with no value (`--fast` is the one flag that takes none)
 **MCP servers:** none
 
 **Related:** [Orchestrator mode guide](orchestrator-mode.md) (how the coordinator, sweep and closeout fit together), [Observer guide](observer.md) (the live dashboard), [How We Work](how-we-work.md) (routing rows for supervising a Run), `docs/designs/orchestrator-mode.md` (the design), and the Phase 1 follow-up issue IronbellyOrg/IronClaude#534.
+
+---
+
+### `superclaude project-setup` - Set Up a New GitHub Project
+
+**When to use:** a repository is new to the agent workflows and you want to see, and create, what it still lacks. It is a terminal command, not a slash command.
+
+**Syntax:**
+
+```
+superclaude project-setup check [--repo-dir PATH] [--project N] [--json]
+superclaude project-setup apply --confirm DIGEST [--repo-dir PATH] [--project N]
+superclaude project-setup apply --files --development B [--staging B] [--release B] [--repo-dir PATH]
+superclaude project-setup finish [--repo-dir PATH] [--project N]
+```
+
+`check` writes nothing. `apply --confirm` writes to GitHub after a typed confirmation, `apply --files` writes absent starter files into the checkout (no issue form when the form folder already holds files, or the owner supplies default forms or they cannot be read), and `finish` records a local sign-off. Rows, manual steps and limits: `docs/designs/project-setup.md`.
 
 ---
 
@@ -1039,16 +1079,16 @@ A failure at any step keeps the worktree and shows the cause.
 **Syntax:**
 
 ```
-/sc:validate-tests [target] [flags]
+/sc:validate-tests <target> [flags]
 ```
 
-`target` is a test file or folder (default `tests/sc-task/`).
+`target` is a test file or folder. It is required.
 
 **Options:**
 
 | Flag | What it does |
 |------|--------------|
-| `--all` | Run every test file |
+| `--all` | Run every test file in the target folder |
 | `--category <name>` | One category: classification, routing, compound, boosters, comparison, edge, integration |
 | `--verbose` | Detailed trace for each test |
 | `--summary` | Pass/fail counts only (the default) |
@@ -1058,8 +1098,8 @@ A failure at any step keeps the worktree and shows the cause.
 **Examples:**
 
 ```bash
-/sc:validate-tests --all
-/sc:validate-tests --category classification --verbose
+/sc:validate-tests path/to/tier-tests/ --all
+/sc:validate-tests path/to/tier-tests/ --category classification --verbose
 ```
 
 **MCP servers:** none
@@ -1257,7 +1297,7 @@ Removed flags stop with `E-LEGACY`, even when a path is also present; pass a spe
 
 ### `/sc:design` - System and Component Design
 
-**When to use:** Need to draft one design (an API, a component, a schema) in a single pass, without implementing it. When other people will build against the design, save it as a document and have it critiqued with `/sc:spec-panel` (see [How We Work](how-we-work.md), section 3.1).
+**When to use:** Need to draft one design (an API, a component, a schema) and have it reviewed, without implementing it. When other people will build against the design, save it as a document. If the saved document differs from the reviewed design (you edited it, or wrote it from your own template), have it critiqued with `/sc:spec-panel` (see [How We Work](how-we-work.md), section 3.1).
 
 **What it does:**
 
@@ -1265,6 +1305,10 @@ Removed flags stop with `E-LEGACY`, even when a path is also present; pass a spe
 - API specifications
 - Database schemas
 - Component interfaces
+
+**Review:** After the draft, separate reviewers check it. The command fixes the findings that would block and has the design reviewed again. The review ends as **passed**, **escalated** (blocking findings are still open at the review limit: they are listed and you decide) or **not run** (the review could not be completed: the design has not passed review, and the run says why). If a reviewer itself stops with a question, the run shows you that question. After any ending other than passed, do not start the next step. Because of the review, each run costs more time and model use than a draft alone.
+
+**Where the design is kept:** with `--output <file>`, in that file. Without it, an attended run keeps the design in a new temporary folder and prints its path, and an `--unattended` run writes `design-report.md` in its report directory.
 
 **Syntax:**
 
@@ -1706,9 +1750,9 @@ The skill also reads `--t2-engine legacy|shadow|panel`, which picks the Tier 2 e
 
 **MCP servers:** auggie, codegraph, context7, tavily
 
-#### `superclaude reflect run` (CLI auto-fix wrapper)
+#### `superclaude reflect run` (CLI wrapper)
 
-**When to use:** Run the post-execution reflect gate non-interactively (CI, hooks, headless pipelines) when you want a fail-closed exit code and, optionally, a bounded auto-fix loop. This is the CLI **engine**, distinct from the `/sc:reflect` **skill** above.
+**When to use:** Run the post-execution reflect gate non-interactively (CI, hooks, headless pipelines) when you want a fail-closed exit code (`--fix` only prints a warning and nothing is fixed; `--depth`, `--promote`, `--reachability` and `--max-fix-iterations` have no effect, and it never promotes the task). This is the CLI **engine**, distinct from the `/sc:reflect` **skill** above.
 
 **Engine vs. skill:** The wrapper does not re-implement reflection. It launches `/sc:reflect --mode post` as a **top-level `claude --print` subprocess** (so Tier-2 heterogeneous fan-out is preserved — a nested call would collapse it), parses the resulting `return-contract.yaml`, derives a fail-closed 4-state verdict, and writes a `reflect_post:` block back into the task file's frontmatter. The process exit code is the verdict code: **pass `0`, halted `10`, degraded `11`, blocked `2`**. Only a clean, full, non-degraded Tier-2 pass exits `0`.
 
@@ -1724,33 +1768,32 @@ That is 17 options besides `--help`, all listed by `superclaude reflect run --he
 |------|---------|---------|
 | `--transport openai_compat\|stub` | `openai_compat` | How the Tier 2 reviewers are reached: the live proxy, or `stub`, a credit-free lane for CI |
 | `--reviewers N` | `3` | Tier 2 reviewer slots; `1` is the degraded single-reviewer case |
-| `--reachability` / `--no-reachability` | on | The step-5.6 contracted-sink reachability gate; `--no-reachability` turns it off (telemetry-only skip) |
+| `--reachability` / `--no-reachability` | on | No effect: this route runs no reachability check |
 | `--isolate-reviewers` / `--no-isolate-reviewers` | off | Opt in to reviewer isolation: the Wave 3 reviewers read an isolated git worktree snapshot, and the run stops on a target that cannot be committed (a dirty or uncommitted tree). Off keeps the dirty-tree audit |
 | `--tier2-fallback` / `--no-tier2-fallback` | on | The Tier 2 fallback model ladder that tops up the quorum; `--no-tier2-fallback` forces the credit-free, deterministic lane |
 | `--timeout <sec>` | `3600` | Subprocess timeout in seconds |
-| `--depth standard\|deep` | `standard` | Passed to the skill; a post-execution run never uses `quick` |
+| `--depth standard\|deep` | `standard` | No effect: both values run the same review |
 
 **Wrapper-specific flags:**
 
 | Flag | Default | Purpose |
 |------|---------|---------|
-| `--fix` / `--no-fix` | `--no-fix` | Run the bounded audit → apply → re-verify auto-fix loop. By default the wrapper reads the skill's `remediation_plan_path` and applies `/sc:implement <remediation_plan_path>`, at every `--depth`. |
-| `--max-fix-iterations N` | `2` | Max apply → verify cycles before a terminal HALT. |
+| `--fix` / `--no-fix` | `--no-fix` | Does nothing: nothing is fixed. With `--fix` the run prints a warning and reviews as usual, because the current review route writes no remediation plan to apply. |
+| `--max-fix-iterations N` | `2` | No effect: it bounds the apply loop, which does not run |
 | `--base <ref>` | (none) | Explicit audit base ref (single ref vs. working tree). Highest precedence — overrides frontmatter `start_commit` + merge-base. |
-| `--promote` / `--no-promote` | `--promote` | Allow reflect's gated Wave-7 promotion. The default is now **on**; pass `--no-promote` to suppress it. |
+| `--promote` / `--no-promote` | `--promote` | No effect: this command never promotes the task. |
 
-**Headless auto-authoring:** Because the wrapper launches the skill under `claude --print` (no TTY), the skill's `--remediate` handoff **auto-accepts and authors** the corrective artifact without the interactive yes/no prompt (a `/sc:workflow` plan, emitted as `remediation_plan_path`, at every depth) — but only for AUTO-FIXABLE registers (Drift / Necessary). HUMAN-REQUIRED registers (any Regression, or `needs_human_decision: true`) author nothing auto-runnable, and the wrapper terminal-HALTs rather than auto-applying a human-decision change. The skill never runs `/sc:implement` itself; the wrapper's auto-fix loop is the sole consumer that runs the authored path. The loop reads only `remediation_plan_path` (the older `remediation_task_path` field stays in the contract so old reports load, but it is ignored) — it never guesses a plan directory.
+**Headless auto-authoring:** Because the wrapper launches the skill under `claude --print` (no TTY), the skill's `--remediate` handoff **auto-accepts and authors** the corrective artifact without the interactive yes/no prompt (a `/sc:workflow` plan, emitted as `remediation_plan_path`, at every depth) — but only for AUTO-FIXABLE registers (Drift / Necessary). HUMAN-REQUIRED registers (any Regression, or `needs_human_decision: true`) author nothing auto-runnable, and the wrapper terminal-HALTs rather than auto-applying a human-decision change. Today no plan is written on this route, so none of this runs. The skill never runs `/sc:implement` itself; the wrapper's auto-fix loop is the sole consumer that runs the authored path. The loop reads only `remediation_plan_path` (the older `remediation_task_path` field stays in the contract so old reports load, but it is ignored) — it never guesses a plan directory.
 
 **Examples:**
 
 ```bash
 superclaude reflect run path/to/TASK.md                                  # audit-only gate, fail-closed exit code
-superclaude reflect run path/to/TASK.md --fix --max-fix-iterations 3     # bounded auto-fix loop
-superclaude reflect run path/to/TASK.md --base origin/integration --no-promote
-superclaude reflect run path/to/TASK.md --tmux --depth deep              # watch live in a detached window
+superclaude reflect run path/to/TASK.md --base origin/integration
+superclaude reflect run path/to/TASK.md --tmux                           # watch live in a detached window
 ```
 
-> Full reference (verdict matrix, sentinel/`--tmux` mechanics, recursion breaker, sidecar, and the complete auto-fix state machine): see `docs/guides/reflect-cli-tools-guide.md`.
+> Full reference (verdict matrix, sentinel/`--tmux` mechanics, recursion breaker, sidecar, and the state machine): see `docs/guides/reflect-cli-tools-guide.md`.
 
 ---
 

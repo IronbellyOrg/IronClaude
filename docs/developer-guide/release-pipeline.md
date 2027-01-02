@@ -48,12 +48,12 @@ Some places cannot read it, so they hold literal branch names. A test keeps each
 
 | Literal list | Where | Kept in step by |
 |---|---|---|
-| The safety lists (lines tagged `# identity-floor`) | `src/superclaude/hooks/scripts/launch-level-guard.sh:873`; `launch-level-pre-push.sh:19`; `src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py:36`; `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1508`; `src/superclaude/skills/sc-git-protocol/refs/safety.md:7` | `tests/identity/test_github_files_and_floors.py:22-29,74-83` (every tagged line must hold every role value) |
+| The safety lists (lines tagged `# identity-floor`) | `src/superclaude/hooks/scripts/launch-level-guard.sh:1058`; `launch-level-pre-push.sh:19`; `src/superclaude/skills/sc-git-protocol/scripts/vcs_rules.py:36`; `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:1508`; `src/superclaude/skills/sc-git-protocol/refs/safety.md:7` | `tests/identity/test_github_files_and_floors.py:22-29,74-83` (every tagged line must hold every role value) |
 | `branches:` of three workflows | `.github/workflows/test.yml`, `boundary-guard.yml`, `contract3-generator-constraint-lint.yml` | `tests/identity/test_github_files_and_floors.py:30-34,58-66`; `.github/workflows/README.md:5` |
 | One ruleset file per role value | `.github/rulesets/protect-<value>.json` | `tests/identity/test_github_files_and_floors.py:47-55` (the file must equal `render_branch(<value>)`) |
 | The issue watcher's approvers branch | `APPROVERS_BRANCH = "integration"` at `src/superclaude/cli/issue_watch/defaults.py:28` | `tests/identity/test_github_files_and_floors.py:86-90` (must equal the development value) |
 
-The hooks never read the file (comment at `tests/identity/test_github_files_and_floors.py:23`). A rename therefore needs a hook version bump: the launch-level guard is at version 8 (`launch-level-guard.sh:10`; version 8 narrows two text gaps of the guard, issue 1775; version 7 made both guards see the program name `orca-ide`, issue 1853) and the pre-push hook at version 6 (`launch-level-pre-push.sh:2`). The rename recipe is in [Branch Protection](branch-protection.md#rename-a-branch-role).
+The hooks never read the file (comment at `tests/identity/test_github_files_and_floors.py:23`). A rename therefore needs a hook version bump: the launch-level guard is at version 12 (`launch-level-guard.sh:10`; version 12 adds the refusals of issue 2069, version 11 applies the subcommand tables behind a listed wrapper option that takes a value, version 10 refuses a command it cannot check in time, version 9 limits the login commands to the status check and version 8 narrows two text gaps of the guard, both issue 1775; version 7 made both guards see the program name `orca-ide`, issue 1853) and the pre-push hook at version 6 (`launch-level-pre-push.sh:2`). The rename recipe is in [Branch Protection](branch-protection.md#rename-a-branch-role).
 
 ### The staging ruleset
 

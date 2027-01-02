@@ -31,7 +31,7 @@ def role_of(row: dict[str, Any]) -> str:
 
 def report(run_dir: Path) -> dict[str, Any]:
     """`{"state", "overlaps"}` of the run; each overlap is also written on its rows."""
-    with models._Lock(Path(run_dir)):
+    with models.LedgerLock(Path(run_dir)):
         rows = models.rows(run_dir)
         calls = [r for r in rows if r.get("kind") == "call"]
         by_model: dict[str, set[str]] = {}
@@ -60,7 +60,7 @@ def report(run_dir: Path) -> dict[str, Any]:
                 )
                 if overlap:
                     row["overlap"] = {k: overlap[k] for k in ("roles", "exempt")}
-            contract._write_atomic(
+            contract.write_atomic(
                 Path(run_dir) / models.MODELS,
                 "".join(json.dumps(row) + "\n" for row in rows),
             )

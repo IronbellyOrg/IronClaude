@@ -27,8 +27,9 @@ import shutil
 import time
 from pathlib import Path
 
-from superclaude.cli.estimate import visibility
+from superclaude.cli.estimate import records, visibility
 from superclaude.cli.estimate.survey import (
+    BUDGET_FLOOR,  # acquisition waits for the reset below this
     Gh,
     SurveyError,
     _run_gh,
@@ -42,7 +43,6 @@ MAX_PAGES = 200
 RAW_LIMIT = 1_000_000  # bytes; stored pages stay under 1000 KB
 FILES_CAP = 3000  # the pulls/<n>/files endpoint returns at most this many files
 BUDGET_CHECK_EVERY = 100  # calls between rate-limit checks
-BUDGET_FLOOR = 200  # wait for the reset when fewer core calls than this remain
 
 
 def visibility_owner():
@@ -111,12 +111,6 @@ REDUCED = {  # kind -> (function applied to every stored item, plain description
         "kept sha, parents[].sha, commit.author.date, commit.committer.date",
     ),
 }
-
-_BRANCH = re.compile(r"(?:^|[/_-])issue-(\d+)(?!\d)")
-_KEYWORD = re.compile(
-    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+(?:([\w.-]+/[\w.-]+))?#(\d+)",
-    re.I,
-)
 
 
 class AcquireError(Exception):
@@ -470,10 +464,10 @@ def link_candidates(repo, claimed_numbers, merged, timeline_prs):
     found = {n: set(timeline_prs.get(n, ())) & set(merged) for n in claimed_numbers}
     wanted = set(claimed_numbers)
     for number, pr in merged.items():
-        m = _BRANCH.search((pr.get("head") or {}).get("ref") or "")
+        m = records.BRANCH_ISSUE.search((pr.get("head") or {}).get("ref") or "")
         if m and int(m.group(1)) in wanted:
             found[int(m.group(1))].add(number)
-        for target_repo, issue in _KEYWORD.findall(pr.get("body") or ""):
+        for target_repo, issue in records.CLOSING_KEYWORD.findall(pr.get("body") or ""):
             if (not target_repo or target_repo.lower() == repo.lower()) and int(
                 issue
             ) in wanted:
@@ -591,13 +585,16 @@ def _counts_only(summary):
 
 
 if __name__ == "__main__":
-    result = run()
-    for entry in result["repositories"]:
-        print(
-            entry["repository"],
-            entry["visibility"],
-            "files per kind:",
-            entry["files"],
-            "items:",
-            entry["items"],
-        )
+    from superclaude.cli.dev_submodule import guard
+
+    with guard():
+        result = run()
+        for entry in result["repositories"]:
+            print(
+                entry["repository"],
+                entry["visibility"],
+                "files per kind:",
+                entry["files"],
+                "items:",
+                entry["items"],
+            )

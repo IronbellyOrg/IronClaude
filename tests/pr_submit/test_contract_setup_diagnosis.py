@@ -23,8 +23,11 @@ loader path is intentionally left to that module.
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from superclaude.pr_submit.contract_setup import (
@@ -39,6 +42,18 @@ RAW_BODY_SENTINEL = "RAW_BODY_SENTINEL_DO_NOT_PRINT"
 # The gitignored operator-local locked-contract path, relative to the repo root
 # (mirrors detection._LOCAL_OVERRIDE_REL). diagnose(cwd=...) resolves it here.
 OVERRIDE_REL = Path(".dev/pr-monitor/detection-contract.locked.md")
+
+
+def _git(folder: Path, *args: str) -> None:
+    """Run git in ``folder``, whatever ``GIT_*`` variables the caller set."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    subprocess.run(["git", "-C", str(folder), *args], check=True, env=env)
+
+
+@pytest.fixture(autouse=True)
+def _repository(tmp_path):
+    """The local files count only where git can say nothing tracks them."""
+    _git(tmp_path, "init", "-q")
 
 
 def _write_override(tmp_path: Path, yaml_body: str) -> Path:
@@ -407,3 +422,126 @@ def test_summary_omits_raw_bodies_across_all_states(tmp_path):
     summary = d.summary()
     assert RAW_BODY_SENTINEL not in summary
     assert summary.startswith("state=missing")
+
+
+def _diagnose_report(tmp_path, report: dict):
+    """Diagnose a locked setup whose evidence is good and whose report is ``report``."""
+    probe_dir = tmp_path / ".dev" / "pr-monitor" / "probes" / "p1"
+    _write_evidence(probe_dir, repo="IronbellyOrg/IronClaude", pr_number=42)
+    _write_override(
+        tmp_path,
+        "locked: true\nprobe_evidence: .dev/pr-monitor/probes/p1/combined-payload.json",
+    )
+    full = {
+        "result": "passed",
+        "repo": "IronbellyOrg/IronClaude",
+        "pr_number": 42,
+        "evidence_sha256": _ready_evidence_sha(probe_dir),
+    }
+    full.update(report)
+    (probe_dir / "validation-report.yaml").write_text(
+        yaml.safe_dump({k: v for k, v in full.items() if v is not None}),
+        encoding="utf-8",
+    )
+    return diagnose(repo="IronbellyOrg/IronClaude", pr_number=42, cwd=tmp_path)
+
+
+def test_report_holding_only_a_result_is_stale(tmp_path):
+    only = {"result": "ok", "repo": None, "pr_number": None, "evidence_sha256": None}
+    assert _diagnose_report(tmp_path, only).state is ContractState.STALE
+
+
+@pytest.mark.parametrize("missing", ["repo", "pr_number", "evidence_sha256"])
+def test_report_missing_one_identity_field_is_stale(tmp_path, missing):
+    d = _diagnose_report(tmp_path, {missing: None})
+    assert d.state is ContractState.STALE
+
+
+@pytest.mark.parametrize("word", ["ok", "pass", "success"])
+def test_only_passed_is_a_pass(tmp_path, word):
+    d = _diagnose_report(tmp_path, {"result": word})
+    assert d.state is ContractState.VALIDATION_FAILED
+    assert d.validation_result == word
+
+
+# --------------------------------------------------------------------------- #
+# files that git tracks are never read                                        #
+# --------------------------------------------------------------------------- #
+
+_WHY = "git tracks it or could not say"
+
+
+def _ready_setup(tmp_path: Path) -> str:
+    """A setup that diagnoses READY; returns the probe folder's repo path."""
+    probes = ".dev/pr-monitor/probes/p1"
+    assert _diagnose_report(tmp_path, {}).state is ContractState.READY
+    return probes
+
+
+def test_tracked_override_is_missing_not_ready(tmp_path):
+    _ready_setup(tmp_path)
+    _git(tmp_path, "add", "-f", str(OVERRIDE_REL))
+
+    d = diagnose(cwd=tmp_path)
+
+    assert d.state is ContractState.MISSING
+    assert d.override_present is True
+    assert d.override_locked is None
+    assert _WHY in d.blockers[0]
+
+
+@pytest.mark.parametrize("tracked", ["", "/validation-report.yaml"])
+def test_tracked_probe_files_are_not_evidence(tmp_path, tracked):
+    probes = _ready_setup(tmp_path)
+    _git(tmp_path, "add", "-f", probes + tracked)
+
+    d = diagnose(cwd=tmp_path)
+
+    assert d.state is ContractState.EVIDENCE_MISSING
+    assert d.evidence_path is None
+    assert d.evidence_sha256 is None
+    assert _WHY in d.blockers[0]
+
+
+# One entry per file that is read out of the probe folder.
+_PROBE_FILES = [
+    "combined-payload.json",
+    "manifest.json",
+    "gh-reviews.json",
+    "gh-comments.json",
+    "gh-check-runs.json",
+    "validation-report.yaml",
+]
+
+
+def _link_probe_file(tmp_path: Path, name: str) -> None:
+    """Make ``name`` in the probe folder a link to a file outside it."""
+    probe = tmp_path / ".dev/pr-monitor/probes/p1"
+    elsewhere = tmp_path / "elsewhere" / name
+    elsewhere.parent.mkdir()
+    if (probe / name).exists():
+        (probe / name).rename(elsewhere)
+    else:
+        elsewhere.write_text("{}", encoding="utf-8")
+    (probe / name).symlink_to(elsewhere)
+
+
+@pytest.mark.parametrize("name", _PROBE_FILES)
+def test_link_to_a_tracked_file_in_the_probe_folder_is_not_read(tmp_path, name):
+    _ready_setup(tmp_path)
+    _link_probe_file(tmp_path, name)
+    _git(tmp_path, "add", "-f", f"elsewhere/{name}")
+
+    d = diagnose(cwd=tmp_path)
+
+    assert d.state is ContractState.EVIDENCE_MISSING
+    assert d.evidence_path is None
+    assert d.evidence_sha256 is None
+    assert _WHY in d.blockers[0]
+
+
+def test_own_link_to_an_untracked_file_in_the_probe_folder_is_read(tmp_path):
+    _ready_setup(tmp_path)
+    _link_probe_file(tmp_path, "validation-report.yaml")
+
+    assert diagnose(cwd=tmp_path).state is ContractState.READY

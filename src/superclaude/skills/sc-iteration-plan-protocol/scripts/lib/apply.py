@@ -69,7 +69,7 @@ def scope_log(run: state.Run) -> None:
     old = mark.read_text(encoding="utf-8").strip() if mark.is_file() else ""
     if old and old != code and run.p(LOG).is_file():
         run.p(LOG).rename(run.p(f"apply-log.{old}.tsv"))
-    mark.write_text(code + "\n", encoding="utf-8")
+    state.write_file(mark, code + "\n")
 
 
 def outcomes(run: state.Run) -> dict:
@@ -88,8 +88,9 @@ def board_counts(run: state.Run) -> dict:
 def notes(run: state.Run, text: str) -> None:
     """Append to `apply-notes.md` (never rewritten)."""
     p = run.p(NOTES)
+    head = "" if p.exists() else "# Apply notes\n"  # asked before open() makes the file
     with open(p, "a", encoding="utf-8") as fh:
-        fh.write(("" if p.exists() else "# Apply notes\n") + text.rstrip("\n") + "\n")
+        fh.write(head + text.rstrip("\n") + "\n")
 
 
 # ---------------------------------------------------------------- the refusals
@@ -108,7 +109,11 @@ def check_approved(run: state.Run, cfg: dict, g, approval_id: str) -> dict:
     if stale:
         raise brief.BriefError("E-ITER-LIVE-STALE", stale, 4)
     newest = json.loads(live.reads_in_order(run)[-1].read_text(encoding="utf-8"))
-    if not _time(newest.get("read_at", "1970-01-01T00:00:00Z")) > _time(row["time"]):
+    approved_at = _time(row["time"])
+    if approved_at.tzinfo is None:  # which moment it was cannot be known
+        msg = f"approval {approval_id} holds a time without Z or an offset: record it again"
+        raise brief.BriefError("E-ITER-APPROVAL-REFUSED", msg, 4)
+    if not _time(newest.get("read_at", "1970-01-01T00:00:00Z")) > approved_at:
         msg = f"the newest live read is not later than approval {approval_id}"
         raise brief.BriefError("E-ITER-LIVE-STALE", msg, 4)
     intake.read_writer(g, cfg)  # E-ITER-WRITER, exit 4
@@ -243,7 +248,7 @@ def dry_run(run: state.Run, cfg: dict, g, now: datetime) -> dict:
         lines.append(f"- {r['action id']} {r['story key']} {r['kind']}: {d} {extra}")
     kinds = "write already-correct left-alone drift restricted closed off".split()
     counts = {k: sum(v[1] == k for v in verdicts) for k in kinds}
-    run.p(DRY).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    state.write_file(run.p(DRY), "\n".join(lines) + "\n")
     return {"rows": len(rows), **{k.replace("-", "_"): v for k, v in counts.items()}}
 
 
@@ -579,6 +584,7 @@ def approved_run(
     keep, out = filtered(all_rows, cfg, approval)
     project = project_of(g, cfg, facts)
     line = render.fenced(approval["line"], 500)
+    state.clear_from(run, 11)  # the approval stays; the wave ends again on success
     notes(run, f"\n## {state.iso(now)} approval {approval['id']}\n\nThe line: {line}\n")
     for r, why in out:
         notes(run, f"- not run: {r['action id']} {r['story key']} {r['kind']}: {why}")

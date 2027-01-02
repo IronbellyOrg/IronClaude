@@ -50,7 +50,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from superclaude.cli.swarm import atomic, reduce
+from superclaude.cli.engine import atomic
+from superclaude.cli.swarm import reduce
 from superclaude.cli.swarm.models import (
     AmalgamationMode,
     Artifacts,
@@ -695,7 +696,7 @@ def _fixed_clock(monkeypatch, started: str, finished: str, begin: float, end: fl
     stamps, clocks = [started, finished], [begin, end]
     monkeypatch.setattr(
         commands,
-        "_utc_now_iso",
+        "utc_stamp",
         lambda: stamps.pop(0) if len(stamps) > 1 else stamps[0],
     )
     monkeypatch.setattr(

@@ -655,6 +655,8 @@ def test_a_scan_with_a_marked_row_starts_no_other_call_and_writes_only_sweep_fil
     assert unmarked and _calls(patch_orca, patch_git) == unmarked
     after = _files(tmp_path)
     changed = [p for p in after if before.get(p) != after[p]]
+    # besides the reports, only the saved readings of the scan reuse
+    changed = [p for p in changed if "/superclaude/sweep-cache/" not in p]
     assert changed and all(p.startswith(str(world.sweeps)) for p in changed)
     assert not set(before) - set(after)
     latest = json.loads((world.sweeps / "latest.json").read_text())

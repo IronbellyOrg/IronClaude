@@ -26,7 +26,7 @@ personas: [architect, analyzer, scribe]
 /sc:adversarial --source source.md --generate <type> --agents <agent-spec>[,...] [options]
 
 # Pipeline Mode: Multi-phase DAG execution (inline shorthand)
-/sc:adversarial --pipeline "generate:opus:architect,haiku:architect -> compare" [options]
+/sc:adversarial --pipeline "generate:opus:architect,haiku:architect -> compare" --source <file> --generate <type> [options]
 
 # Pipeline Mode: Multi-phase DAG execution (YAML file)
 /sc:adversarial --pipeline @pipeline.yaml [options]
@@ -49,17 +49,18 @@ personas: [architect, analyzer, scribe]
 - `--pipeline`: Inline shorthand or `@path.yaml` file defining a multi-phase pipeline
   - Shorthand syntax: `generate:agents -> compare` with `|` for parallel, `->` for sequential
   - YAML syntax: Array of phase definitions with `type`, `agents`, `depends_on`, `config`
-  - Mutually exclusive with `--compare` and `--source`/`--generate`/`--agents`
+  - Mutually exclusive with `--compare` and `--agents`
+  - A pipeline with a generate phase needs `--source` and `--generate` (a resume takes both from its manifest; a manifest that lacks them needs both flags again, and a manifest source path that git does not track is read only when `--source` names the same file); a missing or unreadable input stops the run before any phase
 
 ## Options
 
 | Flag | Short | Required | Default | Description |
 |------|-------|----------|---------|-------------|
 | `--compare` | `-c` | Mode A | - | Comma-separated file paths (2-10) |
-| `--source` | `-s` | Mode B | - | Source file for variant generation |
-| `--generate` | `-g` | Mode B | - | Type of artifact to generate |
+| `--source` | `-s` | Mode B, pipeline generate phases | - | Source file for variant generation |
+| `--generate` | `-g` | Mode B, pipeline generate phases | - | Type of artifact to generate |
 | `--agents` | `-a` | Mode B | - | Agent specs: `model[:persona[:"instruction"]]` |
-| `--pipeline` | | Pipeline | - | Inline shorthand or `@path.yaml` -- mutually exclusive with --compare/--source |
+| `--pipeline` | | Pipeline | - | Inline shorthand or `@path.yaml` -- mutually exclusive with --compare/--agents |
 | `--pipeline-parallel` | | No | `3` | Max concurrent phases per DAG level (1-10) |
 | `--pipeline-resume` | | No | `false` | Resume from manifest checkpoint, skip completed phases |
 | `--pipeline-on-error` | | No | `halt` | Error policy: halt (stop all) or continue (independent branches proceed) |
@@ -126,13 +127,14 @@ personas: [architect, analyzer, scribe]
 
 ```bash
 /sc:adversarial --pipeline "generate:opus:architect,haiku:architect | generate:opus:security,haiku:security -> compare" \
-  --source spec.md --depth deep --blind
+  --source spec.md --generate roadmap --depth deep --blind
 ```
 
 ### Pipeline: Multi-Phase from YAML
 
 ```bash
 /sc:adversarial --pipeline @pipeline-definition.yaml \
+  --source spec.md --generate roadmap \
   --pipeline-parallel 2 --pipeline-on-error continue --interactive
 ```
 

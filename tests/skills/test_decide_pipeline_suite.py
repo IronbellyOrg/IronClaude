@@ -412,7 +412,7 @@ def reentry(out: Path, patch: pytest.MonkeyPatch) -> None:
 FORTY = [f"d{n}" for n in range(1, 41)]
 
 
-@group("40-card partial pack", without(claims, "_block_dependents", lambda *a: None))
+@group("40-card partial pack", without(claims, "block_dependents", lambda *a: None))
 def forty_cards(out: Path, patch: pytest.MonkeyPatch) -> None:
     build(out, cards_of(*FORTY))
     chain(out, ("d2", "d1"))
@@ -669,8 +669,18 @@ LISTED_USES = (
         "characters of context",
     ),
     (
+        "skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh",
+        "recent: comments(last:20)",
+        "newest comments of a thread read",
+    ),
+    (
+        "skills/sc-pr-submit-protocol/scripts/reply-resolve-thread.sh",
+        ".recent.nodes",
+        "newest comments of a thread read",
+    ),
+    (
         "skills/sc-release-protocol/scripts/release.sh",
-        '--head "$head" --json number --limit 20',
+        '--head "$head" --json number,isCrossRepository --limit 20',
         "pull requests listed",
     ),
     (
@@ -707,16 +717,6 @@ LISTED_USES = (
         "skills/sc-workflow-protocol/scripts/remediate.py",
         "f.read(1 << 20)",
         "read chunk size",
-    ),
-    (
-        "scripts/ab_test_workflows.py",
-        'variant_a_stats["count"] < 20',
-        "fewest runs of one variant",
-    ),
-    (
-        "scripts/ab_test_workflows.py",
-        'variant_b_stats["count"] < 20',
-        "fewest runs of the other",
     ),
     ("scripts/ci_selection.py", "MAX_LISTED = 20", "rows listed"),
     ("scripts/ci_selection.py", "RANK_LISTED = 20", "rows listed"),

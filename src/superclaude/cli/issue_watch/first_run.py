@@ -38,6 +38,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
+from superclaude.cli.engine.clock import utc_now as _now
+
 from . import cycle, launch, record, repo_init
 from .defaults import Defaults
 from .runner import Runner
@@ -74,10 +76,6 @@ class FirstRunResult:
     report: str = ""
     report_path: Path | None = None
     notes: list[str] = field(default_factory=list)
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def _raw_config(path: Path) -> dict | None:
@@ -175,6 +173,8 @@ def _enable(config_path: Path, raw: dict) -> bool:
             handle.write(
                 json.dumps({**raw, "enabled": True}, indent=2, sort_keys=True) + "\n"
             )
+            handle.flush()
+            os.fsync(handle.fileno())
         cycle.load_config(staged)  # the rewritten file must still load
         os.replace(staged, config_path)
         return True

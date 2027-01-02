@@ -13,7 +13,10 @@ from dataclasses import dataclass
 from typing import Protocol
 
 STDERR_CAP_BYTES = 500
-"""Most bytes of a child's stderr kept in a ``CommandResult``."""
+"""Most bytes of a child's stderr kept in a ``CommandResult``, by default."""
+
+LAUNCH_STDERR_CAP_BYTES = 64 * 1024
+"""The limit for the launch command's runner: its reply can carry the operation id on stderr."""
 
 
 @dataclass(frozen=True)
@@ -21,7 +24,7 @@ class CommandResult:
     """The outcome of one command run.
 
     ``returncode`` is None when the command timed out or could not be started.
-    ``stderr`` holds at most ``STDERR_CAP_BYTES`` bytes of UTF-8 text.
+    ``stderr`` holds at most the runner's cap (``STDERR_CAP_BYTES`` by default) of UTF-8 text.
     ``spawn_error`` is the ``OSError`` or ``ValueError`` class name only, never
     its message text.
     """
@@ -54,18 +57,21 @@ def _as_text(output: str | bytes | None) -> str:
     return output
 
 
-def _cap_stderr(text: str) -> str:
-    """Cut ``text`` to ``STDERR_CAP_BYTES`` UTF-8 bytes.
+def _cap_stderr(text: str, cap: int) -> str:
+    """Cut ``text`` to ``cap`` UTF-8 bytes.
 
     A character split by the byte limit is dropped (``errors="ignore"``), so the
     result never re-encodes to more than the cap.
     """
-    raw = text.encode("utf-8")[:STDERR_CAP_BYTES]
+    raw = text.encode("utf-8")[:cap]
     return raw.decode("utf-8", errors="ignore")
 
 
 class SubprocessRunner:
     """The real ``Runner``: one ``subprocess.run`` call per command, no shell."""
+
+    def __init__(self, stderr_cap: int = STDERR_CAP_BYTES) -> None:
+        self._stderr_cap = stderr_cap
 
     def run(
         self, argv: list[str], timeout: float, *, cwd: str | None = None
@@ -104,7 +110,7 @@ class SubprocessRunner:
                 argv=argv_t,
                 returncode=None,
                 stdout=_as_text(exc.stdout),
-                stderr=_cap_stderr(_as_text(exc.stderr)),
+                stderr=_cap_stderr(_as_text(exc.stderr), self._stderr_cap),
                 timed_out=True,
                 spawn_error=None,
                 duration_s=time.monotonic() - start,
@@ -123,7 +129,7 @@ class SubprocessRunner:
             argv=argv_t,
             returncode=proc.returncode,
             stdout=proc.stdout,
-            stderr=_cap_stderr(proc.stderr),
+            stderr=_cap_stderr(proc.stderr, self._stderr_cap),
             timed_out=False,
             spawn_error=None,
             duration_s=time.monotonic() - start,

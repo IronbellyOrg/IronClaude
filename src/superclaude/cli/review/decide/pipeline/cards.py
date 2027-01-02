@@ -21,7 +21,7 @@ from typing import Any
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import claims, debate, evidence
 from superclaude.cli.review.decide.pipeline import legend as lg
-from superclaude.cli.review.decide.pipeline.quick import Refused, _ref_text
+from superclaude.cli.review.decide.pipeline.quick import Refused, ref_text
 
 KINDS = ("do nothing", "ask the owner", "other")
 MAX_WORDS = 700  # a longer open card needs `length_reason`; nothing is ever cut
@@ -108,7 +108,7 @@ UNLABELLED = (
 
 
 def template() -> dict[str, Any]:
-    return json.loads(_ref_text("../templates/card.json"))
+    return json.loads(ref_text("../templates/card.json"))
 
 
 def speaks_for_owner(text: str, field: str = "") -> bool:
@@ -152,7 +152,7 @@ def _shape(
     value: Any, shape: Any, where: tuple, known: dict[str, Any], out: list[tuple]
 ) -> None:
     """Appends `(fixed sentence, words found)` for each value that does not fit."""
-    field = claims._field(where)
+    field = claims.field_name(where)
     if value is None or value in ("", [], {}) or str(value).strip() == "":
         out.append((f"{claims.name(where)}: missing or empty", ""))
     elif (
@@ -174,12 +174,12 @@ def _shape(
         out.append((f"{claims.name(where)}: {problem}", str(value)))
 
 
-def _rows(card: dict[str, Any], key: str) -> list[dict[str, Any]]:
+def card_rows(card: dict[str, Any], key: str) -> list[dict[str, Any]]:
     value = card.get(key)
     return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
 
 
-def _list(card: dict[str, Any], key: str) -> list[Any]:
+def as_rows(card: dict[str, Any], key: str) -> list[Any]:
     value = card.get(key)
     return value if isinstance(value, list) else []
 
@@ -187,8 +187,8 @@ def _list(card: dict[str, Any], key: str) -> list[Any]:
 def _prose(card: dict[str, Any]) -> list[tuple[tuple, str]]:
     return [
         (where, text)
-        for where, text in claims._strings(card)
-        if claims._field(where) in claims.PROSE_FIELDS
+        for where, text in claims.text_fields(card)
+        if claims.field_name(where) in claims.PROSE_FIELDS
     ]
 
 
@@ -197,13 +197,13 @@ def template_fields() -> set[str]:
     found: set[str] = set()
 
     def walk(value: Any, where: tuple) -> None:
-        found.add(claims._field(where))
+        found.add(claims.field_name(where))
         items = value.items() if isinstance(value, dict) else enumerate(value)
         for key, item in items:
             if isinstance(item, (dict, list)):
                 walk(item, (*where, key))
             else:
-                found.add(claims._field((*where, key)))
+                found.add(claims.field_name((*where, key)))
 
     walk(template(), ())
     return found - {""}
@@ -212,12 +212,14 @@ def template_fields() -> set[str]:
 def texts(card: dict[str, Any]) -> list[tuple[tuple, str]]:
     """The authored texts of a card: every text of a template field that is not an id."""
     fields = template_fields()
-    return [(w, t) for w, t in claims._strings(card) if claims._field(w) in fields]
+    return [
+        (w, t) for w, t in claims.text_fields(card) if claims.field_name(w) in fields
+    ]
 
 
 def owner_rows(card: dict[str, Any], entries: dict[str, dict[str, Any]]) -> set[int]:
     """The premise rows that may carry an owner label: one row, and evidence with that label."""
-    rows = _list(card, "premises")
+    rows = as_rows(card, "premises")
     ids = [str(p.get("id")) for p in rows if isinstance(p, dict)]
     return {
         i
@@ -233,7 +235,7 @@ def quotations(
     card: dict[str, Any], entries: dict[str, dict[str, Any]]
 ) -> dict[int, str]:
     """For each supported owner premise row, the owner's words as the evidence holds them."""
-    rows = _list(card, "premises")
+    rows = as_rows(card, "premises")
     return {
         i: " ".join(str(entries[str(rows[i]["id"])].get("quotation") or "").split())
         for i in owner_rows(card, entries)
@@ -244,8 +246,8 @@ def unexplained(
     card: dict[str, Any], entries: dict[str, dict[str, Any]] | None = None
 ) -> list[str]:
     """Codes and issue numbers of what is printed that the card's glossary does not explain."""
-    terms = {str(row.get("term")).casefold() for row in _rows(card, "glossary")}
-    said = [t for w, t in texts(card) if claims._field(w) != "glossary.term"]
+    terms = {str(row.get("term")).casefold() for row in card_rows(card, "glossary")}
+    said = [t for w, t in texts(card) if claims.field_name(w) != "glossary.term"]
     said += quotations(card, entries or {}).values()
     found = {
         code
@@ -258,11 +260,11 @@ def unexplained(
 
 def _labels(card: dict[str, Any], entries: dict[str, dict[str, Any]]) -> list[tuple]:
     out: list[tuple] = []
-    labels, ids = _list(card, "authority_labels"), _list(card, "premise_ids")
+    labels, ids = as_rows(card, "authority_labels"), as_rows(card, "premise_ids")
     if len(labels) != len(ids):
         out.append(("authority_labels: one label for each premise id, in order", ""))
     rows: dict[str, Any] = {}
-    for i, row in enumerate(_list(card, "premises")):
+    for i, row in enumerate(as_rows(card, "premises")):
         if not isinstance(row, dict):
             continue
         premise, label = str(row.get("id")), row.get("label")
@@ -290,7 +292,7 @@ def nothing_to_vary(card: dict[str, Any], entries: dict[str, dict[str, Any]]) ->
     sensitivity stage varies no such premise, so only then may an open card's `flips` be
     `none: <reason>`. An uncertain dependency, which that stage does vary, stands on a card as
     an `Inference` premise (`refs/roles/judge.md`), so a card that has one is not such a card."""
-    rows = _list(card, "premises")
+    rows = as_rows(card, "premises")
     return bool(rows) and len(owner_rows(card, entries)) == len(rows)
 
 
@@ -300,7 +302,7 @@ NO_FLIPS = "flips: an open card names at least one tested change"
 def _coverage(card: dict[str, Any]) -> list[tuple]:
     """What an OPEN card must cover: both fixed options, every rival and one tested change."""
     out: list[tuple] = []
-    options = _rows(card, "options")
+    options = card_rows(card, "options")
     for kind in KINDS[:2]:
         if not any(o.get("kind") == kind for o in options):
             # the second kind's name holds a barred word, so the sentence says what it does
@@ -311,12 +313,12 @@ def _coverage(card: dict[str, Any]) -> list[tuple]:
             )
             out.append((f"options: coverage: no {said}", ""))
     pick = card.get("pick") if isinstance(card.get("pick"), dict) else {}
-    beaten = {str(r.get("over")) for r in _rows(pick, "beats_each_rival")}
+    beaten = {str(r.get("over")) for r in card_rows(pick, "beats_each_rival")}
     for i, option in enumerate(options):
         if str(option.get("id")) not in beaten | {str(pick.get("option_id"))}:
             said = f"nothing says why the pick beats options[{i}]"
             out.append((f"pick.beats_each_rival: {said}", str(option.get("id"))))
-    if not _rows(card, "flips"):
+    if not card_rows(card, "flips"):
         out.append((NO_FLIPS, ""))
     return out
 
@@ -327,8 +329,8 @@ def _owner_wording(card: dict[str, Any]) -> list[tuple]:
     return [
         (f"{claims.name(w)}: {WORDING}", text)
         for w, text in said
-        if claims._field(w) not in claims.LABEL_FIELDS
-        and speaks_for_owner(text, claims._field(w))
+        if claims.field_name(w) not in claims.LABEL_FIELDS
+        and speaks_for_owner(text, claims.field_name(w))
     ]
 
 
@@ -336,9 +338,9 @@ def _confidence(card: dict[str, Any]) -> list[tuple]:
     """A percentage in a confidence field whose sentence does not say it is uncalibrated."""
     out: list[tuple] = []
     for where, text in texts(card):
-        if claims._field(where) not in CONFIDENCE_FIELDS:
+        if claims.field_name(where) not in CONFIDENCE_FIELDS:
             continue
-        for sentence in claims._sentences(text):
+        for sentence in claims.split_sentences(text):
             said = LOCATED.sub(" ", sentence)
             if PERCENT.search(said) and "uncalibrated" not in said.casefold():
                 out.append((f"{claims.name(where)}: {UNLABELLED}", sentence))
@@ -347,8 +349,8 @@ def _confidence(card: dict[str, Any]) -> list[tuple]:
 
 def _answers(card: dict[str, Any], others: set[str]) -> list[tuple]:
     out: list[tuple] = []
-    lines = [line for line in _list(card, "answer_lines") if isinstance(line, str)]
-    options = _rows(card, "options")
+    lines = [line for line in as_rows(card, "answer_lines") if isinstance(line, str)]
+    options = card_rows(card, "options")
     if options:
         names = [m.group(1) for m in map(ANSWER_LINE.match, lines) if m]
         if len(lines) != len(options) or len(set(names)) != len(lines):
@@ -374,7 +376,7 @@ def gate(
 ) -> list[tuple[str, str]]:
     """Every problem of a card as `(fixed sentence, words found)`. The sentence names the card
     and the field and quotes nothing from it, so it may go into the pack."""
-    options = [str(o.get("id")) for o in _rows(card, "options")]
+    options = [str(o.get("id")) for o in card_rows(card, "options")]
     known = {
         "open": card.get("class") == "OPEN",
         "<class>": contract.CLASSES,
@@ -383,7 +385,7 @@ def gate(
         "<kind>": KINDS,
         "<criterion>": debate.CRITERIA,
         "<option id>": set(options),
-        "<premise id>": {str(p.get("id")) for p in _rows(card, "premises")},
+        "<premise id>": {str(p.get("id")) for p in card_rows(card, "premises")},
         "<evidence id>": set(entries),
         "<schema>": (contract.SCHEMAS["card"],),
         "nothing_to_vary": nothing_to_vary(card, entries),
@@ -426,11 +428,11 @@ def _clean(value: Any, shape: Any, where: tuple) -> Any:
         if shape == "<number>":
             return REMOVED  # a text where a number belongs
         hidden = any(key in claims.NO_CLAIM for key in where) or (
-            claims._field(where) in claims.ID_FIELDS
+            claims.field_name(where) in claims.ID_FIELDS
         )
         if hidden and where != ("id",):
             return value  # a lookup key: the view prints what it stands for
-        return safe(value, claims._field(where))
+        return safe(value, claims.field_name(where))
     if isinstance(shape, dict) and isinstance(value, dict):
         return {
             k: _clean(value[k], sub, (*where, k))
@@ -451,7 +453,7 @@ def cleaned(card: dict[str, Any], entries: dict[str, dict[str, Any]]) -> dict[st
     dropped."""
     out = _clean(card, template(), ())
     supported = owner_rows(card, entries)
-    for i, row in enumerate(_list(out, "premises")):
+    for i, row in enumerate(as_rows(out, "premises")):
         if isinstance(row, dict) and row.get("label") in lg.OWNER_LABELS:
             if i not in supported:
                 row["label"] = lg.UNVERIFIED
@@ -487,20 +489,20 @@ def uncovered(
 ) -> list[str]:
     """The decisions of `request.json` that no card answers."""
     covered = {card["id"] for _, card, _ in cards}
-    covered |= {a for _, card, _ in cards for a in _list(card, "aliases")}
+    covered |= {a for _, card, _ in cards for a in as_rows(card, "aliases")}
     return [str(d["id"]) for d in decisions(run_dir) if d["id"] not in covered]
 
 
 def decisions(run_dir: Path) -> list[dict[str, Any]]:
     text = (run_dir / "request.json").read_text(encoding="utf-8")
-    return contract._load(text)["decisions"]
+    return contract.parse_strict(text)["decisions"]
 
 
 def dropped(card: dict[str, Any], asked: list[dict[str, Any]]) -> list[tuple[str, str]]:
     """The options the request gave that an open card does not carry under their ids."""
     if card.get("class") != "OPEN":
         return []
-    names = {card["id"], *_list(card, "aliases")}
+    names = {card["id"], *as_rows(card, "aliases")}
     ids = {
         str(o["id"]) for d in asked if d["id"] in names for o in d.get("options") or []
     }
@@ -508,7 +510,7 @@ def dropped(card: dict[str, Any], asked: list[dict[str, Any]]) -> list[tuple[str
         f"card {card['id']}: options: keep every option the request gave, under the "
         "request's id; say on an impossible one that it is impossible"
     )
-    kept = {str(o.get("id")) for o in _rows(card, "options")}
+    kept = {str(o.get("id")) for o in card_rows(card, "options")}
     return [(said, lost) for lost in sorted(ids - kept)]
 
 
@@ -519,12 +521,12 @@ def stopped(missing: list[str], checks: dict[str, Any]) -> list[str]:
 
 def load(run_dir: Path) -> tuple[list[tuple[Path, dict[str, Any], str]], dict, dict]:
     """The card files, what `checks.json` holds for them, and the evidence entries by id."""
-    rows = claims._load(run_dir, evidence.EVIDENCE_FILE, "entries", [])
-    checks = claims._load(run_dir, claims.CHECKS_FILE, "cards", {})
+    rows = claims.load_run_file(run_dir, evidence.EVIDENCE_FILE, "entries", [])
+    checks = claims.load_run_file(run_dir, claims.CHECKS_FILE, "cards", {})
     entries = {str(e["id"]): e for e in rows}
     if len(entries) != len(rows):
         raise lg.BadInput(f"{evidence.EVIDENCE_FILE}: two entries share an id")
-    return list(claims._card_files(run_dir)), checks, entries
+    return list(claims.card_files(run_dir)), checks, entries
 
 
 def pack(run_dir: Path) -> tuple[str, dict[str, str], list[tuple[str, str]]]:
@@ -552,12 +554,12 @@ def pack(run_dir: Path) -> tuple[str, dict[str, str], list[tuple[str, str]]]:
         held["defects"] = list(dict.fromkeys(said for said, _ in found))
         held["found"] = [f"{said}: {words}" for said, words in found if words]
         held["defects_sha256"] = digest
-    claims._block_dependents(run_dir, checks)
+    claims.block_dependents(run_dir, checks)
     states = {
         card["id"]: card_state(checks.get(card["id"], {}), digest)
         for _, card, digest in cards
     }
-    claims._write(run_dir / claims.CHECKS_FILE, {"cards": checks})
+    claims.write_run_file(run_dir / claims.CHECKS_FILE, {"cards": checks})
     states.update(dict.fromkeys(blocked, "BLOCKED"))
     open_problems = [
         line

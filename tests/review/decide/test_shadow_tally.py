@@ -202,3 +202,15 @@ def test_the_module_imports_nothing_of_the_eval_or_pipeline_packages():
             names.append("." * node.level + (node.module or ""))
     assert names and not [n for n in names if n.startswith((".", "superclaude"))]
     assert "not built" not in Path(shadow.__file__).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "args",
+    [("push",), ("-C", "d", "commit"), ("show", "--output=x"), ("ls-tree", "-fx"), ()],
+)
+def test_a_command_that_could_write_is_refused_before_it_runs(monkeypatch, args):
+    ran = []
+    monkeypatch.setattr(shadow.subprocess, "run", lambda *a, **k: ran.append(a))
+    with pytest.raises(shadow.TallyError):
+        shadow._git(*args)
+    assert ran == []

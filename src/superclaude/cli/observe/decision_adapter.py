@@ -32,6 +32,8 @@ form of the question; the question as the ledger stores it stays in ``question``
 10.3: "the exact question"). The ledger stores it in the sweep-cleaned form (``sanitize`` of
 ``sweep/report.py``: line breaks folded; backslash, pipe, angle and square brackets escaped), not as
 the worker wrote it.
+
+Declared scaffolding for the future dashboard: no production code calls this module yet.
 """
 
 from __future__ import annotations

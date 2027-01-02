@@ -78,11 +78,11 @@ def command(cards_dir, snapshot, root, coverage, out) -> None:
     cards = sorted(Path(cards_dir).glob("*.md"))
     if not cards:
         raise click.ClickException(f"no *.md cards in {cards_dir}")
-    snap = _snapshot_paths(cc._snapshot_files(Path(snapshot)))
+    snap = _snapshot_paths(cc.snapshot_files(Path(snapshot)))
     base = Path(root).resolve()
     cache: dict = {}
     rows, listing = [], []
-    cover = cc._sidecar(Path(coverage)) if coverage else {}
+    cover = cc.load_sidecar(Path(coverage)) if coverage else {}
     for card in cards:
         rid = card.stem
         if coverage and rid not in cover:
@@ -94,7 +94,7 @@ def command(cards_dir, snapshot, root, coverage, out) -> None:
         except ValueError as exc:
             raise click.ClickException(f"coverage for {rid}: {exc}") from exc
         block = fv2.parse_block(
-            cc._read(card, "card"), assigned_rows=assigned, observed_rows=observed
+            cc.read_input(card, "card"), assigned_rows=assigned, observed_rows=observed
         )
         listing.append(
             {"card": card.name, "reviewer_id": rid, "block_state": block["state"]}

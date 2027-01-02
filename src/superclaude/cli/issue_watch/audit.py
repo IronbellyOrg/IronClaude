@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any, NamedTuple
 
+from superclaude.cli.engine.atomic import fsync_dir as _fsync_dir
+
 # Closed reason table: name -> (kind, exit).
 REASON_TABLE: dict[str, tuple[str, int]] = {
     # Cycle reasons, exit 2.
@@ -85,6 +87,8 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "edits_unreadable": ("skip", 0),
     # The ship gate (R33): a Pipeline other than None while the gate is closed.
     "level_gated": ("skip", 0),
+    # The issue has an open blocker (issue 999); checked again in a later cycle.
+    "blocked": ("skip", 0),
     # Implement trigger (issue 891): source Status, coordinator move, level none.
     "implement_source_unknown": ("skip", 0),
     "implement_source_invalid": ("skip", 0),
@@ -125,6 +129,13 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "approver_roles_unreadable": ("warning", 0),
     "approvers_stale": ("warning", 0),
     "store_size_limit": ("warning", 0),
+    # The "blocked by" list was not read in full (issue 999); the start goes on.
+    "blockers_unreadable": ("warning", 0),
+    # The notice after a cancelled approval (issue 775), written after the cycle.
+    "notice_sent": ("warning", 0),
+    "notice_failed": ("warning", 0),
+    "notice_rate_limited": ("warning", 0),
+    "note_failed": ("warning", 0),
     # Operator reset: decision line for an entry, warning line for the rate limit.
     "operator_reset": ("skip/warning", 0),
 }
@@ -149,14 +160,6 @@ STATUS_TAIL_BYTES = 256 * 1024
 # ``ROTATE_BYTES`` (rotation runs once per cycle, under the lock). About 26 MiB, read
 # once per report by an operator, never by the poller.
 HISTORY_TAIL_BYTES = (_ROTATIONS + 1) * ROTATE_BYTES + 1024 * 1024
-
-
-def _fsync_dir(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
 
 
 def _encode(line: dict) -> bytes:
@@ -379,7 +382,9 @@ _COMMON = frozenset({"kind", "ts", "host", "login", "cycle_id", "dry_run", "reas
 _KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "cycle": (
         _COMMON | {"exit", "gh_calls", "duration_ms"},
-        frozenset({"discovery_count", "clock_skew_s", "approvers_commit"}),
+        frozenset(
+            {"discovery_count", "clock_skew_s", "approvers_commit", "blocker_reads"}
+        ),
     ),
     "decision": (
         _COMMON | {"issue", "approver_id", "approval_event_id", "approved_at"},
@@ -441,6 +446,7 @@ _TYPES: dict[str, tuple[type, bool]] = {
     "store_bytes": (int, False),
     "trimmed_entries": (int, False),
     "compacted_entries": (int, False),
+    "blocker_reads": (int, False),
 }
 
 # Closed value sets of the approver keys. audit.py imports nothing, so these are
@@ -523,6 +529,7 @@ _RULES: dict[str, Callable[[Any], bool]] = {
     "store_bytes": lambda v: v >= 0,
     "trimmed_entries": lambda v: v >= 0,
     "compacted_entries": lambda v: v >= 0,
+    "blocker_reads": lambda v: v >= 0,
 }
 
 
@@ -586,6 +593,7 @@ def cycle_line(
     discovery_count: int | None = None,
     clock_skew_s: int | None = None,
     approvers_commit: str | None = None,
+    blocker_reads: int | None = None,
 ) -> dict:
     """Build a ``cycle`` line; ``exit_code`` is written under the ``exit`` key."""
     return line(
@@ -603,6 +611,7 @@ def cycle_line(
             discovery_count=discovery_count,
             clock_skew_s=clock_skew_s,
             approvers_commit=approvers_commit,
+            blocker_reads=blocker_reads,
         ),
     )
 

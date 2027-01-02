@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Surgical-remediation helper for /sc:workflow (standard library only).
 
-Subcommands (all but ``route`` take ``--root <checkout>``; failures print
+Subcommands (``route``, ``mark``, ``medium-ids`` and ``complexity`` take no
+``--root``, the others take ``--root <checkout>``; failures print
 ``E-REMEDIATE-*`` (or the helper's ``E-ARCHIVE-*``) on stderr and exit 1):
 
   route      print the remediation route as JSON (reads `--review` and the package's prior-findings.md when given)
@@ -13,10 +14,11 @@ Subcommands (all but ``route`` take ``--root <checkout>``; failures print
   mark       the one writer of review_verdict/open_blockers/superseded_by/...
   release    remove the reserved leaf when it is empty or holds only place output
   medium-ids read-only: the Medium findings still open in a loop, as R<k>:<id>
-             (takes --package and --review, no --root)
+             (takes --package and --review)
   gate       read-only check that no plan package the branch touches carries a
              failed review (``E-PLAN-REVIEW-FAIL``) or a bad contract
              (``E-PLAN-CONTRACT``); prints JSON, exits 1 when it refuses
+  complexity print whether the plan of --package counts as simple
 
 Every move uses ``rename_noreplace`` of the sibling sc-implement-protocol
 skill (loaded by file path); contracts are edited as text, never as YAML.
@@ -958,6 +960,12 @@ def _narrow_state(tasks, pkg, blocking, cycles):
 
 
 # ---------------------------------------------------------------------- mark
+MEDIUM_UNREADABLE_ITEM = (
+    "Medium findings could not be read and were not repaired; "
+    "their count is the value of medium_unreadable"
+)
+
+
 def mark(
     package,
     review_fail=False,
@@ -968,6 +976,7 @@ def mark(
     route_name=None,
     finding_counts=None,
     review_digest=False,
+    medium_unreadable=None,
 ):
     pkg = Path(package)
     contract = pkg / "return-contract.yaml"
@@ -1035,6 +1044,8 @@ def mark(
         if os.path.islink(plan) or not plan.is_file():
             _fail("E-REMEDIATE-CONTRACT", f"{plan} must be a regular file")
         kvs.append(("reviewed_plan_sha256", _sha(plan)))
+    if medium_unreadable is not None:
+        kvs.append(("medium_unreadable", str(medium_unreadable)))
     if not kvs:
         _fail("E-REMEDIATE-ARGS", "mark has nothing to write")
     # no contract yet (regenerate route, before Wave 5): minimal text, Wave 5 merges into it
@@ -1043,7 +1054,13 @@ def mark(
         if missing
         else contract.read_text(encoding="utf-8")
     )
-    new_text, _ = _contract_edit(base, kvs)
+    # one unresolved item for a count of 1 or more, never twice; 0 adds and removes none
+    item = (
+        MEDIUM_UNREADABLE_ITEM
+        if medium_unreadable and MEDIUM_UNREADABLE_ITEM not in base
+        else None
+    )
+    new_text, _ = _contract_edit(base, kvs, item)
     _write_atomic(contract, new_text)
     return {"status": "marked", "keys": [k for k, _ in kvs]}
 
@@ -1250,14 +1267,29 @@ _FENCE_RE = re.compile(
 
 
 def _stated_medium(contract):
-    """``finding_counts.medium`` of a contract that states it (flow style), else ``None``."""
+    """``finding_counts.medium`` of a contract that states it, else ``None``.
+
+    Two forms are read: the mapping on one line (flow style), and the line that is exactly
+    ``finding_counts:`` followed by indented lines, one of them ``medium: <number>``; the
+    search ends at the first line that is not indented.
+    """
     contract = Path(contract)
     if os.path.islink(contract) or not contract.is_file():
         return None
-    for line in contract.read_text(encoding="utf-8").split("\n"):
-        if line.startswith("finding_counts:"):
-            m = re.search(r"""["']?medium["']?\s*:\s*([0-9]+)""", line)
+    lines = contract.read_text(encoding="utf-8").split("\n")
+    for i, line in enumerate(lines):
+        if not line.startswith("finding_counts:"):
+            continue
+        m = re.search(r"""["']?medium["']?\s*:\s*([0-9]+)""", line)
+        if m or line.rstrip() != "finding_counts:":
             return int(m.group(1)) if m else None
+        for sub in lines[i + 1 :]:
+            if not sub[:1].isspace():
+                break
+            m = re.match(r"""\s+["']?medium["']?\s*:\s*([0-9]+)\s*$""", sub)
+            if m:
+                return int(m.group(1))
+        return None
     return None
 
 
@@ -1268,7 +1300,9 @@ def _medium_rows(text):
     ``findings-v1`` or ``findings-v2`` block. Its key is the ``anchor`` when present, else
     the first citation with ``role: plan``, else the first citation (its ``quote``, else
     ``path:line_start``); ``textual`` is false for
-    the last form, which cannot be looked up in the plan. ``bad`` counts the lines that
+    the last form, which cannot be looked up in the plan. Each row also carries its
+    ``claim`` with whitespace runs collapsed (empty when it is not a string): two rows are
+    the same finding when key, category and claim are equal. ``bad`` counts the lines that
     could not be read as a finding.
     """
     blocks = _FENCE_RE.findall(text)
@@ -1309,7 +1343,9 @@ def _medium_rows(text):
         if not isinstance(fid, str) or not fid:
             bad += 1
             continue
-        rows.append((fid, key, str(obj.get("category", "")), textual))
+        claim = obj.get("claim")
+        claim = " ".join(claim.split()) if isinstance(claim, str) else ""
+        rows.append((fid, key, str(obj.get("category", "")), textual, claim))
     return rows, bad
 
 
@@ -1709,7 +1745,7 @@ def regraded_check(
     return regraded
 
 
-def medium_ids(package, reviews):
+def medium_ids(package, reviews, reviews_only=False):
     """The Medium findings still open in a loop, as ``R<k>:<id>`` (read-only).
 
     Sources in order, which define k: the ``reviews`` in the order given, then
@@ -1718,7 +1754,9 @@ def medium_ids(package, reviews):
     ``remediation_route``, one carrying ``reviewed_plan_sha256`` or a ``regenerate`` link:
     that package's own file is not read, and a package that never had one adds nothing. A
     placed package without its file, a report with no findings block and a gap between a
-    stated count and the parsed rows add to ``unreadable``, never to zero.
+    stated count and the parsed rows add to ``unreadable``, never to zero. With
+    ``reviews_only`` the sources are the ``reviews`` alone: the saved report of a placed
+    package states the count given to ``place``, which can cover several reports.
     """
     pkg, tasks, _ = _validate_package(package)
     sources = []  # (report path, Medium count the report states or None)
@@ -1728,7 +1766,7 @@ def medium_ids(package, reviews):
             _fail("E-REMEDIATE-SOURCE", f"--review {review} must be a regular file")
         sources.append((path, _stated_medium(path.parent / "return-contract.yaml")))
     unreadable, seen, cur = 0, {pkg.name}, pkg
-    while True:
+    while not reviews_only:
         contract = cur / "return-contract.yaml"
         route_name = _read_contract_key(contract, "remediation_route")
         lines = _contract_lines(contract)
@@ -1755,25 +1793,43 @@ def medium_ids(package, reviews):
             unreadable += 1  # the ancestor is gone: its findings cannot be read
             break
     live = (pkg / f"{pkg.name}.md").read_text(encoding="utf-8")
-    ids, stale, kept = [], [], set()
+    # sources with the same bytes are one source, read once at the number k of the first;
+    # its stated count is that of the first of these copies that has one
+    first, stated_of = {}, {}
     for k, (path, stated) in enumerate(sources, 1):
+        j = first.setdefault(path.read_bytes(), k)
+        if stated_of.get(j) is None:
+            stated_of[j] = stated
+    ids, stale, kept = [], [], set()
+    for k, (path, _) in enumerate(sources, 1):
+        if first[path.read_bytes()] != k:
+            continue  # a later copy adds nothing and keeps its number
+        stated = stated_of[k]
         rows, bad = _medium_rows(path.read_text(encoding="utf-8", errors="replace"))
         if (
             rows is None
         ):  # no findings block of either fence: only the stated count is left
             unreadable += stated if stated is not None else 1
             continue
-        unreadable += bad
-        distinct = len({fid for fid, *_ in rows})
-        if stated is not None and stated > distinct:
-            unreadable += stated - distinct
-        for fid, key, category, textual in rows:
-            if (key, category) in kept:
-                continue  # the latest report's id stays; a repeated row counts once
-            kept.add((key, category))
+        own = set()  # the ids this source used
+        for fid, key, category, textual, claim in rows:
+            if (key, category, claim) in kept:
+                own.add(fid)  # not listed again, but the id is taken in this source
+                continue  # the same finding: the id of the first source stays
+            if fid in own:
+                bad += 1  # another finding under an id already used: not readable
+                continue
+            kept.add((key, category, claim))
+            own.add(fid)
             ids.append(f"R{k}:{fid}")
             if textual and key not in live:
                 stale.append(f"R{k}:{fid}")
+        if stated is None:
+            unreadable += bad
+        else:
+            # the stated count already covers a Medium row among the lines that could not
+            # be read, and a malformed row of another grade is not a Medium finding
+            unreadable += max(0, stated - len({fid for fid, *_ in rows}))
     return {
         "medium": len(ids) + unreadable,
         "ids": ids,
@@ -1844,6 +1900,79 @@ def _gate_base(root, base):
     return base
 
 
+def _dev_repo(root):
+    """None while ``.dev`` is a plain folder. When the index records it as a submodule: the
+    ``.dev`` checkout, or "" when it is not fetched (git would answer for ``root`` there)."""
+    listing = _git(root, "ls-files", "-s", "-z", "--", ".dev").split("\0")
+    if not any(e.startswith("160000 ") and e.endswith("\t.dev") for e in listing):
+        return None
+    dev = Path(root) / ".dev"
+    if not dev.is_dir():
+        return ""
+    top = _git(dev, "rev-parse", "--show-toplevel").strip()
+    return dev if os.path.realpath(top) == os.path.realpath(dev) else ""
+
+
+def _published_dev(root):
+    """The ``.dev`` commit HEAD records, which is what a push publishes, or None."""
+    entry = _git(root, "ls-tree", "HEAD", "--", ".dev")
+    return entry.split()[2] if entry.startswith("160000 ") else None
+
+
+def _blobs(root, commit, prefix):
+    """path -> blob id of every file ``commit`` holds under ``prefix``."""
+    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", commit, "--", prefix)
+    pairs = (e.partition("\t") for e in listing.split("\0") if e)
+    return {path: meta.split()[2] for meta, _, path in pairs}
+
+
+def _dev_touched(root, dev, merge_base):
+    """The ``.dev/`` paths the branch touches when ``.dev`` is a submodule."""
+    entry = _git(root, "ls-tree", merge_base, "--", ".dev")
+    published = _published_dev(root)
+    if not dev:  # not fetched: plain files there count like untracked ones
+        if published and published not in entry:
+            _fail(
+                "E-PLAN-CONTRACT",
+                "the branch records another .dev commit and .dev is not fetched; "
+                "run: git submodule update --init .dev",
+            )
+        walk = os.walk(Path(root) / ".dev" / "tasks")
+        return [
+            os.path.relpath(os.path.join(dp, name), root).replace(os.sep, "/")
+            for dp, _, names in walk
+            for name in names
+        ]
+    others = ("ls-files", "--others", "--exclude-standard", "-z")
+    if entry.startswith("160000 "):
+        # against the commit the merge base records, not the checkout's own latest one
+        recorded = entry.split()[2]
+        diff = ("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", recorded)
+        found = _git(dev, *diff) + _git(dev, *diff, "HEAD") + _git(dev, *others)
+        if published:  # the checkout may sit at another commit than the one recorded
+            found += _git(dev, *diff, published)
+        return [f".dev/{p}" for p in found.split("\0") if p]
+    # the merge base holds .dev as a plain folder: compare contents path by path
+    base = _blobs(root, merge_base, ".dev/tasks")
+    head = {f".dev/{p}": sha for p, sha in _blobs(dev, "HEAD", "tasks").items()}
+    recorded = _blobs(dev, published, "tasks") if published else {}
+    recorded = {f".dev/{p}": sha for p, sha in recorded.items()}
+    listed = _git(dev, "ls-files", "-z", "--cached", *others[1:], "--", "tasks")
+    work = {}
+    for name in filter(None, listed.split("\0")):
+        full = Path(dev) / name
+        if full.is_symlink():
+            work[f".dev/{name}"] = "link"  # never equal: counted as touched
+        elif full.is_file():
+            work[f".dev/{name}"] = _git(dev, "hash-object", "--", name).strip()
+    return sorted(
+        path
+        for path in {*base, *head, *work, *recorded}
+        if not base.get(path) == head.get(path) == work.get(path)
+        or (published and recorded.get(path) != base.get(path))
+    )
+
+
 def _gate_touched(root, base):
     """(state, id) of every package the branch touches: committed, uncommitted, untracked."""
     merge_base = _git(root, "merge-base", base, "HEAD").strip()
@@ -1865,8 +1994,14 @@ def _gate_touched(root, base):
     untracked = _git(root, "ls-files", "--others", "--exclude-standard", "-z").split(
         "\0"
     )
+    paths = changed + committed + untracked
+    dev = _dev_repo(root)
+    if dev is not None:
+        # git names only the pointer now; old plain files show as deleted, which they are not
+        paths = [p for p in paths if not p.startswith(".dev/")]
+        paths += _dev_touched(root, dev, merge_base)
     seen = []
-    for path in changed + committed + untracked:
+    for path in paths:
         m = TOUCHED_RE.match(path)
         if m and ID_RE.match(m.group(2)) and (m.group(1), m.group(2)) not in seen:
             seen.append((m.group(1), m.group(2)))
@@ -1892,7 +2027,7 @@ def _git_bytes(root, *args):
     return r.stdout
 
 
-def _head_package(root, state, pid, dest):
+def _head_package(root, state, pid, dest, commit="HEAD"):
     """Copy the plan and contract of a package as committed in HEAD under ``dest``.
 
     Returns the tasks directory of the copy, or ``None`` when HEAD holds no such package. A
@@ -1900,7 +2035,12 @@ def _head_package(root, state, pid, dest):
     it as it does in the working tree. Only the two files the gate reads are copied.
     """
     prefix = f".dev/tasks/{state}/{pid}"
-    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", "HEAD", "--", prefix)
+    dev = _dev_repo(root)
+    if dev is not None:  # the committed copy lives in the .dev repository
+        if not dev:
+            return None
+        root, prefix = dev, f"tasks/{state}/{pid}"
+    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", commit, "--", prefix)
     entries = {}
     for entry in listing.split("\0"):
         if not entry:
@@ -2214,20 +2354,33 @@ def gate(root, base=None, store=None, issue=None):
     _check_tree(root, tasks)
     base = _gate_base(root, base)
     packages, refusals, unreviewed = [], [], []
+    published = _published_dev(root) if _dev_repo(root) else None
+    committed_at = ["HEAD", published] if published else ["HEAD"]
     with tempfile.TemporaryDirectory(prefix="sc-gate-head-") as tmp:
         for state, pid in _gate_touched(root, base):
             info, refs, unrev = _gate_package(tasks, state, pid)
             # the push publishes the committed HEAD, so the committed copy is checked too: a
             # deletion, a move or a replaced contract that was never committed must not hide it
-            head_tasks = _head_package(root, state, pid, Path(tmp) / f"{state}-{pid}")
-            if head_tasks is not None:
+            # HEAD of the repository that holds the package and, for a ``.dev``
+            # submodule, the commit this branch records for it
+            for n, commit in enumerate(committed_at):
+                head_tasks = _head_package(
+                    root, state, pid, Path(tmp) / f"{state}-{pid}-{n}", commit
+                )
+                if head_tasks is None:
+                    continue
                 head_info, head_refs, head_unrev = _gate_package(head_tasks, state, pid)
                 known = {(r["code"], r["key"], r["message"]) for r in refs}
                 for r in head_refs:
-                    if (r["code"], r["key"], r["message"]) not in known:
-                        refs.append(
-                            {**r, "message": r["message"] + " (in the committed HEAD)"}
-                        )
+                    message = r["message"] + " (in the committed HEAD)"
+                    if (
+                        not {
+                            (r["code"], r["key"], r["message"]),
+                            (r["code"], r["key"], message),
+                        }
+                        & known
+                    ):
+                        refs.append({**r, "message": message})
                 if info is None:
                     info, unrev = head_info, head_unrev
             if info is None:
@@ -2393,6 +2546,7 @@ def main(argv=None):
                 a.route,
                 a.finding_counts,
                 a.review_digest,
+                a.medium_unreadable,
             )
         ),
         root=False,
@@ -2410,16 +2564,26 @@ def main(argv=None):
         action="store_true",
         help="write reviewed_plan_sha256: the sha256 of the plan text as it stands now",
     )
+    s.add_argument(
+        "--medium-unreadable",
+        type=_count,
+        help="write medium_unreadable: how many Medium findings could not be read",
+    )
 
     s = add("release", _json(lambda a: release(a.root, a.new_id)))
     s.add_argument("--new-id", required=True)
 
     s = add(
         "medium-ids",
-        _json(lambda a: medium_ids(a.package, a.review)),
+        _json(lambda a: medium_ids(a.package, a.review, a.reviews_only)),
         root=False,
     )
     s.add_argument("--package", required=True)
+    s.add_argument(
+        "--reviews-only",
+        action="store_true",
+        help="read the --review reports alone, no saved prior-findings.md",
+    )
     s.add_argument(
         "--review",
         action="append",

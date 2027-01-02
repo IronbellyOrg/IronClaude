@@ -25,7 +25,6 @@ Where a source is missing or ambiguous the row says null or `unknown`; nothing i
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import os
@@ -33,10 +32,12 @@ import secrets
 import sys
 from collections import Counter
 from collections.abc import Iterator
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.clock import utc_stamp
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.decide import contract
 from superclaude.cli.review.decide.pipeline import models
 from superclaude.cli.review.decide.pipeline import preflight as pf
@@ -80,6 +81,9 @@ RECONCILE_TASK = (
 )
 
 
+_now = utc_stamp
+
+
 class Refused(Exception):
     """End the command with `code` and one line on standard error."""
 
@@ -88,25 +92,21 @@ class Refused(Exception):
         self.code = code
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).strftime(contract._TIME_FORMAT)
-
-
 def _sha256(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return sha256_hex(text.encode("utf-8"))
 
 
 def _write_json(path: Path, obj: Any) -> None:
-    contract._write_atomic(path, json.dumps(obj, indent=2) + "\n")
+    contract.write_atomic(path, json.dumps(obj, indent=2) + "\n")
 
 
-def _refuse_links(*paths: Path) -> None:
+def refuse_symlinks(*paths: Path) -> None:
     for path in paths:
         if path.is_symlink():
             raise Refused(2, f"refusing to use a symlink: {path}")
 
 
-def _ref_text(name: str) -> str:
+def ref_text(name: str) -> str:
     """A skill reference file: the user copy, then the project copy, then the packaged one."""
     for folder in (
         Path.home() / ".claude" / SKILL,
@@ -120,12 +120,12 @@ def _ref_text(name: str) -> str:
 
 def _load_request(path: str) -> dict[str, Any]:
     try:
-        request = contract._load(Path(path).read_text(encoding="utf-8"))
+        request = contract.parse_strict(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise Refused(2, f"cannot read request {path}: {exc}") from exc
     problems = contract.validate_request(request)
     if problems:
-        code = 22 if contract._wrong_schema(request) else 2
+        code = 22 if contract.wrong_schema(request) else 2
         raise Refused(code, "; ".join(problems))
     config, _ = contract.resolve_config_depth(request)
     quick = rs.is_direct(config) or (
@@ -138,7 +138,7 @@ def _load_request(path: str) -> dict[str, Any]:
 
 def _run_dir(request: dict[str, Any]) -> Path:
     out = Path(request["output_dir"])
-    _refuse_links(*(out / name for name in _OWN_NAMES))
+    refuse_symlinks(*(out / name for name in _OWN_NAMES))
     out.mkdir(parents=True, exist_ok=True)
     return out
 
@@ -191,11 +191,11 @@ def _task_text(request: dict[str, Any], decision: dict[str, Any]) -> str:
     hidden = ("output_dir", "preflight_ref", "call_cap", "max_parallel")
     one = {k: v for k, v in request.items() if k not in hidden}
     one["decisions"] = [decision]
-    return f"{_ref_text('v0-prompt.md')}\n{json.dumps(one, indent=2)}\n"
+    return f"{ref_text('v0-prompt.md')}\n{json.dumps(one, indent=2)}\n"
 
 
 def _brief(marker: str, task: str) -> str:
-    return f"{marker}\n\n{_ref_text('roles/decider.md')}\n\n{task}"
+    return f"{marker}\n\n{ref_text('roles/decider.md')}\n\n{task}"
 
 
 def _reserve(
@@ -212,7 +212,7 @@ def _reserve(
     panel = (
         {}
         if rs.is_direct(config)
-        else models._slot_info(str(resolution), seat["slot_id"])
+        else models.slot_info(str(resolution), seat["slot_id"])
     )
     record = models.reserve(
         out,
@@ -285,7 +285,7 @@ def prepare(request: dict[str, Any]) -> dict[str, Any]:
                 )
                 _start_seat_clock(out)
                 brief_path = out / BRIEFS / f"{attempt}.md"
-                contract._write_atomic(brief_path, brief)
+                contract.write_atomic(brief_path, brief)
                 state["calls"].append(
                     {
                         "attempt_id": attempt,
@@ -319,9 +319,8 @@ def _jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(ln) for ln in text.splitlines() if ln]
 
 
-def _transcript(marker: str) -> tuple[str, list[dict[str, Any]]] | None:
-    """The agent id and lines of the one agent transcript whose prompt holds `marker`, else
-    None. The id is the one in the file name `agent-<id>.jsonl`."""
+def _transcript_heads() -> list[tuple[Path, str]]:
+    """Each agent transcript with the prompt its first line holds."""
     found = []
     for path in _transcripts("agent-*.jsonl"):
         try:
@@ -330,10 +329,24 @@ def _transcript(marker: str) -> tuple[str, list[dict[str, Any]]] | None:
             content = first["message"]["content"]
             if not isinstance(content, str):
                 content = "".join(b.get("text", "") for b in content)
-            if marker in content:
-                found.append((path.stem.removeprefix("agent-"), _jsonl(path)))
+            found.append((path, content))
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
+    return found
+
+
+def _transcript(
+    marker: str, heads: list[tuple[Path, str]]
+) -> tuple[str, list[dict[str, Any]]] | None:
+    """The agent id and lines of the one agent transcript whose prompt holds `marker`, else
+    None. The id is the one in the file name `agent-<id>.jsonl`."""
+    found = []
+    for path, content in heads:
+        if marker in content:
+            try:
+                found.append((path.stem.removeprefix("agent-"), _jsonl(path)))
+            except (OSError, ValueError):
+                continue
     return found[0] if len(found) == 1 else None
 
 
@@ -346,18 +359,22 @@ def _named_transcript(agent_id: str) -> list[dict[str, Any]]:
         return []
 
 
-def _proxy_slice(agent_id: str) -> str | None:
-    """The proxy log's lines that name this agent, from the log and its rotated copy."""
+def _log_lines() -> list[str]:
+    """The lines of the proxy log, its rotated copy first."""
     named = os.environ.get("GW_PROXY_LOGFILE")
     cache = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
     log = Path(named) if named else Path(cache) / "ccsession" / "proxy.log"
-    mark = f" agent={agent_id} "
     lines = []
     for path in (log.with_name(log.name + ".1"), log):
         if path.is_file():
-            text = path.read_text(encoding="utf-8", errors="replace")
-            lines += [ln for ln in text.splitlines() if mark in ln]
-    return "".join(ln + "\n" for ln in lines) or None
+            lines += path.read_text(encoding="utf-8", errors="replace").splitlines()
+    return lines
+
+
+def _proxy_slice(agent_id: str, lines: list[str]) -> str | None:
+    """The log lines that name this agent."""
+    mark = f" agent={agent_id} "
+    return "".join(ln + "\n" for ln in lines if mark in ln) or None
 
 
 def measure_agent(
@@ -365,11 +382,12 @@ def measure_agent(
     picker_id: str,
     requested_model: str,
     lines: list[dict[str, Any]] | None = None,
+    log_lines: list[str] | None = None,
 ) -> dict[str, Any]:
     """The `models.finish` fields of one agent's call: the served model and log slice from the
     proxy log, and tokens and `wall_s` from its transcript when there is one."""
     models.check_agent_id(agent_id)
-    log = _proxy_slice(agent_id)
+    log = _proxy_slice(agent_id, _log_lines() if log_lines is None else log_lines)
     evidence = models.served(log or "", agent_id, requested_model, picker_id)
     out: dict[str, Any] = {"call_evidence": evidence}
     if log is not None:
@@ -401,14 +419,18 @@ def measure_agent(
     return out
 
 
-def measure(marker: str, picker_id: str, requested_model: str) -> dict[str, Any]:
+def measure(
+    marker: str, picker_id: str, requested_model: str, cache: dict[str, Any]
+) -> dict[str, Any]:
     """`measure_agent` for the call whose brief holds `marker`; nothing without its transcript,
     because the quick path learns the agent id from the file name."""
-    found = _transcript(marker)
+    if not cache:  # one reading serves every call of one `--finish`
+        cache.update(heads=_transcript_heads(), log=_log_lines())
+    found = _transcript(marker, cache["heads"])
     if found is None:
         return {}
     agent_id, lines = found
-    return measure_agent(agent_id, picker_id, requested_model, lines)
+    return measure_agent(agent_id, picker_id, requested_model, lines, cache["log"])
 
 
 # -------------------------------------------------------------------------- finish
@@ -430,7 +452,7 @@ def _split_reply(
     if raw is None:
         return None, []
     try:
-        rows = contract._reply_rows(contract._load(raw.decode("utf-8")))
+        rows = contract.rows_of_reply(contract.parse_strict(raw.decode("utf-8")))
     except ValueError:
         return None, []
     if rows is None:
@@ -445,6 +467,7 @@ def _close_call(
     seat: dict[str, Any],
     reply: Path,
     decision: dict[str, Any],
+    cache: dict[str, Any],
 ) -> tuple[list[Any] | None, list[Any]]:
     """Write the call's ledger row (once) and return its split reply (`_split_reply`).
 
@@ -455,19 +478,19 @@ def _close_call(
     if row is not None:
         stored = row.get("output")
         if stored:
-            _refuse_links(Path(stored).parent, Path(stored))
+            refuse_symlinks(Path(stored).parent, Path(stored))
         raw = Path(stored).read_bytes() if stored else None
         return _split_reply(raw, decision["id"])
-    _refuse_links(reply.parent, reply)
+    refuse_symlinks(reply.parent, reply)
     raw = reply.read_bytes() if reply.is_file() else None
     mine, others = _split_reply(raw, decision["id"])
-    ok = contract._grade_one(decision, mine)["status"] == "ok"
+    ok = contract.grade_one(decision, mine)["status"] == "ok"
     models.finish(
         out,
         call["attempt_id"],
         outcome="ok" if ok else "failed",
         output=raw,
-        **measure(call["marker"], seat["picker_id"], seat["requested_model"]),
+        **measure(call["marker"], seat["picker_id"], seat["requested_model"], cache),
     )
     return mine, others
 
@@ -491,12 +514,12 @@ def _reconcile_brief(marker: str, task: str, answers: list[dict[str, Any]]) -> s
 def _panel_seconds(out: Path) -> dict[str, Any]:
     try:
         clock = json.loads((out / contract.RUN_CLOCK).read_text(encoding="utf-8"))
-        begun = datetime.strptime(clock["intake_start"], contract._TIME_FORMAT)
+        begun = datetime.strptime(clock["intake_start"], contract.UTC_FORMAT)
     except (OSError, ValueError, KeyError, TypeError):
         return {"panel_s": None, "panel_s_reason": "no run clock"}
     if "first_call_reserved" not in clock:
         return {"panel_s": None, "panel_s_reason": "no seat call was reserved"}
-    first = datetime.strptime(clock["first_call_reserved"], contract._TIME_FORMAT)
+    first = datetime.strptime(clock["first_call_reserved"], contract.UTC_FORMAT)
     return {"panel_s": max(0, int((first - begun).total_seconds()))}
 
 
@@ -578,9 +601,9 @@ def finish(request: dict[str, Any], seat_outputs: Path, reconciled: Path | None)
         raise Refused(2, "the request differs from the one --prepare read")
     if (out / "result.json").exists():
         raise Refused(2, f"result file already exists: {out / 'result.json'}")
-    _refuse_links(seat_outputs)
+    refuse_symlinks(seat_outputs)
     if reconciled is not None:
-        _refuse_links(reconciled)
+        refuse_symlinks(reconciled)
         if not state["reconcile"]:
             raise Refused(2, "no reconciliation was asked for")
     elif state["reconcile"]:
@@ -593,6 +616,7 @@ def finish(request: dict[str, Any], seat_outputs: Path, reconciled: Path | None)
     reply_rows: list[Any] = []
     unreadable: set[str] = set()
     differing: list[tuple[int, list[dict[str, Any]]]] = []
+    measured: dict[str, Any] = {}
     for index, decision in enumerate(request["decisions"]):
         if decision["id"] in blocked:
             continue
@@ -603,11 +627,12 @@ def finish(request: dict[str, Any], seat_outputs: Path, reconciled: Path | None)
                 seats[call["slot_id"]],
                 seat_outputs / f"{call['attempt_id']}.json",
                 decision,
+                measured,
             )
             for call in state["calls"]
             if call["index"] == index
         ]
-        graded = [contract._grade_one(decision, mine) for mine, _ in answers]
+        graded = [contract.grade_one(decision, mine) for mine, _ in answers]
         reply_rows += [row for _, others in answers for row in others]
         failed = [a for a, g in zip(answers, graded) if g["status"] != "ok"]
         if failed:
@@ -631,6 +656,7 @@ def finish(request: dict[str, Any], seat_outputs: Path, reconciled: Path | None)
             state["seats"][0],
             reconciled / f"{position}.json",
             decision,
+            measured,
         )
         if mine is None:
             unreadable.add(decision["id"])
@@ -710,19 +736,17 @@ def _write_result(
 ) -> int:
     ledger_file = out / models.MODELS
     if not ledger_file.exists():
-        contract._write_atomic(ledger_file, "")
+        contract.write_atomic(ledger_file, "")
     pack_path = None
     if request["decisions"]:
-        graded, _ = contract._grade(request, reply_rows)
+        graded, _ = contract.grade_rows(request, reply_rows)
         graded = [
-            contract._blocked_row(r["id"], blocked[r["id"]])
-            if r["id"] in blocked
-            else r
+            contract.blocked_row(r["id"], blocked[r["id"]]) if r["id"] in blocked else r
             for r in graded
         ]
         _name_unreadable(graded, unreadable)
         pack_path = out / PACK
-        contract._write_atomic(pack_path, _pack(request, graded))
+        contract.write_atomic(pack_path, _pack(request, graded))
     held = [r for r in models.reservations(out) if r["kind"] == "call"]
     path = out / "result.json"
     code = contract.write_result(
@@ -811,4 +835,10 @@ def quick_run_main(args: list[str]) -> None:
         sys.exit(exc.code)
     except (models.LedgerError, OSError) as exc:
         print(f"quick-run failed: {exc}", file=sys.stderr)
+        sys.exit(1)
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
+        said = " ".join(
+            f"{type(exc).__name__}: {exc}".split()
+        )  # a saved file or a stamp
+        print(f"quick-run failed: {said}", file=sys.stderr)
         sys.exit(1)

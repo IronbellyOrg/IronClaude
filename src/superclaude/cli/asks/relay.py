@@ -24,12 +24,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from superclaude.cli.engine.digest import project_folder_key as _project_key
 from superclaude.cli.engine.orca import RunListError, orca_runner, read_run_list
 from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.issue_watch.launch import parse_origin
 from superclaude.cli.sweep import ask_format
 from superclaude.cli.sweep import ledger as run_ledger
-from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
+from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES, RELAY_JSON_VERSION
 from superclaude.cli.sweep.scope import project_scope
 
 from . import decision_ingest, store
@@ -63,11 +64,17 @@ def run_sweep(
 ) -> tuple[dict | None, str]:
     """Run ``superclaude sweep run`` (for ``run_id`` when given, else the Run bound to this
     terminal) and return its parsed JSON, or ``(None, reason)``. A sweep that outlives
-    ``timeout_s`` is a failed scan, which ``check`` treats as fail-open."""
+    ``timeout_s`` is a failed scan, which ``check`` treats as fail-open.
+
+    The full object is asked for by version, and any other version is a failed scan: the
+    compact object has no ``asks`` list and must never read as an empty one (issue 939)."""
     exe = shutil.which("superclaude") or "superclaude"
+    argv = [exe, "sweep", "run", "--json-version", str(RELAY_JSON_VERSION)]
+    if run_id:
+        argv += ["--run", run_id]
     try:
         proc = subprocess.run(
-            [exe, "sweep", "run", *(["--run", run_id] if run_id else [])],
+            argv,
             capture_output=True,
             text=True,
             timeout=timeout_s,
@@ -79,9 +86,16 @@ def run_sweep(
         return None, f"sweep exited {proc.returncode}: {proc.stderr.strip()[-200:]}"
     try:
         payload = json.loads(proc.stdout)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None, "sweep printed no JSON"
-    if not isinstance(payload, dict) or not isinstance(payload.get("asks"), list):
+    if not isinstance(payload, dict):
+        return None, "sweep JSON has no asks list"
+    version = payload.get("schema_version")
+    # type(), not isinstance: True == 1 and isinstance(True, int)
+    if type(version) is not int or version != RELAY_JSON_VERSION:
+        reason = f"sweep JSON schema_version is {version!r}, not {RELAY_JSON_VERSION}"
+        return None, reason
+    if not isinstance(payload.get("asks"), list):
         return None, "sweep JSON has no asks list"
     return payload, ""
 
@@ -169,10 +183,6 @@ def expired_rows(payload: dict) -> frozenset[str]:
         if len(parts) == 3 and parts[0] == "ask1":
             rows.add(f"transcript:{parts[1]}")
     return frozenset(rows)
-
-
-def _project_key(path: str) -> str:
-    return re.sub(r"[^A-Za-z0-9]", "-", path)
 
 
 def own_project_keys(payload: dict) -> frozenset[str]:
@@ -475,7 +485,7 @@ def orca_send(run_id: str, subject: str, body: str) -> tuple[bool, str | None]:
     try:
         code, out = send_runner(args)
         data = json.loads(out)
-    except (OSError, subprocess.SubprocessError, ValueError):
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
         return False, None
     if code != 0 or not isinstance(data, dict) or data.get("ok") is not True:
         return False, None
@@ -595,6 +605,7 @@ def send(
     summary["expired"] = listed + list(
         dict.fromkeys(a for a in held if a not in listed)
     )
+    codes: dict = {}  # each destination ledger is read once in this pass
     for row in live:
         ask_id = row["ask_id"]
         if run_id is None:
@@ -614,7 +625,7 @@ def send(
         ok, receipt = sender(
             run_id,
             SUBJECT,
-            format_body(stored, decision_ingest.asked_code(stored, sources)),
+            format_body(stored, decision_ingest.asked_code(stored, sources, codes)),
         )
         store.finish_relay(ledger_file, ask_id, now, ok, receipt)
         (summary["relayed"] if ok else summary["failed"]).append(

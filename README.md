@@ -37,7 +37,7 @@ The README reflects the product/function of the repo first, while preserving the
 - **PM-agent patterns** for confidence, self-check, and reflexion
 - **MCP-aware development** with codegraph (installed and registered by default) and optional integrations such as Auggie, Tavily, and Context7
 - **Contributor workflow support** with source/dev-mirror sync between `src/superclaude/` and `.claude/`
-- **Context freshness hooks**, six active shell hooks that inject a per-turn `<session-context>` envelope and block edits against files that have not been Read in the last 30 minutes (a seventh script, `freshness-file-changed.sh`, is installed but not registered). See [`docs/user-guide/freshness-hooks.md`](docs/user-guide/freshness-hooks.md). 5.0.0 also installs a codegraph SessionStart hook that indexes each checkout on its first session (`SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` turns it off).
+- **Context freshness hooks**, six active shell hooks that inject a per-turn `<session-context>` envelope and block edits against files that have not been Read in the last 30 minutes. See [`docs/user-guide/freshness-hooks.md`](docs/user-guide/freshness-hooks.md). 5.0.0 also installs a codegraph SessionStart hook that indexes each checkout on its first session (`SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` turns it off).
 
 ## Repository purpose
 
@@ -61,7 +61,7 @@ pipx install git+https://github.com/IronbellyOrg/IronClaude
 superclaude install
 ```
 
-This installs the package, then framework assets (core files, commands, agents, skills, ccsession wiring, hooks, templates and user setup), followed by the codegraph phase (a pinned, checksum-verified codegraph registered as a user-level MCP server; a failure there exits 1), a bounded, non-fatal cleanup of old user-level MCP registrations that IronClaude wrote itself, and a non-fatal removal of the commands, skills and agents a release no longer ships (only unchanged copies of files IronClaude installed). See the [MCP installation guide](docs/user-guide/mcp-installation.md) for details. Installing from the repository URL needs read access to it.
+This installs the package, then framework assets (core files, commands, agents, skills, ccsession wiring, hooks, templates and user setup), followed by the codegraph phase (a pinned, checksum-verified codegraph registered as a user-level MCP server; a failure there exits 1), a bounded, non-fatal cleanup of old user-level MCP registrations of known shapes, and a non-fatal removal of the commands, skills and agents a release no longer ships (only unchanged copies of files IronClaude installed). See the [MCP installation guide](docs/user-guide/mcp-installation.md) for details. Installing from the repository URL needs read access to it.
 
 ### Upgrading
 
@@ -112,16 +112,16 @@ superclaude mcp --list
 ### Run the reflect gate
 
 ```bash
-superclaude reflect run <tasklist.md> --fix
+superclaude reflect run <tasklist.md>
 ```
 
-See `docs/guides/reflect-cli-tools-guide.md` for the reflect gate (validate → auto-fix → verify → promote).
+See `docs/guides/reflect-cli-tools-guide.md` for the reflect gate (audit → verdict; it promotes nothing, and `--fix` only prints a warning and nothing is fixed).
 
 ### Run tests
 
 ```bash
 make test
-uv run pytest tests/pm_agent/ -v
+uv run pytest tests/unit/ -v
 uv run pytest -m confidence_check
 ```
 
@@ -172,7 +172,7 @@ The `.claude/` directory contains development mirrors used directly by Claude Co
 src/superclaude/         Canonical Python package and framework source
 ├── cli/                 CLI commands and pipeline entrypoints
 ├── pm_agent/            Confidence, self-check, reflexion patterns
-├── execution/           Parallel execution and reflection helpers
+├── execution/           Parallel execution
 ├── commands/            Slash command definitions
 ├── agents/              Agent definition source files
 ├── skills/              Skill packages and support assets
@@ -180,7 +180,6 @@ src/superclaude/         Canonical Python package and framework source
 └── pytest_plugin.py     Auto-loaded pytest integration
 
 .claude/                 Dev mirrors used by Claude Code
-plugins/                 Distribution/plugin artifacts
 scripts/                 Build, analysis, and maintenance scripts
 tests/                   Pytest suite and eval coverage
 docs/                    User, developer, reference, and generated docs
@@ -199,7 +198,6 @@ make format             # Format code with ruff
 make doctor             # Run health diagnostics
 make sync-dev           # Sync src/superclaude/ -> .claude/
 make verify-sync        # Check src/ and .claude/ are in sync
-make build-plugin       # Build plugin artifacts into dist/ (broken: plugins/superclaude/manifest/ is missing)
 make clean              # Remove build artifacts
 ```
 
@@ -222,7 +220,6 @@ For deeper context, start with:
 - `CHANGELOG.md` and [docs/releases/](docs/releases/): what changed in each release (6.4.0 is the first release after 6.1.0, and 6.4.1 follows it); the `[Unreleased]` section of the changelog covers changes after the latest tag
 - `CLAUDE.md` — repository-specific workflow and contribution rules
 - `KNOWLEDGE.md`, accumulated findings and troubleshooting context (entries about `superclaude roadmap` and `superclaude sprint` describe code removed in 6.0.0)
-- `PROJECT_INDEX.md`, a high-level repository index, generated on 2026-10-14 for version 4.3.5, so an older snapshot that is not kept current
 - `docs/developer-guide/` — contributor and architecture guidance
 - [docs/reference/README.md](docs/reference/README.md): index of the reference material and troubleshooting pages
 - [docs/guides/reflect-cli-tools-guide.md](docs/guides/reflect-cli-tools-guide.md) for the reflect gate; [docs/swarm/README.md](docs/swarm/README.md) for the swarm
@@ -239,7 +236,7 @@ IronClaude is built to work with MCP-assisted workflows.
 - **Tavily** — web search (needs `TAVILY_API_KEY`)
 - **Auggie** — semantic codebase search (needs the global `auggie` npm package, Node.js 20+, and a one-time `auggie login`)
 - **Morphllm** (`morphllm-fast-apply`) — fast code edits (needs `MORPH_API_KEY`)
-- **AIRIS MCP Gateway** (`airis-mcp-gateway`): a gateway that `superclaude mcp --list` marks "Recommended" (it installs through Docker); install it with `superclaude mcp --servers airis-mcp-gateway`
+- **AIRIS MCP Gateway** (`airis-mcp-gateway`): its setup is off until it is rebuilt against a reviewed version
 - **LiteLLM** — opt-in only, for the operator's own network: an HTTP gateway at `http://ibcore:4000/mcp/` that needs `LITELLM_API_KEY`. Install it with `superclaude mcp --servers litellm`; choosing "all" in the menu leaves it out.
 
 On a terminal, bare `superclaude mcp` opens an install menu (1. Install MCP servers, 2. Cancel); without a terminal it asks for `--servers`. To inspect without changing anything:

@@ -1,7 +1,7 @@
 # Architecture Proposal: Worktree Write Boundary
 
 > Design for review, not an implementation or an implementation task file.
-> Structure: `~/.claude/templates/workflow/06_architecture_proposal_template.md`.
+> Structure: `src/superclaude/templates/workflow/06_architecture_proposal_template.md`.
 
 **Version:** 1.1
 **Status:** Proposed; refreshed on 2026-12-26 against the current repository; not implemented and not approved for a build
@@ -23,7 +23,7 @@ Risks: This is a document only. The risk is a later build that treats shared tem
 
 Read again on 2026-12-26 in this checkout. The entries the edit hook once held for a retired editing tool (removed by pull request 329) are gone.
 
-- `src/superclaude/hooks/hooks.json`: the freshness check before editing (`freshness-pre-edit.sh`) is registered on PreToolUse for Edit and Write only. No registration matches every tool, and none is a write boundary. Its commands name installed copies (under `~/.claude/hooks/` and `~/.claude/skills/ccsession-tag/hooks/`); the sources are the 22 files in `src/superclaude/hooks/scripts/` and three hook files in other folders, all listed in the table below.
+- `src/superclaude/hooks/hooks.json`: the freshness check before editing (`freshness-pre-edit.sh`) is registered on PreToolUse for Edit and Write only. No registration matches every tool, and none is a write boundary. Its commands name installed copies (under `~/.claude/hooks/` and `~/.claude/skills/ccsession-tag/hooks/`); the sources are the files in `src/superclaude/hooks/scripts/` and three hook files in other folders, listed in the table below.
 - `.claude/settings.json`: the project registration of the workspace-output guard matches Write and Edit and runs the installed copy of `reject-workspace-writes.sh`.
 - `src/superclaude/hooks/scripts/reject-workspace-writes.sh`: it rejects one pattern (a skill workspace folder beside an installed skill, `.claude/skills/<name>-workspace/`), reads only `file_path`, and allows a missing path. It is not a worktree guard.
 - `src/superclaude/hooks/scripts/freshness-pre-edit.sh`: checks whether a file was read recently, not whether this session owns its location. Its state and telemetry writes also show why trusted framework writes must be kept apart from agent writes.
@@ -43,7 +43,6 @@ A "governed session" below is a session that an issue claim started at a launch 
 | `block-detached-background.sh` | hooks.json: PreToolUse (matcher `Bash`) | Blocks a background shell call that hides its real job behind a lone `&`. | No. It checks how a job is started, not where it writes. |
 | `codegraph-session-start.sh` | hooks.json: SessionStart (matcher `startup`) | Starts one detached build of the code index for a checkout that has none. | No. It starts a helper process and checks no agent write. |
 | `estimate-agent-guard.sh` | Not registered in hooks.json. Its header says it is declared in the frontmatter of the estimate agent's own file (PreToolUse, matcher `Read\|Grep\|Glob\|Write`), so it runs only while that agent runs. | Keeps one specialist agent to its two input files, the code of its repository and one output file. | Partly. It limits Write for one agent type to one output file. Every other agent and every other tool is outside it. |
-| `freshness-file-changed.sh` | Not registered in hooks.json. Its header says it is not registered in this version. | Would record files changed outside the session, for paths a session has read. | No. It is not active, and it only records changes. |
 | `freshness-post-read.sh` | hooks.json: PostToolUse (matcher `Read`) | Records which file a session read, for the freshness check. | No. It records reads. |
 | `freshness-pre-edit.sh` | hooks.json: PreToolUse (matcher `Edit\|Write`) | Blocks an edit of a file the session has not read recently. | No. It checks how recently the file was read, not whether the session owns the location; an edit in another checkout passes once that file has been read. |
 | `freshness-session-start.sh` | hooks.json: SessionStart (matcher `*`) | Prints the session context block and creates any missing per-session counter file at zero. | No. It gives context and checks no write. |
@@ -59,7 +58,7 @@ A "governed session" below is a session that an issue claim started at a launch 
 | `run-ledger-record.sh` | Not registered in hooks.json. Its header says another project registers it on PostToolUse for Bash. | Records a newly created orchestration run in a ledger. | No. It runs after the tool and never blocks. |
 | `sc-recommend-phase0.sh` | hooks.json: PreToolUse (matcher `Skill`) | Prints a reminder when one named skill is invoked. | No. It is advisory and never blocks. |
 | `worker-stop-guard.sh` | hooks.json: Stop | Logs each stop of a dispatched worker, and can block the stop only in its enforce mode. | No. It checks the stopping of workers, not writes. |
-| `session-init.sh` (source: `src/superclaude/scripts/session-init.sh`; not one of the two start hooks named above) | hooks.json: SessionStart (no matcher) | Prints the Git state and a short list of services at session start. | No. It only prints text; as read today it writes no file. |
+| `session-init.sh` (source: `src/superclaude/hooks/scripts/session-init.sh`; not one of the two start hooks named above) | hooks.json: SessionStart (no matcher) | Prints the Git state and a short list of services at session start. | No. It only prints text; as read today it writes no file. |
 | `session-start.sh` (source: `src/superclaude/skills/ccsession-tag/hooks/session-start.sh`) | hooks.json: SessionStart (matcher `startup\|resume`) | Appends the session id to the environment file the client names, then runs `session-name.sh`. | No. It checks no write. It writes outside the checkout itself: the client's environment file (script line 35), and everything `session-name.sh` writes. |
 | `session-name.sh` (source: `src/superclaude/skills/ccsession-tag/hooks/session-name.sh`) | hooks.json: UserPromptSubmit and SessionEnd | Keeps the saved name of the session in step with its name in the client, by calling the helper program `src/superclaude/skills/ccsession-tag/ccsession`. | No. It checks no write. Through the helper it writes outside the checkout: the repository's session name list under `$HOME/.claude/projects/`, a tab-title cache and a tab state folder (the allowlist section gives the lines). |
 

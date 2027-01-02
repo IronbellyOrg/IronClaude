@@ -21,7 +21,15 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import audit, cycle, github, launch, predicates, record
+from superclaude.cli.issue_watch import (
+    audit,
+    cycle,
+    github,
+    launch,
+    notice,
+    predicates,
+    record,
+)
 from superclaude.cli.issue_watch.launch import LaunchOutcome, RetryOutcome
 from superclaude.cli.issue_watch.predicates import (
     ORCA_ID_PATTERN,
@@ -30,6 +38,7 @@ from superclaude.cli.issue_watch.predicates import (
     verdict,
 )
 
+from . import test_dispatch as dispatch_tests
 from .conftest import (
     APPROVER_ID,
     CYCLE_NOW,
@@ -1916,7 +1925,9 @@ _OTHER_OWNER = [
 
 
 def _discover_argv(world, login=OWN_LOGIN):
-    return tuple(github.argv_discover(world.config.trigger_label, login))
+    return tuple(
+        github.argv_discover(world.config.trigger_label, login, repo=github.REPO)
+    )
 
 
 def _audit_lines(tmp_state) -> list[dict]:
@@ -2156,6 +2167,7 @@ def test_idle_cycle_makes_two_gh_calls_and_writes_one_cycle_line__fr001(
             "duration_ms": 0,
             "discovery_count": 0,
             "clock_skew_s": 0,  # S 100: the offset is on every cycle line
+            "blocker_reads": 0,
         }
     ]
     assert tmp_state.load().last_completed_cycle_at == CYCLE_NOW
@@ -2809,7 +2821,7 @@ def test_a_gh_call_still_starts_with_exactly_5_s_left_and_gets_a_5_s_timeout__fr
     world.on("discover", lambda: world.clock.advance(235))
     _run(tmp_path, tmp_state, world)
     argv, _ = world.runner.calls[3]  # after gh user, git origin, gh discovery
-    assert argv == tuple(github.argv_comments(9, 1))
+    assert argv == tuple(github.argv_comments(9, 1, repo=github.REPO))
     assert world.runner.timeouts[3] == 5.0
 
 
@@ -3072,7 +3084,14 @@ def test_check_line_kinds_accepts_a_clean_cycle_and_an_exit_7_entry_reason__df41
 _SEED_CWD = "/seed/worktree"
 _OLD_LOGIN = "old-login"
 _FULL_READS = ["comments", "events", "edits", "items"]  # r = 4, one page each
-_LAUNCH_READS = [*_FULL_READS, "reread", "events", "items"]  # the 3 reserved calls
+_LAUNCH_READS = [
+    *_FULL_READS,
+    "blockers",
+    "reread",
+    "events",
+    "items",
+    "blockers",
+]  # the last four are the reserved calls, the field events the fifth
 _LAUNCH_TRACE = [
     "user",
     "origin",
@@ -3081,10 +3100,12 @@ _LAUNCH_TRACE = [
     "events:9",
     "edits:9",
     "items:9",
+    "blockers:9",
     "probe",
     "reread:9",
     "events:9",
     "items:9",
+    "blockers:9",
     "origin",
 ]
 _CLAIM_9 = "/sc:issue --claim 9 --pipeline none --stage research"
@@ -3101,20 +3122,29 @@ def _trace(world) -> list[str]:
     }
     for n in world.issues:
         for page in range(1, github.PAGE_CAP + 1):
-            names[tuple(github.argv_events(n, page))] = f"events:{n}"
-            names[tuple(github.argv_comments(n, page))] = f"comments:{n}"
+            names[tuple(github.argv_events(n, page, repo=github.REPO))] = f"events:{n}"
+            names[tuple(github.argv_comments(n, page, repo=github.REPO))] = (
+                f"comments:{n}"
+            )
             names[
                 tuple(
                     github.argv_comments(
-                        n, page, github.REPO, cycle.predicates.ADVANCE_MARKER_PREFIX
+                        n,
+                        page,
+                        repo=github.REPO,
+                        marker=cycle.predicates.ADVANCE_MARKER_PREFIX,
                     )
                 )
             ] = f"advance:{n}"
-        names[tuple(github.argv_approval_events(n))] = f"approval:{n}"
-        names[tuple(github.argv_status_events(n))] = f"status:{n}"
-        names[tuple(github.argv_edits(n))] = f"edits:{n}"
-        names[tuple(github.argv_project_items(n))] = f"items:{n}"
-        names[tuple(github.argv_reread(n))] = f"reread:{n}"
+        names[tuple(github.argv_approval_events(n, repo=github.REPO))] = f"approval:{n}"
+        names[tuple(github.argv_status_events(n, repo=github.REPO))] = f"status:{n}"
+        names[tuple(github.argv_edits(n, repo=github.REPO))] = f"edits:{n}"
+        names[tuple(github.argv_project_items(n, repo=github.REPO))] = f"items:{n}"
+        names[tuple(github.argv_reread(n, repo=github.REPO))] = f"reread:{n}"
+        for page in range(1, github.PAGE_CAP + 1):
+            names[tuple(github.argv_blockers(n, page, repo=github.REPO))] = (
+                f"blockers:{n}"
+            )
     for permission in github.ROLE_PERMISSIONS:
         for page in range(1, github.PAGE_CAP + 1):
             argv = github.argv_role_holders(world.config.repo, permission, page)
@@ -3484,7 +3514,7 @@ def test_an_unreadable_issue_skips_and_the_next_one_is_still_examined__fr007_fr0
     assert _entry(tmp_state, 8) is None
     assert _entry(tmp_state, 9).state == "launched"
     assert dict(tmp_state.load().considered) == {8: CYCLE_NOW, 9: CYCLE_NOW}
-    assert _the_cycle_line(lines)["gh_calls"] == 2 + len(reads) + 7 + _approval_calls(
+    assert _the_cycle_line(lines)["gh_calls"] == 2 + len(reads) + 9 + _approval_calls(
         world
     )
 
@@ -4025,7 +4055,10 @@ def test_a_marker_after_pending_at_claims_a_dispatched_entry__ac5_fr009(
     (decision,) = _of_kind(lines, "decision")
     assert (decision["reason"], decision["state"]) == ("claimed", "claimed")
     assert entry == replace(
-        seeded, state="claimed", updated_at=CYCLE_NOW, last_reason="claimed"
+        seeded,
+        state="claimed",
+        updated_at=CYCLE_NOW,
+        last_reason="spawn_error" if kind == "spawn_error" else "claimed",
     )
     assert (entry.launches, entry.consumed_at) == (1, _PENDING_AT)  # kept
 
@@ -4226,7 +4259,7 @@ def test_the_launch_steps_run_in_the_fr014_order_and_pending_is_durable__fr010_f
         APPROVER_ID,
         _APPROVAL_ID,
     )
-    assert _the_cycle_line(lines)["gh_calls"] == 9 + _approval_calls(world)
+    assert _the_cycle_line(lines)["gh_calls"] == 11 + _approval_calls(world)
     assert tmp_state.load().last_completed_cycle_at == CYCLE_NOW
 
 
@@ -4521,7 +4554,7 @@ def test_a_failing_probe_is_exit_2_orca_not_found_and_writes_no_entry__fr013_fr0
     assert (res.exit_code, res.reason) == (2, "orca_not_found")
     lines = _lines_of(tmp_state, res)
     assert _decisions(lines) == []  # the stopping candidate has no decision line (C-2)
-    assert _reads(world, 9) == _FULL_READS  # the probe comes after the GitHub checks
+    assert _reads(world, 9) == [*_FULL_READS, "blockers"]  # the probe comes last
     assert _trace(world)[-1] == "probe"
     assert deps.launcher.calls == []
     stored = tmp_state.load()
@@ -4540,7 +4573,7 @@ def test_no_orca_cli_on_the_path_is_exit_2_without_a_probe_call__fr013(
     res, deps = _run(tmp_path, tmp_state, world)
     assert (res.exit_code, res.reason) == (2, "orca_not_found")
     assert not _probed(world)
-    assert _trace(world)[-1] == "items:9"
+    assert _trace(world)[-1] == "blockers:9"
     assert deps.launcher.calls == []
     assert tmp_state.load().entries == {}
 
@@ -4557,7 +4590,9 @@ def test_a_prompt_value_error_writes_failed_prompt_invalid__fr012_fr014(
     res, deps = _run(tmp_path, tmp_state, world)
     assert (res.exit_code, res.reason) == (7, "prompt_invalid")
     assert deps.launcher.calls == []
-    assert _trace(world)[-1] == "items:9"  # the prompt is built after the re-read (R27)
+    assert (
+        _trace(world)[-1] == "blockers:9"
+    )  # the prompt is built after the re-read (R27)
     entry = _entry(tmp_state, 9)
     assert (entry.state, entry.attempts, entry.launches) == ("failed", 1, 0)
     assert (entry.consumed_at, entry.pending_at) == (None, None)
@@ -4792,48 +4827,6 @@ def test_a_project_item_moved_out_of_backlog_by_the_re_read_fails__fr011(
     assert deps.launcher.calls == []
 
 
-def test_a_refused_reserved_call_gives_budget_exhausted_and_no_entry__fr011_nfr009(
-    tmp_path, tmp_state, gh_world
-):
-    world = gh_world()
-    world.issues_from(range(1, 6), items=[{"status": "In progress"}])  # 5 x 5 = 25
-    world.issue(6)
-    padding = [
-        label_event(
-            100 + i,
-            "labeled",
-            "padding",
-            FIXED_NOW + timedelta(seconds=10 + i % 30),
-            actor_id=2001,
-            actor_login="issue-author",
-        )
-        for i in range(199)
-    ]
-    # The re-read's events call now needs three pages: 31 (re-read), 32, 33, 34,
-    # the field events 35, then the items re-read is refused.
-    _on_nth(
-        world,
-        "events",
-        6,
-        2,
-        lambda: world.update(6, events=[*padding, *_ev(world)]),
-    )
-    res, deps = _run(tmp_path, tmp_state, world)
-    assert (res.exit_code, res.reason) == (0, "cycle_complete")
-    lines = _lines_of(tmp_state, res)
-    assert _decisions(lines)[-1] == (6, "budget_exhausted")
-    assert "state" not in _of_kind(lines, "decision")[-1]
-    shared = ("user", "discover", "origin", "probe")
-    per_issue = [t for t in _trace(world) if t not in shared]
-    assert len(per_issue) + _approval_calls(world) == github.CALL_CAP
-    assert _trace(world)[-1] == "events:6"  # the items re-read was refused
-    assert _the_cycle_line(lines)["gh_calls"] == github.CALL_CAP + 2
-    stored = tmp_state.load()
-    assert stored.entries == {}
-    assert sorted(stored.considered) == list(range(1, 6))  # 6 is not stamped
-    assert deps.launcher.calls == []
-
-
 # ==============================================================================
 # FR-018 and FR-025 between discovery and the pending write
 # ==============================================================================
@@ -4864,7 +4857,9 @@ def test_disabled_created_after_discovery_stops_with_disabled_mid_cycle__fr018_f
     cycle_line = _the_cycle_line(lines)
     assert (cycle_line["exit"], cycle_line["reason"]) == (0, "disabled_mid_cycle")
     assert deps.launcher.calls == []
-    assert _trace(world)[-1] == "items:9"  # DISABLED is read before the origin re-check
+    assert (
+        _trace(world)[-1] == "blockers:9"
+    )  # DISABLED is read before the origin re-check
     assert _trace(world).count("origin") == 1
     stored = tmp_state.load()
     assert stored.entries == {}
@@ -4904,7 +4899,7 @@ def test_an_origin_that_changes_before_the_pending_write_is_exit_2__fr025_fr014(
     assert (res.exit_code, res.reason) == (2, "origin_mismatch")
     lines = _lines_of(tmp_state, res)
     assert _decisions(lines) == []  # the stopping candidate has no decision line
-    assert _trace(world)[-3:] == ["events:9", "items:9", "origin"]
+    assert _trace(world)[-3:] == ["items:9", "blockers:9", "origin"]
     assert _trace(world).count("origin") == 2
     assert deps.launcher.calls == []
     stored = tmp_state.load()
@@ -4933,7 +4928,7 @@ def test_s1_case_a_fifteen_skipping_issues_examine_k_then_the_rest__fr016_df50(
         *[(n, "project_mismatch") for n in range(1, k + 1)],
         *[(n, "budget_exhausted") for n in range(7, 11)],
     ]
-    assert _the_cycle_line(lines1)["gh_calls"] == 2 + 31
+    assert _the_cycle_line(lines1)["gh_calls"] == 2 + 30
     t0 = CYCLE_NOW
     stored = tmp_state.load()
     assert dict(stored.considered) == {n: t0 for n in range(1, 7)}  # 7 to 10 unstamped
@@ -4974,7 +4969,7 @@ def test_s1_case_b_fifteen_eligible_issues_examine_and_launch_exactly_one__fr016
     stored = tmp_state.load()
     assert dict(stored.considered) == {1: CYCLE_NOW}  # ... nor stamped
     assert sorted(stored.entries) == [1]
-    assert _the_cycle_line(lines1)["gh_calls"] == 9 + _approval_calls(world)
+    assert _the_cycle_line(lines1)["gh_calls"] == 11 + _approval_calls(world)
 
     world.clock.advance(60)
     res2, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
@@ -5130,6 +5125,7 @@ def test_a_dry_run_reports_would_launch_and_writes_nothing_but_the_shadow__fr019
         "events:9",
         "edits:9",
         "items:9",
+        "blockers:9",
     ]
     assert store_file.read_bytes() == before
     lines = _lines_of(tmp_state, res)
@@ -5153,7 +5149,7 @@ def test_a_dry_run_reports_would_launch_and_writes_nothing_but_the_shadow__fr019
     assert (cycle_line["dry_run"], cycle_line["exit"], cycle_line["gh_calls"]) == (
         True,
         0,
-        7,
+        8,
     )
     shadow = json.loads((tmp_state.state_dir / "dry-run.json").read_text("utf-8"))
     assert shadow == {
@@ -5382,6 +5378,7 @@ def test_a_failed_entry_is_retried_after_the_backoff_and_the_third_failure_aband
         "events:9",
         "edits:9",
         "items:9",
+        "blockers:9",
         "probe",
         "reread:9",
     ]
@@ -5648,10 +5645,10 @@ def _per_issue_calls(world) -> int:
     return len([t for t in _trace(world) if t not in shared])
 
 
-def test_ten_skipping_candidates_stop_at_31_calls_and_leave_three_unread__nfr009(
+def test_ten_skipping_candidates_stop_at_30_calls_and_leave_four_unread__nfr009(
     tmp_path, tmp_state, gh_world
 ):
-    assert (github.CALL_CAP, github.RESERVED_CALLS) == (35, 4)
+    assert (github.CALL_CAP, github.RESERVED_CALLS) == (35, 5)
     world = gh_world()
     world.issues_from(range(1, 11), items=[{"status": "In progress"}])  # r = 5 (R35)
     res, deps = _run(tmp_path, tmp_state, world)
@@ -5660,39 +5657,101 @@ def test_ten_skipping_candidates_stop_at_31_calls_and_leave_three_unread__nfr009
         *[(n, "project_mismatch") for n in range(1, 7)],
         *[(n, "budget_exhausted") for n in range(7, 11)],
     ]
-    assert _per_issue_calls(world) + _approval_calls(world) == 31  # cap minus 4
-    assert _the_cycle_line(lines)["gh_calls"] == 2 + 31
+    assert _per_issue_calls(world) + _approval_calls(world) == 30  # cap minus 5
+    assert _the_cycle_line(lines)["gh_calls"] == 2 + 30
     for n in range(1, 7):
         assert _reads(world, n) == _FULL_READS
-    assert _reads(world, 7) == ["comments"]  # the second read is refused
+    assert _reads(world, 7) == []  # the first read is refused
     assert _reads(world, 8) == [] and _reads(world, 9) == []
     assert dict(tmp_state.load().considered) == {n: CYCLE_NOW for n in range(1, 7)}
     assert deps.launcher.calls == []
 
 
-def test_the_four_reserved_calls_remain_for_the_re_read__nfr009(
+def _thirty_ordinary_calls(world, tmp_state) -> None:
+    """Issues 1 to 9 whose checks and first blocker read spend all 30 ordinary calls."""
+    world.issues_from(range(1, 5), items=[{"status": "In progress"}])  # 4 x 5 = 20
+    for n in range(5, 9):  # a claimed entry costs one items read: 4 x 1 = 4
+        world.issue(n)
+        _seed(tmp_state, n, "claimed", CYCLE_NOW - timedelta(days=2))
+    world.issue(9)  # four checks, the field events and the blocker list: 6
+
+
+def test_the_five_reserved_calls_remain_for_the_re_read__nfr009(
     tmp_path, tmp_state, gh_world
 ):
     world = gh_world()
-    world.issues_from(range(1, 6), items=[{"status": "In progress"}])  # 5 x 5 = 25
-    world.issues_from(range(6, 11))  # the 6th candidate is the first eligible one
+    _thirty_ordinary_calls(world, tmp_state)
+    world.issue(10)
     res, deps = _run(tmp_path, tmp_state, world)
     lines = _lines_of(tmp_state, res)
-    assert (res.exit_code, res.launched_issue) == (0, 6)
+    assert (res.exit_code, res.launched_issue) == (0, 9)
     assert _decisions(lines) == [
-        *[(n, "project_mismatch") for n in range(1, 6)],
-        (6, "launched"),
+        *[(n, "project_mismatch") for n in range(1, 5)],
+        *[(n, "already_dispatched") for n in range(5, 9)],
+        (9, "launched"),
     ]
-    # 25 for the five skips + 5 for the checks of 6 = 30 of the 31 allowed, then the
-    # reserved calls (re-read, events, field events, items: 4 here) finish the cycle.
-    assert _reads(world, 6) == [*_FULL_READS, "reread", "events", "items"]
-    assert _per_issue_calls(world) + _approval_calls(world) == 34
-    assert _the_cycle_line(lines)["gh_calls"] == 2 + 34
-    assert _reads(world, 7) == [] and _reads(world, 8) == []
+    # 30 ordinary calls, then the reserved calls (re-read, events, field events,
+    # items, blockers: 5) finish the cycle.
+    assert _reads(world, 9) == [
+        *_FULL_READS,
+        "blockers",
+        "reread",
+        "events",
+        "items",
+        "blockers",
+    ]
+    assert _per_issue_calls(world) + _approval_calls(world) == github.CALL_CAP
+    assert _the_cycle_line(lines)["gh_calls"] == 2 + github.CALL_CAP
+    assert _reads(world, 10) == []
     assert [c[2] for c in deps.launcher.calls] == [
-        "/sc:issue --claim 6 --pipeline none --stage research"
+        "/sc:issue --claim 9 --pipeline none --stage research"
     ]
-    assert _entry(tmp_state, 6).state == "launched"
+    assert _entry(tmp_state, 9).state == "launched"
+
+
+@pytest.mark.parametrize(
+    ("padding_events", "last_read"),
+    [(99, "items:9"), (199, "events:9")],
+    ids=["blocker-re-read-refused", "items-re-read-refused"],
+)
+def test_a_refused_reserved_call_gives_budget_exhausted_and_no_entry__fr011_nfr009(
+    tmp_path, tmp_state, gh_world, padding_events, last_read
+):
+    world = gh_world()
+    _thirty_ordinary_calls(world, tmp_state)
+    padding = [
+        label_event(
+            100 + i,
+            "labeled",
+            "padding",
+            FIXED_NOW + timedelta(seconds=10 + i % 30),
+            actor_id=2001,
+            actor_login="issue-author",
+        )
+        for i in range(padding_events)
+    ]
+    # The re-read's events call now needs two or three pages, so one of the
+    # later reserved calls finds the cap spent.
+    _on_nth(
+        world,
+        "events",
+        9,
+        2,
+        lambda: world.update(9, events=[*padding, *_ev(world)]),
+    )
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines)[-1] == (9, "budget_exhausted")
+    assert "state" not in _of_kind(lines, "decision")[-1]
+    shared = ("user", "discover", "origin", "probe")
+    per_issue = [t for t in _trace(world) if t not in shared]
+    assert len(per_issue) + _approval_calls(world) == github.CALL_CAP
+    assert _trace(world)[-1] == last_read
+    assert _the_cycle_line(lines)["gh_calls"] == github.CALL_CAP + 2
+    assert 9 not in tmp_state.load().entries
+    assert 9 not in tmp_state.load().considered
+    assert deps.launcher.calls == []
 
 
 # ==============================================================================
@@ -5876,11 +5935,13 @@ def test_every_runner_call_of_a_launch_cycle_gets_its_configured_timeout__fr029_
         20.0,  # Approved field events
         20.0,  # edits
         20.0,  # items
+        20.0,  # blockers
         10.0,  # probe
         20.0,  # reread
         20.0,  # events
         20.0,  # Approved field events
         20.0,  # items
+        20.0,  # blockers
         10.0,  # origin
     ]
 
@@ -6452,7 +6513,9 @@ def test_gh_world_serves_the_default_authorized_status_move_a_spec_list_and_a_fa
     world = _world(gh_world)
 
     def read():
-        return github.status_events(world.runner, github.CallBudget(), 9, lambda: 10.0)
+        return github.status_events(
+            world.runner, github.CallBudget(), 9, lambda: 10.0, repo=github.REPO
+        )
 
     (move,) = read().value
     assert (move.status, move.previous_status, move.automated) == (
@@ -6835,7 +6898,7 @@ def test_a_rate_limit_after_the_rearm_restores_eligibility_and_keeps_next_permit
     after = _untouched(tmp_state, seeded, before)
     assert after.next_permitted_at == CYCLE_NOW + cycle._RATE_CLAMP  # kept (M-06)
     res, deps = _run(tmp_path, tmp_state, world)  # still inside the wait
-    assert res.reason == "rate_limited"
+    assert res.reason == "rate_limit_clamped"  # the guess stays this repository's
     assert deps.launcher.calls == []
     world.clock.advance(cycle._RATE_CLAMP.total_seconds() + 1)
     res, deps = _run(tmp_path, tmp_state, world)
@@ -7049,7 +7112,7 @@ def test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move(
     assert tmp_state.load().seen_status[9][0] == "In review"  # restored
     assert unknown.pending_at is not None
     status_event = github.status_events(
-        world.runner, github.CallBudget(), 9, lambda: 10.0
+        world.runner, github.CallBudget(), 9, lambda: 10.0, repo=github.REPO
     ).value[0]
     assert status_event.created_at < unknown.pending_at  # the move came first
 
@@ -9227,6 +9290,7 @@ def test_a_retained_undiscovered_entry_with_its_status_record_still_replays(
         "reread",
         "events",
         "items",
+        "blockers",
         "edits",
         "events",
         "edits",  # step 7b repeats the check just before the replay
@@ -11516,3 +11580,600 @@ def test_a_clamped_role_wait_is_stored_and_reported_as_clamped(
     assert tmp_state.load().next_permitted_at == world.clock.now() + timedelta(
         seconds=3600
     )
+
+
+# ==============================================================================
+# Cancelled approvals in the result (issue 775): the cycle only reports them
+# ==============================================================================
+
+_FOREIGN_COMMENT = {
+    "comments": [
+        {
+            "id": 5,
+            "author": "other-user",
+            "created_at": _AFTER_APPROVAL,
+            "edited_at": None,
+        }
+    ]
+}
+
+
+def test_a_cancelled_approval_is_returned_and_the_cycle_runs_the_same_commands__i775(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9, edits=_FOREIGN_COMMENT)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert res.exit_code == 0 and deps.launcher.calls == []
+    assert res.cancelled_approvals == ((9, _APPROVAL_ID),)
+    assert res.own_login == OWN_LOGIN
+    # the reads of the skip as before this change, and no write of any kind
+    assert _reads(world, 9) == ["comments", "events", "edits"]
+    assert not any("POST" in argv for argv in world.gh_argvs)
+    assert not (tmp_state.state_dir / "approval-cancelled.json").exists()
+
+
+def test_a_cycle_without_a_cancelled_approval_returns_none__i775(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert res.launched_issue == 9
+    assert res.cancelled_approvals == () and res.own_login == OWN_LOGIN
+
+
+def test_the_retry_recheck_reports_no_cancelled_approval__i775(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9, listed=0, edits=_FOREIGN_COMMENT)
+    _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert res.cancelled_approvals == ()
+
+
+def test_a_claimed_issue_rearmed_and_then_found_cancelled_is_returned__i775(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world)
+    _claimed_run(tmp_state)
+    _edited_after_approval(world)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "edited_after_approval")]
+    assert deps.launcher.calls == []
+    assert res.cancelled_approvals == ((9, _APPROVAL_ID),)
+
+
+def test_run_cycle_without_a_deadline_behaves_as_with_a_fresh_one__i775(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9, edits=_FOREIGN_COMMENT)
+    deps = world.deps(tmp_path, tmp_state)
+    plain = cycle.run_cycle(deps, False)
+    calls = len(world.runner.calls)
+    world.clock.advance(60)
+    given = cycle.run_cycle(deps, False, cycle.Deadline(deps.clock))
+    assert (given.exit_code, given.reason) == (plain.exit_code, plain.reason)
+    assert given.cancelled_approvals == plain.cancelled_approvals
+    assert len(world.runner.calls) == 2 * calls
+    # a deadline that started earlier is the one the cycle uses
+    old = cycle.Deadline(deps.clock)
+    world.clock.advance(cycle.DEADLINE_TOTAL_S)
+    late = cycle.run_cycle(deps, False, old)
+    assert late.reason == "gh_timeout" and late.cancelled_approvals == ()
+    assert len(world.runner.calls) == 2 * calls
+
+
+def _clamp_by_call(tmp_path, tmp_state, gh_world):
+    world = gh_world()
+    world.issue(9)
+    world.fail("events", "rate", n=9)
+    return world, lambda: _run(tmp_path, tmp_state, world)[0]
+
+
+def _clamp_by_login(tmp_path, tmp_state, gh_world):
+    world = gh_world()
+    world.issue(9)
+    world.fail(
+        "user",
+        command_result(
+            stdout="HTTP/2.0 429 Too Many Requests\n\n{}",
+            stderr="gh: API rate limit exceeded (HTTP 429)",
+            returncode=1,
+        ),
+    )
+    return world, lambda: _run(tmp_path, tmp_state, world)[0]
+
+
+def _clamp_by_role_read(tmp_path, tmp_state, gh_world):
+    world, roles = _roles_only_world(gh_world, tmp_path)
+    roles.fail = role_reply(
+        {"message": "API rate limit exceeded"},
+        ["Retry-After: 99999"],
+        status="HTTP/2.0 403 Forbidden",
+        returncode=1,
+        stderr=_ROLE_RATE_STDERR,
+    )
+    return world, lambda: _run(tmp_path, tmp_state, world)[0]
+
+
+def _clamp_by_notice(tmp_path, tmp_state, gh_world):
+    world = gh_world()
+    world.issue(9)
+
+    def first():
+        notice._store_wait(tmp_state, world.clock.now())
+
+    return world, first
+
+
+@pytest.mark.parametrize(
+    "writer", [_clamp_by_call, _clamp_by_login, _clamp_by_role_read, _clamp_by_notice]
+)
+def test_a_guessed_wait_never_becomes_the_account_wait(
+    tmp_path, tmp_state, gh_world, writer
+):
+    """C-0444: two sweeps after each writer of a guessed wait."""
+    world, first = writer(tmp_path, tmp_state, gh_world)
+    clamped = first()
+    assert clamped is None or clamped.reason == "rate_limit_clamped"
+    fleet = dispatch_tests.World(
+        tmp_path / "fleet", dispatch_tests.NAMES[:3], FakeClock(CYCLE_NOW)
+    )
+    dispatch_tests.prepare(fleet)
+    for _ in range(2):
+        world.clock.advance(60)
+        res = _run(tmp_path, tmp_state, world)[0]  # still inside the wait
+        assert res.reason == "rate_limit_clamped"
+        fleet.child("Alpha", stdout=f"cycle: {res.reason}\nexit: 5\n", code=5)
+        out = dispatch_tests.sweep(fleet)
+        assert out.waiting_until is None
+        assert sorted(c.name for c in out.children) == ["Alpha", "Beta", "Gamma"]
+    assert not dispatch_tests._wait_file(fleet).exists()
+
+
+# ==============================================================================
+# Issue 999: an issue with an open blocker is not launched
+# ==============================================================================
+
+
+def _blocker_warnings(lines) -> list[int]:
+    return [
+        w["issue"]
+        for w in _of_kind(lines, "warning")
+        if w["reason"] == "blockers_unreadable"
+    ]
+
+
+@pytest.mark.parametrize(
+    "blockers", [["open"], ["closed", "open"]], ids=["open", "one-of-two-open"]
+)
+def test_an_open_blocker_skips_the_launch__i999(
+    tmp_path, tmp_state, gh_world, blockers
+):
+    world = gh_world()
+    world.issue(9, blockers=blockers)
+    consumed = tmp_state.load().consumed_log
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines) == [(9, "blocked")]
+    assert _the_cycle_line(lines)["blocker_reads"] == 1
+    assert _reads(world, 9) == [*_FULL_READS, "blockers"]
+    assert cycle.exit_for("blocked") == 0
+    assert deps.launcher.calls == [] and res.launched_issue is None
+    doc = tmp_state.load()
+    assert 9 not in doc.entries
+    assert doc.consumed_log == consumed
+    assert doc.considered == {9: CYCLE_NOW}
+
+
+def test_the_same_store_launches_once_the_blocker_closes__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9, blockers=["open"])
+    for seconds in (0, 60):
+        world.clock.advance(seconds)
+        res, deps = _run(tmp_path, tmp_state, world)
+        assert _decisions(_lines_of(tmp_state, res)) == [(9, "blocked")]
+        assert deps.launcher.calls == []
+    world.clock.advance(60)
+    world.update(9, blockers=["closed"])
+    res, deps = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines) == [(9, "launched")]
+    assert _the_cycle_line(lines)["blocker_reads"] == 2
+    assert _blocker_warnings(lines) == []
+    assert len(deps.launcher.calls) == 1
+    assert _entry(tmp_state, 9).state == "launched"
+
+
+def test_a_blocked_first_candidate_leaves_the_second_to_launch__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9, blockers=["open"])
+    world.issue(10)
+    res, deps = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines) == [(9, "blocked"), (10, "launched")]
+    assert _the_cycle_line(lines)["blocker_reads"] == 3
+    assert res.launched_issue == 10 and len(deps.launcher.calls) == 1
+    assert _entry(tmp_state, 9) is None
+
+
+@pytest.mark.parametrize(
+    ("blockers", "reason", "would"),
+    [(["open"], "blocked", None), ([], "launched", 9)],
+    ids=["blocked", "clear"],
+)
+def test_a_dry_run_reads_blockers_once_and_leaves_the_store__i999(
+    tmp_path, tmp_state, gh_world, blockers, reason, would
+):
+    world = gh_world()
+    world.issue(9, blockers=blockers)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world, dry_run=True)
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines) == [(9, reason)]
+    assert res.would_launch == would and deps.launcher.calls == []
+    assert _the_cycle_line(lines)["blocker_reads"] == 1
+    assert _reads(world, 9).count("blockers") == 1
+    assert tmp_state.load() == before
+
+
+def test_a_blocker_added_before_the_re_read_stops_the_launch__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    world.issue(10)
+    _on_nth(world, "blockers", 9, 2, lambda: world.update(9, blockers=["open"]))
+    res, deps = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines) == [(9, "blocked")]
+    assert _reads(world, 9)[-1] == "blockers"
+    assert _reads(world, 9).count("blockers") == 2
+    assert _the_cycle_line(lines)["blocker_reads"] == 2
+    assert _reads(world, 10) == []  # the cycle starts nothing else
+    assert deps.launcher.calls == [] and _entry(tmp_state, 9) is None
+
+
+@pytest.mark.parametrize("read", [1, 2], ids=["first-read", "re-read"])
+def test_a_blocked_re_arm_is_undone_and_launches_after_the_blocker_closes__i999(
+    tmp_path, tmp_state, gh_world, read
+):
+    world = _world(gh_world)
+    _on_nth(world, "blockers", 9, read, lambda: world.update(9, blockers=["open"]))
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "blocked")]
+    assert deps.launcher.calls == []
+    _untouched(tmp_state, seeded, before)
+    world.clock.advance(60)
+    world.update(9, blockers=[])
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+
+
+def test_a_blocked_implement_seen_in_backlog_launches_after_the_blocker_closes__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world = _world(gh_world, status="Backlog", markers=[], blockers=["open"])
+    res, deps = _run(tmp_path, tmp_state, world)  # an earlier cycle sees Backlog
+    assert deps.launcher.calls == []
+    assert tmp_state.load().seen_status[9][0] == "Backlog"
+    world.clock.advance(60)
+    _status(world, "Implement")
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "blocked")]
+    assert deps.launcher.calls == []
+    assert tmp_state.load().seen_status[9][0] == "Backlog"
+    world.clock.advance(60)
+    world.update(9, blockers=["closed"])
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+
+
+def test_a_failed_entry_whose_wait_ended_stays_as_it_is_while_blocked__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9, blockers=["open"])
+    seeded = _seed(tmp_state, 9, "failed", CYCLE_NOW - timedelta(days=1))
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "blocked")]
+    assert deps.launcher.calls == [] and _entry(tmp_state, 9) == seeded
+
+
+def test_a_claim_marker_is_still_recorded_on_a_blocked_issue__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9, blockers=["open"], markers=[_mark(_T_MARK)])
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    assert deps.launcher.calls == [] and _entry(tmp_state, 9).state == "claimed"
+
+
+_UNREADABLE_BLOCKERS = {
+    "refused": command_result(stderr="gh: Forbidden (HTTP 403)", returncode=1),
+    "missing": command_result(stderr="gh: Not Found (HTTP 404)", returncode=1),
+    "malformed": "non_json",
+    "timeout": "timeout",
+    "server-error": command_result(stderr="gh: Bad Gateway (HTTP 502)", returncode=1),
+    "too-many-pages": None,
+}
+
+
+@pytest.mark.parametrize("shape", list(_UNREADABLE_BLOCKERS))
+def test_an_unreadable_blocker_list_starts_with_one_warning__i999(
+    tmp_path, tmp_state, gh_world, shape
+):
+    world = gh_world()
+    how = _UNREADABLE_BLOCKERS[shape]
+    if how is None:  # five full pages: the page cap
+        world.issue(9, blockers=["closed"] * (github.PAGE_SIZE * github.PAGE_CAP))
+    else:
+        world.issue(9)
+        world.fail("blockers", how, 9, times=None)
+    res, deps = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    assert (res.exit_code, res.reason) == (0, "cycle_complete")
+    assert _decisions(lines) == [(9, "launched")]
+    assert _blocker_warnings(lines) == [9]
+    assert _the_cycle_line(lines)["blocker_reads"] == _reads(world, 9).count("blockers")
+    assert len(deps.launcher.calls) == 1
+
+
+@pytest.mark.parametrize("after", [0, 1], ids=["first-read", "re-read"])
+def test_a_throttled_blocker_read_stops_the_run__i999(
+    tmp_path, tmp_state, gh_world, after
+):
+    world = gh_world()
+    world.issue(9)
+    world.issue(10)
+    world.fail("blockers", "rate", 9, after=after)
+    res, deps = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    assert res.reason == "rate_limit_clamped"
+    assert _decisions(lines) == [] and _reads(world, 10) == []
+    assert _the_cycle_line(lines)["blocker_reads"] == after + 1
+    assert deps.launcher.calls == [] and _entry(tmp_state, 9) is None
+
+
+def test_a_spent_budget_at_the_first_blocker_read_starts_nothing__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issues_from(range(1, 6), items=[{"status": "In progress"}])  # 5 x 5 = 25
+    world.issue(6)  # its five checks use the last ordinary calls
+    res, deps = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines)[-1] == (6, "budget_exhausted")
+    assert _reads(world, 6) == _FULL_READS
+    assert _the_cycle_line(lines)["blocker_reads"] == 0
+    assert _blocker_warnings(lines) == []
+    assert 6 not in tmp_state.load().considered
+    assert deps.launcher.calls == [] and _entry(tmp_state, 6) is None
+
+
+def test_a_blocked_unknown_entry_keeps_its_one_retry__i999(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9, blockers=["open"])
+    seeded = _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert (9, "blocked") in _decisions(_lines_of(tmp_state, res))
+    assert launcher.retry_calls == [] and _entry(tmp_state, 9) == seeded
+    world.update(9, blockers=["closed"])
+    res, _ = _again(tmp_path, tmp_state, world, launcher)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "retry_launched")]
+    assert len(launcher.retry_calls) == 1
+
+
+def test_a_blocked_retry_gives_up_the_one_re_check_once_marked__i999(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    """The lowest-numbered due entry takes each cycle's one re-check until marked."""
+    world = gh_world()
+    world.issue(9, blockers=["open"])
+    world.issue(10)
+    _seed_unknown(tmp_state, world, 9)
+    _seed_unknown(tmp_state, world, 10)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    for seconds in (0, 3600):  # the second of these cycles also marks issue 9
+        res, _ = _again(tmp_path, tmp_state, world, launcher, seconds)
+        assert (9, "blocked") in _decisions(_lines_of(tmp_state, res))
+        assert "reread" not in _reads(world, 10)
+    assert record.is_blocked_entry(_entry(tmp_state, 9))
+    res, _ = _again(tmp_path, tmp_state, world, launcher)
+    assert (10, "retry_launched") in _decisions(_lines_of(tmp_state, res))
+    assert len(launcher.retry_calls) == 1
+    assert record.is_blocked_entry(_entry(tmp_state, 9))
+
+
+def test_an_unreadable_blocker_list_lets_the_retry_go_on__i999(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9)
+    world.fail("blockers", "failed", 9, times=None)
+    _seed_unknown(tmp_state, world)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    lines = _lines_of(tmp_state, res)
+    assert (9, "retry_launched") in _decisions(lines)
+    assert _blocker_warnings(lines) == [9]
+    assert len(launcher.retry_calls) == 1
+
+
+# -- the hand-back: mark a started claim that a blocker stopped (issue 999) ---
+
+_DUE_AT = CYCLE_NOW - timedelta(hours=2)  # a seeded start older than the lease
+_PAST_LEASE = 61 * 60
+
+
+def _due_unknown(tmp_state, gh_world, **spec):
+    """Issue 9 with a two-hour-old ``unknown`` start; blocked unless ``spec`` says."""
+    world = gh_world()
+    world.issue(9, **{"blockers": ["open"], **spec})
+    return world, _seed(tmp_state, 9, "unknown", _DUE_AT)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "started"),
+    [(launched_outcome, "launched"), (unknown_outcome, "unknown")],
+    ids=["good-reply", "unclear-reply"],
+)
+def test_a_claim_stopped_by_a_blocker_gives_its_start_back__i999(
+    tmp_path, tmp_state, gh_world, outcome, started
+):
+    world = gh_world()
+    world.issue(9)
+    launcher = FakeLauncher([outcome()])
+    _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert _entry(tmp_state, 9).state == started
+    assert record.day_cap_count(tmp_state.load(), world.clock.now()) == 1
+    world.update(9, blockers=["open"])  # the claim session stops on it
+    res, _ = _again(tmp_path, tmp_state, world, launcher, _PAST_LEASE)
+    lines = _lines_of(tmp_state, res)
+    # a good reply's expired lease is swept first, in the same cycle
+    swept = [(9, "claim_not_observed")] if started == "launched" else []
+    assert _decisions(lines) == [*swept, (9, "blocked")]
+    assert _of_kind(lines, "decision")[-1]["state"] == "abandoned"
+    assert _the_cycle_line(lines)["blocker_reads"] == 1
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.last_reason) == ("abandoned", "blocked")
+    assert record.day_cap_count(tmp_state.load(), world.clock.now()) == 0
+    assert len(launcher.calls) == 1
+
+
+def test_a_marked_entry_stays_blocked_after_the_blocker_closes__i999(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world, _ = _due_unknown(tmp_state, gh_world)
+    launcher = FakeLauncher()
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    marked = _entry(tmp_state, 9)
+    assert marked.last_reason == "blocked"
+    world.update(9, blockers=["closed"])
+    for seconds in (300, 48 * 3600):
+        res, _ = _again(tmp_path, tmp_state, world, launcher, seconds)
+        lines = _lines_of(tmp_state, res)
+        assert _decisions(lines) == [(9, "blocked")]
+        assert _the_cycle_line(lines)["blocker_reads"] == 0
+        assert _entry(tmp_state, 9) == marked
+    assert launcher.calls == [] and launcher.retry_calls == []
+
+
+def test_a_blocker_closed_after_the_start_marks__i999(tmp_path, tmp_state, gh_world):
+    closed = {"state": "closed", "closed_at": _DUE_AT + timedelta(minutes=1)}
+    world, _ = _due_unknown(tmp_state, gh_world, blockers=[closed])
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "blocked")]
+    assert _entry(tmp_state, 9).last_reason == "blocked"
+
+
+@pytest.mark.parametrize(
+    ("spec", "fail", "reason"),
+    [
+        ({"blockers": []}, None, "already_dispatched"),
+        ({"blockers": ["closed"]}, None, "already_dispatched"),  # before the start
+        ({}, ("blockers", "failed"), "already_dispatched"),
+        ({}, ("comments", "failed"), "marker_unreadable"),
+    ],
+    ids=["no-blocker", "closed-before-start", "incomplete-read", "comments-unread"],
+)
+def test_a_missing_mark_condition_marks_nothing__i999(
+    tmp_path, tmp_state, gh_world, spec, fail, reason
+):
+    world, seeded = _due_unknown(tmp_state, gh_world, **spec)
+    if fail is not None:
+        world.fail(*fail, n=9)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, reason)]
+    assert _entry(tmp_state, 9) == seeded
+
+
+def test_a_start_younger_than_the_lease_is_not_marked__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9, blockers=["open"])
+    seeded = _seed(tmp_state, 9, "unknown", CYCLE_NOW - timedelta(minutes=59))
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "already_dispatched")]
+    assert _reads(world, 9) == ["comments"]
+    assert _entry(tmp_state, 9) == seeded
+
+
+def test_a_claim_comment_wins_over_the_mark__i999(tmp_path, tmp_state, gh_world):
+    world, _ = _due_unknown(tmp_state, gh_world, markers=[_mark(_DUE_AT)])
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    assert "blockers" not in _reads(world, 9)
+
+
+def test_a_claim_comment_after_the_mark_records_claimed__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world, _ = _due_unknown(tmp_state, gh_world)
+    _run(tmp_path, tmp_state, world)
+    assert _entry(tmp_state, 9).last_reason == "blocked"
+    world.clock.advance(60)
+    world.update(9, markers=[_mark(world.clock.now())])
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "claimed")]
+    assert _entry(tmp_state, 9).state == "claimed"
+    assert record.day_cap_count(tmp_state.load(), world.clock.now()) == 1
+
+
+def test_a_throttled_blocker_read_on_the_hand_back_stops_the_run__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world, seeded = _due_unknown(tmp_state, gh_world)
+    world.issue(10)
+    world.fail("blockers", "rate", n=9)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert res.reason == "rate_limit_clamped"
+    assert _decisions(_lines_of(tmp_state, res)) == []
+    assert _reads(world, 10) == [] and deps.launcher.calls == []
+    assert _entry(tmp_state, 9) == seeded
+
+
+def test_a_spent_budget_on_the_hand_back_marks_nothing__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issues_from(range(1, 6), items=[{"status": "In progress"}])  # 5 x 5 = 25
+    for n in range(6, 10):  # a claimed entry costs one items read: 4 x 1 = 4
+        world.issue(n)
+        _seed(tmp_state, n, "claimed", CYCLE_NOW - timedelta(days=2))
+    world.issue(10, blockers=["open"])  # its comments read is the thirtieth call
+    seeded = _seed(tmp_state, 10, "unknown", _DUE_AT)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res))[-1] == (10, "budget_exhausted")
+    assert _reads(world, 10) == ["comments"]
+    assert _entry(tmp_state, 10) == seeded
+
+
+def test_a_dry_run_over_a_due_entry_leaves_the_store__i999(
+    tmp_path, tmp_state, gh_world
+):
+    world, _ = _due_unknown(tmp_state, gh_world)
+    before = tmp_state.load()
+    res, _ = _run(tmp_path, tmp_state, world, dry_run=True)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "blocked")]
+    assert tmp_state.load() == before

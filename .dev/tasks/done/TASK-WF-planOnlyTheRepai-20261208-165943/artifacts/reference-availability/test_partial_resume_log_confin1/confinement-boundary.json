@@ -1,8 +1,0 @@
-{
-  "log_case": "escape",
-  "exit_code": 1,
-  "exception": "OutputConfinementError",
-  "state": "dispatching",
-  "marker": false,
-  "contract_unchanged": true
-}

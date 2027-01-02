@@ -14,6 +14,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from .models import (
+    BRIEF_CAP_REASON,
+    BRIEF_SOURCE,
     CLASSES,
     PACKAGE_STATES,
     PROGRESS_ADVANCING,
@@ -32,6 +34,7 @@ from .models import (
     Classification,
     ClassifiedRow,
     ContractRecord,
+    LoopFacts,
     OrcaObservation,
     PackageRecord,
     RequestRun,
@@ -384,6 +387,8 @@ def _rule_orca_exit_proof(row: SessionRow, ctx: SweepContext) -> Classification 
     return _exit_proof(row)[0]
 
 
+# The stalled-proved and fenced rules cannot match yet: no probe fills the fields they read
+# (issue 1772, C-0642). They stay so the rule order is settled before a probe does.
 def _rule_fenced(row: SessionRow, ctx: SweepContext) -> Classification | None:
     orca = row.orca
     if orca is not None and orca.fenced_evidence == "present":
@@ -1043,6 +1048,72 @@ def _join_transcripts(
     return j
 
 
+def _open(row: OrcaObservation) -> bool:
+    return row.dispatch_ended is None and row.dispatch_status in (
+        "pending",
+        "dispatched",
+    )
+
+
+def _join_proven(
+    j: _Joins,
+    ordered: list[TranscriptTail],
+    rows: list[OrcaObservation],
+    inp: SweepInput,
+) -> None:
+    """Join what the join by pane refused only because the session is older (issue 1264).
+
+    A second pass over open Dispatches whose brief is in the session's log. What the first pass
+    joined stays; a session proven for two open Dispatches, or held by another open one, goes to
+    neither. A search that could not finish for a passing reason leaves the row "not readable".
+    """
+    by_id = {r.dispatch: r for r in rows}
+
+    def older_and_unjoined(dispatch: str) -> bool:
+        return (
+            dispatch in by_id
+            and _open(by_id[dispatch])
+            and dispatch not in j.joined
+            and NOTE_BEFORE_WINDOW in j.forced.get(dispatch, ())
+        )
+
+    held = {
+        tail.session_id
+        for dispatch, tail in j.joined.items()
+        if dispatch in by_id and _open(by_id[dispatch])
+    }
+    claims = [sid for _, sid in inp.brief_proofs]
+    # a pane with a search that did not finish could hold a second claim on its session
+    unread = {
+        by_id[d].pane_key
+        for s in inp.sources
+        if s.name.startswith(BRIEF_SOURCE)
+        and (d := s.name[len(BRIEF_SOURCE) :]) in by_id
+    }
+    for dispatch, sid in inp.brief_proofs:
+        tails = [i for i, t in enumerate(ordered) if t.session_id == sid]
+        if (
+            len(tails) != 1
+            or claims.count(sid) > 1
+            or sid in held
+            or not older_and_unjoined(dispatch)
+            or by_id[dispatch].pane_key in unread
+            or j.forced[dispatch] != [NOTE_BEFORE_WINDOW]
+        ):
+            continue
+        j.joined[dispatch] = ordered[tails[0]]
+        j.taken.add(tails[0])
+        j.left.pop(tails[0], None)
+        del j.forced[dispatch]
+        _add(j.row_notes, dispatch, NOTE_JOINED_BY_PANE)
+    for source in inp.sources:
+        if not source.name.startswith(BRIEF_SOURCE):
+            continue
+        dispatch = source.name[len(BRIEF_SOURCE) :]
+        if source.unscanned != BRIEF_CAP_REASON and older_and_unjoined(dispatch):
+            _add(j.forced, dispatch, NOTE_TRANSCRIPT_UNREADABLE)
+
+
 def _entry_keys(entry: TabMapEntry) -> tuple[str, str]:
     return entry.file_name, entry.terminal_handle
 
@@ -1285,6 +1356,69 @@ def _show_cut(sources: tuple[SourceCoverage, ...]) -> set[str]:
     }
 
 
+def _loop_facts(tail: TranscriptTail | None, inp: SweepInput, kind: str) -> LoopFacts:
+    """The sender's facts of one row (issue 1264): from the joined log and the terminal records."""
+    if tail is None:
+        return LoopFacts(kind=kind)
+    # a partly read set of terminal records could show one terminal for a session with two
+    partial = any(s.name == "ccsession orca-tabs" and s.unscanned for s in inp.sources)
+    terminals = tuple(
+        sorted(
+            {e.terminal_handle for e in inp.tab_map if e.session_id == tail.session_id}
+            if not partial
+            else ()
+        )
+    )
+    return LoopFacts(
+        session_id=tail.session_id,
+        terminals=terminals if tail.session_id is not None else (),
+        kind=kind,
+        log_complete=tail.log_complete,
+        last_reply_at=tail.model_reply_ts,
+        helper_newest_write_at=tail.helper_newest_ts,
+        helpers_complete=tail.helpers_complete,
+    )
+
+
+def _attempts_listed(inp: SweepInput, rows: list[OrcaObservation]) -> bool:
+    """Whether every attempt was listed, with its Task id (issue 1264).
+
+    A skipped detail read does not count against this: the sweep skips the reads of finished
+    attempts on almost every scan, and the list row already names the Task and the terminal.
+    """
+    return (
+        inp.orca_available
+        and not inp.truncated
+        and not any(
+            s.unscanned and s.name.startswith("orca worker-list") for s in inp.sources
+        )
+        and all(o.task_id is not None for o in rows if o.status != "ready")
+    )
+
+
+def _replaced(
+    o: OrcaObservation, rows: list[OrcaObservation], listed: bool
+) -> bool | None:
+    """Whether another attempt of the scan took over from ``o`` (issue 1264, P6).
+
+    None when that cannot be ruled out. A retry made as a new Task with no link is not seen: the
+    contract lets a coordinator do that only after the old attempt reported or was lost.
+    """
+    if o.task_id is None or o.dispatch_started is None:
+        return None
+    unread_sibling = False
+    for other in rows:
+        if other.retry_of_dispatch == o.dispatch:
+            return True
+        if other.task_id != o.task_id or other.dispatch == o.dispatch:
+            continue
+        if other.dispatch_started is None:  # which of the two is newer is not known
+            unread_sibling = True
+        elif other.dispatch_started > o.dispatch_started:
+            return True
+    return False if listed and not unread_sibling else None
+
+
 def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
     """Join, classify and summarise every row; the result ignores input order."""
     orca_rows, conflicts = _merge_dispatches(inp.orca_rows)
@@ -1292,6 +1426,7 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
     joins = _join_transcripts(
         ordered, inp.tab_map, orca_rows, inp.collected_start, conflicts
     )
+    _join_proven(joins, ordered, orca_rows, inp)
     guard = _guard(inp, ctx, orca_rows, joins)
     # Record times are compared with the end of collection, so a session that writes while the
     # sweep reads it is not "in the future" (issue 1599). ``ctx`` still gives the window, the
@@ -1299,6 +1434,7 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
     clock = replace(ctx, now=max(ctx.now, inp.collected_end))
 
     built: list[tuple[SessionRow, tuple[str, ...], tuple[str, ...], str]] = []
+    listed = _attempts_listed(inp, orca_rows)
     for o in orca_rows:
         tail = joins.joined.get(o.dispatch)
         contract = _contract_for(o, inp.contracts, orca_rows)
@@ -1325,6 +1461,10 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             transcript_folder=tail.launch_folder if tail is not None else None,
             request_run=tail.request_run if tail is not None else None,
             helper_request_runs=tail.helper_request_runs if tail is not None else (),
+            loop=replace(
+                _loop_facts(tail, inp, "worker"),
+                replaced=_replaced(o, orca_rows, listed),
+            ),
         )
         forced = list(joins.forced.get(o.dispatch, ()))
         if o.dispatch in conflicts:
@@ -1364,6 +1504,16 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             request_run=tail.request_run,
             helper_request_runs=tail.helper_request_runs,
         )
+        # False when the list is whole, no join was declined for this log and no unread
+        # attempt sits at its terminal. A log no longer linked to the terminal of its old
+        # attempt (resumed in another pane) also reads False.
+        facts = _loop_facts(tail, inp, "unknown")
+        maybe_unread = any(
+            o.dispatch_started is None and o.listed_terminal in facts.terminals
+            for o in orca_rows
+        )
+        clear = listed and idx not in joins.left and not maybe_unread
+        row = replace(row, loop=replace(facts, replaced=False if clear else None))
         flags = _source_flags(inp.sources, None, tail.path)
         built.append((row, notes, flags, source))
 

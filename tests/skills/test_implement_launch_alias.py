@@ -2,7 +2,7 @@
 
 Enforcement type: STATIC. The Agent call's `model` takes only an alias, never a model id,
 so every adviser launch value must be an alias. This file pins the prose of
-`refs/retry.md` that states that rule (`PINS`, each also run against five in-memory
+`refs/retry.md` that states that rule (`PINS`, each also run against six in-memory
 mutations of the text) and checks a pure reference resolver, `plan`, over hermetic
 environments given as plain dicts (the file never reads the process environment).
 
@@ -31,11 +31,19 @@ _ALIAS_DOC = (_ROOT / "docs/reference/model-aliases.md").read_text(encoding="utf
 AGENT_ALIASES = frozenset({"opus", "sonnet", "haiku", "fable"})
 
 TAKES_ONLY = "takes only `opus`, `sonnet`, `haiku` or `fable`"
-RULE_PHRASE = "is `opus` for every adviser"
+RULE_PHRASE = "is `sonnet` for every adviser"
 HEADER_FORM = "model: <id> family: <claude|gpt> rung: <T1|top> launch: <alias>"
 T3_SENTENCE = (
-    "Every adviser on the primary ladder is launched on `opus`, and a pick whose id "
+    "Every adviser on the primary ladder is launched on `sonnet`, and a pick whose id "
     "does not start with `claude-` carries `family-fallback`."
+)
+# issue 1950: both escalations launch on one name, so the text must say what differs
+DIFFER_SENTENCE = (
+    "Both escalations start on the same name, also when the executor itself is on "
+    "`sonnet`, so they differ by their input and their answer, not by model strength: "
+    "escalation 2's advisers also read the evidence of the failed attempt 3, and every "
+    "answer's `differs-by:` line must name a decision that differs from every earlier "
+    "approach."
 )
 ANCHOR_START = "**Escalation rule.**"
 ANCHOR_END = "Worked example with the fallback ladder:"
@@ -92,7 +100,7 @@ def _table_ok(text: str) -> bool:
         cells = [c.strip() for c in row.strip().strip("|").split("|")]
         for cell in cells[1:4]:
             m = re.match(r"^\d+× `(\w+)`(?: \(([^)]*)\))?$", cell)
-            if m is None or m.group(1) not in AGENT_ALIASES:
+            if m is None or m.group(1) != "sonnet":
                 return False
             if "launchable" in (m.group(2) or "") and "family-fallback" not in cell:
                 return False
@@ -116,7 +124,7 @@ def _alias_count_ok(p: str) -> bool:
     inside = p.count(TAKES_ONLY)
     return bool(p) and all(
         _count(w, p) == _count(w, TAKES_ONLY) * inside
-        for w in ("sonnet", "haiku", "fable")
+        for w in ("opus", "haiku", "fable")
     )
 
 
@@ -141,7 +149,8 @@ PINS: dict[str, Callable[[str], bool]] = {
     "line-181": lambda t: (
         bool(_line_resolving_b(t))
         and "strongest reachable model" not in _line_resolving_b(t)
-        and "`opus`" in _line_resolving_b(t)
+        and "`sonnet`" in _line_resolving_b(t)
+        and "`opus`" not in _line_resolving_b(t)
         and "the header form given under Launch alias below" in _line_resolving_b(t)
     ),
     "stale-absent": lambda t: (
@@ -150,6 +159,7 @@ PINS: dict[str, Callable[[str], bool]] = {
         and all(n in _section(t) for n in RUNG_NAMES)
     ),
     "table": _table_ok,
+    "escalations-differ": lambda t: DIFFER_SENTENCE in _launch(t),
 }
 
 
@@ -165,15 +175,15 @@ def _mutate(text: str, old: str, new: str) -> str:
 # (label, old, new, the pins the change must fail, and only those)
 MUTATIONS: list[tuple[str, str, str, frozenset[str]]] = [
     (
-        "rule opus to sonnet",
+        "rule sonnet to opus",
         RULE_PHRASE,
-        "is `sonnet` for every adviser",
+        "is `opus` for every adviser",
         frozenset({"launch-rule", "alias-count"}),
     ),
     (
-        "sentence opus to sonnet",
-        "is launched on `opus`, and a pick whose id",
+        "sentence sonnet to opus",
         "is launched on `sonnet`, and a pick whose id",
+        "is launched on `opus`, and a pick whose id",
         frozenset({"region-sentence"}),
     ),
     (
@@ -193,6 +203,12 @@ MUTATIONS: list[tuple[str, str, str, frozenset[str]]] = [
         "and writes it on line 1",
         "and writes the strongest reachable model on line 1",
         frozenset({"line-181"}),
+    ),
+    (
+        "sonnet executor clause removed",
+        "also when the executor itself is on `sonnet`, ",
+        "",
+        frozenset({"escalations-differ"}),
     ),
 ]
 
@@ -279,7 +295,7 @@ def plan(executor_tier: str, env: Env) -> dict[str, Pick]:
                 id="",
                 source="unreachable",
                 rung="T1",
-                launch="opus",
+                launch="sonnet",
                 family_fallback=True,
             )
         rung = "top" if name == top else "T1" if name in T1_VARS else "other"
@@ -288,11 +304,11 @@ def plan(executor_tier: str, env: Env) -> dict[str, Pick]:
                 id=ids[name],
                 source=name,
                 rung=rung,
-                launch="opus",
+                launch="sonnet",
                 family_fallback=_family(ids[name]) != "claude",
             )
         return Pick(
-            id=ids[name], source=name, rung=rung, launch=name, family_fallback=False
+            id=ids[name], source=name, rung=rung, launch="sonnet", family_fallback=False
         )
 
     def gpt_t1(own: str | None) -> str | None:
@@ -380,19 +396,13 @@ def violations(name: str, env: Env, tier: str, recs: Mapping[str, Pick]) -> list
             out.append(f"{where}: launch {r['launch']!r} is not a bare alias")
         if r["source"] == "T2Model01":
             out.append(f"{where}: picked T2Model01, which is never an adviser")
+        if r["launch"] != "sonnet":
+            out.append(f"{where}: {kind} ladder launch is {r['launch']!r}, not sonnet")
         if kind == "primary":
-            if r["launch"] != "opus":
-                out.append(
-                    f"{where}: primary ladder launch is {r['launch']!r}, not opus"
-                )
             if _family(r["id"]) != "claude" and not r["family_fallback"]:
                 out.append(
                     f"{where}: non-claude pick {r['id']!r} lacks family-fallback"
                 )
-        elif r["source"] != "unreachable" and r["launch"] != r["source"]:
-            out.append(
-                f"{where}: fallback launch {r['launch']!r} is not its rung alias"
-            )
     return out
 
 
@@ -412,6 +422,19 @@ def test_sweep_is_clean_and_covers_both_ladders() -> None:
     kinds = {ladder(env)[0] for env in ENVS.values()}
     assert kinds == {"primary", "fallback"}
     assert len(ENVS) == 6
+
+
+def test_every_adviser_launches_on_sonnet_also_for_a_sonnet_executor() -> None:
+    cases = (
+        ("fallback-tier-ids", "sonnet", "top"),
+        ("all-claude", "T2Model02", "T1"),
+    )
+    for name, tier, a_rung in cases:
+        recs = plan(tier, ENVS[name])
+        assert {r["launch"] for r in recs.values()} == {"sonnet"}, name
+        assert recs["esc1_a"]["rung"] == a_rung, name
+        assert recs["esc2_1"]["rung"] == recs["esc2_2"]["rung"] == "top", name
+    assert "escalations-differ" not in failed_pins(_RETRY)
 
 
 def _header(r: Pick) -> str:
@@ -459,16 +482,20 @@ def _t2model01_one_rung_up(tier: str, env: Env) -> dict[str, Pick]:
             id=_strip(env["T2Model01"]),
             source="T2Model01",
             rung="other",
-            launch="opus",
+            launch="sonnet",
             family_fallback=True,
         )
     return recs
 
 
+def _opus_launch(tier: str, env: Env) -> dict[str, Pick]:
+    return {k: {**v, "launch": "opus"} for k, v in plan(tier, env).items()}
+
+
 @pytest.mark.parametrize(
     "planner",
-    [_raw_id_launch, _never_family_fallback, _t2model01_one_rung_up],
-    ids=["raw-id", "no-family-fallback", "t2model01-one-rung-up"],
+    [_raw_id_launch, _never_family_fallback, _t2model01_one_rung_up, _opus_launch],
+    ids=["raw-id", "no-family-fallback", "t2model01-one-rung-up", "opus-launch"],
 )
 def test_negative_control_is_flagged(planner: Planner) -> None:
     assert sweep(planner), "the checks missed a deliberately wrong resolver"

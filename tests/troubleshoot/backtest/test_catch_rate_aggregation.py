@@ -1,13 +1,12 @@
 """Catch-rate aggregation runner (L6 + L5) -- build CatchRateReport from E1-E5, derive backtest_status.
 
-The catch-rate roll-up lives in the pytest aggregation (NOT a suite YAML). It parametrizes over the
+The catch-rate roll-up lives in the pytest aggregation (NOT a suite YAML). It loops over the
 five `REPLAY_ESCAPES`, collects one `EscapeResult` per escape, builds a `CatchRateReport`, writes
 `catch-rate.json` to `tmp_path`, and asserts `backtest_status` is correctly derived.
 
 backtest_status driver (NFR-1 / §5.4):
   - NO NEW=CATCH impl ref present  -> the NEW (catch) dimension never ran  -> `not_run` (0 records).
-    This is TODAY's state (the impl refs have not landed); the OLD=MISS witnesses are asserted in
-    test_backtest_e1..e5.py but do not by themselves populate the catch-rate denominator.
+    All the refs exist, so the live run derives `complete`.
   - >=1 impl ref present -> collect ALL 5 records (present-ref => CATCH+card, absent-ref => MISS):
       * all 5 CATCH + negative_witness + card_path -> `complete`
       * otherwise                                  -> `partial` (missing escape ids surfaced)
@@ -21,8 +20,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-
-import pytest
 
 from tests.troubleshoot.backtest._impl_guard import HARDENING_REFS
 from tests.troubleshoot.backtest.catch_rate import (
@@ -44,10 +41,7 @@ _ESCAPE_REFS = {
     "E5": "effective-input-proof.md",
 }
 
-_PROXY_LIMITATION = (
-    "NEW=CATCH is a documentation-presence proxy (impl-ref existence), NOT an executed gate; "
-    "complete is unreachable until feat/troubleshoot-pipeline-hardening lands the hardening refs."
-)
+_PROXY_LIMITATION = "NEW=CATCH is a documentation-presence proxy (impl-ref existence), NOT an executed gate."
 
 
 def _collect_escape_results() -> list[EscapeResult]:
@@ -85,27 +79,19 @@ def _collect_escape_results() -> list[EscapeResult]:
                     verdict=VERDICT_MISS,
                     negative_witness=True,
                     card_path=None,
-                    detail="NEW=CATCH proof ref not landed yet; not proven caught",
+                    detail="NEW=CATCH proof ref is missing; not proven caught",
                 )
             )
     return out
 
 
-@pytest.mark.parametrize(
-    "escape", REPLAY_ESCAPES, ids=[e.escape_id for e in REPLAY_ESCAPES]
-)
-def test_backtest_escape_collected_into_catch_rate(escape) -> None:
-    """Each escape collects as CATCH iff its NEW=CATCH ref is present; else MISS. Skips at not_run."""
-    collected = {r.escape_id: r for r in _collect_escape_results()}
-    if not collected:
-        pytest.skip(
-            "No NEW=CATCH impl refs landed yet -> catch-rate is not_run; the OLD=MISS negative "
-            "witnesses are asserted in test_backtest_e1..e5.py."
-        )
-    rec = collected[escape.escape_id]
-    ref_present = (HARDENING_REFS / _ESCAPE_REFS[escape.escape_id]).exists()
-    assert rec.verdict == (VERDICT_CATCH if ref_present else VERDICT_MISS)
-    assert rec.wave == escape.wave
+_EXPECTED = {"E1": "H1", "E2": "H3", "E3": "H3", "E4": "H2", "E5": "H4"}
+
+
+def test_backtest_every_escape_is_collected_as_caught() -> None:
+    """All five refs exist, so each escape collects as CATCH in its written-out wave."""
+    collected = {r.escape_id: (r.verdict, r.wave) for r in _collect_escape_results()}
+    assert collected == {k: (VERDICT_CATCH, wave) for k, wave in _EXPECTED.items()}
 
 
 def test_backtest_catch_rate_report_drives_status(tmp_path: Path) -> None:
@@ -126,43 +112,17 @@ def test_backtest_catch_rate_report_drives_status(tmp_path: Path) -> None:
     )
     payload = json.loads((tmp_path / "catch-rate.json").read_text(encoding="utf-8"))
 
-    if not results:
-        # TODAY: no impl refs -> not_run; the denominator is 0, not a failure.
-        assert payload["backtest_status"] == "not_run"
-        assert payload["total_escapes"] == 0
-        assert payload["caught"] == 0
-    else:
-        # The denominator is EXACTLY the five E1-E5 escapes (waiver scenario excluded).
-        assert payload["total_escapes"] == 5
-        fully_caught = all(
-            r.verdict == VERDICT_CATCH
-            and r.negative_witness
-            and r.card_path is not None
-            for r in results
-        )
-        expected = "complete" if fully_caught else "partial"
-        assert payload["backtest_status"] == expected
-        if expected == "partial":
-            missing = set(report.missing_escape_ids())
-            assert missing == {
-                r.escape_id
-                for r in results
-                if not (
-                    r.verdict == VERDICT_CATCH and r.negative_witness and r.card_path
-                )
-            }
-            assert missing, (
-                "a partial report must surface at least one missing escape id"
-            )
+    # All five refs exist: the denominator is E1-E5 (waiver scenario excluded), all caught.
+    assert payload["backtest_status"] == "complete"
+    assert payload["total_escapes"] == 5
+    assert payload["caught"] == 5
 
 
 def test_backtest_aggregation_complete_and_partial_derivations(tmp_path: Path) -> None:
-    """HERMETIC: exercise the today-dead complete/partial arms with SYNTHETIC EscapeResults.
+    """HERMETIC: exercise the complete/partial arms with synthetic EscapeResults.
 
-    The live ``_collect_escape_results`` path only ever yields the ``not_run`` arm until the impl
-    refs land, so the aggregation's own derivation + missing-id + unresolved-card wiring is never
-    exercised by the ref-gated tests. This test builds escapes by hand (no impl refs, no skips) so
-    the ``complete`` and ``partial`` branches run unconditionally on synthetic data.
+    The live ``_collect_escape_results`` path yields one arm only, so the derivation, missing-id and
+    unresolved-card wiring is exercised here on hand-built escapes (no impl refs, no skips).
     """
     # (a) COMPLETE: all five escapes CATCH + negative_witness + a real card under tmp_path.
     complete_escapes: list[EscapeResult] = []

@@ -14,7 +14,9 @@ models (:mod:`~superclaude.pr_submit.models`).
 
 NFR-6 core purity: the modules in this package contain ZERO ``gh``/``git`` tokens.
 All ``gh``/``git`` I/O lives in the skill's bash scripts and the SKILL.md VAL
-validator; the core consumes already-fetched, already-classified data.
+validator; the core consumes already-fetched, already-classified data. The one
+exception is ``detection.untracked_by_git``, which asks git whether a local
+settings file is tracked before it is read.
 
 Top-level re-exports (``run_skill``, ``remap_severity``, ``poll_augment_review``,
 ``classify``) are wired incrementally as the modules land (see Step 4.3 / Step 5.1).

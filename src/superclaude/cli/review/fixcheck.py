@@ -76,8 +76,12 @@ def _pipes(row: str) -> int:
 
 
 def _cited_text(cite: str, line: int, base: Path) -> str | None:
+    # the cite comes from document text: read only under the working folder or the checked file's folder
+    roots = (Path.cwd().resolve(), base.parent.resolve())
     for candidate in (Path(cite), base.parent / cite):
-        if candidate.is_file():
+        if candidate.is_file() and any(
+            candidate.resolve().is_relative_to(root) for root in roots
+        ):
             rows = candidate.read_text(encoding="utf-8", errors="replace").splitlines()
             return rows[line - 1] if 1 <= line <= len(rows) else ""
     return None
@@ -140,7 +144,12 @@ def run_checks(path: str | Path, line_numbers: list[int]) -> list[CheckResult]:
                     )
                 )
         counted = _ROWS.search(row)
-        if counted and idx + 1 < len(lines) and lines[idx + 1].lstrip().startswith("|"):
+        if (
+            counted
+            and not row.lstrip().startswith("|")
+            and idx + 1 < len(lines)
+            and lines[idx + 1].lstrip().startswith("|")
+        ):
             first, last = _table_block(lines, idx + 1)
             data_rows = max(last - first + 1 - 2, 0)  # minus header and separator
             results.append(

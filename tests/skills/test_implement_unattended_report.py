@@ -3,8 +3,7 @@
 This file covers the subcommands ``parse`` (the executable argument grammar),
 ``check-dir`` (the report-directory check), ``gate`` (the stoprule panel report check)
 and the ``write`` core (the ledger read and the atomic contract write), plus the
-script's own hygiene (stdlib imports only, no git or gh call, byte-identical plugin
-copy).
+script's own hygiene (stdlib imports only, no git or gh call).
 """
 
 from __future__ import annotations
@@ -26,8 +25,6 @@ import yaml
 _REPO = Path(__file__).resolve().parents[2]
 _REL = "skills/sc-implement-protocol/scripts/unattended_report.py"
 _SCRIPT = _REPO / "src/superclaude" / _REL
-_PLUGIN = _REPO / "plugins/superclaude" / _REL
-
 _spec = importlib.util.spec_from_file_location("unattended_report_t", _SCRIPT)
 ur = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ur)
@@ -3103,5 +3100,55 @@ def test_script_docstring_lists_subcommands_and_the_run_form():
     assert "exit" in doc.lower()
 
 
-def test_plugin_copy_is_byte_identical():
-    assert _PLUGIN.read_bytes() == _SCRIPT.read_bytes()
+def test_a_waiver_after_the_source_path_survives_the_archive_move(
+    tmp_path, monkeypatch
+):
+    """Issue 1781: write runs after the package moved from to-do/ to done/."""
+    monkeypatch.chdir(tmp_path)
+    old = ".dev/tasks/to-do/TASK-X/TASK-X.md"
+    moved = tmp_path / ".dev/tasks/done/TASK-X/TASK-X.md"
+    moved.parent.mkdir(parents=True)
+    moved.write_text("x", encoding="utf-8")
+    start = "/sc:implement --unattended --report-dir .dev/r"
+    assert ur.command_waives(f"{start} {old} --waive-plan-review") is True
+    assert ur.command_waives(f"{start} {old} stray --waive-plan-review") is False
+    missing = ".dev/tasks/to-do/TASK-Y/TASK-Y.md"
+    assert ur.command_waives(f"{start} {missing} --waive-plan-review") is False
+    other = tmp_path / "docs/subtasks/done/p.md"
+    other.parent.mkdir(parents=True)
+    other.write_text("x", encoding="utf-8")
+    assert (
+        ur.command_waives(f"{start} docs/subtasks/to-do/p.md --waive-plan-review")
+        is False
+    )
+    # parse itself is unchanged: a path that no longer exists is text
+    assert (
+        ur.parse_line(f"--unattended {old} --waive-plan-review")[0]["waive_plan_review"]
+        is False
+    )
+
+
+@pytest.mark.parametrize("where", ["outside", ".dev/tasks/x"])
+def test_write_applies_the_report_directory_rules(capsys, wenv, where):
+    """Issue 1781: write must not create a directory check-dir refuses."""
+    wenv.ledger()
+    bad = wenv.repo / where
+    argv = wenv.argv()
+    argv[argv.index("--report-dir") + 1] = str(bad)
+    assert ur.main(argv) == 2
+    assert "not usable" in capsys.readouterr().err
+    assert not bad.exists()
+
+
+def test_gate_refuses_an_old_pass_report_with_a_fail_in_its_history():
+    """Issue 1037: a version 1 PASS that followed a FAIL closed its blocker on a label."""
+    repo = Path(__file__).resolve().parents[2]
+    old = repo / "tests/skills/fixtures/stoprule/v1/fail-history-pass"
+    script = (
+        repo
+        / "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py"
+    )
+    result = ur.gate(
+        str(old / "report.md"), str(old / "spec.md"), stoprule_script=str(script)
+    )
+    assert result["ok"] is False and result["check_exit"] == 6, result

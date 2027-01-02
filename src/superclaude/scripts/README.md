@@ -4,17 +4,10 @@ This directory contains utility scripts.
 
 ## Files
 
-- **clean_command_names.py** - Command name cleaning utility
-- **session-init.sh** - Session initialization script
+- **ic** - Launches `claude` with configurable model aliases
 
 ## Important
 
-These scripts are copies from `plugins/superclaude/scripts/` for package distribution.
+`src/superclaude/scripts/` is the source of truth for these files. Edit them here.
 
-When updating scripts:
-
-1. Edit files in `plugins/superclaude/scripts/`
-2. Copy changes to `src/superclaude/scripts/`
-3. Both locations must stay in sync
-
-In v5.0, the plugin system will use `plugins/` directly.
+Run `make sync-dev` after an edit. It copies nothing from this folder: `superclaude ic` reads `ic` from the package.

@@ -703,6 +703,76 @@ def test_a_failed_progress_write_keeps_the_intent_and_blocks_a_repeat(
     assert path.read_bytes() == before
 
 
+def _io_error(*a: Any, **k: Any) -> None:
+    raise OSError("injected")
+
+
+def test_a_rewrite_io_error_frees_the_one_start(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hid, _ = made(tmp_path)
+    monkeypatch.setattr(ho, "_rewrite", _io_error)
+    res = ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())
+    assert (res["status"], res["reason"]) == ("failed", "write-failed")
+    monkeypatch.undo()
+    assert not intent_path(tmp_path, hid).exists()
+    assert ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())["status"] == (
+        "written"
+    )
+
+
+def test_a_cleanup_error_after_the_intent_is_linked_frees_the_one_start(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hid, _ = made(tmp_path)
+    real = ho._publish
+
+    def linked_then_failed(folder: Path, name: str, data: bytes) -> bool:
+        real(folder, name, data)
+        raise OSError("injected")
+
+    monkeypatch.setattr(ho, "_publish", linked_then_failed)
+    res = ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())
+    assert res["status"] == "failed"
+    monkeypatch.undo()
+    assert not intent_path(tmp_path, hid).exists()
+    assert ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())["status"] == (
+        "written"
+    )
+
+
+def test_a_failed_create_never_removes_an_older_intent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hid, _ = made(tmp_path)
+    assert ho.create_start_intent(tmp_path, hid) is True
+    monkeypatch.setattr(ho, "_publish", _io_error)
+    assert ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())["status"] == (
+        "failed"
+    )
+    assert intent_path(tmp_path, hid).exists()
+
+
+def test_an_error_after_the_record_is_in_place_keeps_the_intent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hid, _ = made(tmp_path)
+    real = ho._rewrite
+
+    def replaced_then_failed(folder: Path, name: str, doc: dict) -> None:
+        real(folder, name, doc)
+        raise OSError("injected")
+
+    monkeypatch.setattr(ho, "_rewrite", replaced_then_failed)
+    assert ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())["status"] == (
+        "failed"
+    )
+    monkeypatch.undo()
+    assert intent_path(tmp_path, hid).exists()
+    again = ho.mark(tmp_path, hid, 1, "start-reserved", reserve_sets())
+    assert again["status"] == "conflict"
+
+
 def test_a_refused_mark_leaves_no_intent(tmp_path: Path) -> None:
     hid, path = made(tmp_path)
     before = path.read_bytes()
@@ -873,3 +943,19 @@ def test_brief_build_still_accepts_full_submit() -> None:
     from superclaude.cli.issue_pipeline import brief
 
     assert brief.build(452, "implement", None, "a" * 32, "full-submit")
+
+
+@pytest.mark.parametrize("repo", ["../..", "./x", "x/..", "x/."])
+def test_a_dot_segment_is_no_repository(repo):
+    """C-0674: the handoff and approval records share the strict rule."""
+    from superclaude.cli.issue_pipeline import approval_record
+
+    assert ho._REPO.fullmatch(repo) is None
+    assert approval_record._REPOSITORY.fullmatch(repo) is None
+
+
+@pytest.mark.parametrize("repo", ["IronbellyOrg/IronClaude", "o/.github", "o/..x"])
+def test_real_repository_names_still_pass(repo):
+    from superclaude.cli.issue_pipeline import approval_record
+
+    assert ho._REPO.fullmatch(repo) and approval_record._REPOSITORY.fullmatch(repo)

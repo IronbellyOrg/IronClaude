@@ -1,6 +1,6 @@
 # Ledger grammar
 
-One markdown file per run. Append-only. UTF-8, `\n` endings, no wrapping of record lines. Do not `git add` a legacy ledger under `.dev/implement/`. A managed package's ledger (`<pkg>/progress.md`) sits under `.dev/tasks/`, which is always staged (`git add .dev/tasks`).
+One markdown file per run. Append-only. UTF-8, `\n` endings, no wrapping of record lines. Do not `git add` a legacy ledger under `.dev/implement/`. A managed package's ledger (`<pkg>/progress.md`) sits under `.dev/tasks/`, which is always staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`).
 
 ## Location
 
@@ -65,7 +65,7 @@ T<id>: <status> verdict=<verdict> ac=<ac-list> evidence=<ev-list> extras=lint:<l
 T<id>: Ruling: <what> — <why> — <cost-if-wrong>
 ```
 
-Em dashes as shown. Three non-empty fields. On a clear confirmation by the user through a chat message, a dashboard response or a coordinator's specific relay (the three channels `~/.claude/WORKER-CONTRACT.md` defines in WC-3; the dashboard channel applies only once the dashboard answer path is released, and the relay has no release gate) the executor MUST automatically append this line; the confirmation gate is the Halt table in `refs/qa.md`. The `<what>` field carries the provenance: the user's quoted chat words, the dashboard answer row id, or for a relay the person's words as relayed (naming the task and what is accepted), the exact scope, the date and the relaying coordinator's name. Which relay counts, and by which route, is the Relay limit of WC-3 and is not restated here. For a relay the recorder is the recording step of the designated resume Task (`~/.claude/WORKER-CONTRACT.md`, After an `/sc:implement` stop), before the executor starts; for a governed work agent, which has no resume Task, the recorder is that agent itself, from the reply to its own `ask` that meets the Governed route of WC-3, before it runs `/sc:implement` again. A coordinator's own word, or a relay that does not quote the person's words and name the exact scope, is never the provenance.
+Em dashes as shown. Three non-empty fields. On a clear confirmation by the user through a chat message, a dashboard response or a coordinator's specific relay (the three channels `~/.claude/WORKER-CONTRACT.md` defines in WC-3; the dashboard channel applies only once the dashboard answer path is released, and the relay has no release gate) the executor MUST automatically append this line; the confirmation gate is the Halt table in `refs/qa.md`. The `<what>` field carries the provenance: the user's quoted chat words, the dashboard answer row id, or for a relay the person's words as relayed (naming the task and what is accepted), the exact scope, the date and the relaying coordinator's name. Which relay counts, and by which route, is the Relay limit of WC-3 and is not restated here. For a relay the recorder is the recording step of the designated resume Task (`~/.claude/WORKER-CONTRACT.md`, After an `/sc:implement` stop), before the executor starts; for a governed work agent, which has no resume Task, the recorder is that agent itself, from the reply to its own `ask` that meets the Governed route of WC-3, before it runs `/sc:implement` again. A coordinator's own word, or a relay that does not quote the person's words and name the exact scope, is never the provenance. A relay is recorded only after `superclaude asks verify-relay` exits 0 (the relay proof of WC-3): `<what>` then also holds the piece it printed (`relay-proof=<session>/<record> date=<date> quote="..."`), the Ruling's scope is the one in its task's verified reply line, and all the lines of one relay are appended in one write. The check does not authenticate a person.
 
 ```
 ^T([0-9A-Za-z.-]+): Ruling: .+ — .+ — .+$
@@ -140,6 +140,8 @@ The completion rules in this section are **legacy-ledger** rules; managed packag
 
 Trust ledger + git history after compaction. Do not ask the user to paste prior chat.
 
+**Three readers, three levels of strictness.** `_parse_ledger` of `archive_workspace.py` reads every line: each must match one of its patterns, the header stands on line 1 only, and a ledger with no final newline or no line is refused. `read_ledger` of `unattended_report.py` loads those same patterns with the same header and final-newline rules and refuses text that is not UTF-8 with its own message; it splits lines at newlines only, while `_parse_ledger` also splits at other line-break characters such as U+2028. `parse_ledger` of `vcs_plan.py` (the commit helper) is looser: only the last line must match, other lines that match nothing are passed over, the header's place is not checked, a missing final newline is accepted and an empty ledger gives an empty view. A ledger that the commit helper reads can therefore still be refused at archive time.
+
 ### Per-task resume table
 
 Definitions, over the task's records after its latest `start`: "Last record" = the last task record, ignoring ineligible Rulings. "Latest verdict" = the last `complete` or `blocked` line. A `T<id>: Ruling:` line is eligible only under the Ruling eligibility rule in `refs/retry.md`. Before any row except Row 1 runs for a task with a tree `start`, every `r<k>-<j>` ref of the task is re-pinned from its recorded tree (review header or repair `applied tree=` line, `refs/qa.md`), so Rows V, S, H, B and X re-pin as well.
@@ -205,7 +207,7 @@ T2: Ruling: accept T2 missing pagination; user confirmed by dashboard answer row
 A relay that quotes the person's own confirmation is recorded in the same form (the person's words as relayed, the date and the relaying coordinator are the provenance):
 
 ```
-T2: Ruling: accept T2 missing pagination; user confirmed through a relay by COORD-ProjectName on 2026-12-08, who quoted the person's words "yes, accept T2 missing pagination as explained" — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated
+T2: Ruling: accept T2 missing pagination; user confirmed through a relay by COORD-ProjectName on 2026-12-08, who quoted the person's words "accept T2 h-1234abcd missing pagination"; relay-proof=11111111-2222-3333-4444-555555555555/66666666-7777-8888-9999-000000000000 date=2026-12-08 quote="accept T2 h-1234abcd missing pagination" — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated
 ```
 
 The earlier operator-written form (`T2: Ruling: drop pagination — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated`) remains valid.

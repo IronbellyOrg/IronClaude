@@ -96,11 +96,11 @@ def failures(
             out.append(
                 (f"question {n}: the grader failed it", str(grades[n].get("reason")))
             )
-    options = cards._rows(card, "options")
+    options = cards.card_rows(card, "options")
     if reply.get("option_count") != len(options):
         counted = str(reply.get("option_count"))
         out.append(("the reader counted a different number of options", counted))
-    terms = {_plain(row.get("term")) for row in cards._rows(card, "glossary")}
+    terms = {_plain(row.get("term")) for row in cards.card_rows(card, "glossary")}
     unknown = [t for t in reply["not_understood"] if _plain(t) not in terms]
     if unknown:
         said = ", ".join(map(str, unknown))
@@ -137,8 +137,8 @@ def score(run_dir: Path, card_id: str, reader: str, grader: str) -> dict[str, An
         held["defects"] = fixed
         held["defects_sha256"] = digest
         held["blind_reasons"] = [f"{a}: {b}" if b else a for a, b in reasons]
-        claims._block_dependents(run_dir, checks)
-    claims._write(run_dir / claims.CHECKS_FILE, {"cards": checks})
+        claims.block_dependents(run_dir, checks)
+    claims.write_run_file(run_dir / claims.CHECKS_FILE, {"cards": checks})
     return {
         "card": card_id,
         "verdict": held["blind"]["verdict"],

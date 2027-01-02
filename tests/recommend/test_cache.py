@@ -125,7 +125,7 @@ class TestLookupCacheAtomicWrite:
             rows=[{"key": "should-not-land", "candidate": "/sc:nope"}],
         )
         with patch(
-            "superclaude.cli.recommend.cache.os.replace",
+            "os.replace",
             side_effect=OSError("simulated crash"),
         ):
             with pytest.raises(OSError):
@@ -199,3 +199,22 @@ def test_surface_hash_changes_when_a_nested_project_command_is_added(tmp_path):
     before = compute_surface_hash(base=base, installed_roots=(project,))
     (project / "commands" / "custom" / "new.md").write_text("new\n", encoding="utf-8")
     assert compute_surface_hash(base=base, installed_roots=(project,)) != before
+
+
+def test_surface_hash_is_the_same_under_two_home_folders(tmp_path):
+    hashes = []
+    for name in ("alice", "bob"):
+        root = tmp_path / name
+        _seed_surface(root / "base", b"guide")
+        (root / "home/agents").mkdir(parents=True)
+        (root / "home/agents/a.md").write_text("a")
+        hashes.append(
+            compute_surface_hash(base=root / "base", installed_roots=(root / "home",))
+        )
+    assert hashes[0] == hashes[1]
+
+
+def test_a_cache_file_that_is_a_list_loads_as_a_fresh_cache(cache_path: Path):
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    cache_path.write_text("- one\n- two\n")
+    assert LookupCache.load_or_create(cache_path, "hash").rows == []

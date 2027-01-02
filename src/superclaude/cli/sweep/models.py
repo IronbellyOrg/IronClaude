@@ -22,6 +22,19 @@ if TYPE_CHECKING:  # annotation only: the data model imports no type at run time
     from superclaude.contracts.progress import WorktreeFacts
 
 JSON_SCHEMA_VERSION = 1
+COMPACT_SCHEMA_VERSION = 2  # the short object ``sweep run`` prints (issue 939)
+
+# The repositories (lower-cased ``owner/name``) whose open pull requests are read and whose rows
+# get links. ``SUPERCLAUDE_SWEEP_REPOS`` (comma separated) replaces the default.
+DEFAULT_REPO = "ironbellyorg/ironclaude"
+REPOS_VARIABLE = "SUPERCLAUDE_SWEEP_REPOS"
+
+
+def watched_repos() -> frozenset[str]:
+    values = os.environ.get(REPOS_VARIABLE, "").split(",")
+    named = frozenset(v.strip().lower() for v in values if v.strip())
+    return named or frozenset({DEFAULT_REPO})
+
 
 # The progress value of a row (issue 1599), measured from the session's last reply, or from the
 # Dispatch start for a live but silent row with no reply read: ``quiet`` when that is more than
@@ -231,6 +244,12 @@ class OrcaObservation:
     # the tab. The tab map names its files by it (":" written as "+"), while ``session_join``
     # (the terminal handle) changes on every relaunch.
     pane_key: str | None = None
+    # Issue 1264, so a replaced attempt is known: the Task id and the terminal of the worker
+    # list row (both there also when the detail read was skipped) and the retry link of
+    # worker-show ``dispatch.retryOfDispatchId``.
+    task_id: str | None = None
+    listed_terminal: str | None = None
+    retry_of_dispatch: str | None = None
 
 
 @dataclass(frozen=True)
@@ -293,6 +312,9 @@ REQUEST_RUN_AGE_S = 900
 # failed listing: about 8 times the largest real session folder measured (2014 entries,
 # 2026-12-25).
 HELPER_LIST_MAX = 16384
+BRIEF_SOURCE = "brief search "  # source row name, then the Dispatch id (issue 1264)
+# does not pass with time, unlike the other reasons
+BRIEF_CAP_REASON = "byte cap reached"
 RETRY_NONE = "none"
 RETRY_HUNG = "hung"  # the session's own log is in a request loop
 RETRY_HELPER_HUNG = (
@@ -354,6 +376,31 @@ class TranscriptTail:
     # per helper log read whose current run is not empty.
     request_run: RequestRun | None = None
     helper_request_runs: tuple[RequestRun, ...] = ()
+    # Issue 1264 (the sender's proof): the newest reply of a model in this log (not a helper's and
+    # not the client's own ``<synthetic>`` notice); whether the part read reaches back to before the
+    # current request run (None when unknown); the newest write of any listed helper log; and
+    # whether that listing succeeded.
+    model_reply_ts: datetime | None = None
+    log_complete: bool | None = None
+    helper_newest_ts: datetime | None = None
+    helpers_complete: bool = False
+
+
+@dataclass(frozen=True)
+class LoopFacts:
+    """What the sender needs to know of a row's session (issue 1264): read by the sweep anyway."""
+
+    session_id: str | None = None
+    terminals: tuple[str, ...] = ()
+    kind: str = "unknown"  # "worker" or "unknown": the sweep cannot tell a coordinator
+    log_complete: bool | None = None
+    last_reply_at: datetime | None = None
+    helper_newest_write_at: datetime | None = None
+    helpers_complete: bool = False
+    # A worker row: a later attempt of the same Task, or one that names this one as retried, is in
+    # the scan. A row built from a log: False when no listed attempt is seen behind it. None when
+    # not known (the rules are in ``classify``).
+    replaced: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -409,6 +456,7 @@ class SessionRow:
     # helper runs. After ``classify_all`` the second holds only the helper logs that count as hung.
     request_run: RequestRun | None = None
     helper_request_runs: tuple[RequestRun, ...] = ()
+    loop: LoopFacts = LoopFacts()
 
 
 @dataclass(frozen=True)
@@ -493,6 +541,7 @@ class PullRequest:
     title: str
     branch: str
     draft: bool
+    repo: str = DEFAULT_REPO
 
 
 # The rows of the coordinator inbox source (issue 1347, stage 2, Task 12): ``inbox:<message id>`` rows
@@ -531,6 +580,9 @@ class SweepInput:
     pull_requests: tuple[PullRequest, ...] = ()
     # The unread messages of the coordinator inbox source (the engine tick's sweep module sets them).
     inbox: tuple[InboxMessage, ...] = ()
+    # (Dispatch id, session id) pairs where the session's log holds that Dispatch's brief
+    # (issue 1264): proof for the join of a session that is older than its Dispatch.
+    brief_proofs: tuple[tuple[str, str], ...] = ()
 
 
 # OQ-14: builder decision, the row plus Classification, policy and SafeToClose (DESIGN line 468).

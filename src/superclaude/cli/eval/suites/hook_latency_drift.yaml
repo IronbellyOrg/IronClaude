@@ -14,8 +14,7 @@
 #   * THIS suite asserts the CURRENT-revision schema — telemetry on
 #     `logs/freshness-hook.jsonl` with the envelope shipped by
 #     freshness-pre-edit.sh:108-119: `{ts, event, tool, path, session_id,
-#     tool_call_idx, recent_read_age_sec, external_change_seen, decision,
-#     reason}`. If any of those fields disappears or renames, this eval
+#     tool_call_idx, recent_read_age_sec, decision, reason}`. If any of those fields disappears or renames, this eval
 #     fails — which is exactly the drift signal the recurring cadence
 #     exists to catch.
 #

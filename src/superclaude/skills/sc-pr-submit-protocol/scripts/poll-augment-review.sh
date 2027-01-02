@@ -19,8 +19,8 @@ done
 command -v gh >/dev/null 2>&1 || die "gh CLI not found on PATH" 2
 command -v jq >/dev/null 2>&1 || die "jq not found on PATH" 2
 REPO="${REPO:-$(git remote get-url origin 2>/dev/null | sed -E 's#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\.git$##' || true)}"
-[ -n "$REPO" ] || REPO="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || true)"
-[ -n "$REPO" ] || die "could not resolve target repo (pass --repo <owner/repo>)" 2
+[[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && ! "/$REPO/" =~ /\.\.?/ ]] \
+    || die "no owner/name target repo (got '${REPO}'); pass --repo <owner/repo>" 2
 
 failed_poll() {
     jq -nc --argjson pr "$PR" '{pr:$pr, head_sha:null, state:"polling",

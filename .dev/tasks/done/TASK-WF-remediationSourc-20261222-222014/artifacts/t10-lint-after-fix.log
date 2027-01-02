@@ -1,4 +1,0 @@
-Running linter...
-scripts/ruff.sh check .
-All checks passed!
-rc=0

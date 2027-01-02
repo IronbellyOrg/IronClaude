@@ -1,10 +1,12 @@
 """Build, run and read every ``gh`` call the issue watcher makes (design section 8).
 
-Every argv is built here from module constants plus five caller values, each
+Every argv is built here from module constants plus caller values, each
 checked here before it enters an argv (``ValueError`` otherwise): the issue
 number (``str(n)`` after ``valid_issue_number``), the page number, the paging
-cursor, the trigger label and the login. The repository is the literal
-``REPO``. No argv asks for a title, body or comment text: the only
+cursor, the trigger label and the login. The builders and typed reads for issue data
+take the repository as a required keyword, checked by ``repo_argument``;
+``argv_role_holders`` and ``argv_approvers_source`` take it by position, and
+``argv_user`` and ``user`` take none. No argv asks for a title, body or comment text: the only
 body access is ``contains(<marker>)`` inside ``MARKER_JQ``, evaluated by ``gh``'s
 embedded jq, so this process receives a boolean. This module reads no clock.
 """
@@ -27,6 +29,7 @@ from .predicates import (
     CLAIM_MARKER,
     ApproverPolicy,
     ApproverSnapshot,
+    Blocker,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -53,8 +56,9 @@ PAGE_CAP = 5
 CALL_CAP = 35
 """Most ``gh`` calls one cycle may make (NFR-009)."""
 
-RESERVED_CALLS = 4
-"""Calls of ``CALL_CAP`` kept for the FR-011 re-read: issue, label events, ``Approved`` field events, Project items."""
+RESERVED_CALLS = 5
+"""Calls of ``CALL_CAP`` kept for the FR-011 re-read: issue, label events, ``Approved`` field
+events, Project items and the "blocked by" list (issue 999)."""
 
 # --- jq projections (design 8.1, G3, G4, G7) --------------------------------
 
@@ -63,6 +67,9 @@ EVENTS_JQ = (
     "actor_login: .actor.login, actor_type: .actor.type, created_at}]"
 )
 """G3 projection of one events page."""
+
+BLOCKERS_JQ = "[.[] | {id, state, closed_at}]"
+"""Projection of one "blocked by" page (issue 999): no title or body text leaves ``gh``."""
 
 
 # json.dumps gives a jq string literal, so the marker text is never retyped (DF-21).
@@ -250,7 +257,7 @@ def valid_repo(value: object) -> bool:
     )
 
 
-def _repo_arg(repo: object) -> str:
+def repo_argument(repo: object) -> str:
     """Return ``repo`` when it is a strict ``owner/name``, else raise ``ValueError``."""
     if not valid_repo(repo):
         raise ValueError("invalid repository")
@@ -288,14 +295,14 @@ def argv_user() -> list[str]:
     return ["gh", "api", "user", "--include"]
 
 
-def argv_discover(trigger: str, login: str, repo: str = REPO) -> list[str]:
+def argv_discover(trigger: str, login: str, *, repo: str) -> list[str]:
     """G2: open issues carrying ``trigger`` and assigned to ``login`` (FR-003)."""
     return [
         "gh",
         "issue",
         "list",
         "--repo",
-        _repo_arg(repo),
+        repo_argument(repo),
         "--state",
         "open",
         "--label",
@@ -309,8 +316,8 @@ def argv_discover(trigger: str, login: str, repo: str = REPO) -> list[str]:
     ]
 
 
-def _argv_rest_page(
-    n: object, kind: str, page: object, jq: str, repo: str = REPO
+def argv_rest_page(
+    n: object, kind: str, page: object, jq: str, *, repo: str
 ) -> list[str]:
     """One REST page of ``repos/R/issues/N/<kind>`` projected by ``jq``."""
     return [
@@ -318,7 +325,7 @@ def _argv_rest_page(
         "api",
         "--method",
         "GET",
-        f"repos/{_repo_arg(repo)}/issues/{_issue_arg(n)}/{kind}",
+        f"repos/{repo_argument(repo)}/issues/{_issue_arg(n)}/{kind}",
         "-F",
         f"per_page={PAGE_SIZE}",
         "-F",
@@ -328,17 +335,22 @@ def _argv_rest_page(
     ]
 
 
-def argv_events(n: int, page: int, repo: str = REPO) -> list[str]:
+def argv_events(n: int, page: int, *, repo: str) -> list[str]:
     """G3: one page of the issue's event history (FR-005, FR-006)."""
-    return _argv_rest_page(n, "events", page, EVENTS_JQ, repo)
+    return argv_rest_page(n, "events", page, EVENTS_JQ, repo=repo)
 
 
 def argv_comments(
-    n: int, page: int, repo: str = REPO, marker: str = CLAIM_MARKER
+    n: int, page: int, *, repo: str, marker: str = CLAIM_MARKER
 ) -> list[str]:
     """G4: one page of the issue's comments, reduced to marker evidence (FR-009)."""
     jq = MARKER_JQ if marker == CLAIM_MARKER else _marker_jq(marker)
-    return _argv_rest_page(n, "comments", page, jq, repo)
+    return argv_rest_page(n, "comments", page, jq, repo=repo)
+
+
+def argv_blockers(n: int, page: int, *, repo: str) -> list[str]:
+    """One page of the issues that block ``n`` (issue 999)."""
+    return argv_rest_page(n, "dependencies/blocked_by", page, BLOCKERS_JQ, repo=repo)
 
 
 ROLE_PERMISSIONS = ("maintain", "admin")
@@ -364,7 +376,7 @@ def argv_role_holders(repo: str, permission: str, page: int) -> list[str]:
         "api",
         "--method",
         "GET",
-        f"repos/{_repo_arg(repo)}/collaborators",
+        f"repos/{repo_argument(repo)}/collaborators",
         "-F",
         f"permission={permission}",
         "-F",
@@ -444,7 +456,7 @@ def argv_approvers_source(repo: str, branch: str, path: str) -> list[str]:
     plain strings), never inside the query text. The expression always starts with
     ``refs/heads/``, so a tag or another ref of the same name cannot stand in.
     """
-    owner, name = _repo_arg(repo).split("/")
+    owner, name = repo_argument(repo).split("/")
     ref = f"refs/heads/{_branch_arg(branch)}"
     return [
         "gh",
@@ -463,15 +475,13 @@ def argv_approvers_source(repo: str, branch: str, path: str) -> list[str]:
     ]
 
 
-def _argv_graphql(
-    query: str, n: object, after: str | None, repo: str = REPO
-) -> list[str]:
+def _argv_graphql(query: str, n: object, after: str | None, *, repo: str) -> list[str]:
     """One GraphQL page; ``-F`` sends ``number`` typed, no ``after`` sends null.
 
     ``owner`` and ``name`` are string variables (the query declares them non-null), so a
     call that forgets the repository fails instead of reading another one.
     """
-    owner, name = _repo_arg(repo).split("/")
+    owner, name = repo_argument(repo).split("/")
     return [
         "gh",
         "api",
@@ -488,36 +498,34 @@ def _argv_graphql(
     ]
 
 
-def argv_edits(n: int, after: str | None = None, repo: str = REPO) -> list[str]:
+def argv_edits(n: int, after: str | None = None, *, repo: str) -> list[str]:
     """G5: one page of issue and comment edit timestamps."""
-    return _argv_graphql(EDITS_QUERY, n, after, repo)
+    return _argv_graphql(EDITS_QUERY, n, after, repo=repo)
 
 
-def argv_project_items(n: int, after: str | None = None, repo: str = REPO) -> list[str]:
+def argv_project_items(n: int, after: str | None = None, *, repo: str) -> list[str]:
     """G6: one page of the issue's Project items (FR-007)."""
-    return _argv_graphql(PROJECT_ITEMS_QUERY, n, after, repo)
+    return _argv_graphql(PROJECT_ITEMS_QUERY, n, after, repo=repo)
 
 
-def argv_approval_events(
-    n: int, after: str | None = None, repo: str = REPO
-) -> list[str]:
+def argv_approval_events(n: int, after: str | None = None, *, repo: str) -> list[str]:
     """G8: one page of the issue's issue-field events (R35)."""
-    return _argv_graphql(APPROVAL_EVENTS_QUERY, n, after, repo)
+    return _argv_graphql(APPROVAL_EVENTS_QUERY, n, after, repo=repo)
 
 
-def argv_status_events(n: int, after: str | None = None, repo: str = REPO) -> list[str]:
+def argv_status_events(n: int, after: str | None = None, *, repo: str) -> list[str]:
     """G9: one page of the issue's Project Status change events (issue 891)."""
-    return _argv_graphql(STATUS_EVENTS_QUERY, n, after, repo)
+    return _argv_graphql(STATUS_EVENTS_QUERY, n, after, repo=repo)
 
 
-def argv_reread(n: int, repo: str = REPO) -> list[str]:
+def argv_reread(n: int, *, repo: str) -> list[str]:
     """G7: re-read the issue's number, state, labels and assignees (FR-011)."""
     return [
         "gh",
         "api",
         "--method",
         "GET",
-        f"repos/{_repo_arg(repo)}/issues/{_issue_arg(n)}",
+        f"repos/{repo_argument(repo)}/issues/{_issue_arg(n)}",
         "--jq",
         REREAD_JQ,
     ]
@@ -776,7 +784,7 @@ class _Malformed(Exception):
     """Raised inside a parser when an ok reply has a shape the read rejects."""
 
 
-def _check(ok: bool) -> None:
+def check_value(ok: bool) -> None:
     if not ok:
         raise _Malformed
 
@@ -793,41 +801,41 @@ def _list(value: object) -> list:
     return value
 
 
-def _pos_int(value: object) -> int:
+def positive_int(value: object) -> int:
     """An ``int`` above zero; ``bool`` fails ``type(v) is int`` (DF-18)."""
     if type(value) is not int or value <= 0:
         raise _Malformed
     return value
 
 
-def _text(value: object) -> str:
+def text_value(value: object) -> str:
     if not isinstance(value, str):
         raise _Malformed
     return value
 
 
 def _opt_text(value: object) -> str | None:
-    return None if value is None else _text(value)
+    return None if value is None else text_value(value)
 
 
-def _time(value: object) -> datetime:
+def time_value(value: object) -> datetime:
     try:
-        return parse_utc(_text(value))
+        return parse_utc(text_value(value))
     except ValueError:
         raise _Malformed from None
 
 
 def _opt_time(value: object) -> datetime | None:
-    return None if value is None else _time(value)
+    return None if value is None else time_value(value)
 
 
 def _names(value: object, key: str) -> tuple[str, ...]:
     """The ``key`` strings of a list of objects, e.g. ``labels[].name``."""
-    return tuple(_text(_obj(v).get(key)) for v in _list(value))
+    return tuple(text_value(_obj(v).get(key)) for v in _list(value))
 
 
 def _texts(value: object) -> tuple[str, ...]:
-    return tuple(_text(v) for v in _list(value))
+    return tuple(text_value(v) for v in _list(value))
 
 
 def _call(
@@ -865,7 +873,7 @@ _NO_CALL = Read(None, "budget_exhausted", "budget_exhausted")
 _SHARED_NO_CALL = Read(None, "gh_timeout", "timeout")
 
 
-def _rest_read(
+def rest_read(
     runner: Runner,
     budget: CallBudget | None,
     timeout_for: Callable[[], float | None],
@@ -903,9 +911,9 @@ def _rest_read(
             return _failed(reply, unreadable)
         try:
             items = _list(reply.payload)
-            _check(len(items) <= PAGE_SIZE)
+            check_value(len(items) <= PAGE_SIZE)
             for item in items:
-                item_id = _pos_int(_obj(item).get("id"))
+                item_id = positive_int(_obj(item).get("id"))
                 if item_id in seen:
                     return Read(None, incomplete, "incomplete")
                 seen.add(item_id)
@@ -949,8 +957,8 @@ def _role_row(item: dict) -> int | None:
     perms = {} if perms is None else _obj(perms)
     for key in ("admin", "maintain"):
         flag = perms.get(key)
-        _check(flag is None or isinstance(flag, bool))
-        _check(not (role == key and flag is False))
+        check_value(flag is None or isinstance(flag, bool))
+        check_value(not (role == key and flag is False))
     if item.get("type") != "User" or role not in ROLE_PERMISSIONS:
         return None
     return item["id"]
@@ -975,7 +983,7 @@ def repo_role_holders(
     """
     holders: set[int] = set()
     for permission in ROLE_PERMISSIONS:
-        read = _rest_read(
+        read = rest_read(
             runner,
             None,
             timeout_for,
@@ -1020,17 +1028,17 @@ def _approvers_blob(body: dict) -> ApproversBlob:
     blob = repository.get("object")
     if ref is None or blob is None:
         raise _NotFound
-    commit = _text(_obj(_obj(ref).get("target")).get("oid"))
+    commit = text_value(_obj(_obj(ref).get("target")).get("oid"))
     blob = _obj(blob)
-    oid = _text(blob.get("oid"))
+    oid = text_value(blob.get("oid"))
     size = blob.get("byteSize")
     # An absent key (a directory is not a Blob) is not False, so it fails closed.
-    _check(blob.get("isBinary") is False and blob.get("isTruncated") is False)
-    _check(
+    check_value(blob.get("isBinary") is False and blob.get("isTruncated") is False)
+    check_value(
         _HEX40_RE.fullmatch(commit) is not None and _HEX40_RE.fullmatch(oid) is not None
     )
-    data = _text(blob.get("text")).encode("utf-8")
-    _check(type(size) is int and size == len(data))
+    data = text_value(blob.get("text")).encode("utf-8")
+    check_value(type(size) is int and size == len(data))
     return ApproversBlob(data, commit, oid)
 
 
@@ -1180,10 +1188,10 @@ def _graphql_read(
             issue = _obj(_obj(_obj(body.get("data")).get("repository")).get("issue"))
             conn = _obj(issue.get(connection))
             nodes = _list(conn.get("nodes"))
-            _check(len(nodes) <= PAGE_SIZE)
+            check_value(len(nodes) <= PAGE_SIZE)
             info = _obj(conn.get("pageInfo"))
             more = info.get("hasNextPage")
-            _check(type(more) is bool)
+            check_value(type(more) is bool)
             cursor = _opt_text(info.get("endCursor"))
             fields = parse_issue(issue)
             nodes_out += [parse_node(n) for n in nodes]
@@ -1209,30 +1217,30 @@ def _graphql_read(
 
 def _event(item: dict) -> LabelEvent:
     """One G3 item; label and actor fields are required only for (un)labeled."""
-    event = _text(item.get("event"))
+    event = text_value(item.get("event"))
     labelled = event in ("labeled", "unlabeled")
-    text = _text if labelled else _opt_text
+    text = text_value if labelled else _opt_text
     actor_id = item.get("actor_id")
     return LabelEvent(
-        id=_pos_int(item.get("id")),
+        id=positive_int(item.get("id")),
         event=event,
         label=text(item.get("label")),
-        actor_id=_pos_int(actor_id) if labelled or actor_id is not None else None,
+        actor_id=positive_int(actor_id) if labelled or actor_id is not None else None,
         actor_login=text(item.get("actor_login")),
         actor_type=text(item.get("actor_type")),
-        created_at=_time(item.get("created_at")),
+        created_at=time_value(item.get("created_at")),
     )
 
 
 def _marker(item: dict) -> MarkerEvidence | None:
     """One G4 item; a null ``login`` is never the own login, so it is dropped."""
     marker = item.get("marker")
-    _check(type(marker) is bool)
+    check_value(type(marker) is bool)
     value = MarkerEvidence(
-        id=_pos_int(item.get("id")),
+        id=positive_int(item.get("id")),
         login=_opt_text(item.get("login")) or "",
-        created_at=_time(item.get("created_at")),
-        updated_at=_time(item.get("updated_at")),
+        created_at=time_value(item.get("created_at")),
+        updated_at=time_value(item.get("updated_at")),
         marker=bool(marker),
     )
     return value if value.login else None
@@ -1244,21 +1252,21 @@ def _edited_at(d: dict) -> datetime | None:
     A reply without the key is a shape change, and incomplete evidence must not
     read as "unchanged" (``predicates.unchanged_since``), so it is malformed.
     """
-    _check("lastEditedAt" in d)
+    check_value("lastEditedAt" in d)
     return _opt_time(d["lastEditedAt"])
 
 
 def _edit_issue(issue: dict) -> tuple[datetime, datetime | None]:
-    return _time(issue.get("createdAt")), _edited_at(issue)
+    return time_value(issue.get("createdAt")), _edited_at(issue)
 
 
 def _comment_edit(node: object) -> CommentEdit:
     d = _obj(node)
     author = d.get("author")
     return CommentEdit(
-        database_id=_pos_int(d.get("databaseId")),
-        author_login=None if author is None else _text(_obj(author).get("login")),
-        created_at=_time(d.get("createdAt")),
+        database_id=positive_int(d.get("databaseId")),
+        author_login=None if author is None else text_value(_obj(author).get("login")),
+        created_at=time_value(d.get("createdAt")),
         last_edited_at=_edited_at(d),
     )
 
@@ -1266,10 +1274,10 @@ def _comment_edit(node: object) -> CommentEdit:
 def _project_item(node: object) -> ProjectItem:
     d = _obj(node)
     archived = d.get("isArchived")
-    _check(type(archived) is bool)
+    check_value(type(archived) is bool)
     return ProjectItem(
         is_archived=bool(archived),
-        project_id=_text(_obj(d.get("project")).get("id")),
+        project_id=text_value(_obj(d.get("project")).get("id")),
         status_name=_single_select(d.get("status")),
         pipeline_name=_single_select(d.get("pipeline")),
     )
@@ -1292,23 +1300,23 @@ def _field_event(node: object) -> LabelEvent | None:
     yet its removal still withdraws the approval.
     """
     d = _obj(node)
-    kind = _text(d.get("__typename"))
-    _check(kind in _FIELD_EVENT_TYPES)
-    created = _time(d.get("createdAt"))
-    _check("actor" in d)
+    kind = text_value(d.get("__typename"))
+    check_value(kind in _FIELD_EVENT_TYPES)
+    created = time_value(d.get("createdAt"))
+    check_value("actor" in d)
     actor = d["actor"]
     actor_id, login, actor_type = 0, None, None
     if actor is not None:
         a = _obj(actor)
-        login, actor_type = _text(a.get("login")), _text(a.get("__typename"))
+        login, actor_type = text_value(a.get("login")), text_value(a.get("__typename"))
         db = a.get("databaseId")
-        actor_id = _pos_int(db) if db is not None else 0
-    _check("issueField" in d)
+        actor_id = positive_int(db) if db is not None else 0
+    check_value("issueField" in d)
     name = _obj(d["issueField"]).get("name") if d["issueField"] is not None else None
     key = _FIELD_EVENT_TYPES[kind]
     value = None
     if key is not None:
-        _check(key in d)
+        check_value(key in d)
         value = _opt_text(d[key])
     if name != APPROVAL_FIELD_NAME:
         return None
@@ -1332,21 +1340,23 @@ def _status_event(node: object) -> StatusEvent:
     null ``previousStatus`` (the first Status the item ever had) reads as "".
     """
     d = _obj(node)
-    _check(_text(d.get("__typename")) == "ProjectV2ItemStatusChangedEvent")
-    created = _time(d.get("createdAt"))
+    check_value(text_value(d.get("__typename")) == "ProjectV2ItemStatusChangedEvent")
+    created = time_value(d.get("createdAt"))
     for key in ("previousStatus", "status", "wasAutomated", "actor", "project"):
-        _check(key in d)
-    _check(type(d["wasAutomated"]) is bool)
+        check_value(key in d)
+    check_value(type(d["wasAutomated"]) is bool)
     actor_id, login, actor_type = 0, None, None
     if d["actor"] is not None:
         a = _obj(d["actor"])
-        login, actor_type = _text(a.get("login")), _text(a.get("__typename"))
+        login, actor_type = text_value(a.get("login")), text_value(a.get("__typename"))
         db = a.get("databaseId")
-        actor_id = _pos_int(db) if db is not None else 0
-    project_id = None if d["project"] is None else _text(_obj(d["project"]).get("id"))
+        actor_id = positive_int(db) if db is not None else 0
+    project_id = (
+        None if d["project"] is None else text_value(_obj(d["project"]).get("id"))
+    )
     return StatusEvent(
         created_at=created,
-        status=_text(d["status"]),
+        status=text_value(d["status"]),
         previous_status=_opt_text(d["previousStatus"]) or "",
         automated=d["wasAutomated"],
         actor_id=actor_id,
@@ -1382,7 +1392,9 @@ def user(runner: Runner, timeout_for: Callable[[], float | None]) -> Read:
     try:
         d = _obj(reply.payload)
         value = Login(
-            _text(d.get("login")), _pos_int(d.get("id")), date_header(reply.result)
+            text_value(d.get("login")),
+            positive_int(d.get("id")),
+            date_header(reply.result),
         )
     except _Malformed:
         return Read(None, "gh_non_json", "non_json")
@@ -1395,7 +1407,7 @@ def discover(
     login: str,
     timeout_for: Callable[[], float | None],
     *,
-    repo: str = REPO,
+    repo: str,
 ) -> Read:
     """G2: a tuple of ``DiscoveredIssue`` (FR-003, FR-004).
 
@@ -1404,7 +1416,7 @@ def discover(
     ``ValueError`` before any call for a ``trigger`` or ``login`` that is unsafe
     as a command-line value (the cycle checks both first).
     """
-    reply = _call(runner, None, timeout_for, argv_discover(trigger, login, repo))
+    reply = _call(runner, None, timeout_for, argv_discover(trigger, login, repo=repo))
     if reply is None:
         return _SHARED_NO_CALL
     if reply.kind != "ok":
@@ -1417,8 +1429,8 @@ def discover(
             return Read(None, "truncated", "truncated")
         for item in items:
             d = _obj(item)
-            number = _pos_int(d.get("number"))
-            _check(valid_issue_number(number))
+            number = positive_int(d.get("number"))
+            check_value(valid_issue_number(number))
             if number in seen:
                 return Read(None, "discovery_duplicate", "discovery_duplicate")
             seen.add(number)
@@ -1427,7 +1439,7 @@ def discover(
                     number=number,
                     labels=_names(d.get("labels"), "name"),
                     assignees=_names(d.get("assignees"), "login"),
-                    state=_text(d.get("state")),
+                    state=text_value(d.get("state")),
                 )
             )
     except _Malformed:
@@ -1442,14 +1454,14 @@ def events(
     timeout_for: Callable[[], float | None],
     *,
     reserved: bool = False,
-    repo: str = REPO,
+    repo: str,
 ) -> Read:
     """G3 (G3' with ``reserved``): a tuple of ``LabelEvent`` (FR-005, FR-006)."""
-    return _rest_read(
+    return rest_read(
         runner,
         budget,
         timeout_for,
-        lambda page: argv_events(n, page, repo),
+        lambda page: argv_events(n, page, repo=repo),
         _event,
         "events_unreadable",
         "events_incomplete",
@@ -1463,23 +1475,67 @@ def marker_comments(
     n: int,
     timeout_for: Callable[[], float | None],
     *,
-    repo: str = REPO,
+    repo: str,
 ) -> Read:
     """G4: a tuple of ``MarkerEvidence`` for comments with a login (FR-009).
 
     Every failure, including an incomplete read, is ``marker_unreadable`` and
     never counts as claimed (DF-02).
     """
-    return _rest_read(
+    return rest_read(
         runner,
         budget,
         timeout_for,
-        lambda page: argv_comments(n, page, repo),
+        lambda page: argv_comments(n, page, repo=repo),
         _marker,
         "marker_unreadable",
         "marker_unreadable",
         False,
     )
+
+
+def blocked_by(
+    runner: Runner,
+    budget: CallBudget,
+    n: int,
+    timeout_for: Callable[[], float | None],
+    *,
+    reserved: bool = False,
+    repo: str,
+) -> Read:
+    """The issues that block ``n``: a tuple of ``Blocker`` (issue 999).
+
+    ``value`` holds every blocker parsed, also when the read failed; ``reason`` is
+    then ``blockers_unreadable`` and ``kind`` says why. A bad item marks the read
+    incomplete and does not hide the other items.
+    """
+    blockers: list[Blocker] = []
+    bad_item = False
+
+    def parse(item: dict) -> None:
+        nonlocal bad_item
+        state = item.get("state")
+        try:
+            check_value(state in ("open", "closed"))
+            closed_at = _opt_time(item.get("closed_at"))
+            blockers.append(Blocker(state == "open", closed_at))
+        except _Malformed:
+            bad_item = True
+
+    read = rest_read(
+        runner,
+        budget,
+        timeout_for,
+        lambda page: argv_blockers(n, page, repo=repo),
+        parse,
+        "blockers_unreadable",
+        "blockers_unreadable",
+        reserved,
+    )
+    if read.reason is None and not bad_item:
+        return Read(tuple(blockers))
+    kind = "non_json" if read.reason is None else read.kind
+    return Read(tuple(blockers), "blockers_unreadable", kind, read.retry_after_s)
 
 
 def advance_marker_comments(
@@ -1488,19 +1544,20 @@ def advance_marker_comments(
     n: int,
     timeout_for: Callable[[], float | None],
     *,
-    repo: str = REPO,
+    repo: str,
+    marker: str = ADVANCE_MARKER_PREFIX,
 ) -> Read:
     """G4 for the advance marker: ``MarkerEvidence`` whose ``marker`` flag is set for
-    comments holding ``ADVANCE_MARKER_PREFIX``.
+    comments holding ``marker`` (``ADVANCE_MARKER_PREFIX`` unless ``notice`` passes its own).
 
     Every failure, including an incomplete read, is ``marker_unreadable`` and never an
     empty tuple, so a failed read cannot pass a coordinator move as a person's move.
     """
-    return _rest_read(
+    return rest_read(
         runner,
         budget,
         timeout_for,
-        lambda page: argv_comments(n, page, repo, ADVANCE_MARKER_PREFIX),
+        lambda page: argv_comments(n, page, repo=repo, marker=marker),
         _marker,
         "marker_unreadable",
         "marker_unreadable",
@@ -1514,14 +1571,14 @@ def edits(
     n: int,
     timeout_for: Callable[[], float | None],
     *,
-    repo: str = REPO,
+    repo: str,
 ) -> Read:
     """G5: an ``EditEvidence``; every failure is ``edits_unreadable`` (DF-02)."""
     out = _graphql_read(
         runner,
         budget,
         timeout_for,
-        lambda after: argv_edits(n, after, repo),
+        lambda after: argv_edits(n, after, repo=repo),
         "comments",
         _edit_issue,
         _comment_edit,
@@ -1541,7 +1598,7 @@ def project_items(
     timeout_for: Callable[[], float | None],
     *,
     reserved: bool = False,
-    repo: str = REPO,
+    repo: str,
 ) -> Read:
     """G6 (G6' with ``reserved``): a tuple of ``ProjectItem`` (FR-007).
 
@@ -1552,7 +1609,7 @@ def project_items(
         runner,
         budget,
         timeout_for,
-        lambda after: argv_project_items(n, after, repo),
+        lambda after: argv_project_items(n, after, repo=repo),
         "projectItems",
         lambda issue: None,
         _project_item,
@@ -1569,7 +1626,7 @@ def approval_events(
     timeout_for: Callable[[], float | None],
     *,
     reserved: bool = False,
-    repo: str = REPO,
+    repo: str,
 ) -> Read:
     """G8: a tuple of ``LabelEvent`` for the ``Approved`` issue field (R35).
 
@@ -1579,7 +1636,7 @@ def approval_events(
         runner,
         budget,
         timeout_for,
-        lambda after: argv_approval_events(n, after, repo),
+        lambda after: argv_approval_events(n, after, repo=repo),
         "timelineItems",
         lambda issue: None,
         _field_event,
@@ -1598,7 +1655,7 @@ def status_events(
     timeout_for: Callable[[], float | None],
     *,
     reserved: bool = False,
-    repo: str = REPO,
+    repo: str,
 ) -> Read:
     """G9: a tuple of ``StatusEvent``, the issue's Project Status changes (issue 891).
 
@@ -1608,7 +1665,7 @@ def status_events(
         runner,
         budget,
         timeout_for,
-        lambda after: argv_status_events(n, after, repo),
+        lambda after: argv_status_events(n, after, repo=repo),
         "timelineItems",
         lambda issue: None,
         _status_event,
@@ -1624,14 +1681,14 @@ def reread(
     n: int,
     timeout_for: Callable[[], float | None],
     *,
-    repo: str = REPO,
+    repo: str,
 ) -> Read:
     """G7: an ``IssueSnapshot`` from one reserved call (FR-011).
 
     A timeout or 5xx is ``revalidation_transient``; any other failure, or a
     reply for another number, is ``revalidation_failed``.
     """
-    reply = _call(runner, budget, timeout_for, argv_reread(n, repo), reserved=True)
+    reply = _call(runner, budget, timeout_for, argv_reread(n, repo=repo), reserved=True)
     if reply is None:
         return _NO_CALL
     if reply.kind != "ok":
@@ -1640,10 +1697,10 @@ def reread(
         return _failed(reply, reason)
     try:
         d = _obj(reply.payload)
-        _check(d.get("number") == n and valid_issue_number(d.get("number")))
+        check_value(d.get("number") == n and valid_issue_number(d.get("number")))
         value = IssueSnapshot(
             number=n,
-            state=_text(d.get("state")),
+            state=text_value(d.get("state")),
             labels=_texts(d.get("labels")),
             assignees=_texts(d.get("assignees")),
         )

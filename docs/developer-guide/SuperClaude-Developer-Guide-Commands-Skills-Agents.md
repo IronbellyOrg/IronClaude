@@ -302,7 +302,7 @@ Run these steps in this order from the repository root:
 1. `make sync-dev` copies the command, the skill folder and the agent into `.claude/commands/sc/`, `.claude/skills/` and `.claude/agents/`.
 2. Make the two test edits. Print the hash of the body, then put it into `_BODY_SHA256` as the row for `greeter`. Add `"hello"` to the set `_POST_REFRESH_ADDITIONS` in `tests/recommend/test_routing_refresh.py`: `test_command_dispositions_trace_appendix_c_and_inventory` fails for a new command file that the set does not name.
 3. `make verify-sync` checks that `src/superclaude/` and `.claude/` agree, and it fails when they differ.
-4. `uv run pytest` runs the whole test suite; `make test` runs the same command.
+4. `make test` runs the whole test suite: a parallel step, then the serial-only files.
 
 ```bash plain
 make sync-dev
@@ -437,9 +437,8 @@ After you create the command file, register it. Each step names the file or test
 1. Create `src/superclaude/commands/<name>.md` (section 3.1), then run `make sync-dev` and `make verify-sync` (steps 1 and 2 of `src/superclaude/commands/README.md`). A new command also needs its name in the set `_POST_REFRESH_ADDITIONS` in `tests/recommend/test_routing_refresh.py`: `test_command_dispositions_trace_appendix_c_and_inventory` fails for a command file that is in neither that set nor the frozen list it compares with.
 2. Add the command to the routing guide `src/superclaude/core/HOW-WE-WORK.md`. Rows of the routing table are per job, not per command: if a workflow should use the new command, add it to that job's row (its steps and mandatory flags), or add a new job row. If no workflow uses it, add one row to the "Other commands" table instead.
 3. A row in the "Other commands" table also needs the command added to `_OTHER_COMMANDS` in `tests/core/test_how_we_work_routing_table.py`, because `test_other_commands_membership_and_live_references` compares that set with the table exactly.
-4. Copy the routing guide byte-for-byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` (`tests/commands/test_routing_plugin_parity.py` compares the two files). If you edited its level table, copy that block into `src/superclaude/core/CLAUDE.md` too (`tests/core/test_claude_md_routing_block.py`).
-5. Copy the command into `plugins/superclaude/commands/` only if step 3 of `src/superclaude/commands/README.md` lists it; parity tests compare the commands named there.
-6. Run the sync check and these test folders; `make test` runs the whole suite:
+4. If you edited the level table of the routing guide, copy that block into `src/superclaude/core/CLAUDE.md` (`tests/core/test_claude_md_routing_block.py`).
+5. Run the sync check and these test folders; `make test` runs the whole suite:
 
 ```bash plain
 make sync-dev
@@ -459,7 +458,7 @@ A command that accepts `--unattended` needs no entry in the never-as-worker list
 
 An agent is one Markdown file: YAML frontmatter between two `---` lines, then a body. Claude Code uses the body as the agent's system prompt. The agent gets that prompt plus basic details such as the working directory, not the Claude Code system prompt, and it does not see your conversation history. What Claude Code does with an agent file is described on the [Claude Code sub-agents page](https://code.claude.com/docs/en/sub-agents).
 
-The repository keeps the source files in `src/superclaude/agents/` (the plugin copy is in `plugins/superclaude/agents/`). `superclaude install` puts them in `~/.claude/agents/<name>.md`, and `make sync-dev` puts the project copy in `.claude/agents/<name>.md`. Claude Code watches both folders, so a new or edited agent file is used for the next delegation without a restart.
+The repository keeps the source files in `src/superclaude/agents/`. `superclaude install` puts them in `~/.claude/agents/<name>.md`, and `make sync-dev` puts the project copy in `.claude/agents/<name>.md`. Claude Code watches both folders, so a new or edited agent file is used for the next delegation without a restart.
 
 The frontmatter keys below are the ones real agent files use. The Authority column says who decides what a key means: the sub-agents page for Claude Code behaviour, or a test in this repository for a repository rule. A key with no Claude Code meaning on that page has none here either.
 
@@ -472,18 +471,18 @@ The frontmatter keys below are the ones real agent files use. The Authority colu
 | `disallowedTools` | Claude Code, pinned by a repository test | `Artifact, ArtifactComments, ArtifactData`, on agents that have no `tools` list. | Tools removed from the inherited or listed set. |
 | `model` | Claude Code, pinned by a repository test | `inherit`, `opus`, `sonnet`, or a gateway picker ID such as one of the `claude-gw-tier...` names. | The model the agent runs on (see below). |
 | `maxTurns` | Claude Code | `10`, `25`, `40`, `50` and `60`. | The most agentic turns the agent takes before it stops. When it hits the limit, Claude Code returns its output marked as partial. |
-| `permissionMode` | Claude Code | `plan` and `bypassPermissions`. No other value is used. | The permission mode the agent asks for; the main conversation's mode can override it. If the key is left out, the agent uses the permission mode of the conversation. A plugin copy of an agent ignores this key. |
+| `permissionMode` | Claude Code | `plan` and `bypassPermissions`. No other value is used. | The permission mode the agent asks for; the main conversation's mode can override it. If the key is left out, the agent uses the permission mode of the conversation. |
 | `omitClaudeMd` | Claude Code, pinned by a repository test | `true`, on `audit-comparator`, `audit-validator` and `evidence-validator` only. | Starts the agent without the user, project and local CLAUDE.md files. Use it only for agents that take everything from the prompt that starts them. |
 
 Real files also use `effort` and `hooks` on a few agents. Both are documented on the sub-agents page, and the page decides what they do. Do not add a key to an agent file because another agent has it. Add it only when the page describes it and you need what it does.
 
-The `model` key has two authorities, and they differ a little. Claude Code accepts the aliases `sonnet`, `opus`, `haiku` and `fable`, a full model ID, or `inherit`. The test `tests/skills/test_model_alias_policy.py` accepts, for an agent file, `opus`, `sonnet`, `haiku`, `inherit`, a known ccsession tier picker ID, or the picker ID of any gateway model that is not an image model. It does not accept `fable`, so an agent file that says `fable` fails the test although Claude Code would run it. A few agents (the issue workers and the issue judge and estimator, and the two `opus` exceptions) must carry the exact value the test lists for them. Each plugin copy under `plugins/superclaude/agents/` must carry the same `model:` line as its source. The background is in [model-aliases](../reference/model-aliases.md).
+The `model` key has two authorities, and they differ a little. Claude Code accepts the aliases `sonnet`, `opus`, `haiku` and `fable`, a full model ID, or `inherit`. The test `tests/skills/test_model_alias_policy.py` accepts, for an agent file, `opus`, `sonnet`, `haiku`, `inherit`, a known ccsession tier picker ID, or the picker ID of any gateway model that is not an image model. It does not accept `fable`, so an agent file that says `fable` fails the test although Claude Code would run it. A few agents (the issue workers and the issue judge and estimator, and the two `opus` exceptions) must carry the exact value the test lists for them. The background is in [model-aliases](../reference/model-aliases.md).
 
 Every agent file states a `model:` line. The test `test_every_agent_has_an_explicit_model_outcome` fails for an agent file without one, so a forgotten line and a deliberate `inherit` can be told apart. `inherit` means the model of the conversation that starts the agent (or of the agent that starts it, for a nested agent). The Agent call's own `model` parameter takes an alias only, and it wins over the frontmatter. A skill that needs a pinned tier therefore starts the agent by `subagent_type` and does not pass `model`.
 
 Three more rules are pinned by `tests/agents/test_agent_frontmatter_policy.py`. A change to any of them needs the issue 769 owner's yes.
 
-- The agents that have no `tools:` list carry `disallowedTools: Artifact, ArtifactComments, ArtifactData`, in `src/superclaude/agents/` and in `plugins/superclaude/agents/` (which has no copy of `debate-orchestrator` or `merge-executor`). No other agent may carry all three. The test names them, for example `python-expert`, `pm-agent` and `technical-writer`.
+- The agents that have no `tools:` list carry `disallowedTools: Artifact, ArtifactComments, ArtifactData`, in `src/superclaude/agents/`. No other agent may carry all three. The test names them, for example `python-expert`, `pm-agent` and `technical-writer`.
 - `omitClaudeMd: true` belongs only on the three agents in the table above, and each of the three keeps its `## Repo Rules (IronClaude)` block in the body.
 - No agent carries `memory: project`, and `rf-qa` and `rf-qa-qualitative` do not list the `Skill` tool.
 
@@ -631,7 +630,7 @@ Five skills do not follow it. They are listed here so you do not copy them by ac
 | Folder | Frontmatter `name` | What differs |
 |--------|--------------------|--------------|
 | `ccsession-tag` | `ccsession-tag` | Retired. Its frontmatter sets `user-invocable: false` and `disable-model-invocation: true`, so nobody can start it. |
-| `confidence-check` | `Confidence Check` | A stand-alone check that Claude picks from its description. The name has capital letters and a space. |
+| `confidence-check` | `confidence-check` | A stand-alone check that Claude picks from its description. The name has no `sc:` prefix. |
 | `sc-bare-review` | `sc-bare-review` | Delegate-only, with no slash command. The name has no colon and no `-protocol` ending. |
 | `sc-crash-recovery` | `sc-crash-recovery` | A stand-alone skill that Claude picks from its description. No colon, no `-protocol` ending. |
 | `sc-recommend` | `sc-recommend` | No colon and no `-protocol` ending. Its command `recommend` activates it with `> Skill sc-recommend`, which matches the `name`. |
@@ -924,7 +923,7 @@ A command accepts `--unattended` only when its file has an `## Unattended mode` 
 
 #### Deciding whether a new command can be a worker
 
-- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1, Terms): `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`. These commands are never dispatched as workers and get no `--unattended` mode. `/sc:pr-submit` is on the list too while decision D3 keeps it off workers, and the contract's one kind of exception is a governed work agent (Terms, "Governed work agent"), which runs `/sc:pr-submit --monitor 3` in its own session.
+- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1, Terms): `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-pipeline`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`. These commands are never dispatched as workers and get no `--unattended` mode. `/sc:pr-submit` is on the list too while decision D3 keeps it off workers, and the contract's one kind of exception is a governed work agent (Terms, "Governed work agent"), which runs `/sc:pr-submit --monitor 3` in its own session.
 - The list changes only when the coordinator-only command set or decision D3 changes, never per phase (Terms, "Never-as-worker list").
 - Adding a command to the list is a maintainer edit of `src/superclaude/core/WORKER-CONTRACT.md` and of `NEVER_AS_WORKER` in `tests/skills/test_worker_contract.py`, plus the list line above, which a test in `tests/docs/test_post_release_docs.py` keeps equal to the contract.
 - Any other command gets `--unattended` only after each of its gates has an unattended resolution (WC-2).
@@ -983,8 +982,6 @@ src/superclaude/
 
 The `.claude/` copies are output. Git ignores them apart from `.claude/settings.json` and a few cache files, and a pre-commit hook named `block-claude-generated-mirrors` rejects staged files under `.claude/skills`, `.claude/agents`, `.claude/commands`, `.claude/hooks` and `.claude/templates`. Make the lasting change in `src/superclaude/`.
 
-`plugins/superclaude/` is a separate, hand-kept, partial copy for plugin installs. Neither `make sync-dev` nor `make verify-sync` touches it. [The plugin mirror page](plugin-mirror.md) says what it holds, which files a test ties to the source and what to do after you change a source primitive. This guide keeps no plugin file counts.
-
 ### 8.2 Sync Workflow
 
 After you edit under `src/superclaude/`, copy the change to `.claude/` and check that the two sides agree:
@@ -1036,7 +1033,7 @@ Run `make verify-sync` before you commit. CI runs `make sync-dev` and then `make
 
    Put the printed hash into the table `_BODY_SHA256` in `tests/agents/test_agent_frontmatter_policy.py` as the row for the new agent. The failure messages of that file say that a change needs the issue 769 owner's yes before the pin is refreshed, so ask for it before you add a row for a real agent.
 
-5. **For a command, register it in the routing guide.** Add it to `src/superclaude/core/HOW-WE-WORK.md`: to the row of the job that uses it, to a new job row, or to the "Other commands" table. [Section 3.6](#36-registering-a-new-command) gives the steps, including the `_OTHER_COMMANDS` and `_POST_REFRESH_ADDITIONS` sets in the tests, the plugin copy of the guide, the level-table copy and the tests that check them. `/sc:help` needs no entry. A skill or an agent needs no entry in that guide, and the installer finds commands, skills and agents by scanning the source folders, so there is no list of them to edit.
+5. **For a command, register it in the routing guide.** Add it to `src/superclaude/core/HOW-WE-WORK.md`: to the row of the job that uses it, to a new job row, or to the "Other commands" table. [Section 3.6](#36-registering-a-new-command) gives the steps, including the `_OTHER_COMMANDS` and `_POST_REFRESH_ADDITIONS` sets in the tests, the level-table copy and the tests that check them. `/sc:help` needs no entry. A skill or an agent needs no entry in that guide, and the installer finds commands, skills and agents by scanning the source folders, so there is no list of them to edit.
 
 6. **Sync and verify.**
 
@@ -1047,7 +1044,7 @@ Run `make verify-sync` before you commit. CI runs `make sync-dev` and then `make
 
 7. **Try it in Claude Code.** Invoke the command, skill or agent with the arguments its file documents. Check that it does what it says, that a missing or wrong argument is handled, and that it does not do what its boundaries say it will not do. [Section 2.4](#24-sync-and-test) shows the sequence on a small example.
 
-8. **Run the checks.** The second line below runs a chosen set of test folders and files. `make test` runs the whole suite (`uv run pytest`).
+8. **Run the checks.** The second line below runs a chosen set of test folders and files. `make test` runs the whole suite (a parallel step, then the serial-only files).
 
    ```bash plain
    make lint
@@ -1055,9 +1052,7 @@ Run `make verify-sync` before you commit. CI runs `make sync-dev` and then `make
    make test
    ```
 
-9. **Check the plugin copy.** A new file has no twin under `plugins/superclaude/`. Copy a new command there only when `src/superclaude/commands/README.md` lists it. When you change a file that does have a twin, follow "When you change a source primitive" on [the plugin mirror page](plugin-mirror.md#when-you-change-a-source-primitive).
-
-10. **Commit.** Stage the files under `src/superclaude/` and the test files you changed, never a `.claude/` copy. Write the message in Conventional Commits form, for example `feat: add /sc:my-command with its skill`.
+9. **Commit.** Stage the files under `src/superclaude/` and the test files you changed, never a `.claude/` copy. Write the message in Conventional Commits form, for example `feat: add /sc:my-command with its skill`.
 
 ### 8.4 Keeping this guide correct
 
@@ -1069,16 +1064,16 @@ Two kinds of test keep the repository and this guide true. Tests on the primitiv
 |---|---|---|
 | `tests/skills/test_worker_contract.py` | The worker contract text; which commands have an `## Unattended mode` section (the keys of `UNATTENDED_EXPECT`); the commands that are never dispatched as workers (`NEVER_AS_WORKER`); and an audit of every skill, command and agent file for `git add`, `commit`, `push`, `merge`, `stash`, `update-ref`, `worktree add` and `worktree remove`, and for every `gh pr` and `gh api` line, reads included (`WRITE_VERB_CLASSIFICATION`). | You add or remove an `## Unattended mode` section. You add, edit or remove a line of that kind in a skill, command or agent file: an entry is keyed by file, verb and the exact line, so editing the line makes its entry stale and fails `test_classification_table_has_no_stale_entries`. You change a contract rule. |
 | `tests/agents/test_agent_frontmatter_policy.py` | Which agents carry the three Artifact tools in `disallowedTools` (the test names the set, so a new agent must not carry all three there); `omitClaudeMd: true` only on three validators; no `memory: project`; no `Skill` tool on `rf-qa` and `rf-qa-qualitative`; and one sha256 body pin per agent file (`_BODY_SHA256`). | You add an agent (add its pin) or edit an agent body (refresh its pin). The failure messages say the change needs the issue 769 owner's yes. |
-| `tests/skills/test_model_alias_policy.py` | Which `model:` values a file may carry (a skill or command: `opus`, `sonnet`, `haiku` or `inherit`; an agent also a ccsession tier id or a gateway model id, with exact values pinned for a few agents); a `model:` line in every agent file; the same `model:` line in each plugin agent copy as in its source; an `effort:` the named model accepts; tier and gateway ids only in allowed folders. | You add an agent, or change a `model:` or `effort:` line or a model name in a primitive. |
+| `tests/skills/test_model_alias_policy.py` | Which `model:` values a file may carry (a skill or command: `opus`, `sonnet`, `haiku` or `inherit`; an agent also a ccsession tier id or a gateway model id, with exact values pinned for a few agents); a `model:` line in every agent file; an `effort:` the named model accepts; tier and gateway ids only in allowed folders. | You add an agent, or change a `model:` or `effort:` line or a model name in a primitive. |
 | `tests/recommend/test_routing_refresh.py` | The shipped command files match a frozen list of commands, apart from the names in `_POST_REFRESH_ADDITIONS` and `_POST_REFRESH_REMOVALS`. | You add, rename or remove a command. |
 | `tests/commands/test_frontmatter_delimiters.py` | Every distributable command file opens with a `---` line. | You add a command. |
 | `tests/core/test_how_we_work_routing_table.py` | The marker blocks and tables of `src/superclaude/core/HOW-WE-WORK.md`: each command, skill and flag a row names exists, and the "Other commands" table equals the `_OTHER_COMMANDS` set. | You register a command or change a row ([section 3.6](#36-registering-a-new-command)). |
 | `tests/core/test_claude_md_routing_block.py` | The level table in `src/superclaude/core/CLAUDE.md` is byte-equal to the one in `src/superclaude/core/HOW-WE-WORK.md`, and `BASH_INSPECTION_POLICY.md` is the only `@` import. | You edit the level table. |
-| `tests/commands/test_routing_plugin_parity.py` | The plugin copy of the `sc-recommend` skill equals the source plus a byte copy of the routing guide, and `help`, `recommend`, `workflow`, `implement` and `git` are byte copies in `plugins/superclaude/commands/`. | You edit the routing guide, the `sc-recommend` skill or one of those five commands. |
+| `tests/commands/test_routing_plugin_parity.py` | The `sc-recommend` skill folder holds no copy of the routing guide. | You edit the `sc-recommend` skill. |
 | `tests/skills/test_primitive_dual_surface_lookup.py` | At the sites it lists, a lookup of an installed skill or agent names both the `~/.claude/` copy and the project `.claude/` copy. | You edit one of those lookups or write a new lookup of the same kind ([section 1.5](#15-path-rules-for-primitives)). |
 | `tests/skills/test_mcp_proxy_names.py` | A line that names the direct Auggie search tool also names its `mcp__litellm__` proxy twin, and a `tools:` or `allowed-tools:` line that lists a direct Tavily tool also lists its proxy twin. | You add an MCP tool to a primitive's tool list. |
 | `tests/agents/test_tavily_tool_parity.py` | In an agent or skill file that has a `tools:` or `allowed-tools:` line, a Tavily tool named in full in the text is declared in the frontmatter, and a file that names any declares exactly the ones it names. | You add or remove a Tavily tool in an agent or skill. |
-| `tests/skills/test_release_testing_baselines.py` | The plugin files that differ from their `src/superclaude/` twin are the ones listed in `docs/testing/release/plugin-drift.md`. | You change a plugin file, or a source file that has a plugin twin. |
+| `tests/skills/test_release_testing_baselines.py` | Every `gh` call in a shipped script, command or skill names the repo, apart from what `docs/testing/release/a6-baseline.md` lists. | You add or change a `gh` call. |
 | `tests/docs/test_post_release_docs.py` | The `test_guide_` block, which checks this guide, and tests of the changelog entries and user guide text for `/sc:post-release` and `/sc:release-prep`. | You change this guide or a convention it teaches (see below). |
 
 **The `test_guide_` block.** It is every function named `test_guide_...` in `tests/docs/test_post_release_docs.py`, so `-k test_guide_` selects it. It reads this guide and the source files, and checks that:
@@ -1088,7 +1083,7 @@ Two kinds of test keep the repository and this guide true. Tests on the primitiv
 - running text holds no count of source files, no release tag or version fact base, no old size range and none of the old wrong sentences;
 - every fenced block that starts with `---` has a label, an example of an installed primitive never contains `src/superclaude/`, an agent example states a `model:` line, a command example carries the `## Activation` block and invokes a skill example of the same name, the frontmatter in examples parses, a skill example uses the `sc:<name>-protocol` name (a short list of named exceptions aside), section 10 copies no frontmatter, and the `complexity`, `mcp-servers` and `category` values in a command example occur in a real command;
 - the section on skills names `disallowed-tools` and links the Claude Code skills page;
-- every inline code path in running text that starts with `src/superclaude/`, `tests/`, `docs/` or `plugins/` exists in the repository (a path with `<`, `>`, `*`, `{`, `}` or `...` is skipped).
+- every inline code path in running text that starts with `src/superclaude/`, `tests/` or `docs/` exists in the repository (a path with `<`, `>`, `*`, `{`, `}` or `...` is skipped).
 
 A failure prints the heading, the line number and the matched text of each hit, in the form `line 812 under ### 9.1 Command Design: the text`. Run the block with:
 
@@ -1111,28 +1106,12 @@ A new test in the block is named `test_guide_...` and reads the guide through `_
 
 **When to update the guide.** Change the guide in the same commit as the change that makes a statement in it false. That is the case when you:
 
-- rename, move or delete a file the guide names by path (`test_guide_inline_repo_paths_exist` checks only inline paths in running text that start with `src/superclaude/`, `tests/`, `docs/` or `plugins/`);
+- rename, move or delete a file the guide names by path (`test_guide_inline_repo_paths_exist` checks only inline paths in running text that start with `src/superclaude/`, `tests/` or `docs/`);
 - change the commands that the worker contract lists as never dispatched as workers (the guide's line must match);
 - change a `complexity`, `mcp-servers` or `category` value that an example uses (`test_guide_example_values_exist_in_real_commands` fails only when no real command still holds the value);
 - change a convention the guide teaches: the Activation block, a registration step, a make target, a test named above or a worker rule it cites by id.
 
 Update the ledger row of each changed statement in the same commit. A pre-commit hook runs markdownlint with `--fix` on Markdown files, this guide included; its rules are in `.markdownlint.json`.
-
-### 8.5 Plugin Build Workflow (Future)
-
-The plugin build targets exist, but as the script is written today the build cannot run. Read this before you rely on them.
-
-- `make build-plugin` runs `scripts/build_superclaude_plugin.py`. It copies the folders `agents`, `commands`, `hooks`, `rules`, `scripts` and `skills` from `plugins/superclaude/` into `dist/plugins/superclaude/` and then fills in manifest templates. Its input is the hand-kept plugin copy, not `src/superclaude/`, so a change in `src/superclaude/` reaches a build only after someone copies it to `plugins/superclaude/` ([plugin mirror page](plugin-mirror.md)).
-- The script reads three files from the `manifest` folder of `plugins/superclaude/`, listed below: the first before it copies anything, the other two when it renders the manifests. That folder does not exist in this checkout, so the build stops at its first read.
-- `make sync-plugin-repo` runs `make build-plugin` first. It then copies the built `agents`, `commands`, `hooks`, `scripts`, `skills` and `.claude-plugin` folders with `rsync -a --delete` into the folder named by `PLUGIN_REPO`, which defaults to `../SuperClaude_Plugin` and must already exist. `--delete` removes files in the target that the build does not hold, so do not edit that repository by hand.
-
-```text plain
-plugins/superclaude/manifest/metadata.json
-plugins/superclaude/manifest/plugin.template.json
-plugins/superclaude/manifest/marketplace.template.json
-```
-
-Until the build runs, treat the plugin as a hand-maintained copy: edit `src/superclaude/` first, then copy to `plugins/superclaude/` as the plugin mirror page says.
 
 ---
 
@@ -1150,7 +1129,7 @@ Every tip in this section rests on a real file, a test or the Claude Code docume
 - Copy the frontmatter values for `category`, `complexity`, `mcp-servers` and `personas` from a neighbouring command of the same kind. The repository keeps no closed list of values ([section 3.1](#31-anatomy-of-a-command-file)).
 - Start from the closest archetype ([section 3.2](#32-command-archetypes)).
 - When a skill holds the protocol, give the command an `## Activation` section that loads the skill, and let the skill carry the steps. `src/superclaude/commands/brainstorm.md` does this.
-- Register the new command in the routing guide `src/superclaude/core/HOW-WE-WORK.md`, as step 4 of `src/superclaude/commands/README.md` says, and follow the steps of [section 3.6](#36-registering-a-new-command).
+- Register the new command in the routing guide `src/superclaude/core/HOW-WE-WORK.md`, as step 3 of `src/superclaude/commands/README.md` says, and follow the steps of [section 3.6](#36-registering-a-new-command).
 - After you edit a command, run `make sync-dev` and then `make verify-sync` (step 2 of `src/superclaude/commands/README.md`).
 - Decide worker eligibility up front ([section 7.7](#77-orca-orchestration-commands-as-workers)).
 - When the command accepts `--unattended`, list each gate's resolution, the report file and the report directory flag in `## Unattended mode`, and point to `~/.claude/WORKER-CONTRACT.md` (WC-2, [section 7.7](#77-orca-orchestration-commands-as-workers)). The test `test_unattended_sections_match_the_listed_commands` in `tests/skills/test_worker_contract.py` checks which commands carry that section.
@@ -1158,7 +1137,7 @@ Every tip in this section rests on a real file, a test or the Claude Code docume
 **Do not**:
 
 - Make one command do several jobs. `src/superclaude/core/PRINCIPLES.md` says "Each component has one reason to change".
-- Write a path under `src/superclaude/` into a command to point at another primitive. Installed commands run in other projects where that folder does not exist, so use the installed path and accept the project `.claude/` copy ([section 1.5](#15-path-rules-for-primitives)). Step 6 of `src/superclaude/commands/README.md` states this rule.
+- Write a path under `src/superclaude/` into a command to point at another primitive. Installed commands run in other projects where that folder does not exist, so use the installed path and accept the project `.claude/` copy ([section 1.5](#15-path-rules-for-primitives)). Step 5 of `src/superclaude/commands/README.md` states this rule.
 - Call Orca from a command that runs as a worker: those commands contain no Orca calls (the contract's opening), and WC-8 bars `worker-start`, `dispatch` and `task-create` ([section 7.7](#77-orca-orchestration-commands-as-workers)).
 - Copy shared contract rules into the command; point to `~/.claude/WORKER-CONTRACT.md` instead ([section 7.7](#77-orca-orchestration-commands-as-workers)).
 - Leave an outward default on under `--unattended` (WC-9, [section 7.7](#77-orca-orchestration-commands-as-workers)).
@@ -1245,7 +1224,7 @@ Read the rows as three habits. A STOP names the wave where it happens and gives 
 
 ## 10. Complete Examples
 
-This section does not copy files. Each example is a table of pointers: the first column is a real file, the second says what to read in it, and the third says why the row is there, in most rows by naming a rule of this guide. The pointers assume a checkout close to the revision of this guide. In a much older or newer checkout a file may have moved or changed, so when a line range does not match, search the file for what the second column describes. Every path in the first column exists in the repository today. The guide test `test_guide_inline_repo_paths_exist` fails when an inline path that starts with `src/superclaude/`, `tests/`, `docs/` or `plugins/` does not exist. No table copies a file's whole frontmatter; a row gives the line numbers and says what is on them.
+This section does not copy files. Each example is a table of pointers: the first column is a real file, the second says what to read in it, and the third says why the row is there, in most rows by naming a rule of this guide. The pointers assume a checkout close to the revision of this guide. In a much older or newer checkout a file may have moved or changed, so when a line range does not match, search the file for what the second column describes. Every path in the first column exists in the repository today. The guide test `test_guide_inline_repo_paths_exist` fails when an inline path that starts with `src/superclaude/`, `tests/` or `docs/` does not exist. No table copies a file's whole frontmatter; a row gives the line numbers and says what is on them.
 
 ### Example 1: Simple Command + Agent (Beginner)
 
@@ -1260,7 +1239,6 @@ This section does not copy files. Each example is a table of pointers: the first
 | `src/superclaude/commands/research.md` | Lines 117-127, `## Unattended mode`. It names the report directory flag `--report-dir`, the contract file, and the one gate it resolves for itself (`--strategy planning`). | A command that can run as an Orca worker lists what it resolves for itself ([section 7.7](#77-orca-orchestration-commands-as-workers)). |
 | `src/superclaude/agents/deep-research-agent.md` | Lines 1-30, the frontmatter: `name` equals the file name (line 2), then `description`, `category: analysis` (line 4), a `tools:` list (lines 5-28) and `model: inherit` (line 29). | Every agent file states a `model:` line, and a `tools:` list names the tools the agent may use ([section 4.1](#41-anatomy-of-an-agent-file)). |
 | `src/superclaude/agents/deep-research-agent.md` | Lines 34-40, `## Triggers`, whose first bullet names `/sc:research`, and lines 269-272, `## Boundaries`. | `## Triggers` and `## Boundaries` are headings that recur in real agents ([section 4.1](#41-anatomy-of-an-agent-file)). Pattern 2, Specialist Investigator, names this agent ([section 4.2](#42-agent-patterns)). |
-| `plugins/superclaude/agents/deep-research-agent.md` | Line 5, the `model:` line. It is `inherit`, the same value as line 29 of the source file. | Each plugin copy of an agent carries the same `model:` line as its source ([section 4.1](#41-anatomy-of-an-agent-file)). |
 
 ### Example 2: Medium Command + Skill with Compliance (Intermediate)
 
@@ -1306,9 +1284,9 @@ This section does not copy files. Each example is a table of pointers: the first
 | `src/superclaude/skills/sc-adversarial-protocol/refs/scoring-protocol.md` | Lines 7-321, `## A.1` to `## A.6` and the scoring output format. `SKILL.md` names this file at lines 272, 1673, 1680 and 1747. | The same rule: the scoring method is in the ref, and the main file points at it ([section 5.4](#54-size-and-the-refs-pattern)). |
 | `src/superclaude/skills/sc-adversarial-protocol/refs/debate-protocol.md` | Lines 8-385, the protocol overview, one section per step and the error handling. `SKILL.md` names this file at line 81, to be read before Step 1. | A ref holds one body of detail, and the main file names it and says when to load it ([section 5.4](#54-size-and-the-refs-pattern)). |
 | `src/superclaude/skills/sc-adversarial-protocol/refs/agent-specs.md` | Lines 7-93, the agent spec format. `SKILL.md` names this file at line 488, to be read when parsing `--agents` or starting advocates. | The format itself is described in [section 4.3](#43-agent-spec-format-dynamic-instantiation). |
-| `src/superclaude/agents/debate-orchestrator.md` | Lines 1-7, the frontmatter: no `tools:` list, `disallowedTools: Artifact, ArtifactComments, ArtifactData` (line 5) and `model: inherit` (line 6). Lines 21-23, `## Model Preference`, say in prose that the agent runs on the session's model. The plugin folder has no copy of this agent. | `## Model Preference` is plain text and does not select a model; the `model:` line is what Claude Code and the test read. A test pins `disallowedTools` for agents with no `tools:` list ([section 4.1](#41-anatomy-of-an-agent-file)). Pattern 3, Process Orchestrator ([section 4.2](#42-agent-patterns)). |
+| `src/superclaude/agents/debate-orchestrator.md` | Lines 1-7, the frontmatter: no `tools:` list, `disallowedTools: Artifact, ArtifactComments, ArtifactData` (line 5) and `model: inherit` (line 6). Lines 21-23, `## Model Preference`, say in prose that the agent runs on the session's model. | `## Model Preference` is plain text and does not select a model; the `model:` line is what Claude Code and the test read. A test pins `disallowedTools` for agents with no `tools:` list ([section 4.1](#41-anatomy-of-an-agent-file)). Pattern 3, Process Orchestrator ([section 4.2](#42-agent-patterns)). |
 | `src/superclaude/agents/merge-executor.md` | Lines 1-7, the frontmatter, in the same shape. Line 13 says the debate-orchestrator invokes it in Step 5. Lines 53-57, `## Does NOT`, say it follows the plan as given. | An orchestrating agent hands a plan to an executor agent ([section 4.2](#42-agent-patterns)). |
-| `tests/agents/test_agent_frontmatter_policy.py` | Line 23, the list of agents that must carry `disallowedTools`, which names both agents, and line 52, the two agents that have no plugin copy. | Three of the frontmatter rules of [section 4.1](#41-anatomy-of-an-agent-file) are pinned by this test. |
+| `tests/agents/test_agent_frontmatter_policy.py` | Line 23, the list of agents that must carry `disallowedTools`, which names both agents. | Three of the frontmatter rules of [section 4.1](#41-anatomy-of-an-agent-file) are pinned by this test. |
 
 ---
 
@@ -1593,7 +1571,7 @@ Paths in the source column are relative to the repository root. `src/superclaude
 | Skills | `src/superclaude/skills/<folder>/` | `~/.claude/skills/<folder>/SKILL.md` | `.claude/skills/<folder>/SKILL.md` |
 | Core files | `src/superclaude/core/*.md` | `~/.claude/<FILE>.md` | none |
 | Worker contract | `src/superclaude/core/WORKER-CONTRACT.md` | `~/.claude/WORKER-CONTRACT.md` | none |
-| Hook scripts | `src/superclaude/hooks/scripts/`, and `src/superclaude/scripts/session-init.sh` | `~/.claude/hooks/` | `.claude/hooks/` |
+| Hook scripts | `src/superclaude/hooks/scripts/` | `~/.claude/hooks/` | `.claude/hooks/` |
 | Templates | `src/superclaude/templates/` | `~/.claude/templates/` | `.claude/templates/` |
 
 - The `README.md` in the commands and agents folders is not a command or an agent, and `make sync-dev` does not copy it.

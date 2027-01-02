@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 MARKER = "<!-- sc:issue:create-related -->"
-REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 TIMEOUT = 120
 
 
@@ -38,7 +38,13 @@ def run_gh(args: list[str]) -> tuple[int, str]:
     """The only process start: the GitHub CLI with a list of arguments, no shell."""
     try:
         done = subprocess.run(
-            ["gh", *args], capture_output=True, text=True, timeout=TIMEOUT, check=False
+            ["gh", *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=TIMEOUT,
+            check=False,
         )
     except FileNotFoundError:
         return 127, ""

@@ -57,6 +57,11 @@ _APPEND_SCRIPTS = (
 )
 
 _NUMBER = r"(?:[0-9]+|<N>)"
+_APPEND_HEAD = (
+    "uv run --no-project python (?:"
+    + "|".join(re.escape(s) for s in _APPEND_SCRIPTS)
+    + r") append --criteria \.dev/issues/"
+)
 # The three shapes of a design file (for the append ``--to`` and the design ``--output``).
 # ``<dir>`` is made of letters, digits, ``.``, ``_`` and ``-`` and is neither ``.`` nor ``..``.
 # The placeholder contains a space, so it is matched as a unit and never split on whitespace.
@@ -66,10 +71,17 @@ _DESIGN_FILE = (
     r"|<brainstorm dir>/design-spec\.md"
 )
 
+# The form a launched agent is given: a real issue number and folder, no placeholder.
+# The stage check accepts only this one; ``_APPEND_RE`` also reads the template rows.
+APPEND_STRICT = re.compile(
+    _APPEND_HEAD
+    + r"[0-9]+/criteria\.md --to "
+    + r"'?(?:\.dev/issues/[0-9]+/design-spec\.md"
+    + r"|\.dev/brainstorms/(?!\.{1,2}/)[A-Za-z0-9._-]+/design-spec\.md)'?"
+)
+
 _APPEND_RE = re.compile(
-    r"uv run --no-project python (?:"
-    + "|".join(re.escape(s) for s in _APPEND_SCRIPTS)
-    + r") append --criteria \.dev/issues/"
+    _APPEND_HEAD
     + _NUMBER
     + r"/criteria\.md --to (?:'(?P<quoted>"
     + _DESIGN_FILE

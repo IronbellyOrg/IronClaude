@@ -52,6 +52,7 @@ ISSUE_URL = f"https://github.com/{REPO}/issues/"
 MODEL = "jev-1.14.0"
 LIMIT = 0.23
 TARGET = 20
+GIT_TIMEOUT = 30.0  # seconds
 BATCH = 32
 FILING_TOKENS = 2_000_000  # coordinator order of 2026-12-24; was 1,000,000
 REQUEST_TOKENS = 60_000
@@ -280,17 +281,43 @@ def over_limit(bodies: list[bytes]) -> bool:
 # --- the trial folder, the lock and the count -------------------------------------
 
 
+def _dev_unfetched(path) -> bool:
+    """True when ``path``, as given or with links followed, lies in a ``.dev``
+    submodule that is not fetched (issue 1442)."""
+    for here in (Path(os.path.abspath(path)), Path(os.path.realpath(path))):
+        for folder in (here, *here.parents):
+            modules = folder.parent / ".gitmodules"
+            if (
+                folder.name == ".dev"
+                and not (folder / ".git").exists()
+                and modules.is_file()
+            ):
+                try:
+                    if ".dev" in modules.read_text("utf-8").split():
+                        return True
+                except (OSError, UnicodeDecodeError):
+                    pass
+    return False
+
+
 def store_dir() -> Path | None:
-    """The trial folder of the main checkout, shared by all its worktrees."""
+    """The trial folder of the main checkout, shared by all its worktrees.
+
+    A missing or hanging ``git`` raises: an unread folder is not an empty trial.
+    """
     result = subprocess.run(
         ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=GIT_TIMEOUT,
     )
     common = Path(result.stdout.strip())
     if result.returncode != 0 or common.name != ".git":
         return None
-    return common.parent / ".dev" / "issues" / "1728" / "jev-trial"
+    store = common.parent / ".dev" / "issues" / "1728" / "jev-trial"
+    return None if _dev_unfetched(store) else store
 
 
 @contextmanager

@@ -1,13 +1,13 @@
 # sc-reflect-protocol cost profile
 # ---------------------------------------------------------------------------
-# Mirrors §15 of the merged requirements spec (single source of truth).
+# Mirrors the §15 table of SKILL.md.
 # Consumed PRE-INVOCATION by callers (budget ledgers, CI) to pre-flight
 # budget before invoking reflect. Reflect itself never reads this at runtime.
 #
 # Schema (top-level keys, all REQUIRED):
 #   - cost_profile_version       semver string for downstream consumer pinning
 #   - sync_source                pointer back to the spec section this mirrors
-#   - sync_method                make target that regenerates this file
+#   - sync_method                how this file is updated: edited by hand
 #   - token_to_turn_conversion   load-bearing 1-turn ≈ 1k-claude-tokens anchor
 #   - tiers                      T1 / T2 / T3_added cost bands
 #   - hard_kill_multiplier       abort threshold per sc-brainstorm convention
@@ -20,10 +20,10 @@
 
 cost_profile_version: "1.0.0"
 sync_source: ".dev/brainstorms/sc-reflect-rebuild/merged-requirements.md §15"
-sync_method: "make sync-cost-profile"   # see refs/ops-integration.md
+sync_method: "edited by hand"   # see refs/ops-integration.md
 
 # Token-to-turn conversion (consumed by §4.0 Step 0.9 budget routing).
-# Per spec §15 line 1383: 1 turn ≈ 1k claude-orchestration tokens at band midpoint.
+# Per SKILL.md §15: 1 turn ≈ 1k claude-orchestration tokens at band midpoint.
 token_to_turn_conversion:
   claude_tokens_per_turn: 1000
   notes: "Approximate; fixed for budget-routing arithmetic. Callers MUST NOT recompute. If §15 band midpoints change, §4.0 Step 0.9 anchors MUST be updated in lockstep."
@@ -39,7 +39,7 @@ tiers:
     claude_tokens_max: 8000
     wall_clock_min_seconds: 60
     wall_clock_max_seconds: 180
-    # Turn-budget midpoint per spec §15 line 1383 (1 turn ≈ 1k claude tokens).
+    # Turn-budget midpoint per SKILL.md §15 (1 turn ≈ 1k claude tokens).
     turn_budget_midpoint: 6
     turn_budget_label: "T1-midpoint"
 
@@ -51,7 +51,7 @@ tiers:
     claude_tokens_max: 70000
     wall_clock_min_seconds: 480
     wall_clock_max_seconds: 900
-    # Turn-budget midpoint per spec §15 line 1383 (1 turn ≈ 1k claude tokens).
+    # Turn-budget midpoint per SKILL.md §15 (1 turn ≈ 1k claude tokens).
     turn_budget_midpoint: 52
     turn_budget_label: "T2-midpoint"
 
@@ -62,10 +62,10 @@ tiers:
     claude_tokens_max_delta: 40000
     wall_clock_min_delta_seconds: 300
     wall_clock_max_delta_seconds: 600
-    # Incremental turn budget per spec §15 line 1383.
+    # Incremental turn budget per SKILL.md §15.
     turn_budget_delta: 30
 
-# Hard-kill multiplier per sc-brainstorm convention (spec §15 line 1381).
+# Hard-kill multiplier per sc-brainstorm convention (SKILL.md §15).
 # Callers MUST abort runs that exceed 1.25× the midpoint estimate.
 hard_kill_multiplier: 1.25
 

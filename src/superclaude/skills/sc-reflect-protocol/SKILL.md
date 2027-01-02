@@ -84,7 +84,7 @@ The skill MUST resolve a mode (UC-1 or UC-2) before any wave runs.
 - `--depth quick | standard | deep` — Tier-1-only / Tier-1-then-rubric / force-Tier-2 (see §5)
 - `--tier 1 | 2 | auto` — explicit tier pin (overrides rubric); `auto` is default
 - `--reviewers N` — number of Tier 2 reviewers (2-3; default 3, clamped by `--depth`)
-- `--t2-engine legacy | shadow | panel` — Tier 2 engine for UC-1 (default `panel`; read only at the start of Wave 3 and only when the final tier is 2; see §4.3a). `panel` (the default) runs the shared review panel as the Tier 2 reviewer set; `legacy` (opt-out) runs the Wave 3 rotation of §7.1; any other value STOPs. With `legacy` the panel code is never called.
+- `--t2-engine legacy | shadow | panel` — Tier 2 engine for UC-1 (default `panel`; read only at the start of Wave 3 and only when the final tier is 2; see §4.3a). `panel` (the default) runs the shared review panel as the Tier 2 reviewer set; `legacy` (opt-out) runs the Wave 3 rotation of §7.1; any other value STOPs. With `legacy` the panel code is never called. `--no-escalate`, `--executor-model` and `--t2-engine` are skill-only flags that the command file does not declare.
 - `--output <dir>` — output directory (default `.dev/reflect/<mode>-<slug>-<YYYYMMDDHHMMSS>/`)
 - `--coverage-floor <float>` — optional override of the T1 coverage stop floor (default 0.90; high-safety profile may set to 0.95)
 - `--no-mcp`, `--no-evidence-validator` (debug only; auto-warns), `--remediate` (offer Tier 3: the plan route, `sc:workflow` then `/sc:implement`)
@@ -92,7 +92,7 @@ The skill MUST resolve a mode (UC-1 or UC-2) before any wave runs.
 - `--budget-remaining <int>` *(P5)* — caller-side budget hint (typically the caller's remaining budget). When provided, reflect cross-checks against the §15 cost profile and may auto-degrade tier; emits `budget_forced_tier_downgrade: true` in the contract when this happens. See §4.0 step 0.9.
 - **Promotion gate flags (UC-2 only — see §14.5):**
   - `--no-promote` — suppress Wave 7 promotion. Default is *default-on*: when the §14.5.2 strict gate passes, the validated work-unit folder moves to its `done` destination.
-  - `--promote-anyway` — override `status: partial` gate condition (all other 7 conditions still apply). No effect on `status: failed`.
+  - `--promote-anyway` — override `status: partial` gate condition (all other 8 conditions still apply). No effect on `status: failed`.
   - `--promote-dry-run` — print the `mv` command + gate evaluation; perform no mutation.
   - `--promote-mode auto|task|sprint-release|none` — force a specific promotion adapter or disable selection. Default `auto`.
   - `--promote-resume <checkpoint-path>` — resume an interrupted cross-filesystem promotion from a `promotion-checkpoint.yaml`. See §14.5.5 for partial-state recovery semantics.
@@ -164,8 +164,8 @@ Wave 5:   Synthesis + Evidence-Validator Gate + Report
             5.x Re-read input + verify input_sha256 matches snapshot (Change #10 drift guard)
 Wave 6:   Tier 3 — Remediation Handoff (conditional, opt-in; sc:workflow → /sc:implement)
 Wave 7:   Promotion Mutation (UC-2 only — §14.5 strict gate; default-on, --no-promote to suppress)
-          —— SRP boundary: Waves 0-6 are read-only review (write only to <output>/);
-              Wave 7 is the SOLE wave that mutates repository state outside <output>/.
+          —— SRP boundary: Waves 0-6 are read-only review (write only to <output>/ and the exceptions below);
+              Wave 7 is the SOLE wave that promotes the reviewed work folder (other writes: the exceptions below).
               Architecturally a SIBLING phase to the review waves, not an extension.
             7.1 Resolve adapter (task | sprint-release | none)
             7.2 Re-verify all 9 gate conditions (pre-mutation validation sub-step; NOT a mutation)
@@ -174,13 +174,15 @@ Wave 7:   Promotion Mutation (UC-2 only — §14.5 strict gate; default-on, --no
             7.3.5 Write promotion-checkpoint.yaml (cross-fs only) (forensic pre-write, not mutation of repo)
             7.3.6 Append promotion-log entry with pending=true (pre-mv forensic pre-write)
             7.4 MUTATE: move (source → destination — atomic on same-fs; copy+verify+remove on cross-fs)
-                  — this is the ONLY repository-mutating step in the entire skill
+                  — this is the ONLY step that moves the reviewed work folder (other writes: the exceptions below)
             7.5 SHA-verify moved tree vs pre-move snapshot (post-mutation validation)
             7.6 Flip pending=false + audit row (forensic finalization, not mutation of repo)
             7.7 Update return-contract promotion_* fields (output-dir write only)
 ```
 
-Each wave has explicit entry/exit. Refs are loaded on-demand per wave, never pre-loaded. **The 7-wave count is structurally "6 review waves (0-6, all read-only outside `<output>/`) + 1 mutation wave (7)."** Wave 7's SRP boundary is intentional: every mutation-related concern (atomicity, rollback, partial-state recovery, forensic log) is concentrated in §14.5, NOT distributed across the review waves. Implementations MAY ship Wave 7 as a separate code path with its own entry/exit; reflect's contract guarantees that Waves 0-6 never mutate outside `<output>/` regardless — enforced by L1 (the restricted read-only `reflect-reviewer` agent allowlist) + the Step 0.5e reviewer-isolation snapshot gate (reviewers ground in an isolated `git worktree` snapshot, never the live tree).
+Each wave has explicit entry/exit. Refs are loaded on-demand per wave, never pre-loaded. **The 7-wave count is structurally "6 review waves (0-6, all read-only outside `<output>/` (exceptions: "Writes outside the output folder", section 4)) + 1 mutation wave (7)."** Wave 7's SRP boundary is intentional: every mutation-related concern (atomicity, rollback, partial-state recovery, forensic log) is concentrated in §14.5, NOT distributed across the review waves. Implementations MAY ship Wave 7 as a separate code path with its own entry/exit; reflect's contract guarantees that Waves 0-6 never mutate outside `<output>/` beyond the exceptions below regardless — enforced by L1 (the restricted read-only `reflect-reviewer` agent allowlist) + the Step 0.5e reviewer-isolation snapshot gate (reviewers ground in an isolated `git worktree` snapshot, never the live tree).
+
+**Writes outside the output folder.** These are the exceptions, and every statement that only Wave 7 writes outside `<output>/` includes them: the tracked memory file `docs/memory/reflect/deviation-patterns-{slug}.md`; the ignored memory files under `.superclaude/`; the ignored evidence folder `.dev/evidence/`; the `--report-dir` folder written under `--unattended`; the run log `.dev/reflect/runs.jsonl`; the audit log's fallback `/tmp/sc-reflect-audit-<pid>.log`; the Wave 6 plan package under `.dev/tasks/to-do/`, and the move of a plan package it replaces to `.dev/tasks/archive/`; the test and build caches (`VERIFICATION_ARTIFACT_EXCLUDES`) that the verification run writes into the input tree; and git's own record of the optional reviewer snapshot checkout under the repository's git folder.
 
 ### 4.0 Wave 0 — Detailed step additions
 
@@ -267,11 +269,11 @@ Telemetry `reviewer_isolation` (`disabled` | `snapshot-children-only` | `stopped
 |---------------------|---------|-----------|
 | `N < 5` (strictly below `TurnLedger.minimum_allocation`) | **STOP** with explicit message: `"budget too low for reflect — minimum 5 turns"` | `budget_forced_stop: true` |
 | `5 ≤ N < 6` (inclusive 5, exclusive 6 — i.e., only N=5 in integer arithmetic; the T1-only floor) | Run T1 only with WARN; do NOT escalate to T2 even if rubric requests | `budget_forced_tier_downgrade: true`, `forced_tier: 1` |
-| `6 ≤ N < 52` (inclusive 6 — N=6 enters this band, NOT the previous) | Allow T1; if rubric escalates to T2 and `N < 65` (i.e., 52 × 1.25), downgrade to T1 with WARN | `budget_forced_tier_downgrade: true` *(only if downgrade applied)* |
+| `6 ≤ N < 65` (inclusive 6 — N=6 enters this band, NOT the previous; 65 = 52 × 1.25) | Allow T1; if rubric escalates to T2, downgrade to T1 with WARN | `budget_forced_tier_downgrade: true` *(only if downgrade applied)* |
 | `N ≥ 65` (inclusive — T2-midpoint × 1.25 floor) | No constraint; run as rubric directs | `budget_forced_tier_downgrade: false` |
 | `--budget-remaining` unset | Skip; emit `budget_check_skipped: true` | none |
 
-**Boundary clarifications.** N=5 is the T1-only floor (the second row only; T2 cannot fire at N=5 regardless of rubric). N=6 is the first value that enters the third row. N=52 is the first value at which T2 has no downgrade pressure unless the 1.25× kill threshold (N=65) is also crossed. The `≤` vs `<` operators in this table are the authoritative source for boundary classification. This step runs AFTER step 0.5 — alias-degraded routing takes precedence over budget routing for tier selection, but budget routing can still STOP a degraded T1 path if `N < 5`.
+**Boundary clarifications.** N=5 is the T1-only floor (the second row only; T2 cannot fire at N=5 regardless of rubric). N=6 is the first value that enters the third row. N=65 is the first value at which T2 has no downgrade pressure. The `≤` vs `<` operators in this table are the authoritative source for boundary classification. This step runs AFTER step 0.5 — alias-degraded routing takes precedence over budget routing for tier selection, but budget routing can still STOP a degraded T1 path if `N < 5`.
 
 ### 4.1 Wave 1 — Detailed step additions
 
@@ -330,7 +332,7 @@ The panel is a Tier 2 mechanism and is called only after the **final** tier is 2
 | `--tier 2` | forced T2 | as the row above | D3 applies |
 | `--budget-remaining N`, N < 5 | STOP | No | |
 | N = 5 | T1 forced | No | `budget_forced_tier_downgrade: true` |
-| 6 <= N < 65 | routed by §4.0 step 0.9, third row: allow T1; a rubric escalation to T2 is downgraded to T1 with WARN when N < 65 | No when downgraded | follow step 0.9 as written (its row label stops at N < 52, its text at N < 65); this subsection adds no budget logic |
+| 6 <= N < 65 | routed by §4.0 step 0.9, third row: allow T1; a rubric escalation to T2 is downgraded to T1 with WARN | No when downgraded | follow step 0.9 as written; this subsection adds no budget logic |
 | N >= 65 or unset | as the rubric directs | per the rows above | the panel adds no budget logic |
 | executor class collides with the pool | N=2 floor, then T1 degrade (§7.1) | only if at least 2 distinct eligible classes remain | D3 for pins |
 | `--unattended` | unchanged | per the rows above | |
@@ -371,13 +373,13 @@ The panel is a Tier 2 mechanism and is called only after the **final** tier is 2
 
 **Step 5.0 (sc-adversarial pre-invocation probe and F1/F2/F3 fallback).** Before calling `Skill sc-adversarial-protocol`, probe its existence with a no-op `Skill('sc-adversarial-protocol', args='--help')`. If the probe returns `skill not found`:
 
-- **F1**: retry the probe once after a short backoff.
-- **F2**: on second probe failure, use the highest-calibrated single Tier 2 reviewer verdict as the fallback merged result; mark `merge_method: single-reviewer-fallback`.
+- **F1**: retry once: the probe after a short backoff when the probe failed, or the call with reduced depth when the call returned empty.
+- **F2**: when the F1 retry also fails, use the highest-calibrated single Tier 2 reviewer verdict as the fallback merged result; mark `merge_method: single-reviewer-fallback`.
 - **F3**: route to Tier 3 only if user explicitly opts in (`--remediate`); otherwise surface `adversarial_unavailable: true` and `status: partial`.
 
 The fallback path is **loud, never silent**: every F-step writes to audit.log; the return contract carries `adversarial_unavailable: true`.
 
-**Step 5.1 (write the report draft, hand it to the evidence validator, publish it).** This is the Wave 5 step that writes the report. A helper's Write tool refuses a new Markdown file whose name starts with REPORT, SUMMARY, FINDINGS or ANALYSIS, so the orchestrator writes the report body with Write to `<output>/REPORT.md.draft` and never to the final name. The skeleton is the one in `refs/report-template.md`. It then hands that draft to the `evidence-validator` agent (`report_draft_path=<output>/REPORT.md.draft`, the validator gate of section 11.2), and every later edit of the report goes to the draft. After `return-contract.yaml` and `audit.log` are in `<output>`, a script step creates the final name. When `<output>/panel/manifest.json` exists and its `state` field reads `validated`, publish with the `--report-draft` command of step 10 in section 4.3a (it renames the draft to the final name and records the hashes of the three files). In every other case, including a run that fell back or has no manifest, run `mv <output>/REPORT.md.draft <output>/REPORT.md`, record the manifest state (or `none`) in `audit.log`, and attempt no manifest advance. `report_path` stays the absolute path to `<output>/REPORT.md`, the final report: put it into `return-contract.yaml` before the publish step (the path is known beforehand, and the publish step records the contract's hash), and hand it to the caller once the report is published.
+**Step 5.1 (write the report draft, hand it to the evidence validator, publish it).** This is the Wave 5 step that writes the report. A helper's Write tool refuses a new Markdown file whose name starts with REPORT, SUMMARY, FINDINGS or ANALYSIS, so the orchestrator writes the report body with Write to `<output>/REPORT.md.draft` and never to the final name. The skeleton is the one in `refs/report-template.md`. It then hands that draft to the `evidence-validator` agent (`report_draft_path=<output>/REPORT.md.draft`, the validator gate of section 11.2), and every later edit of the report goes to the draft. For a Tier 2 run under the `shadow` or `panel` engine, also one that fell back to `legacy`, after the evidence validator has returned and before the publish step, the orchestrator adds the `## Findings block` section of `refs/report-template.md` as the last section of the draft. After `return-contract.yaml` and `audit.log` are in `<output>`, a script step creates the final name. When `<output>/panel/manifest.json` exists and its `state` field reads `validated`, publish with the `--report-draft` command of step 10 in section 4.3a (it renames the draft to the final name and records the hashes of the three files). In every other case, including a run that fell back or has no manifest, run `mv <output>/REPORT.md.draft <output>/REPORT.md`, record the manifest state (or `none`) in `audit.log`, and attempt no manifest advance. `report_path` stays the absolute path to `<output>/REPORT.md`, the final report: put it into `return-contract.yaml` before the publish step (the path is known beforehand, and the publish step records the contract's hash), and hand it to the caller once the report is published.
 
 ### 4.6 Wave 6 — Tier-3 remediation handoff (detailed step addition, FR-RV3-MED.3)
 
@@ -385,10 +387,10 @@ The fallback path is **loud, never silent**: every F-step writes to audit.log; t
 
 - no `--remediate` (any depth, including `--depth deep` alone) → no Wave 6 at all.
 - `--remediate` (any depth) → **plan route**: `sc:workflow-protocol` builds the package tasklist `.dev/tasks/to-do/<slug>/<slug>.md`; the user runs `/sc:implement <pkg>/<slug>.md`.
-- headless `claude --print` + `--remediate` → the plan route (the reflect-wrapper auto-fix loop reads `remediation_plan_path` and runs `/sc:implement` on it).
+- headless `claude --print` + `--remediate` → the plan route. The `superclaude reflect run` wrapper gets no plan on its current review route, so it applies nothing and its `--fix` only prints a warning.
 - `--unattended` + `--remediate` (shared rules: `~/.claude/WORKER-CONTRACT.md`) → the headless rule above applies whatever the terminal state (AUTO-FIXABLE registers only, no yes/no prompt).
 
-Wave 6 runs ONLY when `--remediate` is accepted (Tier 3). Acceptance is **interactive** (the yes/no opt-in prompt in `refs/remediation-handoff.md`) OR **headless auto-accept** (FR-9): under non-interactive `claude --print` (no TTY — the reflect-wrapper's launch mode), `--remediate` auto-accepts and authors the corrective tasklist package WITHOUT the yes/no prompt for **AUTO-FIXABLE** registers (solely Drift/Necessary); the headless plan route skips Phases B and C (the wrapper's re-audit is the verification). **HUMAN-REQUIRED** registers (any Regression, or `needs_human_decision: true`) author nothing auto-runnable and emit `remediation_plan_path: null` (see `refs/remediation-handoff.md` "Headless auto-accept under `--print`"). Either way reflect AUTHORS but NEVER runs `/sc:implement` (§"Will Not").
+Wave 6 runs ONLY when `--remediate` is accepted (Tier 3). Acceptance is **interactive** (the yes/no opt-in prompt in `refs/remediation-handoff.md`) OR **headless auto-accept** (FR-9): under non-interactive `claude --print` (no TTY — the reflect-wrapper's launch mode), `--remediate` auto-accepts and authors the corrective tasklist package WITHOUT the yes/no prompt for **AUTO-FIXABLE** registers (solely Drift/Necessary); the headless plan route skips Phases B and C (in the apply loop the wrapper's re-audit would be the verification; that loop does not run today). **HUMAN-REQUIRED** registers (any Regression, or `needs_human_decision: true`) author nothing auto-runnable and emit `remediation_plan_path: null` (see `refs/remediation-handoff.md` "Headless auto-accept under `--print`"). Either way reflect AUTHORS but NEVER runs `/sc:implement` (§"Will Not").
 
 **Plan route — phases (detail in `refs/remediation-handoff.md` "Plan route").** `sc:workflow` cannot read a handoff file, so the state to preserve (Regression/Drift items, `needs_human_decision`, grounding gaps) travels as a plain `## Reflect Verdict State` section in `<output-dir>/remediation-source.md` (no checkbox or numbered-list lines — the `sc:workflow` gate rejects them).
 
@@ -439,14 +441,14 @@ Structural signals from Wave 1B:
 | # | Condition | Decision |
 |---|-----------|----------|
 | 1 | `C ≥ 0.90` AND `S_scope ≤ 5 files` AND `S_domains == 1` AND `S_dev_density ≤ 0.05` AND `coverage_pct ≥ <coverage-floor>` AND NOT `coverage_undefined` AND NOT `coverage_degraded` AND NOT `surface_unreached` AND NOT `reachability_unreachable` | **STOP at T1** — high confidence, narrow scope, single domain, near-zero ambiguity |
-| 2 | `C ≥ 0.85` AND `S_scope ≤ 10 files` AND `S_domains ≤ 2` AND `S_dev_density ≤ 0.10` AND NOT `coverage_degraded` AND NOT `surface_unreached` AND NOT `reachability_unreachable` | STOP at T1 with WARN if `S_dev_density > 0.05` |
+| 2 | `C ≥ 0.85` AND `S_scope ≤ 10 files` AND `S_domains ≤ 2` AND `S_dev_density ≤ 0.10` AND NOT `coverage_degraded` AND NOT `surface_unreached` AND NOT `reachability_unreachable` | STOP at T1 with WARN if `S_dev_density > 0.05`; WARN if `coverage_pct < <coverage-floor>` |
 | 3 | UC-2 AND any single hunk classified as `Regression` candidate by Wave 1 | **ESCALATE** (regression must be debated by ≥2 reviewers; structural mechanism, not a confidence question) |
 | 3a | UC-2 AND a Reuse-Miss at rung L3 mapped to Drift or Regression (§10.8) | **ESCALATE** (a shipped high-confidence duplicate is debated by ≥2 reviewers — same asymmetric-cost logic as rule 3 Regression) |
 | 4 | `S_domains ≥ 3` | ESCALATE (multi-domain reflection cannot be reliably done by a single reviewer card) |
 | 5 | `S_dev_density > 0.20` | ESCALATE (too many unmapped artifacts for a single-pass verdict) |
 | 6 | `C < 0.85` | ESCALATE |
-| 7 | `--strategy enterprise` set on caller | ESCALATE (enterprise default per sc-brainstorm convention) |
-| 8 | Default | STOP at T1 |
+| 7 | Caller's strategy setting is `enterprise` | ESCALATE (enterprise default per sc-brainstorm convention) |
+| 8 | Default | STOP at T1; WARN if `coverage_pct < <coverage-floor>`, and WARN naming the missed file count (`S_scope`) or unmapped share (`S_dev_density`) limit |
 
 Default `<coverage-floor>` is **0.90**. `--coverage-floor 0.95` is an optional high-safety override.
 
@@ -653,6 +655,8 @@ Every reusable agent is mapped to a wave; no agent is duplicated inline.
 
 Reviewers are heterogeneous by model class, with persona supplied via the per-reviewer brief, to maximise representational diversity (Wisdom of Silicon Crowd, LLM-TOPLA). **All reviewers are spawned as the fixed read-only `reflect-reviewer` agent-type** (so each inherits the L1 read-only allowlist and cannot mutate the repo under audit); the **Persona rotation** column below is the brief-supplied lens, NOT a distinct all-tools persona agent-type. Reviewer counts are clamped by the §4 Wave 0 alias-routing table.
 
+**Definition check (before any `reflect-reviewer` starts).** Agents resolve by name and a project copy wins, so the checkout under review could replace the reviewer. From the session folder run `uv run --no-project --no-config ~/.claude/skills/sc-reflect-protocol/scripts/check_reviewer.py`, with each folder added to the session (`--add-dir`) as an argument. Never run a copy from the project, which the checkout can replace. Only exit 0 passes. On any other exit start no reviewer and do not review in its place: `status: failed`, and print the command output.
+
 **Executor-class exclusion rule (anti-self-confirmation, structural).** The *executor* (the agent whose work is under review) MUST NOT appear in the reviewer pool. Reflect resolves the executor's model class at Wave 0 step 0.5b (a new sub-step inserted between alias resolution and reviewer composition) from `--executor-model <class>` flag, the `EXECUTOR_MODEL_CLASS` env var, or — if neither is set — from the most-recent commit-author hint in the task log (heuristic; emit `executor_class_source: flag | env | log-heuristic | unknown` to telemetry). When the executor's class is in the candidate rotation, it is **removed** from the rotation; if removal drops reviewer count below the gate floor (N=2 minimum for T2), reflect emits `executor_exclusion_degraded: true` and degrades to T1 with WARN: `"executor class collides with reviewer pool; N=2 floor cannot be satisfied with disjoint set."` This rule extends the §11.3 disjoint-set principle (calibrator class disjoint from reviewer classes) to also separate **executor class from reviewer classes** — the three classes (executor, reviewers, calibrator) form a partition where collisions weaken the structural anti-self-confirmation guarantee.
 
 When `executor_class_source == unknown` (no flag, no env var, no log hint), reflect proceeds with the standard rotation and emits `executor_class_resolved: false` + WARN: `"executor class not resolved — anti-self-confirmation guarantee weakened; pass --executor-model to enforce."` This is fail-open by design: missing executor identity is not a STOP condition, but the weakened guarantee is logged loudly.
@@ -661,7 +665,7 @@ When `executor_class_source == unknown` (no flag, no env var, no log hint), refl
 |----------------|----------------|------------------|
 | 2 (`--reviewers 2`) | sonnet, haiku | analyzer, qa |
 | 3 (default) | sonnet, haiku, (qwen \| kimi \| deepseek if alias available; else opus) | analyzer, qa, refactorer |
-| 3 with `--strategy enterprise` | sonnet, haiku, opus | analyzer, qa, architect |
+| 3 with the caller's strategy set to `enterprise` | sonnet, haiku, opus | analyzer, qa, architect |
 
 Post-removal: if the executor is `sonnet`, the N=3 default rotation becomes `haiku, (qwen|kimi|deepseek|opus)` and reflect adds the next-available class from the resolved alias set to restore N=3, or degrades to N=2 if no replacement is available. The N=2 minimum is hard — below it, T2 cannot fire.
 
@@ -703,16 +707,16 @@ Skill sc-adversarial-protocol with \
 
 Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) the call passes `--unattended --output <report-dir>/nested/adversarial-<n>/` in place of `--output <output>/adversarial/` (`<n>` counts from 1 and is never reused), the nested contract is listed in `artifacts`, also when the call failed, and the EV-1 on-disk check below reads the `adversarial/` child that contract's `artifacts_dir` names instead of `<output>/adversarial/`.
 
-Empty-response / partial-parse / missing-file guards apply per `sc-brainstorm-protocol/SKILL.md:280-285` — no synthetic 0.5 fallback; FAIL if response is unparseable or merged_output_path file does not exist on disk. Convergence routing: ≥0.75 PASS, ≥0.60 PARTIAL, <0.60 FAIL.
+Empty-response / partial-parse / missing-file guards apply per the guards in the "Wave 3 — Adversarial Delegation" section of `sc-brainstorm-protocol/SKILL.md` — no synthetic 0.5 fallback; FAIL if response is unparseable or merged_output_path file does not exist on disk. Convergence routing: ≥0.75 PASS, ≥0.60 PARTIAL, <0.60 FAIL.
 
-**Consumer-side field-name remap (`artifacts_dir` → `adversarial_artifacts_dir`).** When reflect Wave 4 consumes sc-adversarial-protocol's output, the producer emits its result-directory path under the field name `artifacts_dir` (sourced from `sc-adversarial-protocol/SKILL.md:435,453,2097`). Reflect's own return contract, however, exposes that same path under the field name `adversarial_artifacts_dir` (per §9.1 stable contract). Reflect MUST perform a mechanical key-rename at the parse boundary: read `artifacts_dir` from the sc-adversarial JSON, then write `adversarial_artifacts_dir` into the merged return contract. This is a concrete consumer-side remap, NOT an open question or a producer-side rename request — sc-adversarial's emitted field name is the source-of-truth and reflect adapts to it.
+**Consumer-side field-name remap (`artifacts_dir` → `adversarial_artifacts_dir`).** When reflect Wave 4 consumes sc-adversarial-protocol's output, the producer emits its result-directory path under the field name `artifacts_dir` (sourced from the "Return Contract (MANDATORY)" section of `sc-adversarial-protocol/SKILL.md`). Reflect's own return contract, however, exposes that same path under the field name `adversarial_artifacts_dir` (per §9.1 stable contract). Reflect MUST perform a mechanical key-rename at the parse boundary: read `artifacts_dir` from the sc-adversarial JSON, then write `adversarial_artifacts_dir` into the merged return contract. This is a concrete consumer-side remap, NOT an open question or a producer-side rename request — sc-adversarial's emitted field name is the source-of-truth and reflect adapts to it.
 
-**Null `convergence_score` handling (F3 path / adversarial-unavailable).** When `adversarial_unavailable: true` (Wave 5 step 5.0 F3 path), `convergence_score: null` enters the return contract. Downstream consumers (sc-troubleshoot, task) and the §14.5.2 promotion gate MUST treat `null` as a distinct state, NOT silently route as `< 0.60` or `≥ 0.75`:
+**Null `adversarial_convergence_score` handling (F3 path / adversarial-unavailable).** When `adversarial_unavailable: true` (Wave 5 step 5.0 F3 path), `adversarial_convergence_score: null` enters the return contract. Downstream consumers (sc-troubleshoot, task) and the §14.5.2 promotion gate MUST treat `null` as a distinct state, NOT silently route as `< 0.60` or `≥ 0.75`:
 
-- The contract requires consumers to route on `merge_method` FIRST: if `merge_method == single-reviewer-fallback`, treat `convergence_score` as inapplicable and use the single-reviewer verdict's calibrated confidence as the routing input instead.
+- The contract requires consumers to route on `merge_method` FIRST: if `merge_method == single-reviewer-fallback`, treat `adversarial_convergence_score` as inapplicable and use the single-reviewer verdict's calibrated confidence as the routing input instead.
 - A null comparison (`null < 0.60`, `null ≥ 0.75`, etc.) is undefined behavior — implementations MUST guard against it explicitly.
-- For the promotion gate: per §14.5.2 condition 9, `tier_reached == 2 AND convergence_score == null` blocks promotion regardless of other conditions. A Tier 2 run with no merged adversarial verdict cannot promote.
-- For non-promotion routing (e.g., a caller's status routing): null `convergence_score` translates to `status: partial` AND `next_action: halt-phase-for-review`. Consumers MUST NOT route a null as a default-PASS or default-FAIL.
+- For the promotion gate: per §14.5.2 condition 9, `tier_reached == 2 AND adversarial_convergence_score == null` blocks promotion regardless of other conditions. A Tier 2 run with no merged adversarial verdict cannot promote.
+- For non-promotion routing (e.g., a caller's status routing): null `adversarial_convergence_score` translates to `status: partial` AND `next_action: halt-phase-for-review`. Consumers MUST NOT route a null as a default-PASS or default-FAIL.
 
 **Wave 4 runtime exit STOP (ORCHESTRATOR-VERIFIES-ON-DISK) [EV-1].** This applies ONLY when Wave 4 runs (Tier 2; Tier-1 runs have no Wave 4 and no `adversarial/` dir, so the STOP does not apply to them). When Wave 4 runs, it is NOT complete until EITHER (a) the orchestrator reads disk (Glob/Bash, NOT a self-written field) and confirms `<output>/adversarial/merged-verdict.yaml` exists with `merge_method: adversarial` AND `<output>/reviewer-cards/` holds at least the resolved `--reviewers` count of blind-calibrated cards (minimum 2 per the §7.1 N=2 T2 floor, one card per reviewer), OR (b) a loud fallback legitimately fired and is corroborated on disk: `adversarial_unavailable: true` is set AND an audit.log F-step entry records the F2/F3 path (and `merge_method == single-reviewer-fallback` when the F2 path was taken). (RATIONALE: a real adversarial merge writes `merged-verdict.yaml` plus one calibrated card per reviewer; a raw file-count threshold is NOT used because a genuine merge legitimately writes only ~3 files into `adversarial/` -- the load-bearing evidence is the merged verdict + per-reviewer cards, not a fixed count.) The STOP catches the failure mode where a Wave-4 adversarial-merge attempt is reported complete but neither (a) the real merge artifacts are on disk nor (b) a corroborated loud fallback fired: that state is MALFORMED. On MALFORMED, do NOT advance past Wave 4 as if a merge succeeded AND do NOT halt-and-end: write a MALFORMED audit.log row and REMEDIATE -- re-run Wave 3-4 up to 2 additional times, or route to the loud F2/F3 fallback; HALT only if it remains MALFORMED after those bounded retries. (This STOP does NOT block the legitimate fallback path; it blocks silently treating an empty `adversarial/` dir, a missing `merged-verdict.yaml`, an illegal `merge_method`, or fewer reviewer-cards than reviewers as a successful merge.) The §12 eval-matrix detector (in the testability map) stays as belt-and-suspenders; this exit condition is the runtime gate.
 
@@ -725,6 +729,8 @@ Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) the worker f
 Two-block contract: stable + telemetry. Written to `<output>/return-contract.yaml` AND returned inline. (See `refs/report-template.md` for the human-facing REPORT.md skeleton that renders these fields.)
 
 ### 9.1 Stable contract (contract_version: 1.9.0)
+
+The wrapper's automatic fix named in the `remediation_plan_path` comment below does not run on the current review route: `superclaude reflect run --fix` only prints a warning.
 
 ```yaml
 contract_version: "1.9.0"   # #323: the change-summary corroboration field was removed (no consumer read it); the other fields keep their names. 1.9.0 ADDITIVE ONLY: +finding_counts ({blocking, label_high, medium, note}); 1.8.0 ADDITIVE ONLY: +remediation_plan_path (plan-route sibling of remediation_task_path); 1.4.0 added remediation_task_path (FR-8); 1.5.0 (D13) ADDITIVE ONLY: +coverage_pct_union, +coverage_degraded, +unmapped_requirements_union; coverage_pct and unmapped_requirements keep parsed-only semantics; 1.7.x runtime/semantic hardening: EV-1 Wave-4 ORCHESTRATOR-VERIFIES-ON-DISK merge gate + EV-2 merge_method legal-values guard (no stable-field change); 1.6.0 (FR-RSR) ADDITIVE ONLY: +runtime_surface_* (6 fields); 1.7.0 (FR-RH1) ADDITIVE ONLY: +reachability_* fields
@@ -898,6 +904,8 @@ promotion_pending: bool                        # true between pre-write (7.3.6) 
 
 Each flag has a one-line semantics description in `refs/report-template.md`. Contract version is `v1.9.0`.
 
+**`--mode pre` records.** Write `input_sha256.tasklist` as the full 64 characters, and write each of `needs_human_decision`, `user_decision_required`, `cannot_validate_without_user_input`, `input_drift_detected` and `blocked_by_low_confidence` as `true` or `false`; never leave one out. `superclaude coordinator plan-check` refuses a result that omits any of them.
+
 **Reachability field-presence & consistency (FR-RH1, R7).** The `reachability_*` block is **mandatory for every UC-2 return contract at `contract_version: "1.7.0"`** and optional/absent for UC-1. Invariants:
 
 ```yaml
@@ -959,7 +967,7 @@ memory_hits: <int>                       # memory-file Read hits in Wave 0 (§6.
 memory_misses: <int>
 memory_retention_actions: <int>   # FR-8 (entries trimmed from a memory file at write time, §6.3)
 verify_blocked: <bool>   # FR-4 (any invocation rejected by the safety envelope)
-verify_blocked_reason: "verb '<v>' not in allowlist"|metachar-denied|mutation-denied|null   # FR-4 (verb case is a templated message per spec FR-4.2 / §6.1.1(b); metachar/mutation are fixed slugs)
+verify_blocked_reason: "verb '<v>' not in allowlist"|metachar-denied|mutation-denied|null   # FR-4 (verb case is a templated message per FR-4.2 / §6.1.1(b); metachar/mutation are fixed slugs)
 verify_timeout_hit: <bool>   # FR-4 (a verify invocation hit the timeout → exit 124)
 verify_flaky_suspected: <bool>   # FR-4 (single retry flipped the result → Grounding Gap, not Regression)
 verify_timeout_default: <int>   # FR-4 (the timeout-wrap default in seconds, e.g. 120 — forensic provenance)
@@ -1004,7 +1012,7 @@ The §9.1 stable contract has 60+ fields. Each downstream consumer reads a small
 | **Any UC-2 consumer (advisory, FR-RSR)** | Optional read | `runtime_surface_requirements`, `runtime_surface_sweep_ran`, `runtime_surface_ledger_path`, `runtime_surface_unreached`, `runtime_surface_degraded`, `unreached_surfaces` | NON-GATING advisory: runtime-surface fields MAY be surfaced for reachability diagnostics, but existing consumers need no load-bearing change; consumers that ignore unknown fields remain conforming under §9.4 read-and-ignore forward compatibility. |
 | **Any UC-2 consumer (advisory, FR-RH1)** | Optional read | `reachability_gate_ran`, `reachability_ledger_path`, `reachability_requirements_scanned`, `reachability_unreachable`, `reachability_unproven`, `reachability_real_boot_ran`, `reachability_skip_reason` | NON-GATING advisory: the contracted-sink reachability fields ride the EXISTING `regression_present` / `needs_human_decision` gating fields (NO new consumer field is required) — `reachability_unreachable > 0` already sets `regression_present`, and `reachability_unproven > 0` already sets `needs_human_decision`; the `reachability_*` fields MAY be surfaced for diagnostics, but existing consumers need no load-bearing change and remain conforming under §9.4 read-and-ignore forward compatibility. |
 | **`sc-workflow-protocol` skill** | Wave 6 (T3, plan route) handoff | `report_path`, `deviation_register_path`, `grounding_gaps_path`, `needs_human_decision` | Has no handoff-file field: reflect carries the three paths, the Regression/Drift items, and `needs_human_decision` as plain sections (`## References`, `## Reflect Verdict State`) of `remediation-source.md` (no checkbox or numbered-list lines); `needs_human_decision: true` stays visible in the tasklist (and the byte-exact `source.md` snapshot) and must not be cleared downstream. |
-| **Wave 7 promotion adapters (in-skill)** | Internal consumer | All 9-condition-gate inputs: `mode`, `status`, `tasklist_completion_pct`, `deviation_count_by_class.{drift,regression}`, `citations_dropped`, `input_drift_detected`, `needs_human_decision`, `user_decision_required`, `convergence_score`, `tier_reached`, frontmatter check | Per §14.5.2 gate; all 9 must pass for mutation; any fail → `promotion_action: skipped/rejected`. |
+| **Wave 7 promotion adapters (in-skill)** | Internal consumer | All 9-condition-gate inputs: `mode`, `status`, `tasklist_completion_pct`, `deviation_count_by_class.{drift,regression}`, `citations_dropped`, `input_drift_detected`, `needs_human_decision`, `user_decision_required`, `adversarial_convergence_score`, `tier_reached`, frontmatter check | Per §14.5.2 gate; all 9 must pass for mutation; any fail → `promotion_action: skipped/rejected`. |
 | **CI (`make reflect-eval` / `make reflect-eval-quick`)** | grader.py | All fields under "Per-task verdict array" + `status` + `evidence_validator_ran` + `audit_log_path` | Used to score the 6 grading dimensions in §12.1 and assert per-iteration `grading.json` thresholds. |
 | **Meta-eval (`runs.jsonl` aggregator — §15.1)** | Cross-run analytics | `status`, `tier_reached`, `wave_durations_ms`, `token_usage`, `convergence_score`, `t2_model_class_diversity`, `t2_vendor_diversity` (from telemetry) | Aggregated across runs; not a per-run consumer; see §15.1 metrics export. |
 
@@ -1075,7 +1083,7 @@ Each category has detection signals, a gold-standard reference, and a default re
 
 **Gold-standard reference.** Inline documentation (comment, commit body, task log) + spec acceptance-criteria check (no contradictions).
 
-**Default remediation.** Surface in report with `Documentation note` recommendation — propose updating the spec/tasklist so future runs match reality. No tier-3 task unless `--remediate-docs` is set.
+**Default remediation.** Surface in report with `Documentation note` recommendation — propose updating the spec/tasklist so future runs match reality. No tier-3 task.
 
 ### 10.3 Drift
 
@@ -1187,7 +1195,7 @@ A runtime-surface finding with reduced verdict `UNREACHED` per §6.1 step 4b / `
 
 If a decided UNREACHED is both contradiction and unmapped, **Regression wins** by §10.5 precedence; rationale or missing mapping does not override a contradiction. There is **no** 5th runtime-surface deviation class and no `deviation_count_by_class.runtime_surface` (or equivalent) counter (§17.7). Blocking counts flow only through the existing Drift/Regression counters of the class chosen by evidence.
 
-**Risk guard (spec §7).** False `UNREACHED → Regression` on idiomatic wiring can trigger unconditional T2/T3 and TurnLedger rollback, so counter hygiene is mandatory: Regression increments only `deviation_count_by_class.regression`; `verification_regressions_detected` remains exit-code-sourced and is never incremented by runtime-surface reachability evidence.
+**Risk guard.** False `UNREACHED → Regression` on idiomatic wiring can trigger unconditional T2/T3 and TurnLedger rollback, so counter hygiene is mandatory: Regression increments only `deviation_count_by_class.regression`; `verification_regressions_detected` remains exit-code-sourced and is never incremented by runtime-surface reachability evidence.
 
 ### 10.10 Contracted-sink reachability / oracle-admissibility (finding modifier — NOT a 5th deviation class, FR-RH1)
 
@@ -1226,7 +1234,7 @@ There is no third bucket. Findings the reviewer could not tag either way are *dr
 
 ### 11.2 Evidence-validator as final gate (non-negotiable)
 
-`evidence-validator` runs in Wave 5 *after* synthesis, *before* the report is surfaced to the user. Its contract (`~/.claude/agents/evidence-validator.md:21`): "find unfounded citations, not to confirm absence of them. A pass that drops zero items is suspect."
+`evidence-validator` runs in Wave 5 *after* synthesis, *before* the report is surfaced to the user. Its contract (`~/.claude/agents/evidence-validator.md`, section "Role"): "find unfounded citations, not to confirm absence of them. A pass that drops zero items is suspect."
 
 The orchestrator interprets validator output as:
 
@@ -1252,6 +1260,8 @@ IF disjoint set is empty (all available classes are reviewers):
     use the class with the highest available capability tier NOT used by the most reviewers
     AND emit `calibrator_diversity: degraded`.
 ```
+
+**Capability order.** The listed order (`opus`, `sonnet`, `haiku`, `qwen`, `kimi`, `deepseek`) is the capability order: the highest-capability class is the first one in that order.
 
 Telemetry field `calibrator_diversity: full | degraded` is emitted into `reflection-card.yaml`. The §12 eval rubric dimension "calibration discipline" includes the assertion: `calibrator_model_class NOT IN reviewer_model_classes`.
 
@@ -1293,8 +1303,6 @@ The report header surfaces `citations_inferred: N`. A reviewer that produces a r
 
 Eval workspace: **`.dev/eval-workspaces/sc-reflect/`** (NEVER `.claude/skills/sc-reflect-protocol-workspace/`, per CLAUDE.md plugin override).
 
-Modeled on `.dev/eval-workspaces/sc-brainstorm/`. Same layout: `SPEC.md`, `evals/evals.json`, `iterations/iteration-N/`, `grader.py`, `aggregate_iteration.py`, `skill-snapshot/reflect-v1.md` (frozen baseline = pre-rewrite `src/superclaude/commands/reflect.md`).
-
 ### 12.1 Six grading dimensions (0-5 scale per arxiv 2601.03444)
 
 | # | Dimension | Definition | Acceptance threshold |
@@ -1319,7 +1327,7 @@ The six top-level dimensions absorb four sub-criteria as inline assertions:
 
 ### 12.3 Iteration harness
 
-Three pilot evals for iteration-1, expanding to 9-12 for iteration-2 (mirrors sc-brainstorm's expansion pattern):
+Three pilot evals for iteration-1, expanding to 9-12 for iteration-2:
 
 | ID | Mode | Scope | Notes |
 |----|------|-------|-------|
@@ -1342,7 +1350,7 @@ Convergence rule: ship iteration N when N+1 vs N shows <5% absolute improvement 
 - `path_exists` / `path_does_not_exist` — Wave 7 promotion-assertion types added per §14.5.7; verify source/destination paths after a promotion mutation step (or that they DON'T exist when the mutation is supposed to have moved them).
 - `falsifier_skeleton_present` — verifies that `falsifier-suite/<case>.yaml` exists, parses, and either has `status: skeleton-pending-iteration-3-fixture` (emitting `skeleton_present: true`) OR `status: active` (meeting the canonical assertion). See §12.5.
 
-All semantic types live in `.dev/eval-workspaces/sc-reflect/grader.py` (copy from sc-brainstorm's `grader.py` and extend per `refs/grader-extensions.md`).
+The semantic types are specified in `refs/grader-extensions.md`.
 
 ### 12.5 Iteration-3 hardening: falsifier eval case T2-convergence-wrong-answer
 
@@ -1421,32 +1429,7 @@ For final ship-acceptance, an optional 3-model LLM jury (opus + sonnet + qwen) a
 
 ## 13. Build Path Decision
 
-**Pick: hybrid — skill-creator plugin for the draft/iterate loop, then local `grader.py` for deterministic assertions.**
-
-### 13.1 Rationale
-
-Three concrete forces shape the pick:
-
-1. **Eval-driven nature of the skill.** Reflection quality is judged by graders running on representative inputs; this is precisely what skill-creator 2.0 ships out of the box (`run_loop.py`, `eval-viewer/generate_review.py`, comparator/grader/analyzer sub-agents). Building the iteration harness from scratch would duplicate machinery skill-creator already provides.
-2. **Cross-model verification.** Tier 2 needs to call heterogeneous models in parallel. Skill-creator's parallel sub-agent pattern fits the actual workload.
-3. **CLAUDE.md plugin-override on workspace location.** The skill-creator plugin defaults to `.claude/skills/<name>-workspace/`; the project overrides this to `.dev/eval-workspaces/<name>/`. The override is hook-enforced and gitignored; the override means we can use skill-creator's workflow without inheriting its workspace-location footgun.
-
-### 13.2 Sequenced build
-
-| Phase | Tool | Output |
-|-------|------|--------|
-| Draft v1 SKILL.md + refs/ + agent map | Hand-authored under `src/superclaude/skills/sc-reflect-protocol/` | Initial protocol |
-| Iteration 1 (3 pilot evals) | `skill-creator run_loop.py` against `.dev/eval-workspaces/sc-reflect/` | First eval gate; HTML review via `eval-viewer/generate_review.py` |
-| Deterministic assertion gate | Local `grader.py` (copy from sc-brainstorm; extend per `refs/grader-extensions.md`) | Per-iteration `grading.json` |
-| Iteration 2 (9-12 evals) | Same harness, expanded matrix | Convergence check; ship at <5% improvement |
-| Iteration 3 (hardening) | Same harness + `T2-convergence-wrong-answer` falsifier (§12.5) | Final pre-ship gate |
-| Real-process eval at scale | `superclaude eval ...` with PTY isolation | Optional, defer until pilot reflect runs are producing reliable artifact shapes |
-
-
-### 13.3 What is NOT used
-
-- `superclaude eval ...` for v1 (overkill until artifacts stabilise).
-- Skill-creator's default sibling-workspace path (forbidden by project hook).
+Nothing about how this skill was built applies at run time.
 
 ---
 
@@ -1458,8 +1441,8 @@ Three concrete forces shape the pick:
 | `--mode pre` with no `--spec` | STOP | None |
 | `--mode post` with no `--diff` AND no `--task-log` | STOP | None |
 | `--output` under `.claude/skills`/`.claude/agents`/`.claude/commands` | STOP (CLAUDE.md ABSOLUTE RULE violation) | None |
-| `sc-adversarial-protocol` skill missing (probe fails) | F3: surface `adversarial_unavailable: true`, fall back to single-reviewer highest-confidence verdict, Tier 3 only if user opts in | F2/F3 paths |
-| `sc-adversarial-protocol` returns empty | F1: retry once with reduced depth | F2 if retry fails |
+| `sc-adversarial-protocol` skill missing (probe fails) | F1 (§4.5 step 5.0), then F2, then F3: surface `adversarial_unavailable: true`, Tier 3 only if user opts in | F2/F3 paths |
+| `sc-adversarial-protocol` returns empty | F1 (§4.5 step 5.0) | F2 if retry fails |
 | `sc-adversarial-protocol` partial-parse / missing-file | F2: single-reviewer highest-confidence verdict; `merge_method: single-reviewer-fallback` | F3 |
 | `sc-workflow-protocol` skill missing, or returns non-`success` / STOPs (e.g. `E-GATE`), in Tier 3 (plan route) | Surface findings and the STOP code without remediation; record `plan_path=null`; no automatic retry | None |
 | `confidence-calibrator` agent fails | Inline orchestrator calibration; mark `calibration: inline-fallback` in audit | Continue |
@@ -1481,7 +1464,7 @@ Three concrete forces shape the pick:
 | Verification run unavailable (FR-4: Bash unavailable OR `--no-verify`) | Continue: emit `verification_ran: false` + `verification_skip_reason: tool-unavailable\|read-only-project\|--no-verify`; degrade §10.4 Regression detection to the task-log claim with a Grounding Gap entry; emit the loud `[reflect][WARN]` from the ops-integration WARN catalog | Continue |
 | Context7 unavailable in `--depth deep` UC-1 | Skip best-practice external lookup; mark `degraded: ["context7"]` | Continue |
 | `--no-mcp` set | Run with native tools only; WARN that quality is degraded | None |
-| Token budget exceeded mid-Wave-3 | Hard abort at 1.25× estimate; preserve partial state for `--resume-from` | None |
+| Token budget exceeded mid-Wave-3 | Hard abort at 1.25× estimate; preserve partial state | None |
 | User declines Tier 3 remediation offer | Return success; report stands | None |
 | `--depth deep` on under-specified input (≤10 words spec/diff) | STOP at Wave 0; ask user to add detail | None |
 | Topic / spec contains adversarial-flag-like chars | Sanitize before passing to sc-adversarial (per sc-brainstorm Wave 2B pattern) | Continue |
@@ -1514,7 +1497,7 @@ Three concrete forces shape the pick:
 
 Reflect is the **final QA gate** between the executor and the archive. When UC-2 verification passes strictly, the validated work-unit folder moves from its in-progress location to its completed location, closing the loop with `/sc:workflow` → `/sc:implement` → `/sc:reflect` → archive.
 
-**SRP boundary (architectural).** Wave 7 is the **only** wave that mutates repository state outside `<output>/`. Every preceding wave (0-6) is read-only with respect to the repository — they read source files, write artifacts under `<output>/`, and never modify the work-unit tree. Wave 7 is a structural sibling to the review waves, not an extension; it inherits a different correctness regime (atomicity, rollback, partial-state recovery) than the read-only waves. Implementations SHOULD treat Wave 7 as a separately-gated code path: any change to Wave 7's mutation steps (7.4 mv, 7.3.5/7.3.6 pre-writes, 7.5 SHA verification) requires the §14.5.7 acceptance assertions to re-pass; changes to Waves 0-6 do not. The §14.5.2 9-condition gate is the boundary that separates the two regimes.
+**SRP boundary (architectural).** Wave 7 is the **only** wave that promotes the reviewed work-unit folder. Every preceding wave (0-6) is read-only with respect to the repository (exceptions: "Writes outside the output folder", section 4) — they read source files, write artifacts under `<output>/`, and never modify the work-unit tree. Wave 7 is a structural sibling to the review waves, not an extension; it inherits a different correctness regime (atomicity, rollback, partial-state recovery) than the read-only waves. Implementations SHOULD treat Wave 7 as a separately-gated code path: any change to Wave 7's mutation steps (7.4 mv, 7.3.5/7.3.6 pre-writes, 7.5 SHA verification) requires the §14.5.7 acceptance assertions to re-pass; changes to Waves 0-6 do not. The §14.5.2 9-condition gate is the boundary that separates the two regimes.
 
 ### 14.5.1 Two registered promotion adapters (v1.0)
 
@@ -1543,7 +1526,7 @@ Promotion fires only when ALL of the following hold:
    - **6b. grounding-gaps.yaml is empty** per the canonical "empty" definition above *(maps to `gate_evaluation.no_grounding_gaps`)*.
 7. **`input_drift_detected == false`** — input SHA stable across the run (§4.0 Step 0.4). *(maps to `gate_evaluation.no_input_drift`)*
 8. **`needs_human_decision == false` AND `user_decision_required == false`** — no flagged ambiguity. *(maps to `gate_evaluation.no_user_decision_pending`)*
-9. **`convergence_score` not null when Tier 2 ran** — if `tier_reached == 2` AND `adversarial_unavailable == true` (F3 path, `convergence_score: null`), promotion is blocked regardless of other conditions. Tier-1-only runs satisfy this vacuously (`convergence_score` is null by construction at T1, but `tier_reached == 1` means the gate's adversarial-result clause does not apply). Equivalently: a Tier 2 run with no merged adversarial verdict MUST NOT promote. *(maps to `gate_evaluation.adversarial_result_present`)*
+9. **`adversarial_convergence_score` not null when Tier 2 ran** — if `tier_reached == 2` AND `adversarial_unavailable == true` (F3 path, `adversarial_convergence_score: null`), promotion is blocked regardless of other conditions. Tier-1-only runs satisfy this vacuously (`adversarial_convergence_score` is null by construction at T1, but `tier_reached == 1` means the gate's adversarial-result clause does not apply). Equivalently: a Tier 2 run with no merged adversarial verdict MUST NOT promote. *(maps to `gate_evaluation.adversarial_result_present`)*
 
 When all 9 hold and `--no-promote` is unset, Wave 7 executes. When conditions 1, 3-9 hold but `status == partial`, `--promote-anyway` can override condition 2 only (conditions 1, 3-9 still apply unmodified).
 
@@ -1553,7 +1536,7 @@ When all 9 hold and `--no-promote` is unset, Wave 7 executes. When conditions 1,
 
 ```
 Wave 7:   Promotion Mutation (UC-2 only, conditional on §14.5.2 gate)
-          —— SRP boundary: the SOLE mutation phase outside <output>/
+          —— SRP boundary: the SOLE phase that promotes the work folder (other writes: the exceptions, section 4)
             7.1 Resolve adapter (task | sprint-release | none) from source path
             7.2 Re-verify all 9 gate conditions immediately before mutation. If Wave 6
                   ran, re-Read every cited file:line via evidence-validator and
@@ -1574,14 +1557,14 @@ Wave 7:   Promotion Mutation (UC-2 only, conditional on §14.5.2 gate)
             7.7 Update return-contract.yaml promotion_* fields
 ```
 
-The mutation step (7.4) is the only filesystem write reflect performs outside `<output>/`. Every other wave reads from the repo and writes only to the reflect output dir. The new pre-write (7.3.5/7.3.6) and finalization (7.6) steps make the forensic record and the partial-state recovery surface independent of any single point of failure between 7.4 and 7.7.
+The mutation step (7.4) is the only step that moves the reviewed work folder. Every other wave reads from the repo and writes only to the reflect output dir (exceptions: "Writes outside the output folder", section 4). The new pre-write (7.3.5/7.3.6) and finalization (7.6) steps make the forensic record and the partial-state recovery surface independent of any single point of failure between 7.4 and 7.7.
 
 ### 14.5.4 Override flags
 
 | Flag | Default | Effect |
 |------|---------|--------|
 | `--no-promote` | unset | Suppress Wave 7 entirely; `promotion_action: skipped`, `promotion_skip_reason: user-flag`. |
-| `--promote-anyway` | unset | Override gate condition 2 for `status: partial`. **Conditions 1, 3-9 still apply** (including condition 9 on `convergence_score` and the split conditions 5a/5b/6a/6b). No effect on `status: failed`. |
+| `--promote-anyway` | unset | Override gate condition 2 for `status: partial`. **Conditions 1, 3-9 still apply** (including condition 9 on `adversarial_convergence_score` and the split conditions 5a/5b/6a/6b). No effect on `status: failed`. |
 | `--promote-dry-run` | unset | Print the exact `mv` command + gate evaluation; perform no mutation. |
 | `--promote-mode <auto\|task\|sprint-release\|none>` | `auto` | Force a specific adapter or disable selection. |
 | `--promote-resume <checkpoint-path>` | unset | Resume an interrupted cross-fs promotion from `<output>/promotion-checkpoint.yaml`. Mutually exclusive with `--no-promote`, `--promote-anyway`, `--promote-dry-run`. Does NOT re-run the verdict pipeline or re-evaluate the 9-condition gate. See §14.5.5 partial-state recovery. |
@@ -1630,9 +1613,9 @@ On normal completion, the checkpoint's `state` field transitions `pending` → `
 | Destination parent dir missing | Create parent; emit audit row |
 | Both source AND destination exist with matching SHA AND a `pending: true` promotion-log entry references them | Treat as crash recovery: emit `promotion_action: resumed`; complete source removal; flip log entry to `pending: false`. Only fires under `--promote-resume`. |
 
-**Rollback.** Every promotion-log entry includes the inverse `mv` command. Reflect itself never auto-rolls-back (deferred to v1.1 — see §19).
+**Rollback.** Every promotion-log entry where something was moved includes a rollback command. A checksum mismatch after the move attempts the inverse move on its own; undoing a successful promotion stays with the operator. Automatic rollback of a successful promotion is deferred to v1.1 (see §19).
 
-**Git status.** Reflect does NOT `git add` moved files. Operator stages and commits. The `task` adapter moves folders under `.dev/tasks/`, which is always staged (`git add .dev/tasks`): re-stage it after the move.
+**Git status.** Reflect does NOT `git add` moved files. Operator stages and commits. The `task` adapter moves folders under `.dev/tasks/`, which is always staged (`git add .dev/tasks`; where `.dev` is a submodule, `git -C .dev add tasks`): re-stage it after the move.
 
 ### 14.5.6 Output: `promotion-log.yaml`
 
@@ -1669,20 +1652,20 @@ checkpoint_path: <abs path> | null         # path to promotion-checkpoint.yaml w
 skip_reason: user-flag | gate-failed | adapter-unresolved | dry-run | null
 fail_reason: source_disappeared | destination_collision | mv_error | sha_mismatch | null
 override_used: --promote-anyway | null
-rollback_command: "mv <destination> <source>"   # only on action=moved
+rollback_command: "mv <destination> <source>"   # present whenever something was moved, failed included; removed on mv_error/source_disappeared; sha_mismatch records whether the inverse move succeeded and omits it when it did; already-promoted: "cp -a <destination> <source>"
 timestamp: <ISO-8601>
 ```
 
 ### 14.5.7 Acceptance assertions (eval-workspace)
 
-Wired into `.dev/eval-workspaces/sc-reflect/evals/`:
+Wired into the repository's reflect eval suite:
 
 - **promotion-task-strict-pass**: complete `.dev/tasks/to-do/TASK-EVAL-001/`, all 9 gates pass → `action: moved`, destination exists, source removed.
 - **promotion-blocked-by-drift**: 1 Drift entry → `action: rejected`, `no_drift_no_regression: fail`.
 - **promotion-blocked-by-frontmatter-missing**: tasklist has no `status` frontmatter field → `action: rejected`, `frontmatter_present: fail`.
 - **promotion-blocked-by-frontmatter-mismatch**: reflect verifies done but frontmatter says `in-progress` → `action: rejected`, `frontmatter_status_matches: fail`, Drift entry logged.
 - **promotion-blocked-by-grounding-gaps-empty-list**: grounding-gaps.yaml exists with `findings: []` → `action: moved` (canonical "empty" definition); separately, with `findings: [{...}]` → `action: rejected`, `no_grounding_gaps: fail`.
-- **promotion-blocked-by-null-convergence**: `tier_reached == 2 AND convergence_score == null` (F3 path simulated) → `action: rejected`, `adversarial_result_present: fail`.
+- **promotion-blocked-by-null-convergence**: `tier_reached == 2 AND adversarial_convergence_score == null` (F3 path simulated) → `action: rejected`, `adversarial_result_present: fail`.
 - **promotion-citation-revalidation-after-remediation**: Wave 6 modifies a cited file between Wave 5 and Wave 7 → step 7.2 re-runs evidence-validator and `citations_dropped` is recomputed against current file state; if recomputed `citations_dropped > 0`, `action: rejected`, `no_citations_dropped: fail`, `citation_revalidation_at_promotion: true`.
 - **promotion-sprint-release-pass**: `.dev/releases/current/release-X/results/` → destination is `.dev/releases/complete/release-X/`, parent created.
 - **promotion-collision-non-identical**: differing destination → `action: rejected`, source untouched, diff captured.
@@ -1711,7 +1694,7 @@ Frontmatter-vs-verdict mismatch (gate condition 5b) is a first-class **Drift** s
 
 Targets, not caps. Hard kill at 1.25× estimate per sc-brainstorm convention. (D13 note: in UC-1 the qa-persona reviewer brief now carries the spec body as grounding hunks per `refs/reviewer-spec.md`, adding roughly spec-length tokens to ONE T2 reviewer's brief; the T2 band already absorbs typical spec sizes, but very large specs push toward the band's upper edge.)
 
-**Token-to-turn conversion (consumed by §4.0 Step 0.9 budget routing).** The midpoint values are derived as: `turns ≈ claude_tokens_midpoint / 1000`, i.e., `1 turn ≈ 1k claude-orchestration tokens` at the band midpoint. This conversion is the load-bearing assumption behind §4.0 Step 0.9's `T1-midpoint = 6` and `T2-midpoint = 52` integer anchors. The conversion is approximate (real turn-to-token ratios vary with prompt complexity, tool-call density, and per-call overhead), but is fixed for the purpose of budget-routing arithmetic — callers should NOT recompute it. If §15 band midpoints change, §4.0 Step 0.9 anchors MUST be updated in lockstep. (The machine-readable mirror of this table is `refs/cost-profile.yaml`, regenerated via `make sync-cost-profile`.)
+**Token-to-turn conversion (consumed by §4.0 Step 0.9 budget routing).** The midpoint values are derived as: `turns ≈ claude_tokens_midpoint / 1000`, i.e., `1 turn ≈ 1k claude-orchestration tokens` at the band midpoint. This conversion is the load-bearing assumption behind §4.0 Step 0.9's `T1-midpoint = 6` and `T2-midpoint = 52` integer anchors. The conversion is approximate (real turn-to-token ratios vary with prompt complexity, tool-call density, and per-call overhead), but is fixed for the purpose of budget-routing arithmetic — callers should NOT recompute it. If §15 band midpoints change, §4.0 Step 0.9 anchors MUST be updated in lockstep. (The machine-readable mirror of this table is `refs/cost-profile.yaml`, edited by hand.)
 
 ### 15.1 Metrics Export
 
@@ -1836,7 +1819,7 @@ The `.dev/reflect/runs.jsonl` file is **append-only** and used by:
 | `refs/ops-integration.md` | (build-time) | Makefile targets (`make sync-dev`, `make verify-sync`, `make reflect-eval`), CI cadence, PreToolUse hook redirect message body, vendor-heterogeneity WARN body (per §4 Wave 0 step 0.6) |
 | `refs/grader-extensions.md` | (eval-time) | Python implementation sketch for `citation_resolves` with fixture-root remapping + the 6 grader DSL semantic types + new `path_exists` / `path_does_not_exist` assertion types (per §14.5.7) |
 | `refs/promotion-adapters.md` | Wave 7 | Full adapter table (`task`, `sprint-release`, operator-added); collision-rule mechanics body; `mv` invocation template; rollback command template (per §14.5) |
-| `refs/cost-profile.yaml` | (pre-invocation) | **(P7)** Static, machine-readable mirror of the §15 Token Cost Profile table. Callers (budget ledgers, CI) read this BEFORE invoking reflect to pre-flight budget. Reflect itself never reads this at runtime — the file is for caller-side discovery only. Updated in lockstep with §15 by a `make sync-cost-profile` target (see `refs/ops-integration.md`). |
+| `refs/cost-profile.yaml` | (pre-invocation) | **(P7)** Static, machine-readable mirror of the §15 Token Cost Profile table. Callers (budget ledgers, CI) read this BEFORE invoking reflect to pre-flight budget. Reflect itself never reads this at runtime — the file is for caller-side discovery only. Edited by hand in lockstep with §15 (see `refs/ops-integration.md`). |
 
 Refs loaded by the wave that needs them; never pre-loaded. Session-start footprint: SKILL.md only (~50 tokens via Claude Code skill loader).
 
@@ -1869,12 +1852,12 @@ Refs loaded by the wave that needs them; never pre-loaded. Session-start footpri
 
 ### Will Not
 
-- Run reflection on its own intermediate output without explicit `--recursive` flag and a token-budget envelope (prevents unbounded sub-skill recursion). **Sanctioned exception:** reflect's Wave 6 invokes `sc:workflow`, which runs its own advisory `/sc:reflect --mode pre` on the tasklist reflect caused to be authored (no `--remediate`, own output; reflect itself makes no separate call; see `refs/remediation-handoff.md`).
+- Run reflection on its own intermediate output (no flag allows it; this prevents unbounded sub-skill recursion). **Sanctioned exception:** reflect's Wave 6 invokes `sc:workflow`, which runs its own advisory `/sc:reflect --mode pre` on the tasklist reflect caused to be authored (no `--remediate`, own output; reflect itself makes no separate call; see `refs/remediation-handoff.md`).
 - Trust agent-reported self-confidence; always re-grade via `confidence-calibrator` (or inline fallback).
 - Ship a report whose `file:line` citations have not passed through `evidence-validator` (or the inline fallback with `status: partial` marker).
 - Auto-execute a Tier 3 remediation — the plan route produces a workflow tasklist package and the user runs `/sc:implement <pkg>/<slug>.md`. Reflect never runs `/sc:implement` itself, and never passes `--handoff implement` to `sc:workflow`.
 - Auto-commit after Tier 3.
-- Silently downgrade missing skills (sc-adversarial, sc-workflow-protocol) — STOP with explicit install instruction (per sc-brainstorm Wave 0 pattern).
+- Silently downgrade missing skills (sc-adversarial, sc-workflow-protocol) — the run follows that skill's §14 row and says in its output what was skipped.
 - Treat the executor's commit message as the gold-standard reference for "what was expected" — that is reviewer-side narrative, not spec.
 - Skip the heterogeneous-model requirement at Tier 2 — 3× the same model class defeats the purpose of escalation.
 - Confirm its own conclusions: a zero-drop evidence-validator pass on a non-trivial report is an audit flag, not a green light.
@@ -1908,7 +1891,7 @@ This section codifies the build/CI/hook discipline that surrounds the skill. Det
 4. Run `make lint-architecture` to confirm bidirectional command↔skill link + frontmatter completeness.
 5. Stage ONLY `src/` and `.dev/` paths. NEVER stage `.claude/` paths.
 
-**CI cadence.** Run `make reflect-eval-quick` (3 pilot cases, <30s) on every PR touching `src/superclaude/skills/sc-reflect-protocol/` or `src/superclaude/commands/reflect.md`. Full `make reflect-eval` (~2 min) runs on release-candidate branches. See `refs/ops-integration.md` for the full Makefile target table (`make sync-dev`, `make verify-sync`, `make lint`, `make lint-architecture`, `make test`, `make reflect-eval`, `make reflect-eval-quick`, `make eval-skill SKILL=sc-reflect-protocol`).
+**CI cadence.** `make reflect-eval-quick` runs the grader on a newly made, empty folder, so it checks nothing (the 3-case pilot filter is not built). Full `make reflect-eval` (~2 min) runs on release-candidate branches. See `refs/ops-integration.md` for the full Makefile target table (`make sync-dev`, `make verify-sync`, `make lint`, `make lint-architecture`, `make test`, `make reflect-eval`, `make reflect-eval-quick`, `make eval-skill SKILL=sc-reflect-protocol`).
 
 ---
 
@@ -1936,10 +1919,10 @@ Every load-bearing protocol decision maps to at least one deterministic or quali
 | §11.0 sufficiency-conditional gates | (eval composition) | dimensions #1 / #4 / #5 sub-criteria |
 | §11.3 calibrator disjoint-set | `yaml_field` | `reflection-card.yaml calibrator_model_class NOT IN reviewer_model_classes` |
 | §11.5 citation-budget policy | `yaml_field` | `return-contract.yaml citation_budget_policy ∈ {full_reread, sampled}` |
-| §12.5 falsifier T2-convergence-wrong-answer | `yaml_field` + composite | `return-contract.yaml regression_present AND convergence_score < 0.75` |
+| §12.5 falsifier T2-convergence-wrong-answer | `yaml_field` + composite | `return-contract.yaml regression_present AND adversarial_convergence_score < 0.75` |
 | §9.1 versioned return contract stability | `yaml_field` | `return-contract.yaml contract_version == "1.9.0"` |
 | §6.1 step 5.6 reachability R7 field presence (UC-2) | `yaml_field` | `return-contract.yaml reachability_gate_ran AND reachability_skip_reason` |
-| §6.1 step 5.6 unreachable → real-boot-proven Regression | `yaml_field` | `return-contract.yaml reachability_unreachable > 0 ⟹ reachability_real_boot_ran == true AND regression_present == true` |
+| §6.1 step 5.6 unreachable → Regression (real-boot or static route) | `yaml_field` | `return-contract.yaml reachability_unreachable > 0 ⟹ regression_present == true` |
 | §6.1 step 5.6 unproven → Grounding Gap (annotated sink) | `file_exists` + `yaml_field` | `grounding-gaps.yaml row AND return-contract.yaml reachability_unproven > 0 AND needs_human_decision == true` |
 | §6.1 step 5.6 --no-reachability telemetry-only skip | `yaml_field` + `regex_absent` | `return-contract.yaml reachability_skip_reason == "--no-reachability" AND reachability_gate_ran == false; no reachability Grounding Gap` |
 | §6.1 step 5.6 spec-and-tasklist-absent telemetry-only skip | `yaml_field` | `return-contract.yaml reachability_skip_reason == "spec-and-tasklist-absent" AND reachability_gate_ran == false AND status != partial` |
@@ -1976,7 +1959,7 @@ Features considered and rejected, each with a why-rejected line and a what-repla
 
 ## 18. Spec Reference
 
-Full spec at `.dev/eval-workspaces/sc-reflect/SPEC.md` (authored alongside SKILL.md per skill-creator iteration-1). This SKILL.md is the working protocol; SPEC.md is the design rationale + acceptance criteria + iteration history.
+This SKILL.md is the working protocol.
 
 ---
 

@@ -1,1 +1,0 @@
-Use the Monitor tool to run `/tmp/ob/bin/ob-tree.sh monitor; echo done`.

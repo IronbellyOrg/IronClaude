@@ -219,20 +219,3 @@ def test_litellm_tavily_proxy_does_not_clear_sticky(tmp_path: Path) -> None:
     result = _run_hook(payload, fake_home=home)
     assert result.returncode == 0, result.stderr.decode()
     assert _sticky_path(home, sid).exists()
-
-
-def _flag_clear_matcher(path: Path) -> str:
-    data = json.loads(path.read_text())
-    for entry in data["hooks"]["PostToolUse"]:
-        for h in entry.get("hooks", []):
-            if "auggie-flag-clear" in h.get("command", ""):
-                return entry.get("matcher", "")
-    return ""
-
-
-def test_plugin_and_src_flag_clear_matchers_agree() -> None:
-    """The plugin hooks.json flag-clear matcher must equal the src one."""
-    plugin_json = REPO_ROOT / "plugins" / "superclaude" / "hooks" / "hooks.json"
-    src_matcher = _flag_clear_matcher(HOOKS_JSON)
-    assert src_matcher, "src hooks.json has no auggie-flag-clear registration"
-    assert _flag_clear_matcher(plugin_json) == src_matcher

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -216,6 +217,7 @@ def test_a_missing_orca_is_reported_and_this_checkout_is_still_collected(tmp_pat
 
 def test_the_default_orca_call_reports_when_orca_is_not_installed(monkeypatch):
     monkeypatch.setenv("PATH", "")
+    monkeypatch.delenv("ORCA_CLI_COMMAND", raising=False)
     with pytest.raises(collect.OrcaUnavailable, match="not installed"):
         collect._orca_paths()
 
@@ -566,3 +568,36 @@ def test_the_command_reads_the_given_root_and_checkout(tmp_path, monkeypatch):
         "collected 1 new, 0 unchanged, 0 kept, 0 skipped"
     )
     assert (root / "shadow" / "ironbellyorg-ironclaude-5-run-a.json").is_file()
+
+
+def test_the_orca_call_runs_the_resolved_program(monkeypatch):
+    seen = []
+
+    def fake_run(argv, **kwargs):
+        seen.append(argv[0])
+        return subprocess.CompletedProcess(argv, 0, '{"result": []}', "")
+
+    monkeypatch.setattr(collect, "orca_binary_path", lambda: "/opt/bin/orca-ide")
+    monkeypatch.setattr(collect.subprocess, "run", fake_run)
+    assert collect._orca_paths() == []
+    assert seen == ["/opt/bin/orca-ide"]
+
+
+def test_an_interrupted_copy_leaves_no_cut_file_and_a_rerun_completes(
+    tmp_path, monkeypatch
+):
+    dest = tmp_path / "shadow" / "record.json"
+    dest.parent.mkdir()
+
+    def cut(fd):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(collect.os, "fsync", cut)
+    with pytest.raises(KeyboardInterrupt):
+        collect._publish_new(dest, b"whole")
+    assert list(dest.parent.iterdir()) == []
+    monkeypatch.undo()
+    assert collect._publish_new(dest, b"whole") is True
+    assert dest.read_bytes() == b"whole"
+    assert collect._publish_new(dest, b"other") is False
+    assert dest.read_bytes() == b"whole" and len(list(dest.parent.iterdir())) == 1

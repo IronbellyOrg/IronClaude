@@ -1,2 +1,0 @@
-$ uv run superclaude evidence check --staged
-rc=0

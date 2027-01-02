@@ -10,6 +10,9 @@ pipelines. They must be resolvable from any CWD by the pipeline code,
 which is why they live under ``~/.claude/`` after install rather than
 inside the package's ``src/`` tree.
 
+Some files stay in the repository and the package but are not installed (see
+``_NOT_INSTALLED``): review material and layouts nothing in the product reads.
+
 The installer NEVER touches ``~/.claude/agent-memory/`` — that directory
 is reserved for per-agent runtime memory and is owned by the agents
 themselves, not by ``superclaude install``.
@@ -17,22 +20,42 @@ themselves, not by ``superclaude install``.
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_keep import backup_if_differs, same_content
+from .install_keep import same_content, save_and_replace
 
 # Files we refuse to ever write into the target directory (defensive —
 # the source tree shouldn't contain these names, but if it did, we
 # would still skip them).
 _PROTECTED_TARGET_SUBDIRS = ("agent-memory",)
 
+# Shipped in the package but never installed; a trailing slash means the folder.
+_NOT_INSTALLED = (
+    "modularization-template-review/",
+    "workflow/03_component_authoring_template.md",
+    "workflow/03_project_plan_template.md",
+    "workflow/04_feature_brief_template.md",
+    "workflow/05_prd_template.md",
+    "workflow/06_architecture_proposal_template.md",
+)
+
+
+def _is_installable(rel: Path) -> bool:
+    name = rel.as_posix()
+    return (
+        "__pycache__" not in rel.parts
+        and not any(p in _PROTECTED_TARGET_SUBDIRS for p in rel.parts)
+        and not any(
+            name.startswith(e) if e.endswith("/") else name == e for e in _NOT_INSTALLED
+        )
+    )
+
 
 def install_templates(
     target_path: Path | None = None, force: bool = False
 ) -> Tuple[bool, str]:
-    """Install all SuperClaude templates to ``~/.claude/templates/``.
+    """Install the templates not in ``_NOT_INSTALLED`` to ``~/.claude/templates/``.
 
     Args:
         target_path: Target installation directory. Defaults to
@@ -61,13 +84,9 @@ def install_templates(
     for src_file in sorted(source.rglob("*")):
         if not src_file.is_file():
             continue
-        if "__pycache__" in src_file.parts:
-            continue
 
         rel = src_file.relative_to(source)
-
-        # Defensive: never write into a protected subdir.
-        if any(p in _PROTECTED_TARGET_SUBDIRS for p in rel.parts):
+        if not _is_installable(rel):
             continue
 
         dest = target_path / rel
@@ -75,22 +94,11 @@ def install_templates(
             skipped.append(str(rel))
             continue
 
-        # A forced overwrite first saves a differing file next to itself
-        try:
-            if dest.exists():
-                backup = backup_if_differs(src_file, dest)
-                if backup is not None:
-                    backed_up.append(str(backup))
-        except OSError as exc:
-            failed.append(f"{rel}: could not save a copy first, left untouched ({exc})")
-            continue
-
-        try:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_file, dest)
+        error = save_and_replace(src_file, dest, backed_up, Exception, make_parent=True)
+        if error is None:
             installed.append(str(rel))
-        except Exception as exc:  # noqa: BLE001 — surface any IO failure
-            failed.append(f"{rel}: {exc}")
+        else:
+            failed.append(f"{rel}: {error}")
 
     messages: List[str] = []
     if installed:
@@ -168,9 +176,7 @@ def list_available_templates() -> List[str]:
     return sorted(
         str(f.relative_to(source))
         for f in source.rglob("*")
-        if f.is_file()
-        and "__pycache__" not in f.parts
-        and not any(p in _PROTECTED_TARGET_SUBDIRS for p in f.relative_to(source).parts)
+        if f.is_file() and _is_installable(f.relative_to(source))
     )
 
 

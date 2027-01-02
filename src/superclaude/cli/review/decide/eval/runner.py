@@ -46,6 +46,7 @@ import io
 import json
 import re
 import shutil
+import subprocess
 import sys
 import threading
 from collections import Counter
@@ -64,20 +65,25 @@ from superclaude.cli.review.decide.eval import (
     freeze,
     judge,
     leak,
+    proxy,
 )
 from superclaude.cli.review.decide.eval import runner_judge as rj
 from superclaude.cli.review.decide.eval.case_view import case_view
+from superclaude.cli.review.decide.eval.runner_decide import (
+    DecideSupervisor,
+    error_code,
+)
 from superclaude.cli.review.decide.eval.runner_env import (
     Deps,
     InputChanged,
     InputGuard,
     RunnerError,
     atomic_write,
-    launcher_files,
     resolve_upstream,
     run_order,
     seeded,
     settings_file,
+    sha256_bytes,
     sha256_file,
     write_json_atomic,
 )
@@ -91,8 +97,6 @@ from superclaude.cli.review.decide.eval.runner_supervisor import (
 MIN_VALID_REPEATS = 2  # FR-A-057: a case is valid for an arm with 2 of 3 VALID repeats
 ARM_STATUS_FILE = "arm-status.json"
 DECIDE_REFUSAL = "Track B has not registered this configuration"
-# The owner, 2026-12-23: "remove glm 5.4 from all testing" (the model id and its seat file).
-OUT_OF_TESTING = ("glm-5.4", "glm-5-4")
 _RESULT_LOCK = threading.Lock()  # contract.write_result prints; stdout is process-wide
 
 
@@ -140,8 +144,14 @@ def guarded(fn: Any) -> Any:
             freeze.FreezeError,
             calls.CallsError,
             cases.CaseError,
+            proxy.ProxyError,
+            evidence.EvidenceError,
+            subprocess.TimeoutExpired,
+            FileNotFoundError,
+            PermissionError,
+            UnicodeDecodeError,
         ) as exc:
-            die(getattr(exc, "code", "E-RUNNER"), str(exc))
+            die(error_code(exc), str(exc))
 
     wrapper.__name__, wrapper.__doc__ = fn.__name__, fn.__doc__
     return wrapper
@@ -282,7 +292,7 @@ def open_study(
         )
     if entry:
         _check_entry(frozen, deps)
-    case_root = freeze._case_root(private, cfg)  # noqa: SLF001 - one rule for the case folder
+    case_root = freeze.case_root_of(private, cfg)  # noqa: SLF001 - one rule for the case folder
     return Study(
         committed,
         private,
@@ -325,7 +335,7 @@ def _judges(study: Study) -> list[dict[str, Any]]:
         die("E-NO-JUDGES", "study.json holds no judges with id, model and effort")
     for judge_ in judges:  # refused before any call
         for model in (judge_["model"], str(judge_.get("launch_model") or "")):
-            if any(name in model for name in OUT_OF_TESTING):
+            if any(name in model for name in freeze.OUT_OF_TESTING):
                 die(
                     "E-NO-JUDGES",
                     f"judge {judge_['id']} is {model}, which is out of all testing",
@@ -345,11 +355,18 @@ def _supervisor(study: Study, deps: Deps, ns: argparse.Namespace) -> Supervisor:
     script = study.frozen / "proxy" / freeze.PROXY_REL.name
     if not script.is_file():
         die("E-NO-PROXY", "the frozen proxy script is missing")
+    try:
+        text = (study.committed / freeze.MANIFEST).read_text(encoding="utf-8")
+        want = json.loads(text)["environment"]["proxy_copy"]
+    except (FileNotFoundError, KeyError, TypeError):
+        want = None  # a study with no record of the copy (hand-made test studies)
+    if want and sha256_bytes(script.read_bytes()) != want:
+        die("E-FREEZE-MISMATCH", "the frozen proxy script differs from freeze.json")
     guard = InputGuard()
     guard.track(script)
-    for path in launcher_files():
-        guard.track(path)
-    return Supervisor(
+    for _, rel in freeze.LAUNCHERS:
+        guard.track(freeze.PACKAGE_ROOT / rel)
+    return DecideSupervisor(
         study.private,
         study_id=study.study_id,
         freeze_root=study.root,
@@ -489,6 +506,7 @@ class Run:
                     "the installed chair paragraph differs from its frozen copy"
                 )
         self.models: dict[str, list[str]] = {}
+        self.preflight_refused: set[tuple[str, int]] = set()  # decide arm, repeat
         for arm in arms:
             if (
                 arm["kind"] == "decide"
@@ -506,8 +524,14 @@ class Run:
         for arm in arms:  # refused before any call
             direct = decide_arm.rs.DIRECT_SEATS.get(arm["config"], "")
             seats = self.models[arm["arm_id"]] or [direct]
+            if arm["kind"] == "decide" and decide_arm.ORCHESTRATOR in seats:
+                raise RunnerError(
+                    f"arm {arm['arm_id']} seats {decide_arm.ORCHESTRATOR}, the model "
+                    "that runs the session",
+                    "E-ARMS",
+                )
             for seat in [*seats, *map(str, (arm.get("launch_models") or {}).values())]:
-                if any(name in seat for name in OUT_OF_TESTING):
+                if any(name in seat for name in freeze.OUT_OF_TESTING):
                     raise RunnerError(
                         f"arm {arm['arm_id']} seats {seat}, which is out of all testing",
                         "E-ARMS",
@@ -873,6 +897,12 @@ def run_main(args: list[str]) -> None:
     with sup:
         run = Run(study, sup, study.arms)
         run.execute(repeats)
+        arm_ids = {a["arm_id"] for a in study.arms}
+        open_units = [
+            e
+            for e in calls.blocking_calls(sup.state)
+            if e["arm_id"] in arm_ids and e["repeat"] in repeats
+        ]
     if run.stopped:
         die(
             "E-ARM-INVALID", "arm(s) stopped INVALID: " + ", ".join(sorted(run.stopped))
@@ -881,6 +911,11 @@ def run_main(args: list[str]) -> None:
         die(
             "E-CALLS-OPEN",
             f"{len(sup.interrupted)} call(s) interrupted, listed in departures.md",
+        )
+    if open_units:
+        die(
+            "E-UNITS-PENDING",
+            f"{len(open_units)} unit(s) of this run are not finished, listed in departures.md",
         )
     print(f"run ok freeze_root={study.root}")
     sys.exit(0)
@@ -996,6 +1031,8 @@ def _score_frozen(study: Study, ns: argparse.Namespace, deps: Deps) -> NoReturn:
     public_dir = ns.public_dir or (
         str(study.committed) if study.committed != study.private else None
     )
+    if public_dir:  # the frozen entry runs inside `frozen/`
+        public_dir = str(Path(public_dir).resolve())
     if study.committed != study.private:
         for name in ("study.json", "arms.json", "analysis-plan.md"):
             src, dst = study.committed / name, study.private / name

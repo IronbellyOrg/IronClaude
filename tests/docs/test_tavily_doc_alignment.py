@@ -109,9 +109,9 @@ def test_no_tavily_json_references():
 
 
 def test_docs_no_default_params_duplication():
-    """docs/ POINT to MCP_Tavily.md and do not duplicate DEFAULT_PARAMETERS values (X6).
+    """docs/ POINT to the installer registry and do not duplicate DEFAULT_PARAMETERS values (X6).
 
-    The canonical value lives in `install_mcp.py` and `src/superclaude/mcp/MCP_Tavily.md`;
+    The canonical value lives in `install_mcp.py`;
     the `docs/` tree must not restate it.
     """
     docs_files = list(_iter_text_files([_REPO / "docs"]))
@@ -126,5 +126,5 @@ def test_docs_no_default_params_duplication():
         ):
             bad.append(str(p.relative_to(_REPO)))
     assert not bad, (
-        f"docs duplicate DEFAULT_PARAMETERS values (should point to MCP_Tavily.md): {bad}"
+        f"docs duplicate DEFAULT_PARAMETERS values (should point to install_mcp.py): {bad}"
     )

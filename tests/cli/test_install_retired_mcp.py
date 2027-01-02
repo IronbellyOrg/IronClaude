@@ -410,7 +410,7 @@ def test_nothing_to_retire_runs_no_subprocess(env, monkeypatch):
 
 def test_helper_keeps_an_entry_replaced_before_removal(env):
     env.write({SER: stdio("uvx", PIN)})
-    status = install_mcp._remove_exact_user_entry(SER, lambda e: e["args"] == ROW_A[1])
+    status = install_mcp.remove_exact_user_entry(SER, lambda e: e["args"] == ROW_A[1])
     assert status == "changed" and env.claude_calls == []
 
 
@@ -422,7 +422,7 @@ def test_helper_keeps_an_entry_replaced_during_removal(env, monkeypatch):
         return 0
 
     monkeypatch.setattr(install_mcp, "_exec_claude", replace)
-    status = install_mcp._remove_exact_user_entry(SER, lambda e: e["args"] == ROW_A[1])
+    status = install_mcp.remove_exact_user_entry(SER, lambda e: e["args"] == ROW_A[1])
     assert status == "replaced" and env.read()["mcpServers"][SER]["args"] == PIN
 
 
@@ -432,7 +432,7 @@ def test_helper_reports_unverified_when_the_same_shape_remains(env, monkeypatch)
     monkeypatch.setattr(
         install_mcp, "_exec_claude", lambda argv, timeout: calls.append(argv) or 0
     )
-    status = install_mcp._remove_exact_user_entry(SER, lambda e: True)
+    status = install_mcp.remove_exact_user_entry(SER, lambda e: True)
     assert status == "unverified" and len(calls) == 1  # never retried
 
 
@@ -446,7 +446,7 @@ def test_helper_maps_exit_status(env, monkeypatch, returncode, status):
         return returncode
 
     monkeypatch.setattr(install_mcp, "_exec_claude", run)
-    assert install_mcp._remove_exact_user_entry(SER, lambda e: True) == status
+    assert install_mcp.remove_exact_user_entry(SER, lambda e: True) == status
 
 
 # ---- bounds: a hanging claude --------------------------------------------------
@@ -481,7 +481,7 @@ def test_hanging_claude_is_killed_with_its_process_group(env, tmp_path, monkeypa
     pidfile = _hanging_claude(tmp_path, monkeypatch)
     env.write({SER: stdio(*ROW_A)})
     started = time.monotonic()
-    status = install_mcp._remove_exact_user_entry(
+    status = install_mcp.remove_exact_user_entry(
         SER, lambda e: True, per_call_timeout=0.5
     )
     assert status == "timeout" and time.monotonic() - started < 5

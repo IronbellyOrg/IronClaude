@@ -245,9 +245,11 @@ def _capture(kind, out, owner, keep_first, source, task_start, attempt, argv) ->
     out = Path(os.path.abspath(out))
     if out.is_dir():
         raise _Failure(f"--out is a folder: {out}")
+    generated = not attempt
+    attempt = attempt or uuid.uuid4().hex
     identity = Identity(owner, task_start, attempt, kind, os.path.relpath(out, root))
     stem = re.sub(r"[^A-Za-z0-9._-]", "-", out.stem).lstrip("._-")[:64] or "capture"
-    with Capture(root, identity, stem=stem, out=out) as spool:
+    with Capture(root, identity, stem=stem, out=out, throwaway=generated) as spool:
         out.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryFile(dir=out.parent):  # fail before the command runs
             pass
@@ -292,6 +294,7 @@ def _capture(kind, out, owner, keep_first, source, task_start, attempt, argv) ->
                     raise _Failure(
                         f"{error}; the sanitized raw copy is at {record.path}"
                     ) from error
+                spool.forget(record)
     return exit_code or 0
 
 
@@ -331,7 +334,7 @@ def capture_command(
                 keep_first,
                 source,
                 task_start,
-                attempt or uuid.uuid4().hex,
+                attempt,
                 argv,
             )
     except _Interrupted as stop:
@@ -376,16 +379,26 @@ def _entries(output: bytes):
         yield commit, entries
 
 
-def _moved(root: Path, commit: str | None, entry: _Entry, gone: dict) -> bool:
-    """The same blob, moved because the whole package went to another state folder."""
+def _moved(
+    root: Path, commit: str | None, entry: _Entry, gone: dict, lead: tuple[str, ...]
+) -> bool:
+    """The same blob, moved because the whole package went to another state folder.
+
+    ``lead`` is where the tasks folder sits: ``(".dev",)``, or nothing with --dev-root.
+    """
     parts = entry.path.split("/")
-    if parts[:2] != [".dev", "tasks"] or len(parts) < 5 or parts[2] not in _STATES:
+    n = len(lead)
+    if (
+        parts[: n + 1] != [*lead, "tasks"]
+        or len(parts) < n + 4
+        or parts[n + 1] not in _STATES
+    ):
         return False
     if set(entry.status) != {"A"}:
         return False
     for state in _STATES:
-        folder = f".dev/tasks/{state}/{parts[3]}"
-        if entry.sha not in gone.get("/".join([folder, *parts[4:]]), ()):
+        folder = "/".join([*lead, "tasks", state, parts[n + 2]])
+        if entry.sha not in gone.get("/".join([folder, *parts[n + 3 :]]), ()):
             continue
         listing = ("ls-tree", "-r", "-z", "--name-only", commit)
         if not commit:
@@ -393,7 +406,7 @@ def _moved(root: Path, commit: str | None, entry: _Entry, gone: dict) -> bool:
         if _git(root, *listing, "--", folder):
             continue
         # whole: every old file arrives here, none is dropped on the way
-        here = "/".join(parts[:4])
+        here = "/".join(parts[: n + 3])
         kept = set(_git(root, *listing, "--", here).split(b"\0"))
         if all(
             (here + path[len(folder) :]).encode("utf-8", "surrogateescape") in kept
@@ -431,9 +444,15 @@ class _Blobs:
         self.process.wait()
 
 
-def _refusal(policy, path: str, data: bytes, moved: bool = False) -> str | None:
+def _refusal(
+    policy, path: str, data: bytes, moved: bool = False, prefix: str = ""
+) -> str | None:
+    """``prefix`` is put in front of ``path`` for the rules only, never in the message."""
     fact = policy.Fact(
-        path, data.decode("utf-8", "replace"), len(data), moved_unchanged=moved
+        prefix + path,
+        data.decode("utf-8", "replace"),
+        len(data),
+        moved_unchanged=moved,
     )
     verdict = policy.decide(fact)
     if isinstance(verdict, policy.Refuse):
@@ -441,7 +460,7 @@ def _refusal(policy, path: str, data: bytes, moved: bool = False) -> str | None:
     return None
 
 
-def _check_changes(policy, root: Path, output: bytes) -> list[str]:
+def _check_changes(policy, root: Path, output: bytes, prefix: str = "") -> list[str]:
     """The refusals among the files each commit (or the index) adds or changes."""
     refused, seen = [], set()
     blobs = _Blobs(root)
@@ -453,13 +472,15 @@ def _check_changes(policy, root: Path, output: bytes) -> list[str]:
                     raise _Failure(f"unmerged path: {entry.path}")
                 if entry.mode in ("000000", "160000"):  # deleted, or a submodule
                     continue
-                if not entry.path.startswith(".dev/"):
+                if not (prefix + entry.path).startswith(".dev/"):
                     continue
-                moved = _moved(root, commit, entry, gone)
+                lead = () if prefix else (".dev",)
+                moved = _moved(root, commit, entry, gone, lead)
                 if (entry.path, entry.sha, moved) in seen:
                     continue
                 seen.add((entry.path, entry.sha, moved))
-                line = _refusal(policy, entry.path, blobs.read(entry.sha), moved)
+                data = blobs.read(entry.sha)
+                line = _refusal(policy, entry.path, data, moved, prefix)
                 if line:
                     refused.append(line)
     finally:
@@ -498,7 +519,9 @@ def _range_output(root: Path, spec: str, exclude: tuple[str, ...]) -> bytes:
     )
 
 
-def _check_files(policy, root: Path, paths) -> tuple[list[str], list[str]]:
+def _check_files(
+    policy, root: Path, paths, prefix: str = ""
+) -> tuple[list[str], list[str]]:
     """``(refusals, problems)`` for the work-tree bytes of ``paths``."""
     refused, problems = [], []
     for given in paths:
@@ -513,15 +536,18 @@ def _check_files(policy, root: Path, paths) -> tuple[list[str], list[str]]:
             else:
                 raise _Failure("not a regular file")
         except FileNotFoundError:
+            where, inner = root, rel
+            if rel.startswith(".dev/") and (root / ".dev" / ".git").exists():
+                where, inner = root / ".dev", rel.removeprefix(".dev/")
             try:  # a tracked file that is gone was deleted, which is allowed
-                _git(root, "ls-files", "--error-unmatch", "--", rel)
+                _git(where, "ls-files", "--error-unmatch", "--", inner)
             except _Failure:
                 problems.append(f"{given}: no such file")
             continue
         except (OSError, _Failure) as error:
             problems.append(f"{given}: {error}")
             continue
-        if line := _refusal(policy, rel, data):
+        if line := _refusal(policy, rel, data, prefix=prefix):
             refused.append(line)
     return refused, problems
 
@@ -536,8 +562,13 @@ def _check_files(policy, root: Path, paths) -> tuple[list[str], list[str]]:
     metavar="REF",
     help="With --range: also leave out the commits REF has. Repeatable.",
 )
+@click.option(
+    "--dev-root",
+    is_flag=True,
+    help="This repository holds what .dev/ holds: judge its root as .dev/.",
+)
 @click.argument("paths", nargs=-1)
-def check_command(staged, span, files, exclude, paths) -> None:
+def check_command(staged, span, files, exclude, dev_root, paths) -> None:
     """Refuse bulky evidence. Exits 0 to allow, 1 to refuse, 2 if it cannot decide.
 
     It also refuses a summary with a missing or wrong header in a package's artifacts
@@ -554,15 +585,16 @@ def check_command(staged, span, files, exclude, paths) -> None:
         root = _top()
         policy = _load_policy(root)
         problems = []
+        prefix = ".dev/" if dev_root else ""
         if files:
-            refused, problems = _check_files(policy, root, paths)
+            refused, problems = _check_files(policy, root, paths, prefix)
         else:
             output = (
                 _git(root, "diff", "--cached", *_RAW)
                 if staged
                 else _range_output(root, span, exclude)
             )
-            refused = _check_changes(policy, root, output)
+            refused = _check_changes(policy, root, output, prefix)
         for line in refused:
             _say(line, err=False)
         for problem in problems:

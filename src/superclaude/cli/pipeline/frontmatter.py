@@ -103,11 +103,14 @@ def extract_frontmatter(content: str) -> dict[str, str] | None:
     content = content.replace("\r\n", "\n").replace("\r", "\n")
 
     frontmatter_text: str | None = None
-    for match in _FRONTMATTER_RE.finditer(content):
+    position = 0
+    while match := _FRONTMATTER_RE.search(content, position):
         body = match.group(1)
         if _TOPLEVEL_KEY_RE.search(body):
             frontmatter_text = body
             break
+        # A rejected block's closing line may open the real one.
+        position = match.end(1) + 1
 
     if frontmatter_text is None:
         return None

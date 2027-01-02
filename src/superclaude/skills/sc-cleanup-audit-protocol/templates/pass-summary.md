@@ -12,6 +12,7 @@
 | Category | Count | % of Total |
 |----------|-------|-----------|
 | DELETE | N | % |
+| REVIEW | N | % |
 | CONSOLIDATE | N | % |
 | MOVE | N | % |
 | FLAG | N | % |

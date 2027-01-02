@@ -20,6 +20,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
+# Crash-recovery branch words for a dangling push, and the round budget defaults.
+BRANCH_LANDED = "landed"
+BRANCH_NOT_LANDED = "not_landed"
+BRANCH_AMBIGUOUS = "ambiguous"
+DEFAULT_MAX_ROUNDS = 4
+HARD_CAP_MAX_ROUNDS = 6
+
 
 class EventType(str, Enum):
     """Closed enum of run-log event types — EXACTLY 45 members.
@@ -247,6 +254,8 @@ class SkillResult:
     fallback_round_counter: int = 0
     fallback_review_url: str | None = None
     fallback_review_comment_id: int | None = None
+    # ``path:line`` of what the one final Medium fix published after the cap.
+    final_fix_findings: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -262,6 +271,6 @@ class PushDecision:
     predicate_1_ordinal: bool = False  # monitor_ordinal >= 3
     predicate_2_validated: bool = False  # validation_status == "validated"
     predicate_3_no_human: bool = False  # needs_human_decision == false (all)
-    predicate_4_under_cap: bool = False  # round_counter < max_rounds
+    predicate_4_under_cap: bool = False  # under max_rounds, or the final fix
     predicate_5_applied_edits: int = 0  # applied_edits (> 0 required)
     authorized: bool = False

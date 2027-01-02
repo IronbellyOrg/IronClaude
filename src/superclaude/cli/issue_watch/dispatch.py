@@ -39,13 +39,15 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
+
+from superclaude.cli.engine.clock import utc_now as _now
 
 from . import cycle, record, repo_init
 from .defaults import Defaults
 from .first_run import failed_step, first_run
-from .generate import Base, _projects, ensure_config
+from .generate import NAME_PATTERN, Base, ensure_config, list_projects
 from .launch import check_origin
 from .predicates import format_utc, parse_utc
 from .repos import OrcaRepo, RepoListError, list_repos
@@ -83,7 +85,8 @@ SKIP_REASONS: dict[str, str] = {
     "project_check_failed": "the repo's Projects could not be read",
     "not_generated": "the config generator gave no reason (should not happen)",
     "project_read_failed": "the repo's Projects could not be read (config generation)",
-    "bad_name": "the Orca repo name is not a safe file name (config generation)",
+    "bad_name": "the Orca repo name is not a safe file name; nothing is read or written for it",
+    "repo_mismatch": "the config names another repo than the worktree's origin; a person fixes the config",
     "bad_repo": "the origin owner/name is not a strict owner/name (config generation)",
     "account_read_failed": "gh api user could not be read (config generation)",
     "generated_invalid": "the generated config failed its own validation and was removed (generation)",
@@ -138,10 +141,6 @@ class SweepResult:
     notes: list[str] = field(default_factory=list)
 
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
 # --- the loop lock ---------------------------------------------------------------------------
 
 
@@ -191,11 +190,8 @@ def _write_rotation(base: Base, value: int) -> None:
     path = _rotation_path(base)
     try:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        staged = path.with_name(f".{path.name}.new")
-        fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps({"next": value}) + "\n")
-        os.replace(staged, path)
+        data = json.dumps({"next": value}) + "\n"
+        record.write_state_file(path, data.encode())
     except OSError:
         pass  # the rotation is a fairness aid; losing it only restarts at the first repo
 
@@ -216,13 +212,15 @@ def _enabled(path: Path) -> bool | None:
     return raw.get("enabled", False) if isinstance(raw, dict) else None
 
 
-def _owner_left_out(config_path: Path, defaults: Defaults) -> bool:
-    """True when the config loads and this computer's ``allowed_owners`` lacks its owner."""
+def _config_refusal(config_path: Path, slug: str, defaults: Defaults) -> str | None:
+    """Why a config that loads must not be used for the repo ``slug``, or None."""
     try:
-        owner = cycle.load_config(config_path).repo.split("/")[0]
+        repo = cycle.load_config(config_path).repo.lower()
     except cycle.ConfigError:
-        return False  # no config yet, or a refused one: the sweep reports it further on
-    return owner.lower() not in {o.lower() for o in defaults.allowed_owners}
+        return None  # no config yet, or a refused one: the sweep reports it further on
+    if repo.split("/")[0] not in {o.lower() for o in defaults.allowed_owners}:
+        return "foreign_owner"
+    return None if repo == slug.lower() else "repo_mismatch"
 
 
 def _opened_this_sweep(
@@ -246,8 +244,13 @@ def _opened_this_sweep(
     )
 
 
+def rate_wait_path(state_dir: Path) -> Path:
+    """The account wait file of a sweep whose base state folder is ``state_dir``."""
+    return state_dir.expanduser() / "issue-watch" / RATE_WAIT_FILE
+
+
 def _rate_wait_path(base: Base) -> Path:
-    return base.state_dir.expanduser() / "issue-watch" / RATE_WAIT_FILE
+    return rate_wait_path(base.state_dir)
 
 
 def _read_rate_wait(base: Base) -> datetime | None:
@@ -263,11 +266,8 @@ def _write_rate_wait(base: Base, when: datetime) -> None:
     path = _rate_wait_path(base)
     try:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        staged = path.with_name(f".{path.name}.new")
-        fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps({"next_permitted_at": format_utc(when)}) + "\n")
-        os.replace(staged, path)
+        data = json.dumps({"next_permitted_at": format_utc(when)}) + "\n"
+        record.write_state_file(path, data.encode())
     except OSError:
         pass  # without the file the next sweep still stops: each child honours its own store
 
@@ -309,7 +309,7 @@ def _precheck(
         if field_cache[owner] == repo_init.FIELD_MISSING:
             return "approved_field_missing"
         return "approved_field_check_failed"
-    ids = _projects(runner, config.repo)
+    ids = list_projects(runner, config.repo)
     if ids is None:
         return "project_check_failed"
     if not ids:
@@ -421,10 +421,14 @@ def run_sweep(
                 first_unreached if first_unreached is not None else position
             )
             continue
+        if not NAME_PATTERN.fullmatch(repo.name):  # never becomes a path
+            skipped.append(Skipped(repo.name, "bad_name"))
+            continue
         config_path = _config_path(base, repo.name)
         # before the first-run retry below, which could switch such a config on
-        if _owner_left_out(config_path, defaults):
-            skipped.append(Skipped(repo.name, "foreign_owner"))
+        refusal = _config_refusal(config_path, repo.slug, defaults)
+        if refusal is not None:
+            skipped.append(Skipped(repo.name, refusal))
             continue
         if not config_path.exists():
             if (

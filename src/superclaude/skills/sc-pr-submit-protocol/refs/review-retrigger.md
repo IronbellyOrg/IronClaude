@@ -1,5 +1,7 @@
 # Review Re-trigger (RT) — the post-push re-trigger surface, per reviewer (R1 / FR-8)
 
+> Every shell call that names the repository starts with the Repository lines of `SKILL.md`, section Branch name commands.
+
 This ref documents the **S5a re-trigger**: a push does **NOT** auto-trigger a re-review by either bot.
 The `augmentcode[bot]` reviews only on PR-open or an explicit `augment review` / `auggie review` /
 `augmentcode review` operator comment; Codex (`chatgpt-codex-connector[bot]`) reviews on PR-open or an
@@ -7,7 +9,7 @@ explicit `@codex review` comment. After each remediation push the skill must **p
 comment per present reviewer** and then poll for the attributed re-review.
 
 > **NOTE (core-purity boundary, NFR-6 / T-104, NOT T-N50).** This ref documents a `gh api …
-> repos/<owner/repo>/issues/<N>/comments` POST surface, so it CARRIES a `gh` token **by
+> repos/${REPO:?}/issues/<N>/comments` POST surface, so it CARRIES a `gh` token **by
 > design** — exactly like `thread-reply.md` and `augment-poll.md`. It is therefore covered by the
 > **T-104 repo-pin** test path and is DELIBERATELY EXCLUDED from the zero-token `CORE_PURE_FILES`
 > (T-N50) set. The decision *whether/when* to re-trigger lives in the deterministic core (`do_retrigger`
@@ -24,15 +26,15 @@ auto-triggered reviews — they do not).
 The re-trigger is one pinned issue-comment POST, mirroring `thread-reply.md`'s single-summary surface:
 
 ```bash
-gh api --method POST repos/<owner/repo>/issues/<N>/comments -f body="auggie review"
+gh api --method POST repos/${REPO:?}/issues/<N>/comments -f body="auggie review"
 ```
 
-- **Repo-pin:** the path names the RESOLVED `repos/<owner/repo>/...` (origin's `owner/repo`) — a bare
+- **Repo-pin:** the path names the RESOLVED `repos/${REPO:?}/...` (origin's `owner/repo`) — a bare
   `gh api .../comments` or an upstream-parent path is a **T-104-class defect**. `gh api` takes no
   `--repo`; the repo is the path segment.
 - **Body token (S5a), per reviewer:** `retrigger_phrase(contract, reviewer)` gives the body. Augment:
   default `auggie review` (one of the contract's `accepted_trigger_phrases`, unchanged). Codex:
-  `codex_retrigger_phrase`, shipped as `@codex review` (`--body "@codex review"`), the trigger
+  `codex_retrigger_phrase`, shipped as `@codex review`, the trigger
   documented by OpenAI and by the bot's own summary text. **UNVERIFIED:** whether a Codex re-review
   after `@codex review` updates the same summary comment's `codex-review-state:v1` marker with the new
   `commit_sha` has not been observed in this repository (only PR-open reviews were). If it does not,
@@ -48,7 +50,7 @@ gh api --method POST repos/<owner/repo>/issues/<N>/comments -f body="auggie revi
   `rereview_request_count` or `round_counter`. `S5C_SILENCE_REREQUEST` is consider-once, not POST-now.
   Never treat an Augment decline comment as this POST (unreachable: decline is activity). The silence
   poke is Augment-only; Codex is never poked.
-- The actual POST is performed by `scripts/retrigger-review.sh --pr <N> --repo "$REPO" [--body <phrase>]` (the script wraps this in the
+- The actual POST, the phrase written to `<phrase-file>` by the Write tool, is `jq -Rse 'test("\\S")' <phrase-file> >/dev/null && PHRASE="$(jq -Rsr 'rtrimstr("\n")' <phrase-file>)" && scripts/retrigger-review.sh --pr <N> --repo "${REPO:?}" --body "${PHRASE:?}"`, performed by the script (the script wraps this in the
   shared `set -euo pipefail` / `die()` / arg-guard / `command -v gh` shape with a SoT footer).
 
 ## 3. Watermark / attribution
@@ -68,6 +70,7 @@ and the resume reuses the `cycle_id` of the dangling push record (never a new on
 `S5a_RETRIGGER_REVIEW` or `S5_AWAITING_REREVIEW` of a re-triggered cycle first calls
 `pending_retriggers` and posts the reviewers still missing, so a crash between the Augment and the
 Codex post neither skips Codex nor re-posts Augment.
+The one final Medium fix (`SKILL.md` Wave 7) is the exception: no re-trigger, on first run or resume.
 
 Before supplying the pushed SHA as an explicit classifier override, require
 `payload.head_sha == pushed_sha`. The adapter detects pushes *during* collection, but a complete later

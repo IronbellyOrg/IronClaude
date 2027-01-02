@@ -1878,7 +1878,6 @@ def test_the_skill_documents_the_implement_already_launched_file():
 
 BLOCKER_PATH = "repos/<R>/issues/<N>/dependencies/blocked_by"
 GUIDE = ROOT / "src/superclaude/core/HOW-WE-WORK.md"
-PLUGIN_GUIDE = ROOT / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
 
 
 def _wave2_item_lines(claim: str) -> list[str]:
@@ -2017,11 +2016,10 @@ def _guide_issue_row(path: Path) -> str:
     )
 
 
-def test_guide_row_mentions_the_blocker_check_and_the_plugin_copy_matches():
+def test_guide_row_mentions_the_blocker_check():
     row = _guide_issue_row(GUIDE)
     assert '"blocked by"' in row
     assert "does not stop the claim" in row
-    assert row == _guide_issue_row(PLUGIN_GUIDE)
 
 
 # --- create decision rule: ask only for a contradiction (issue 834) -------------------
@@ -2645,6 +2643,22 @@ def criteria_handoff_problems(skill: str, claim: str, chains: str) -> list[str]:
         if needle not in rule:
             problems.append(f"the carry rule does not say {needle!r}")
 
+    # Bug plans carry the block inside troubleshoot, which reads the `--context` file.
+    bug_rule = _between(rule, "The bug rows plan through", "\nOfficial-spec carry.")
+    for needle in ("stage chains included", "passes `--context <S>`"):
+        if needle not in bug_rule:
+            problems.append(f"the bug part of the carry rule does not say {needle!r}")
+    for label in ("Bug, simple", "Bug, medium", "Bug, complex"):
+        row = next((r for r in rows if r.startswith(f"| {label} ")), "")
+        if "--context <S>" not in row:
+            problems.append(f"the {label} row does not pass --context <S>")
+    for text, stale in (
+        (skill, "bug plans do not yet"),
+        (chains, "does not carry the block into its plan yet"),
+    ):
+        if stale in text:
+            problems.append(f"the text still says {stale!r}")
+
     new_texts = [after_worker, step2, rule, *rows[1:3]]
     new_texts += [line for line in skill.splitlines() if CRITERIA_SCRIPT in line]
     if any("src/superclaude/" in text for text in new_texts):
@@ -2678,6 +2692,9 @@ def test_criteria_handoff_text_is_complete():
         (2, f"{INSTALLED_CRITERIA} append", f"{PROJECT_CRITERIA} append"),
         (2, "Criteria carry rule.", "Carry rule."),
         (2, f"then the project copy `{PROJECT_CRITERIA}`", "then a copy"),
+        (2, "chain, stage chains included, passes", "chain passes"),
+        (2, "passes `--context <S>`", "passes nothing"),
+        (2, "--depth deep --fix --context <S>", "--depth deep --fix"),
     ],
 )
 def test_criteria_handoff_check_fails_when_a_sentence_is_removed(index, old, new):
@@ -2794,11 +2811,15 @@ STAGE_TEXT_PINS = {
         ),
     ],
     "refs/chains.md": [
+        # Re-taken for issue 973: the last sentence now says that troubleshoot carries the
+        # block into a medium or complex bug plan and that every bug step passes
+        # `--context <S>`. The card-moving text is unchanged. Previous digest:
+        # 8ed0475f0b103bf2da31c6d574c22bd7720919b9e68c6d52c68ed0812f7620ef.
         (
             "criteria-carry-rule",
             "paragraph",
             "Criteria carry rule.",
-            "8ed0475f0b103bf2da31c6d574c22bd7720919b9e68c6d52c68ed0812f7620ef",
+            "767fffec0c3f4f3baf28b78fbec376e06f6f123dd60b8da15ff0194b0fdac00d",
         ),
         (
             "stage-chains-by-level",
@@ -2841,7 +2862,9 @@ STAGE_TEXT_PINS = {
             # df335706ca1b67df024ad069b0644bed37a8f1ae2461ac041c43112c28adbd32.
             # Issue 1418 added the Branch name: paragraph to the common block; the card-moving
             # text (the stage.md clause) is unchanged. The previous digest was ba3185192ab3aeb288c43269e75c66524f336f9723d5870d4fc610b6fd362705.
-            "ead57039e5f8158887149c6d11b4a791fc1758121bd02ea3c1084b4774e91f91",
+            # Issue 1323 added the relay proof check to the Ruling halt: paragraph; the card-moving
+            # text is unchanged. The previous digest was ead57039e5f8158887149c6d11b4a791fc1758121bd02ea3c1084b4774e91f91.
+            "fecabce103229a9749f5897e2df82eeabde145928c7550c9ccb388a2e03e4945",
         ),
     ],
 }

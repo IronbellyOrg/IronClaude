@@ -1,14 +1,14 @@
 # Input Resolution (Wave 0)
 
-Reference for resolving `/sc:reflect` invocation inputs into a concrete `(mode, tier-routing, output-path)` triple. Consumed by Wave 0 (steps 0.1, 0.2, 0.5) of the reflect protocol. Source of truth: `merged-requirements.md` §3.1–§3.4 and §4.0 step 0.5.
+Reference for resolving `/sc:reflect` invocation inputs into a concrete `(mode, tier-routing, output-path)` triple. Consumed by Wave 0 (steps 0.1, 0.2, 0.5) of the reflect protocol.
 
 ## Flag enumeration
 
-The skill accepts 20 flags. Semantics:
+This reference lists 24 flags; the skill-only `--no-escalate` and `--executor-model` are not among them. Semantics:
 
 - `--mode pre | post` — Explicit use-case selector. RECOMMENDED for non-interactive callers; eliminates auto-detect ambiguity. Any value other than `pre` or `post` is a hard STOP (see §3.2 rule 1).
 - `--spec <path>` — Driving spec/PRD/objectives document. Required for UC-1 (pre); recommended for UC-2 (post).
-- `--tasklist <path>` — Tasklist file. Required for UC-2; recommended for UC-1 if a tasklist already exists.
+- `--tasklist <path>` — Tasklist file. Strongly recommended for UC-2 (does not STOP if omitted); recommended for UC-1 if a tasklist already exists.
 - `--diff <ref-or-path>` — Git ref (e.g., `HEAD~1..HEAD`, branch name) or path to a diff file. Required for UC-2.
 - `--commit-range <ref-range>` — Alternative to `--diff` for resolving a post-execution diff via git.
 - `--scope <path>` — Narrowing scope. When `--scope` resolves to a directory whose tracked files overlap `git diff --name-only HEAD~1..HEAD`, mode auto-detects to UC-2.
@@ -17,13 +17,16 @@ The skill accepts 20 flags. Semantics:
 - `--tier 1 | 2 | auto` — Explicit tier pin; overrides the rubric. `auto` is default.
 - `--reviewers N` — Number of Tier 2 reviewers (2–3). Default 3, clamped by `--depth`.
 - `--output <dir>` — Output directory. Default `.dev/reflect/<mode>-<slug>-<YYYYMMDDHHMMSS>/`. Must not resolve under `.claude/skills/`, `.claude/agents/`, or `.claude/commands/` (CLAUDE.md ABSOLUTE RULE).
+- `--t2-engine legacy | shadow | panel` — Tier 2 engine for UC-1. Default `panel`; see SKILL.md §4.3a.
 - `--coverage-floor <float>` — Optional override of the T1 coverage stop floor. Default 0.90; high-safety profile may set to 0.95.
 - `--no-mcp` — Debug only; auto-warns. Skips MCP-backed grounding.
 - `--no-evidence-validator` — Debug only; auto-warns. Skips the Wave 5 evidence-validator gate.
 - `--remediate` — Offer Tier 3 remediation handoff.
+- `--no-verify` — Disables the UC-2 verification run (SKILL.md §6.1 steps 5 and 5.5).
+- `--no-reachability` — Disables the UC-2 reachability gate (SKILL.md §6.1 step 5.6).
 - `--budget-remaining <int>` (P5) — Caller-side budget hint (typically the caller's remaining budget). When provided, reflect cross-checks against the §15 cost profile and may auto-degrade tier; emits `budget_forced_tier_downgrade: true` in the contract when this happens. See §4.0 step 0.9.
 - `--no-promote` — Promotion-gate flag (UC-2 only, see §14.5). Suppresses Wave 7 promotion. Default is *default-on*: when the §14.5.2 strict gate passes, the validated work-unit folder moves to its `done` destination.
-- `--promote-anyway` — Promotion-gate flag. Overrides `status: partial` gate condition (all other 7 conditions still apply). No effect on `status: failed`.
+- `--promote-anyway` — Promotion-gate flag. Overrides `status: partial` gate condition (all other 8 conditions still apply). No effect on `status: failed`.
 - `--promote-dry-run` — Promotion-gate flag. Prints the `mv` command + gate evaluation; performs no mutation.
 - `--promote-mode auto | task | sprint-release | none` — Promotion-gate flag. Forces a specific promotion adapter or disables selection. Default `auto`.
 - `--promote-resume <checkpoint-path>` — Promotion-gate flag. Resumes an interrupted cross-filesystem promotion from a `promotion-checkpoint.yaml`. See §14.5.5 for partial-state recovery semantics.
@@ -81,7 +84,7 @@ MCP availability is also probed at Wave 0:
 
 ## Env routing table
 
-Step 0.5 routes Tier 2 reviewer count based on (resolved-alias count) × (`--tier` flag). Exact 4-row table from spec §4.0 step 0.5:
+Step 0.5 routes Tier 2 reviewer count based on (resolved-alias count) × (`--tier` flag). Exact 4-row table from SKILL.md §4.0 step 0.5:
 
 | Aliases resolved | `--tier` flag | Routing | Telemetry |
 |------------------|---------------|---------|-----------|

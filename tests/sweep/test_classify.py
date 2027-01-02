@@ -2515,6 +2515,110 @@ def test_path_b_rows_share_terminal_handle(path_b):
     _assert_reused_pane(_reused_pane_result(join=HANDLE))
 
 
+# --- Issue 1264: a session older than its Dispatch, joined by the brief in its log ----------
+
+
+def _old_session(rows, proofs=(("D2", "S"),), first=None, sources=None):
+    inp = sweep_input(
+        at(12),
+        orca_rows=rows,
+        transcripts=(tail("S", **S_TAIL, first=first or at(8)),),
+        tab_map=(entry("S"),),
+        sources=None if sources is None else (*ok_sources("R1"), *sources),
+    )
+    return run(replace(inp, brief_proofs=tuple(proofs)), make_ctx(at(12)))
+
+
+def _brief_source(dispatch: str, reason: str) -> SourceCoverage:
+    return SourceCoverage(f"brief search {dispatch}", "unscanned", None, reason)
+
+
+def test_an_older_session_with_its_brief_joins_the_open_dispatch(path_b):
+    d2 = pane_row("D2", at(10, 30), None, "dispatched")
+    result = _old_session([d2])
+    joined = by_id(result)["orca:D2"]
+    assert joined.row.transcript_path is not None and joined.row.person_started is False
+    assert N_JOINED in joined.classification.notes
+    assert N_BEFORE not in joined.classification.notes
+    assert list(by_id(result)) == ["orca:D2"]  # no extra session-only row
+
+
+def test_without_the_brief_an_older_session_stays_unjoined(path_b):
+    d2 = pane_row("D2", at(10, 30), None, "dispatched")
+    joined = by_id(_old_session([d2], proofs=()))["orca:D2"]
+    assert joined.row.transcript_path is None
+    assert N_BEFORE in joined.classification.notes
+
+
+def test_a_finished_dispatch_keeps_the_session_the_open_one_also_gets(path_b):
+    d1, d2 = _reused_pane()
+    result = _old_session([d1, d2], first=at(9, 30))  # inside D1's time
+    for row_id in ("orca:D1", "orca:D2"):
+        assert by_id(result)[row_id].row.transcript_path is not None
+
+
+@pytest.mark.parametrize("status", ["completed", "failed"])
+def test_a_settled_dispatch_is_not_joined_by_its_brief(path_b, status):
+    d2 = pane_row("D2", at(10, 30), at(11), status)
+    assert by_id(_old_session([d2]))["orca:D2"].row.transcript_path is None
+
+
+def test_a_session_proven_for_two_open_dispatches_goes_to_neither(path_b):
+    rows = [
+        pane_row("D2", at(10, 30), None, "dispatched"),
+        pane_row("D3", at(10, 40), None, "pending"),
+    ]
+    result = _old_session(rows, proofs=(("D2", "S"), ("D3", "S")))
+    for row_id in ("orca:D2", "orca:D3"):
+        assert by_id(result)[row_id].row.transcript_path is None
+
+
+def test_a_session_another_open_dispatch_holds_is_not_given_away(path_b):
+    holder = pane_row("D1", at(7), None, "dispatched")
+    later = pane_row("D2", at(10, 30), None, "dispatched")
+    result = _old_session([holder, later])
+    assert by_id(result)["orca:D1"].row.transcript_path is not None
+    assert by_id(result)["orca:D2"].row.transcript_path is None
+
+
+@pytest.mark.parametrize(
+    ("reason", "noted"),
+    [
+        ("sweep time budget exhausted", True),
+        ("log not readable", True),
+        ("byte cap reached", False),
+    ],
+)
+def test_an_unfinished_brief_search_reads_as_not_read_unless_capped(
+    path_b, reason, noted
+):
+    d2 = pane_row("D2", at(10, 30), None, "dispatched")
+    result = _old_session([d2], proofs=(), sources=[_brief_source("D2", reason)])
+    assert (N_TRANSCRIPT in notes_of(result, "orca:D2")) is noted
+
+
+def test_an_unfinished_search_on_the_same_pane_blocks_the_other_claim(path_b):
+    rows = [
+        pane_row("D2", at(10, 30), None, "dispatched"),
+        pane_row("D3", at(10, 40), None, "pending"),
+    ]
+    rows = [replace(r, pane_key=PANE_KEY) for r in rows]
+    result = _old_session(rows, sources=[_brief_source("D3", "byte cap reached")])
+    assert by_id(result)["orca:D2"].row.transcript_path is None
+
+
+def test_a_row_the_pane_already_joins_ignores_an_unfinished_search(path_b):
+    d2 = pane_row("D2", at(10, 30), None, "dispatched")
+    source = _brief_source("D2", "sweep time budget exhausted")
+    result = _old_session([d2], proofs=(), first=at(10, 40), sources=[source])
+    control = _old_session([d2], proofs=(), first=at(10, 40))
+    assert by_id(result)["orca:D2"].classification == (
+        by_id(control)["orca:D2"].classification
+    )
+    assert by_id(result)["orca:D2"].row.transcript_path is not None
+    assert N_TRANSCRIPT not in notes_of(result, "orca:D2")
+
+
 def _two_windows_result(order=(0, 1)):
     d1 = pane_row("D1", at(9), None, "dispatched")
     d2 = pane_row("D2", at(10), None, "pending")
@@ -2997,13 +3101,16 @@ def test_fr015_one_modified_folder_in_3_worktrees_is_shared_by_all_3(now):
     ctx = make_ctx(now)
     result = run(sweep_input(now, worktrees=_three_worktrees((True, True, True))), ctx)
     assert [w.shared_package_ids for w in result.worktrees] == [("pkg-07",)] * 3
-    # One printed line names all 3 worktrees (report.py builds it from shared_package_ids).
+    # One printed line per package set; the ids and paths are under Worktrees.
     printed = [
         line
         for line in report_module.render(result, ctx).splitlines()
-        if "is in several worktrees" in line
+        if "active in several worktrees" in line
     ]
-    assert printed == ["- Active package pkg-07 is in several worktrees: /w1, /w2, /w3"]
+    # S1 is the 43 packages no worktree changed, S2 is pkg-07
+    assert printed[0] == "- S2: 1 packages active in several worktrees, see Worktrees"
+    assert printed[1].startswith("S2 (state ") and len(printed) == 2
+    assert printed[1].endswith("active in several worktrees, 1 packages, 3 worktrees)")
     for w in result.worktrees:
         assert w.removable == "no"
         assert (

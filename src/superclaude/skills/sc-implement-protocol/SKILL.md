@@ -21,6 +21,8 @@ Also load `refs/commit-step.md` when `--commit-tasks` is present or a `commits.m
 
 **Managed packages.** If Wave 0 step 3 finds a `workflow-plan/1.2` plan (a workflow-owned `TASK-WF-*` package), also load `refs/managed-workspace.md`: it replaces the ledger location, resume dispatch, whole-list review and completion rules for that run only. Every other source runs the legacy rules below, unchanged.
 
+**Staging `.dev/tasks/` (every run).** Before a run stages `.dev/tasks/` (after its own writes or in a plan's staging step), starts a review, hands off, commits or reports done, follow "Stage evidence last, then check it" in `refs/managed-workspace.md`; a legacy run applies only that bullet.
+
 ## Required input (STOP if missing)
 
 A source: one file path (aliases `--spec`, `--prd`, `--tasklist`) **or** leftover `$ARGUMENTS` as an inline prompt. At most one file. Empty invocation (no path, no prompt) → `E-NO-SOURCE`.
@@ -41,7 +43,7 @@ STOP: need a source (file or prompt). Will not invent scope beyond that source.
 | `E-LEGACY` | Pitch invocation and/or removed flags `--type` / `--framework` / `--safe` / `--with-tests` | No | No |
 | `E-HALT-QA` | A terminal `halt` record (any reason in `refs/retry.md`); no eligible Ruling | No T{i+1} | Non-compliant verdict line and `halt` record written |
 | `E-RESUME-NEEDED` | Something outside the step failed (reviewer, ref write, incomplete revert, adviser agent missing; reasons in `refs/retry.md`); re-run the same command | No T{i+1} | Nothing written |
-| `E-NO-RULING` | Continue after non-compliant without valid recorded user acceptance (a clear confirmation by chat message in the current conversation, by dashboard response or by a coordinator's specific relay is sufficient; `refs/qa.md` Halt table); `--force` | No T{i+1} | Unchanged except existing blocked line |
+| `E-NO-RULING` | Continue after non-compliant without valid recorded user acceptance (a clear confirmation by chat message in the current conversation, by dashboard response or by a coordinator's specific relay is sufficient, and a relay also needs `superclaude asks verify-relay` to exit 0; `refs/qa.md` Halt table); `--force` | No T{i+1} | Unchanged except existing blocked line |
 | `E-LEDGER-CORRUPT` | Last ledger line truncated/unparseable | No further | Unchanged |
 | `E-LEDGER-PATH` | `--ledger` not under `.dev/implement/` (managed: any `--ledger` other than the sibling `progress.md`) | No | No |
 | `E-MANAGED-INVALID` | `workflow-plan/1.2` plan fails managed detection (copied, cross-checkout, slug/contract mismatch, failed contract) | No | No |
@@ -119,7 +121,7 @@ Default sequential in source order. Parallel only when the source marks a set in
 
 ### Reviewer mode (no flag)
 
-Inline, same session, when **all** are true: N≤3, source file ≤400 lines, session not compacted, and the review is the first in-flow review of A1 or A2. Every other review (A3-A5, a review re-run by Resume row V, an operator review by rows P or H) is a fresh Task subagent (prompt from `refs/qa.md`), never spawned as `fork`. An inline review may complete a task only with zero findings and only when the task's notes file holds no line after line 1; an inline review whose findings, or the notes file, would let the task complete with any minor or note is discarded and re-run once as a fresh Task subagent with the closed template and a saved `prompt-<k>-<j>.md` (`refs/qa.md`). Every repair re-review is a fresh subagent. Same verdict schema. If compacted mid-run, remaining QA uses the subagent. A managed archive-gate FINAL is always a subagent.
+Inline, same session, when **all** are true: N≤3, source file ≤400 lines, session not compacted, the review is the first in-flow review of A1 or A2, and no criterion or instruction of the task depends on the members of a group. Every other review (A3-A5, a review re-run by Resume row V, an operator review by rows P or H) is a fresh Task subagent (prompt from `refs/qa.md`), never spawned as `fork`. An inline review may complete a task only with zero findings and only when the task's notes file holds no line after line 1; an inline review whose findings, or the notes file, would let the task complete with any minor or note is discarded and re-run once as a fresh Task subagent with the closed template and a saved `prompt-<k>-<j>.md` (`refs/qa.md`). Every repair re-review is a fresh subagent. Same verdict schema. If compacted mid-run, remaining QA uses the subagent. A managed archive-gate FINAL is always a subagent.
 
 ## Loop (Q0–Q8)
 
@@ -145,7 +147,7 @@ Q1 EXEC    Implement only that task. Touched files = paths this task created or 
 Q1b CHECK  After Q1 and each later fix, repair or retry write, before its Q2: `superclaude evidence check --files <every file the task wrote>`; repair a refusal at once with `superclaude evidence capture --from` when the Repair rule in `refs/evidence.md` proves the file is new, else with the copy command there, which leaves the file in place. An `EVIDENCE-H1` refusal is the exception there: never repaired, only reported.
 Q2 DIFF    `git diff "$start"` (tree-ish vs worktree — not `..WORKTREE`, which is not a Git revision).
            Scope to Ti touched files when possible. This is the increment since Q0, including uncommitted prior-task files only if they were edited again.
-           Untracked files in the touched set are part of the review package: if the path exists in `$start`, diff vs `git show "$start:<path>"`; else include full new-file contents (`git diff --no-index -- /dev/null <file>` or Read). Do not `git add` to the user index for this snapshot (that is not the `.dev/tasks/` rule: `.dev/tasks/` is always staged, `git add .dev/tasks`). An empty `git diff` with new untracked writes is not `cannot-verify`.
+           Untracked files in the touched set are part of the review package: if the path exists in `$start`, diff vs `git show "$start:<path>"`; else include full new-file contents (`git diff --no-index -- /dev/null <file>` or Read). Do not `git add` to the user index for this snapshot (that is not the `.dev/tasks/` rule: `.dev/tasks/` is always staged, `git add .dev/tasks`, or `git -C .dev add tasks` where `.dev` is a submodule). An empty `git diff` with new untracked writes is not `cannot-verify`.
 Q2b DEPENDENTS For up to 5 symbols whose definition, signature or behaviour the diff changed, list the dependents whose file is not in the task's touched set. Run state fresh: `codegraph_callers`, `codegraph_impact` at depth 1 and, when the change moved a call, `codegraph_callees` (rows about files this run changed are leads). Floor: Grep `\b<symbol>\b` over the repo and Read the hits. Not fresh → floor only, and append the `graph:*` line to `codegraph.md`; Q2b never interrupts the run and never changes a verdict. The list goes into the `{diff}` slot content with the run state (`refs/qa.md`); it is context for the reviewer, never an edit, never a wider touched set, and a finding only through the existing four-question checklist.
 Q3 REVIEW  Load refs/qa.md. Reviewer (not the implementer voice) fills:
              - For each Ti.ACk: met | unmet + citation
@@ -161,7 +163,7 @@ Q8a COMMIT Flag on, no task open, a boundary due: `refs/commit-step.md`; settle 
 Q8 NEXT    Only if complete (compliant, or non-compliant plus operator Ruling). Else STOP.
 ```
 
-A 1-task source still runs Q0–Q8 once (inline). Skip the end-of-list second pass.
+A 1-task source still runs Q0–Q8 once (inline, unless its pass rests on a group: then the reviewer is a fresh subagent). Skip the end-of-list second pass.
 
 ### Codegraph by step
 

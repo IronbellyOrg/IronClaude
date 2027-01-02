@@ -80,9 +80,7 @@ def shipped(tmp_path, monkeypatch, mods):
     """A small stand-in for the shipped hooks; returns its scripts folder."""
     hooks_pkg = tmp_path / "pkg" / "hooks"
     scripts = hooks_pkg / "scripts"
-    legacy = tmp_path / "pkg" / "scripts"
     scripts.mkdir(parents=True)
-    legacy.mkdir(parents=True)
     registration = {
         "matcher": "Edit|Write",
         "hooks": [
@@ -94,12 +92,10 @@ def shipped(tmp_path, monkeypatch, mods):
     )
     for name in mods.hooks._FRESHNESS_SCRIPTS:
         (scripts / name).write_text(SHIPPED, encoding="utf-8")
-    (legacy / "session-init.sh").write_text(SHIPPED, encoding="utf-8")
     monkeypatch.setattr(
         mods.hooks, "_get_hooks_source", lambda: hooks_pkg / "hooks.json"
     )
     monkeypatch.setattr(mods.hooks, "_get_hooks_scripts_source", lambda: scripts)
-    monkeypatch.setattr(mods.hooks, "_get_legacy_scripts_source", lambda: legacy)
     monkeypatch.setattr(mods.hooks, "_get_hooks_source_root", lambda: hooks_pkg)
     return scripts
 

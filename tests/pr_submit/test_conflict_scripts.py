@@ -785,6 +785,31 @@ def test_f2_introduced_marker_is_markers(tmp_path, content):
     assert_no_commit(repos, setup)
 
 
+def test_conflicted_path_left_out_of_the_manifest_is_markers(tmp_path):
+    """Issue 1774, C-0732: staged as the merge left it, the file equals the
+    merge-tree result, so only the manifest requirement stops its markers."""
+    repos = make_repos(tmp_path, _BASE_FG)
+    _two_file_conflict(repos)
+    setup = start_merge(repos)
+    resolve(repos, {"f.txt": RESOLVED_F})
+    repos.git(repos.work, "add", "--", "g.txt")
+    res = finish_commit(repos, setup, ["f.txt"])
+    assert_fail(res, "markers")
+    assert "g.txt" in res.stderr
+    assert_no_commit(repos, setup)
+
+
+def test_clean_auto_merge_adding_a_marker_like_line_on_each_side_finishes(tmp_path):
+    body = "".join(f"{i}\n" for i in range(12))
+    repos = make_repos(tmp_path, {"README.md": "r\n", "f.txt": "x\n", "doc.md": body})
+    repos.advance_base({"f.txt": "THEIRS\n", "doc.md": body + "=======\n"})
+    repos.pr_commit({"f.txt": "OURS\n", "doc.md": "=======\n" + body})
+    setup = start_merge(repos)
+    resolve(repos, {"f.txt": "BOTH\n"})
+    res = finish_commit(repos, setup, ["f.txt"])
+    assert res.returncode == 0, res.stderr
+
+
 def test_f3_marker_already_in_stage1_blob_is_not_introduced(tmp_path):
     repos = make_repos(tmp_path, {"README.md": "r\n", "f.txt": "a\n=======\nb\n"})
     repos.advance_base({"f.txt": "a\n=======\nTHEIRS\n"})
@@ -1197,7 +1222,8 @@ def test_finish_script_static_rules():
         r"--amend\b",
         r"\bcommit\s+(-a|--all|--only)\b",
         r"src/superclaude",
-        r"\bgit\s+(checkout|switch|reset|add|worktree|rebase|merge)\b",
+        r"\bgit\s+(checkout|switch|reset|add|worktree|rebase)\b",
+        r"\bgit\s+merge(\s|$)",
         r"\bgh\b",
     ):
         assert re.search(pattern, text) is None, pattern
@@ -1984,3 +2010,18 @@ def test_poll_pr_mode_key_order_appends_merge_state_after_checks(tmp_path):
     ).payload
     assert list(payload) == PR_POLL_KEYS
     assert list(payload["merge_state"]) == ["mergeable", "status"]
+
+
+def test_a_narrowed_fetch_rule_still_sees_the_new_base_tip(tmp_path):
+    repos = make_repos(tmp_path)
+    repos.git(
+        repos.work,
+        "config",
+        "remote.origin.fetch",
+        "+refs/heads/pr:refs/remotes/origin/pr",
+    )
+    base_sha = repos.advance_base({"other.txt": "from base\n"})
+    repos.pr_commit({"pr.txt": "from pr\n"})
+    probe = parse_probe(full(repos).payload)
+    assert probe.base_sha == base_sha
+    assert probe.behind == 1

@@ -23,10 +23,6 @@ _CONTRACT = _REPO / "src" / "superclaude" / "core" / "WORKER-CONTRACT.md"
 _IMPL = _REPO / "src" / "superclaude" / "skills" / "sc-implement-protocol" / "refs"
 _QA = _IMPL / "qa.md"
 _LEDGER = _IMPL / "ledger.md"
-_PLUGIN_IMPL = (
-    _REPO / "plugins" / "superclaude" / "skills" / "sc-implement-protocol" / "refs"
-)
-
 CHANNELS = (
     "(a) chat, the person's own chat message in the current conversation",
     "(b) dashboard, a dashboard response, meaning an answer row created through the "
@@ -79,7 +75,9 @@ RELAY_LIMIT = (
     "never counts",
     "a Ruling recorded earlier that was eligible stays valid",
     "A WC-17 plan approval keeps its reply route.",
-    "no mechanism authenticates the sender",
+    "the worker runs it after every other check and before it appends",
+    "It does not authenticate a person, does not tie that conversation to the Run, "
+    "and does not stop a program of the same system user.",
 )
 UNATTENDED = "An `--unattended` run never writes a Ruling line itself."
 # the "Ruling relayed" freeze state; the first two are counted (they occur twice)
@@ -311,13 +309,6 @@ def test_the_ledger_relay_example_names_the_task_and_carries_a_date():
     assert scope and scope.group(1) in quoted.group(1), line
 
 
-def test_the_plugin_copies_of_ledger_and_qa_equal_their_sources_in_full():
-    for name in ("ledger.md", "qa.md"):
-        source = (_IMPL / name).read_bytes()
-        assert source, name
-        assert (_PLUGIN_IMPL / name).read_bytes() == source, name
-
-
 def test_the_installed_primitives_never_name_a_checkout_path():
     for path in (_QA, _LEDGER):
         assert "src/superclaude" not in path.read_text(encoding="utf-8"), path.name
@@ -355,17 +346,7 @@ def _ruling_paragraph(path: Path) -> str:
 
 
 def test_the_ruling_paragraph_keeps_the_three_channels_and_the_commit_boundary():
-    plugin_qa = (
-        _REPO
-        / "plugins"
-        / "superclaude"
-        / "skills"
-        / "sc-implement-protocol"
-        / "refs"
-        / "qa.md"
-    )
     paragraph = _ruling_paragraph(_QA)
-    assert _ruling_paragraph(plugin_qa) == paragraph
     # the definition, the release timing and the never-counts reference
     assert (
         "the three channels that `~/.claude/WORKER-CONTRACT.md` (WC-3) defines once"
@@ -646,3 +627,45 @@ def test_the_existing_pinned_pieces_keep_their_start_counts():
         assert piece in repeated_pieces(doubled), piece
         # and one where it is written once less
         assert piece in repeated_pieces(_without(text, piece)), piece
+
+
+# --- The relay proof (issue 1323) ---------------------------------------------
+# Both relay routes send the worker through `asks verify-relay`; removing the
+# sentence from either route must be reported.
+PROOF_PINS = (
+    (
+        "freeze",
+        "`superclaude asks verify-relay` for only the tasks that still need a line",
+    ),
+    ("recording", "it runs `superclaude asks verify-relay` (the relay proof above)"),
+    ("section 4", "before it replies it runs `superclaude asks verify-relay`"),
+    ("ruling halt", "run `superclaude asks verify-relay --session <id>"),
+    ("ruling halt", "or whose `verify-relay` does not exit 0, is not a Ruling either"),
+    (
+        "section 4",
+        "runs `superclaude asks halt-code` and shows each halted task's `reply:` line",
+    ),
+    ("freeze", "the code `superclaude asks halt-code` printed"),
+)
+
+
+def proof_gaps(texts: dict) -> list:
+    return [
+        (scope, piece)
+        for scope, piece in PROOF_PINS
+        if piece
+        not in GOVERNED_SCOPES[scope](
+            texts["launch" if scope == "ruling halt" else "contract"]
+        )
+    ]
+
+
+def test_both_relay_routes_require_the_proof_check():
+    texts = _governed_texts()
+    assert proof_gaps(texts) == []
+    assert "no mechanism authenticates the sender" not in texts["contract"]
+    assert "cannot tell two coordinators on one Run apart" in texts["contract"]
+    for scope, piece in PROOF_PINS:
+        file = "launch" if scope == "ruling halt" else "contract"
+        changed = {**texts, file: texts[file].replace(piece, "x")}
+        assert (scope, piece) in proof_gaps(changed), piece

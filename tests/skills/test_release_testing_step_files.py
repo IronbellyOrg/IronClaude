@@ -517,6 +517,26 @@ def test_the_old_g07_line_reads_exit_0_for_the_same_failure(tmp_path):
     assert "collect exit=0" in result.stdout.splitlines(), result.stdout + result.stderr
 
 
+def test_reuse_lines_name_existing_files_and_prefer_the_maintained_copy():
+    targets = [
+        target
+        for step_file in STEP_DIR.glob("*.md")
+        for target in re.findall(
+            r"^reuse: (\S+)", step_file.read_text(encoding="utf-8"), re.M
+        )
+    ]
+    assert targets
+    assert [t for t in targets if not (REPO_ROOT / t).is_file()] == []
+    assert [t for t in targets if "/v5.0.0/" in t] == []
+
+
+@pytest.mark.parametrize(("name", "exit_code"), [("audit.log", 1), ("other.log", 0)])
+def test_only_the_release_audit_log_is_not_ignored(name, exit_code):
+    """`git check-ignore` exits 1 for a path that is not ignored, 0 for an ignored one."""
+    command = ["git", "check-ignore", "-q", "--no-index", f"docs/testing/v9.9.9/{name}"]
+    assert subprocess.run(command, cwd=REPO_ROOT).returncode == exit_code
+
+
 @pytest.mark.parametrize("step_file", sorted(p.name for p in STEP_DIR.glob("*.md")))
 def test_no_step_file_uses_the_fixed_g13_or_g14_folder(step_file):
     text = (STEP_DIR / step_file).read_text(encoding="utf-8")

@@ -1,6 +1,0 @@
-plugins: anyio-4.16.0, superclaude-6.1.0
-collected 343 items / 310 deselected / 33 selected
-
-tests/skills/test_closeout_protocol.py ................................. [100%]
-
-====================== 33 passed, 310 deselected in 3.39s ======================

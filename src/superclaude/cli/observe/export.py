@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
+from superclaude.cli.engine.atomic import write_bytes
 from superclaude.cli.observe.sanitize import sanitize
 from superclaude.cli.observe.view import ORDER_UNKNOWN_FLAG, UNKNOWN, RowView, View
 
@@ -189,6 +189,15 @@ def _questions_dict(panel: Any) -> dict:
     return out
 
 
+def _without_task_steps(value: Any) -> Any:
+    """A copy without any ``taskSteps`` key, at any depth: step names are not exported."""
+    if isinstance(value, Mapping):
+        return {k: _without_task_steps(v) for k, v in value.items() if k != "taskSteps"}
+    if isinstance(value, (list, tuple)):
+        return [_without_task_steps(v) for v in value]
+    return value
+
+
 def snapshot_dict(view: View) -> dict:
     meta = view.meta
     source: dict = {
@@ -220,9 +229,9 @@ def snapshot_dict(view: View) -> dict:
         if view.sweep_age_seconds is not None:
             snapshot["sweepAgeSeconds"] = view.sweep_age_seconds
     if view.progress is not None and view.progress.document is not None:
-        # Issue 1099: the producer's document unchanged (the sanitized, bounded copy, unknown
-        # fields included); its schema inside the snapshot is open.
-        snapshot["progress"] = view.progress.document
+        # Issue 1099: the sanitized, bounded copy of the producer's document, unknown fields
+        # included, except plan step names (issue 1173); its schema inside the snapshot is open.
+        snapshot["progress"] = _without_task_steps(view.progress.document)
     if view.questions is not None:
         snapshot["questions"] = _questions_dict(view.questions)
     if meta.collection_state is not None:
@@ -274,20 +283,8 @@ def snapshot_path(directory: Path) -> Path:
 
 
 def write_atomic(path: Path, text: str) -> Path:
-    """Write ``text`` to ``path`` mode 0600 via a temporary file in the same directory and ``os.replace``."""
+    """Write ``text`` to ``path`` mode 0600 through the shared atomic writer."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    fd, temp = tempfile.mkstemp(dir=path.parent, prefix=".observe-", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(text)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp, path)
-    except BaseException:
-        try:
-            os.unlink(temp)
-        except FileNotFoundError:
-            pass
-        raise
+    write_bytes(path, text.encode("utf-8"), mode=0o600)
     return path

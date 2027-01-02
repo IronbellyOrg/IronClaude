@@ -1,6 +1,6 @@
 # Design: `/sc:issue` command and `sc-issue-protocol` skill
 
-**Status:** Design only (nothing implemented). Next: `/sc:workflow` on this file, then `/sc:implement` on the plan it prints.
+**Status:** Historical, shipped; see `src/superclaude/commands/issue.md`.
 **Issue:** IronbellyOrg/IronClaude #302 ("[feat]sc-issue command"), body plus all three comments.
 **Branch:** `ironbelly/feat-sc-issue-command`
 **Source of truth:** `src/superclaude/` -> `make sync-dev` -> `.claude/` (never stage `.claude/`).

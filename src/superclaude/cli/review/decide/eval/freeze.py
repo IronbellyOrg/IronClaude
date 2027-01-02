@@ -47,6 +47,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, NoReturn
 
+from superclaude.cli.engine.digest import sha256_hex
 from superclaude.cli.review.decide.eval import _proc, cases, leak
 from superclaude.cli.review.panel import sha256_json
 
@@ -73,7 +74,14 @@ LAUNCHERS = (
     ("runner_env.py", Path("cli/review/decide/eval/runner_env.py")),
     ("runner_supervisor.py", Path("cli/review/decide/eval/runner_supervisor.py")),
     ("runner_judge.py", Path("cli/review/decide/eval/runner_judge.py")),
+    ("proxy.py", Path("cli/review/decide/eval/proxy.py")),
+    ("decide_arm.py", Path("cli/review/decide/eval/decide_arm.py")),
+    ("case_view.py", Path("cli/review/decide/eval/case_view.py")),
+    ("runner_decide.py", Path("cli/review/decide/eval/runner_decide.py")),
 )
+# The owner, 2026-12-23: "remove glm 5.4 from all testing" (the model id and its seat file).
+# Never in an eval run: these stand in no panel, seat, launch model or judge.
+OUT_OF_TESTING = ("glm-5.4", "glm-5-4")
 _ARM_ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 _HEX64_RE = re.compile(r"[0-9a-f]{64}")
 _RULE_RE = re.compile(r"[A-Za-z0-9_-]{1,24}")
@@ -244,7 +252,7 @@ def _plain_file(path: Path, item_id: str, group: str) -> dict[str, str]:
         data = path.read_bytes()
     except OSError as exc:
         raise FreezeError(f"cannot read {item_id}", "E-FREEZE-INPUT") from exc
-    return _item(item_id, group, hashlib.sha256(data).hexdigest(), "sha256")
+    return _item(item_id, group, sha256_hex(data), "sha256")
 
 
 def _value_item(item_id: str, group: str, value: Any) -> dict[str, str]:
@@ -263,7 +271,7 @@ def _hmac_file(key: bytes, path: Path, item_id: str, group: str) -> dict[str, st
     Key opener: it reads whatever file it is given, including files under `keys/`.
     """
     if not _OPAQUE_RE.fullmatch(item_id):
-        tag = hashlib.sha256(item_id.encode("utf-8")).hexdigest()[:8]
+        tag = sha256_hex(item_id.encode("utf-8"))[:8]
         raise FreezeError(
             f"a private file name is not an opaque id (name sha256 {tag}...)",
             "E-FREEZE-INPUT",
@@ -350,7 +358,7 @@ def load_arms(study: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def _case_root(private: Path, cfg: dict[str, Any]) -> Path:
+def case_root_of(private: Path, cfg: dict[str, Any]) -> Path:
     """The folder holding `cases/`, `keys/`, ...: the private root, or `<data root>/<case_dir>`
     when study.json names a case folder (the pilot's `dev`)."""
     name = cfg.get("case_dir")
@@ -439,7 +447,7 @@ def _fact(text: str | None) -> str | None:
         _ENV_STR_RE.fullmatch(text) and not text.startswith("unparsed-")
     ):
         return text
-    return "unparsed-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+    return "unparsed-" + sha256_hex(text.encode("utf-8"))[:16]
 
 
 def _count(value: Any) -> int | None:
@@ -448,7 +456,7 @@ def _count(value: Any) -> int | None:
 
 def _file_sha(path: Path) -> str | None:
     try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        return sha256_hex(path.read_bytes())
     except OSError:
         return None
 
@@ -779,6 +787,84 @@ def collect_scorer_items(
     return items
 
 
+def _unlisted_frozen(
+    private: Path, arms: list[dict[str, Any]], listed: set[str]
+) -> list[str]:
+    """Every file under `frozen/` that `write_frozen` did not put there, and every symbolic
+    link at or under it (links are reported, never followed). The expected set comes from
+    the manifest, not from today's sources."""
+    frozen = private / FROZEN
+    chair = f"{FROZEN}/superclaude/cli/review/decide/eval/data/{CHAIR_NAME}"
+    expected = listed | {
+        f"{FROZEN}/proxy/{PROXY_REL.name}",
+        f"{FROZEN}/v0-prompt.md",
+        f"{FROZEN}/{ENTRY_FILE}",
+        chair,
+        *(
+            f"{FROZEN}/templates/{a['arm_id']}.json"
+            for a in arms
+            if a.get("panel_template") and a["kind"] != "decide"
+        ),
+        *(
+            f"{FROZEN}/superclaude/{sub}__init__.py"
+            for sub in ("", "cli/", "cli/review/", "cli/review/decide/")
+        ),
+        f"{FROZEN}/superclaude/cli/review/decide/eval/__init__.py",
+    }
+    if frozen.is_symlink():
+        return [f"unlisted {FROZEN} [{FROZEN}]"]
+    if not frozen.is_dir():
+        return []  # every item under it is already reported missing
+    found = []
+
+    def unreadable(error: OSError) -> None:
+        where = Path(error.filename).relative_to(private).as_posix()
+        found.append(f"unreadable {where} [{FROZEN}]")
+
+    for folder, dirs, files in os.walk(frozen, onerror=unreadable):
+        for name in (*dirs, *files):
+            path = Path(folder) / name
+            item = path.relative_to(private).as_posix()
+            if path.is_symlink() or (name in files and item not in expected):
+                found.append(f"unlisted {item} [{FROZEN}]")
+    return sorted(found)
+
+
+def _refuse_out_of_testing(
+    resolutions: dict[str, Any], arms: list[dict[str, Any]], cfg: dict[str, Any]
+) -> None:
+    """`E-ARMS` or `E-NO-JUDGES` when a model that is out of all testing would sit."""
+
+    def banned(model: Any) -> bool:
+        return any(name in str(model) for name in OUT_OF_TESTING)
+
+    for arm in arms:
+        seats = [
+            r.get("model")
+            for r in resolutions.get(arm["arm_id"], {}).get("reviewers", [])
+        ]
+        if arm["kind"] == "decide":
+            from superclaude.cli.review.decide.eval import decide_arm
+
+            seats.append(decide_arm.rs.DIRECT_SEATS.get(arm["config"], ""))
+        seats += list((arm.get("launch_models") or {}).values())
+        for seat in seats:
+            if banned(seat):
+                raise FreezeError(
+                    f"arm {arm['arm_id']} seats {seat}, which is out of all testing",
+                    "E-ARMS",
+                )
+    judges = cfg.get("judges")  # a wrong type is refused by `collect_scorer_items`
+    for judge in judges if isinstance(judges, list) else []:
+        if isinstance(judge, dict):
+            for model in (judge.get("model"), judge.get("launch_model")):
+                if model and banned(model):
+                    raise FreezeError(
+                        f"judge {judge.get('id')} is {model}, which is out of all testing",
+                        "E-NO-JUDGES",
+                    )
+
+
 def _decide_items(
     study: Path,
     private: Path,
@@ -856,7 +942,7 @@ def collect_items(
     """Every item and the counts. `freeze` calls it without `lost`: the first refusal escapes
     with its own code. `verify` passes a list and gets each item it cannot build in it."""
     case_items, counts = collect_case_items(
-        key, _case_root(private, cfg), private, cfg, lost
+        key, case_root_of(private, cfg), private, cfg, lost
     )
     items = [
         *case_items,
@@ -993,7 +1079,7 @@ def case_file_hashes(case_root: str | os.PathLike[str]) -> dict[str, str]:
     `case_root`, by relative path. KEY OPENER (see `case_inputs_digest`)."""
     root = Path(case_root)
     return {
-        p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+        p.relative_to(root).as_posix(): sha256_hex(p.read_bytes())
         for name in AUDITED_DIRS
         for p in sorted((root / name).rglob("*"))
         if p.is_file()
@@ -1076,15 +1162,15 @@ def freeze_study(
     cfg = _study_cfg(study)
     probes = Path(probes_dir) if probes_dir else probes_folder(private, cfg)
     arms = load_arms(study)
-    leak.assert_private_root(_case_root(private, cfg))
+    leak.assert_private_root(case_root_of(private, cfg))
     _check_v0_copies(pkg, repo)
     if not (private / LEAK_AUDIT).is_file():
         raise FreezeError(
             f"{LEAK_AUDIT} is missing in the private root; run eval case-audit",
             "E-NO-LEAK-AUDIT",
         )
-    _require_complete_audit(private / LEAK_AUDIT, _case_root(private, cfg))
-    _require_requests_match_cases(_case_root(private, cfg))
+    _require_complete_audit(private / LEAK_AUDIT, case_root_of(private, cfg))
+    _require_requests_match_cases(case_root_of(private, cfg))
     decide = [a for a in arms if a["kind"] == "decide"]
     if decide:
         from superclaude.cli.review.decide.eval import decide_arm
@@ -1117,30 +1203,31 @@ def freeze_study(
                     resolutions[a["arm_id"]] = decide_arm.resolve(
                         a["config"], cfg["study_id"], private / FROZEN
                     )
+        _refuse_out_of_testing(resolutions, arms, cfg)
         for aid, resolved in resolutions.items():
             written.append(study / "resolved" / f"{aid}.json")
             cases.write_json(written[-1], resolved)
         items, counts = collect_items(key, study, private, probes, cfg, arms)
+        groups, arm_hashes = _hashes(items, [a["arm_id"] for a in arms])
+        manifest: dict[str, Any] = {
+            "schema": SCHEMA,
+            "study_id": cfg["study_id"],
+            "frozen_at": _now(now),
+            "items": items,
+            "group_hashes": groups,
+            "arm_hashes": arm_hashes,
+            "counts": counts,
+            "environment": environment_record(private, cfg, pkg, repo, homedir),
+        }
+        manifest["root"] = root_of(manifest)
+        view = committed_view(manifest)
+        cases.write_json(study / MANIFEST, view)
     except BaseException:
         # A refused freeze leaves nothing behind, so it can be run again after the fix.
         shutil.rmtree(private / FROZEN, ignore_errors=True)
         for path in written:
             path.unlink(missing_ok=True)
         raise
-    groups, arm_hashes = _hashes(items, [a["arm_id"] for a in arms])
-    manifest: dict[str, Any] = {
-        "schema": SCHEMA,
-        "study_id": cfg["study_id"],
-        "frozen_at": _now(now),
-        "items": items,
-        "group_hashes": groups,
-        "arm_hashes": arm_hashes,
-        "counts": counts,
-        "environment": environment_record(private, cfg, pkg, repo, homedir),
-    }
-    manifest["root"] = root_of(manifest)
-    view = committed_view(manifest)
-    cases.write_json(study / MANIFEST, view)
     return view
 
 
@@ -1258,6 +1345,13 @@ def verify_study(
             problems.append(f"unlisted {k[1]} [{k[0]}]")
         elif old[k] != new[k]:
             problems.append(f"changed {k[1]} [{k[0]}]")
+    listed = {i["path_or_opaque_id"] for i in stored["items"]}
+    said = tuple(line.rsplit(" [", 1)[0] for line in problems)
+    problems += [
+        line
+        for line in _unlisted_frozen(private, arms, listed)
+        if line.rsplit(" [", 1)[0] not in said
+    ]
     groups, arm_hashes = _hashes(stored["items"], list(stored["arm_hashes"]))
     if groups != stored["group_hashes"] or arm_hashes != stored["arm_hashes"]:
         problems.append("altered group_hashes or arm_hashes of the manifest")
@@ -1304,6 +1398,22 @@ def _private_of(ns: argparse.Namespace) -> Path:
     return cases.data_root() / _study_cfg(Path(ns.study))["study_id"]
 
 
+_ERRORS = (FreezeError, cases.CaseError, _proc.Timeout, OSError, ValueError)
+
+
+def _named(exc: BaseException) -> FreezeError:
+    """What `freeze` and `verify` can meet, as one coded refusal."""
+    if isinstance(exc, FreezeError):
+        return exc
+    if isinstance(exc, cases.CaseError):
+        return FreezeError(str(exc), exc.code)
+    if isinstance(exc, _proc.Timeout):
+        return FreezeError(str(exc), "E-TIMEOUT")
+    if isinstance(exc, (OSError, UnicodeDecodeError)):
+        return FreezeError(f"cannot read or write a file: {exc}", "E-FREEZE-INPUT")
+    return FreezeError(str(exc), "E-ARMS")  # an arm that cannot be resolved
+
+
 def freeze_main(args: list[str]) -> None:
     """`freeze --study <dir> [--private <dir>] [--probes-dir <dir>] [--committed-out <dir>]`.
 
@@ -1321,8 +1431,8 @@ def freeze_main(args: list[str]) -> None:
         manifest = freeze_study(ns.study, private, probes_dir=ns.probes_dir)
         if ns.committed_out:
             write_committed_manifest(ns.study, ns.committed_out)
-    except FreezeError as exc:
-        _die(exc)
+    except _ERRORS as exc:
+        _die(_named(exc))
     print(
         json.dumps(
             {
@@ -1354,8 +1464,8 @@ def verify_main(args: list[str]) -> None:
             probes_dir=ns.probes_dir,
             require_committed=ns.require_committed,
         )
-    except FreezeError as exc:
-        _die(exc)
+    except _ERRORS as exc:
+        _die(_named(exc))
     print(f"verify ok root={result['root']}")
     if result["environment_changes"]:
         print("environment changed (reported, never a gate):")

@@ -275,6 +275,20 @@ def _digest(root: Path, plan_sha: str, source_sha: str, files: list[str]) -> str
     return h.hexdigest()
 
 
+def check_pin(recs, plan_sha: str, source_sha: str) -> None:
+    """Pins are append-only before the first start record; the latest must match disk."""
+    plans = [i for i, r in enumerate(recs) if r[0] == "plan"]
+    starts = [i for i, r in enumerate(recs) if r[0] == "start"]
+    if not plans:
+        raise ArchiveError("E-ARCHIVE-PIN", "ledger has no PLAN pin")
+    if starts and plans[-1] > starts[0]:
+        raise ArchiveError("E-ARCHIVE-PIN", "PLAN pin after first start record")
+    if recs[plans[-1]][1].groups() != (plan_sha, source_sha):
+        raise ArchiveError(
+            "E-ARCHIVE-PIN", "plan/source changed since pinned (E-PLAN-CHANGED)"
+        )
+
+
 def validate(
     loc: Loc,
     pkg: Path,
@@ -295,7 +309,8 @@ def validate(
         raise ArchiveError(
             "E-ARCHIVE-MARKER",
             f"{pkg / MARKER} exists; never reclaimed automatically. Confirm the owner stopped, then "
-            f"run with --clear-marker <token from {pkg / MARKER / 'owner'}>",
+            f"run with --clear-marker <token from {pkg / MARKER / 'owner'}>; "
+            f"with no owner file, remove the empty folder: rmdir {pkg / MARKER}",
         )
     for name in (f"{loc.id}.md", "source.md", "return-contract.yaml", "progress.md"):
         f = pkg / name
@@ -341,15 +356,7 @@ def validate(
         k: [i for i, r in enumerate(recs) if r[0] == k]
         for k in ("plan", "start", "verdict", "ruling", "final", "archive")
     }
-    # pins: append-only before the first start record; latest pin must match disk
-    if not idx["plan"]:
-        raise ArchiveError("E-ARCHIVE-PIN", "ledger has no PLAN pin")
-    if idx["start"] and idx["plan"][-1] > idx["start"][0]:
-        raise ArchiveError("E-ARCHIVE-PIN", "PLAN pin after first start record")
-    if recs[idx["plan"][-1]][1].groups() != (plan_sha, source_sha):
-        raise ArchiveError(
-            "E-ARCHIVE-PIN", "plan/source changed since pinned (E-PLAN-CHANGED)"
-        )
+    check_pin(recs, plan_sha, source_sha)
     # tasks
     known = set(tasks)
     latest, ruled = {}, {}
@@ -459,6 +466,15 @@ def _remove_marker(pkg: Path, token: str) -> None:
             )
         os.unlink("owner", dir_fd=marker_fd)
         os.rmdir(m)
+    except FileNotFoundError as exc:
+        hint = (
+            f"; no owner file: after confirming the run stopped, rmdir {m}"
+            if marker_fd is not None
+            else ""
+        )
+        raise ArchiveError(
+            "E-ARCHIVE-MARKER", f"cannot safely clear marker at {m}: {exc}{hint}"
+        )
     except OSError as exc:
         raise ArchiveError(
             "E-ARCHIVE-MARKER", f"cannot safely clear marker at {m}: {exc}"

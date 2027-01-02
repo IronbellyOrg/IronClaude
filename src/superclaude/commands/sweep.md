@@ -71,6 +71,6 @@ Skills read `~/.claude/skills/` first. The skill runs the `superclaude sweep run
 
 **Will Not:**
 
-- Change anything in Orca, git or a worktree, or write any file except the one report
+- Change anything in Orca, git or a worktree, or write or delete any file other than its own report files and their temporary files: the dated report and JSON pair, and in the default folder `latest.json`, `latest.json.bak` and leftover `.latest.json*.tmp` files; it deletes its own reports older than one hour
 - Add advice or a next step of its own to the report or to the reply
 - Run as a dispatched worker

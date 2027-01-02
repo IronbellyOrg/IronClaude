@@ -19,9 +19,11 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 from superclaude.cli.branch_roles import ROLES_FILE, roles
+from superclaude.cli.dev_submodule import main_checkout
 from superclaude.cli.pipeline.frontmatter import extract_frontmatter
 
 from .models import ReflectConfig
@@ -32,6 +34,9 @@ from .models import ReflectConfig
 
 # NFR-5: default subprocess timeout (ClaudeProcess default is 6300 -- override).
 _DEFAULT_TIMEOUT_SECONDS = 3600
+
+# A snapshot checkout or removal takes far longer than a ref lookup on a large tree.
+_SNAPSHOT_GIT_TIMEOUT_SECONDS = 600
 
 # G1 / OQ6: per-process turn ceiling sized for a Tier-2 reflect run
 # (heterogeneous reviewers + adversarial merge + evidence-validator +
@@ -59,8 +64,8 @@ _EXECUTOR_MODEL_ENV = "EXECUTOR_MODEL_CLASS"
 # ---------------------------------------------------------------------------
 
 
-def _git(cwd: Path, *args: str) -> str:
-    """Run ``git -C <cwd> <args>`` and return stripped stdout.
+def _git(cwd: Path, *args: str, timeout: int = 10) -> str:
+    """Run ``git -C <cwd> <args>``; return stdout without trailing whitespace.
 
     Models the ``drift.py`` ``_git`` subprocess shape. Raises
     ``subprocess.SubprocessError`` (via ``check=True``) or ``OSError`` on
@@ -71,9 +76,41 @@ def _git(cwd: Path, *args: str) -> str:
         capture_output=True,
         check=True,
         text=True,
-        timeout=10,
+        timeout=timeout,
     )
-    return result.stdout.strip()
+    # Leading space is data: ``status --porcelain`` starts with a status column.
+    return result.stdout.rstrip()
+
+
+def git_bytes(cwd: Path, *args: str, limit: int | None = None) -> bytes:
+    """``git -C <cwd> <args>`` as raw stdout: file names and contents need not be UTF-8.
+
+    Raises like :func:`_git`. With ``limit``, at most ``limit + 1`` bytes are
+    held: a longer result means the output was cut and git was stopped.
+    """
+    command = ["git", "-C", str(cwd), *args]
+    if limit is None:
+        return subprocess.run(
+            command,
+            capture_output=True,
+            check=True,
+            timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+        ).stdout
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    ) as process:
+        timer = threading.Timer(_SNAPSHOT_GIT_TIMEOUT_SECONDS, process.kill)
+        timer.start()
+        try:
+            data = process.stdout.read(limit + 1)
+            if len(data) > limit:
+                process.kill()
+                return data
+            if process.wait() != 0:
+                raise subprocess.CalledProcessError(process.returncode, command)
+        finally:
+            timer.cancel()
+    return data
 
 
 def _development_branch(cwd: Path) -> str:
@@ -103,6 +140,13 @@ def _development_branch(cwd: Path) -> str:
     return branch
 
 
+def _refuse_option(ref: str, source: str) -> str:
+    """Refuse a base that git would read as an option rather than a ref."""
+    if ref.startswith("-"):
+        raise ValueError(f"base-unresolved: {source} {ref!r} starts with '-'")
+    return ref
+
+
 def _resolve_base(
     cwd: Path,
     frontmatter: dict[str, str],
@@ -124,10 +168,10 @@ def _resolve_base(
     diff against this ref is the working-tree diff reflect computes downstream.
     """
     if base_override is not None and base_override.strip():
-        return base_override.strip()
+        return _refuse_option(base_override.strip(), "--base")
     start_commit = frontmatter.get(_FRONTMATTER_START_COMMIT_KEY, "").strip()
     if start_commit:
-        return start_commit
+        return _refuse_option(start_commit, "frontmatter start_commit")
     try:
         branch = base_branch or _development_branch(cwd)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
@@ -142,6 +186,32 @@ def _resolve_base(
             f"base-unresolved: {branch!r} did not resolve; "
             "pass --base <ref> or set frontmatter start_commit"
         ) from exc
+
+
+def trusted_review_base(cwd: Path, base: str, head: str = "HEAD") -> str | None:
+    """``base``, unless it would skip commits the trusted branch does not have.
+
+    A base read from the task file is chosen by whoever can edit that file, so it
+    is kept only when it is at or before the fork point from the remote's
+    development branch (else its default branch). ``None`` when neither remote
+    ref can be read, so nothing bounds the base.
+    """
+    refs = ["refs/remotes/origin/HEAD"]
+    try:
+        refs.insert(0, f"refs/remotes/origin/{_development_branch(cwd)}")
+    except ValueError:
+        pass  # no roles file: the default branch bounds the base
+    for ref in refs:
+        try:
+            floor = _git(cwd, "merge-base", head, ref)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        try:
+            _git(cwd, "merge-base", "--is-ancestor", base, floor)
+        except subprocess.CalledProcessError:
+            return floor
+        return base
+    return None
 
 
 def _audit_tree_dirty(git_cwd: Path, base: str) -> bool:
@@ -177,6 +247,9 @@ def _audit_tree_dirty(git_cwd: Path, base: str) -> bool:
             # Untracked entries (??) do not make the audit tree dirty.
             if status_code == "??":
                 continue
+            # A ``.dev`` submodule entry changes whenever a record is saved; it is not code.
+            if path == ".dev":
+                continue
             # Rename entries "R  old -> new": the new path is the dirty one.
             if " -> " in path:
                 path = path.split(" -> ", 1)[1].strip()
@@ -185,6 +258,33 @@ def _audit_tree_dirty(git_cwd: Path, base: str) -> bool:
         return False
     except (OSError, subprocess.SubprocessError):
         return True
+
+
+def tree_unchanged_since_head(config) -> bool:
+    """True when nothing but the task file and the run's own output differs from HEAD.
+
+    The task file is compared by digest in ``runner``. Only untracked files are
+    excused under the output folder, and only when that folder is inside the
+    repository and does not contain the task file. Any git error means changed.
+    """
+    cwd = main_checkout(config.tasklist_path.parent)
+    try:
+        root = Path(_git(cwd, "rev-parse", "--show-toplevel"))
+        task = os.path.relpath(config.tasklist_path, cwd)
+        skip = [f":(exclude,literal){task}"]
+        if (root / ".dev" / ".git").exists():
+            skip.append(f":(exclude,literal){os.path.relpath(root / '.dev', cwd)}")
+        # ``--no-relative``: ``diff.relative`` would hide changes outside ``cwd``.
+        if _git(cwd, "diff", "--no-relative", "--name-only", "HEAD", "--", ":/", *skip):
+            return False
+        out = config.output_dir
+        if out.is_relative_to(root) and not cwd.is_relative_to(out):
+            skip.append(f":(exclude,literal){os.path.relpath(out, cwd)}")
+        return not _git(
+            cwd, "ls-files", "--others", "--exclude-standard", "--", ":/", *skip
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def create_review_snapshot(config) -> tuple[Path | None, str | None]:
@@ -209,12 +309,19 @@ def create_review_snapshot(config) -> tuple[Path | None, str | None]:
          ``reference_worktree_merge_head_path``: teardown uses ``git worktree
          remove``, never ``rm -rf`` / ``git stash``).
     """
-    git_cwd = config.tasklist_path.parent
+    git_cwd = main_checkout(config.tasklist_path.parent)
     snapshot = config.output_dir / "_review-snapshot"
     # (1) Pre-clean a leftover snapshot from a crashed prior run.
     if snapshot.exists():
         try:
-            _git(git_cwd, "worktree", "remove", "--force", str(snapshot))
+            _git(
+                git_cwd,
+                "worktree",
+                "remove",
+                "--force",
+                str(snapshot),
+                timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+            )
         except (OSError, subprocess.SubprocessError):
             return (None, "snapshot-precleanup-failed")
     # (2a) COR-1 base-resolves check: the committability predicate requires
@@ -236,7 +343,15 @@ def create_review_snapshot(config) -> tuple[Path | None, str | None]:
     # and codegraph reach it.
     config.output_dir.mkdir(parents=True, exist_ok=True)
     try:
-        _git(git_cwd, "worktree", "add", "--detach", str(snapshot), current_head)
+        _git(
+            git_cwd,
+            "worktree",
+            "add",
+            "--detach",
+            str(snapshot),
+            current_head,
+            timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+        )
     except subprocess.CalledProcessError as exc:
         stderr = (exc.stderr or "").strip().replace("\n", " ")[:200]
         return (None, f"worktree-add-failed: {stderr}")
@@ -254,9 +369,16 @@ def teardown_review_snapshot(config, snapshot: Path) -> None:
     swallowed so the always-write sidecar still runs; the next run's pre-clean
     handles any leftover.
     """
-    git_cwd = config.tasklist_path.parent
+    git_cwd = main_checkout(config.tasklist_path.parent)
     try:
-        _git(git_cwd, "worktree", "remove", "--force", str(snapshot))
+        _git(
+            git_cwd,
+            "worktree",
+            "remove",
+            "--force",
+            str(snapshot),
+            timeout=_SNAPSHOT_GIT_TIMEOUT_SECONDS,
+        )
     except (OSError, subprocess.SubprocessError):
         pass
 
@@ -342,10 +464,16 @@ def resolve_config(
     )
 
     # -- git cwd: the tasklist's own directory (git -C discovers the repo root) --
-    git_cwd = resolved_tasklist.parent
+    git_cwd = main_checkout(resolved_tasklist.parent)
 
     # -- <BASE> via FR-6 precedence chain (--base override first); <HEAD> via rev-parse --
     base = _resolve_base(git_cwd, frontmatter, base_branch, base_override=base_override)
+    # Pin a ref name to its commit now, so moving it mid-run cannot change the diff.
+    # A value that names no commit stays as typed and fails where it is read.
+    try:
+        base = _git(git_cwd, "rev-parse", "--verify", f"{base}^{{commit}}")
+    except (OSError, subprocess.SubprocessError):
+        pass
     try:
         head = _git(git_cwd, "rev-parse", "HEAD")
     except (OSError, subprocess.SubprocessError) as exc:

@@ -797,3 +797,27 @@ def regenerate(inp):
             for p in ("lou", "max")
         },
     )
+
+
+def test_a_value_is_never_read_as_a_field():
+    values = {"ONE": "see {{TWO}} and {{NOBODY}}", "TWO": "x"}
+    out = planrecord.fill("a {{ONE}} b {{TWO}}", values)
+    assert out == "a see {{TWO}} and {{NOBODY}} b x"
+
+
+def test_a_stopped_map_write_leaves_wave_7_not_ended(box, capsys, monkeypatch):
+    state.end_wave(box, 6)
+    inp = mkmap({"WEB-1": story("lou")})
+    monkeypatch.setattr(workmap, "load_inputs", lambda run, cfg, facts: inp)
+    assert drive(box, capsys)[0] == 0
+    state.end_wave(box, 7)
+    real = state.write_file
+
+    def map_write_stops(path, data):
+        if str(path).endswith("map.json"):
+            raise RuntimeError("stopped")
+        return real(path, data)
+
+    monkeypatch.setattr(state, "write_file", map_write_stops)
+    assert drive(box, capsys)[0] == 2
+    assert not state.ended(box, 7)

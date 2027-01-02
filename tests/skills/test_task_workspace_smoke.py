@@ -3,7 +3,6 @@
 What this proves (executable, real processes/filesystem):
   * the implement skill ships scripts/ through the real installer and the copied
     helper runs under the documented UV invocation shape (skill-base path, no repo src)
-  * canonical workflow/implement command Markdown equals the committed plugin copies
   * positive + negative lifecycle driven through the helper's real CLI
 
 What it does NOT prove: that an LLM agent follows the Markdown protocol. That is
@@ -35,15 +34,6 @@ def _require_worktree_code():
         f"tests import superclaude from {superclaude.__file__}, not this checkout ({_REPO}); "
         "run with PYTHONPATH=<checkout>/src"
     )
-
-
-def test_plugin_commands_match_canonical():
-    for name in ("workflow.md", "implement.md", "help.md", "recommend.md"):
-        assert filecmp.cmp(
-            _REPO / "src/superclaude/commands" / name,
-            _REPO / "plugins/superclaude/commands" / name,
-            shallow=False,
-        ), name
 
 
 def test_installer_ships_scripts_and_documented_invocation_runs(tmp_path):

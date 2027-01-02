@@ -169,7 +169,7 @@ def _consume(toks, i, st, tail: bool) -> int:
     return i + 1
 
 
-def parse_line(raw: str) -> tuple[dict, int]:
+def parse_line(raw: str, is_source=os.path.isfile) -> tuple[dict, int]:
     out: dict = {
         "unattended": False,
         "report_dir": None,
@@ -196,7 +196,7 @@ def parse_line(raw: str) -> tuple[dict, int]:
     source = toks[i:]
     # After a single existing file the rest may be options, as --resume is today;
     # one stray word makes the whole remainder text and none of it counts.
-    if source and os.path.isfile(source[0][0]):
+    if source and is_source(source[0][0]):
         trial = copy.deepcopy(st)
         j = 1
         while j < len(source) and _is_opt(source[j]):
@@ -521,6 +521,7 @@ def ledger_patterns():
     )
 
 
+# How strict each ledger reader is: ~/.claude/skills/sc-implement-protocol/refs/ledger.md
 def read_ledger(path):
     """[(kind, match)] for every line. Legacy and managed ledgers share one grammar,
     so one line-by-line loop serves both. Raises LedgerCorrupt; never repairs."""
@@ -727,6 +728,13 @@ def build_question(body, stop, tid, facts, halt_reason) -> str:
     return lead + body[: QUESTION_CAP - len(lead) - len(ending)] + ending
 
 
+def _is_source_or_archived(path: str) -> bool:
+    # A finished managed run has moved its package from to-do/ to done/ by write time.
+    return os.path.isfile(path) or os.path.isfile(
+        path.replace("/tasks/to-do/", "/tasks/done/", 1)
+    )
+
+
 def command_waives(command: str) -> bool:
     """True when the --command line carries --waive-plan-review as a standalone,
     unquoted option token, read by the same scan that parse uses (the leading command
@@ -736,7 +744,7 @@ def command_waives(command: str) -> bool:
         tokenize(raw)
     except ValueError:
         raise Refuse("--command has an unbalanced quote, so its flags cannot be read")
-    return parse_line(raw)[0]["waive_plan_review"]
+    return parse_line(raw, _is_source_or_archived)[0]["waive_plan_review"]
 
 
 def check_finished(a, total, facts) -> None:
@@ -1171,14 +1179,43 @@ def dump(mapping: dict, indent: int = 0) -> list[str]:
     return lines
 
 
+def _dev_unfetched(path) -> bool:
+    """True when ``path``, as given or with links followed, lies in a ``.dev``
+    submodule that is not fetched (issue 1442)."""
+    for here in (Path(os.path.abspath(path)), Path(os.path.realpath(path))):
+        for folder in (here, *here.parents):
+            modules = folder.parent / ".gitmodules"
+            if (
+                folder.name == ".dev"
+                and not (folder / ".git").exists()
+                and modules.is_file()
+            ):
+                try:
+                    if ".dev" in modules.read_text("utf-8").split():
+                        return True
+                except (OSError, UnicodeDecodeError):
+                    pass
+    return False
+
+
 def write_contract(a) -> dict:
     """Write <report-dir>/return-contract.yaml once and atomically, or raise Refuse
     with nothing written. The ledger and every other file are only read."""
     if not a.report_dir.strip():
         raise Refuse("--report-dir is empty")
     final = Path(a.report_dir) / CONTRACT_FILE
+    if _dev_unfetched(final):
+        raise Refuse("--report-dir lies in a .dev submodule that is not fetched")
     if os.path.lexists(final):
         raise Refuse(f"{CONTRACT_FILE} already exists in the report directory")
+    reason = check_dir(
+        a.report_dir,
+        a.root,
+        ledger_dir=os.path.dirname(os.path.abspath(a.ledger)) if a.ledger else None,
+        source=a.plan,
+    )
+    if reason:
+        raise Refuse(f"--report-dir is not usable: {reason}")
     contract = build_contract(a)
     text = "\n".join(dump(contract)) + "\n"
     try:

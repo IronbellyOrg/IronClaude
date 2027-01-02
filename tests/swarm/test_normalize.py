@@ -403,7 +403,7 @@ def test_module_exports():
 # are injected at the ``os`` / ``tempfile`` module attributes of the module
 # that actually runs each facade's transaction (item 4.10: the facade
 # module itself while it holds the original transaction, then
-# ``superclaude.cli.swarm.atomic`` once the facade calls
+# ``superclaude.cli.engine.atomic`` once the facade calls
 # ``write_prepared_bytes``), at ``pathlib.Path.mkdir``, and through text
 # that UTF-8 cannot encode (lone surrogate). Registry changes use
 # ``monkeypatch.setitem`` so REGISTRY is restored on teardown.
@@ -414,7 +414,7 @@ import errno  # noqa: E402
 import os  # noqa: E402
 import tempfile  # noqa: E402
 
-from superclaude.cli.swarm import atomic as atomic_mod  # noqa: E402
+from superclaude.cli.engine import atomic as atomic_mod  # noqa: E402
 from superclaude.cli.swarm import preflight as preflight_mod  # noqa: E402
 from superclaude.cli.swarm import reduce as reduce_mod  # noqa: E402
 from superclaude.cli.swarm.models import Manifest  # noqa: E402
@@ -526,7 +526,7 @@ def _transaction_module(facade_module: Any) -> Any:
 
     A facade switched to the shared leaf holds the global
     ``write_prepared_bytes`` (it must be the atomic leaf's function), so the
-    syscalls happen in ``superclaude.cli.swarm.atomic``. An unswitched facade
+    syscalls happen in ``superclaude.cli.engine.atomic``. An unswitched facade
     still runs the original transaction on its own module bindings.
     """
     shared = getattr(facade_module, "write_prepared_bytes", None)

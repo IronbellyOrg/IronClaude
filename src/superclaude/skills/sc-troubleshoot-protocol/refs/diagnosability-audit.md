@@ -173,24 +173,24 @@ The complexity gate reuses the structural dimensions of `refs/escalation-rubric.
 
 | Signal | Source | Weight |
 |--------|--------|--------|
-| `--type` is `performance` OR (`test` with intermittent/flaky keyword) | Wave 0 parse | +1 |
+| `performance` is in check types OR (`test` is in check types with intermittent/flaky keyword) | Wave 0 parse | +1 (once) |
 | Scope spans > 2 files | Wave 0 `--scope` resolution | +1 |
 | Stack trace crosses > 2 modules | Wave 1 grounding | +1 |
 | Issue text contains "occasionally", "sometimes", "race", "deadlock", "intermittent", "randomly", "only in CI/prod", "flaky" | Wave 0 parse | +1 |
 | Issue text contains "slow", "p99", "memory", "regression", "leak" | Wave 0 parse | +1 |
 | Cause class from Wave 1 triage ∈ {Race/concurrency, Stale state/cache, Performance/resource, Substituted primitive} | Wave 1 checklist scan | +1 |
-| `--type security` set | Wave 0 parse | **Always non-trivial (override)** |
+| `security` is in check types | Wave 0 parse | **Always non-trivial (override)** |
 
 ### Classification rule
 
 - Score 0-1: `trivial` — hard-stop does NOT fire; soft-warn only.
-- Score 2+ OR `--type security`: `non-trivial` — hard-stop fires if `verdict=insufficient` AND `--no-escalate` is not set.
+- Score 2+ OR `security` is in check types: `non-trivial` — hard-stop fires if `verdict=insufficient` AND `--no-escalate` is not set.
 
 ### Examples
 
 **Trivial**: NameError single-file (score 0), missing-import with clear stack trace (score 0), off-by-one with stack trace naming the line (score 0), TypeError on a single-file scope with a deterministic repro (score 0-1).
 
-**Non-trivial**: "Worker occasionally hangs" (intermittent + performance = 2), "API slow after refactor" (performance + regression + multi-module = 3), "Test passes locally, fails in CI" (test + intermittent + env-drift implied = 2), any `--type security` (override).
+**Non-trivial**: "Worker occasionally hangs" (intermittent + performance = 2), "API slow after refactor" (performance + regression + multi-module = 3), "Test passes locally, fails in CI" (test + intermittent + env-drift implied = 2), any run where `security` is in check types (override).
 
 ---
 

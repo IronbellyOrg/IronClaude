@@ -60,7 +60,7 @@ One fixed result block, printed last and also after a stop (a stop of the skill,
 ## Boundaries
 
 **Will:**
-- Resolve `<R>` from `origin` only, and pass the three role values to every script except `scripts/preflight.sh` and `scripts/build-template.sh`.
+- Resolve `<R>` from `origin` only, and pass the three role values to every script except `scripts/preflight.sh`, `scripts/build-template.sh` and `scripts/live-session.sh` (no role flag) and `scripts/run-test.sh` and `scripts/record.sh check` (only `--staging`).
 - Read GitHub before every write; rerun safely after an interruption.
 - File every issue unassigned, and ask the owner nothing before filing.
 - Wait for pull requests in the background instead of stopping, and run the same command again when one lands.

@@ -186,6 +186,12 @@ Walk-through with expected output for each step: [User Guide](user-guide.md).
 | [transport-limits.md](transport-limits.md) | Integrators | Phase-1 transport exclusions. |
 | [release-notes-v1.md](release-notes-v1.md) | All | What shipped in v1; resume, inject-guard, custom-prompt migration. |
 | [oq-resolutions.md](oq-resolutions.md) | Maintainers | Design rationale for INV-005/007, OQ-009/010. |
+| [env-readiness.md](env-readiness.md) | Operators | Checklist to run before the first swarm run on a new proxy host. |
+| [wizard-guide.md](wizard-guide.md) | New users | Plain-language guide to `/sc:swarm-wizard`. |
+| [observability-procedure.md](observability-procedure.md) | Operators | What each run artifact holds and how to debug a run with it. |
+| [operator-runbook.md](operator-runbook.md) | Operators | One command per workflow verb (run, status, logs, watch, resume, kill, attach). |
+| [rollback-procedure.md](rollback-procedure.md) | Maintainers | How to roll back the `sc-bare-review` thin-caller migration. |
+| [post-release-metrics.md](post-release-metrics.md) | Release owners | Framework for a post-release metrics review. |
 
 ---
 

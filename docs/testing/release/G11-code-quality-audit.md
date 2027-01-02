@@ -4,7 +4,7 @@ covers: cmd:test, cmd:cleanup, cmd:cleanup-audit, cmd:document, cmd:explain, cmd
 
 Read `README.md` of this folder first (entry format, markers, safety rules). This group has no command line tool and no script, so all of its entries are Tier C: text typed into a live session of the INSTALLED candidate, with `HOME` set to the throwaway HOME that holds the install (`~/.claude/...` below is that copy). Every entry works in a scratch project that Step 1 builds, so no real repository is edited. The 5.0.0 guides have no text for these commands, so all of it is new.
 
-Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/audit/` (the audit pipeline, its agents, checkpoints and budget), `tests/agents/test_agent_frontmatter_policy.py`.
+Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/audit/` (the secret scanner, the cleanup-audit agent definitions, and the pinned text rules of the review and task-building pipeline), `tests/agents/test_agent_frontmatter_policy.py`.
 
 ## Steps
 

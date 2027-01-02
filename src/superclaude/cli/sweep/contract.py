@@ -19,9 +19,14 @@ from .classify import NOTE_FUTURE
 # that test is not edited. This is the same object. Follow-up FU-5 (section 11 of the issue 1210 design) moves the definition here.
 from .report import ASK_SOURCE_PREFIXES  # noqa: F401  (a re-export)
 
+# The ``--json-version`` the relay asks ``sweep run`` for, and the only one it accepts (issue 939).
+# A literal, so a later builder version cannot move the relay by accident.
+RELAY_JSON_VERSION = 1
+
 # The paths of the sweep JSON that ``cli/asks/relay.py`` reads. ``[]`` means "each entry of this
 # list"; every other step is an object key.
 CONSUMED_FIELDS = (
+    "schema_version",
     "asks[].ask_id",
     "asks[].kind",
     "asks[].row_id",
@@ -63,6 +68,7 @@ WATCH_CONSUMED_FIELDS = (
     "rows[].detail.dimensions.result",
     "rows[].detail.dimensions.progress",  # a row going quiet must publish a report (issue 1599)
     "rows[].detail.dimensions.retry",  # the request-loop mark the watcher compares (issue 1264)
+    "rows[].detail.dimensions.lifecycle",  # "settled" lets the watcher read a finished row (1443)
     "sources[].name",
     "sources[].unscanned",
     "ask_coverage.complete",
@@ -73,6 +79,25 @@ WATCH_CONSUMED_FIELDS = (
 # that also varies between two scans of one unchanged state; the pin only says this list is a
 # subset of ``WATCH_CONSUMED_FIELDS`` without ``observed_at``.
 QUIET_FINGERPRINT_FIELDS = tuple(p for p in WATCH_CONSUMED_FIELDS if p != "observed_at")
+
+# The paths the sender (``cli/unstick``, issue 1264) reads besides the watched ones. In neither list
+# above: a request time that moves every few minutes must not publish a report or wake anyone.
+UNSTICK_CONSUMED_FIELDS = tuple(
+    f"rows[].detail.request_loop.{name}"
+    for name in (
+        "session_id",
+        "log_path",
+        "terminals",
+        "kind",
+        "log_complete",
+        "first_request_at",
+        "newest_request_at",
+        "last_reply_at",
+        "helper_newest_write_at",
+        "helpers_complete",
+        "replaced",
+    )
+)
 
 
 def field_values(data: object, path: str) -> list:

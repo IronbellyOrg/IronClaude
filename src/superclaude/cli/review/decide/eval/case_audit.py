@@ -62,16 +62,28 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, NoReturn
 
-from superclaude.cli.review.decide.eval import calls, cases, freeze, judge, leak
+from superclaude.cli.review.decide.eval import (
+    calls,
+    cases,
+    evidence,
+    freeze,
+    judge,
+    leak,
+    proxy,
+)
+from superclaude.cli.review.decide.eval.runner_decide import (
+    DecideSupervisor,
+    error_code,
+)
 from superclaude.cli.review.decide.eval.runner_env import (
     Deps,
     InputGuard,
     RunnerError,
-    launcher_files,
     resolve_upstream,
     settings_file,
     write_json_atomic,
@@ -468,9 +480,10 @@ def _supervisor(
             f"ANTHROPIC_BASE_URL in the env block of {settings}",
         )
     guard = InputGuard()
-    for path in (*launcher_files(), judge.DATA_DIR / "leak-audit-prompt.md"):
-        guard.track(path)
-    return Supervisor(
+    for _, rel in freeze.LAUNCHERS:
+        guard.track(freeze.PACKAGE_ROOT / rel)
+    guard.track(judge.DATA_DIR / "leak-audit-prompt.md")
+    return DecideSupervisor(
         out_root / PREFLIGHT,
         study_id=out_root.name,
         freeze_root=FREEZE_ROOT,
@@ -566,8 +579,18 @@ def case_audit_main(args: list[str]) -> None:
         parser.error(f"--study is not a folder: {study}")
     try:
         _run(study, ns)
-    except (RunnerError, calls.CallsError, cases.CaseError) as exc:
-        _die(getattr(exc, "code", "E-RUNNER"), str(exc))
+    except (
+        RunnerError,
+        calls.CallsError,
+        cases.CaseError,
+        proxy.ProxyError,
+        evidence.EvidenceError,
+        subprocess.TimeoutExpired,
+        FileNotFoundError,
+        PermissionError,
+        UnicodeDecodeError,
+    ) as exc:
+        _die(error_code(exc), str(exc))
 
 
 def _run(study: Path, ns: argparse.Namespace) -> None:

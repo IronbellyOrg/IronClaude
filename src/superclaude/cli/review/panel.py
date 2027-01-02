@@ -17,7 +17,6 @@ import os
 import random
 import re
 import subprocess
-from datetime import date
 from importlib import resources
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -26,12 +25,12 @@ PANEL_SCHEMA = "review-panel/1"
 TIERS_SCHEMA = "review-tiers/1"
 RESOLUTION_SCHEMA = "review-panel-resolution/1"
 
-_SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
-_TIER = re.compile(r"^tier[0-9]{1,2}[a-z]?$")
-_SLOT = re.compile(r"^[a-z0-9]{1,8}$")
-_TEMPLATE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
-_ENV_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
-_MODEL_ID = re.compile(r"^[A-Za-z0-9._/:\-\[\]]{1,128}$")
+_SEMVER = re.compile(r"^\d+\.\d+\.\d+\Z")
+_TIER = re.compile(r"^tier[0-9]{1,2}[a-z]?\Z")
+_SLOT = re.compile(r"^[a-z0-9]{1,8}\Z")
+_TEMPLATE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}\Z")
+_ENV_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}\Z")
+_MODEL_ID = re.compile(r"^[A-Za-z0-9._/:\-\[\]]{1,128}\Z")
 _STRATEGIES = ("fixed", "random", "round_robin")
 _KINDS = ("first", "re-review")
 _PANEL_KEYS = {
@@ -424,7 +423,7 @@ def _default(name: str) -> dict:
     return json.loads(ref.read_text(encoding="utf-8"))
 
 
-_PACKAGED_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
+_PACKAGED_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}\Z")
 
 
 def packaged_panel(name: str) -> dict:
@@ -517,7 +516,8 @@ def select_env(env: str | None = None, environ: Mapping[str, str] | None = None)
 # ---------------------------------------------------------------- resolution
 
 
-# Small models that may hold two seats of one panel; every other model seats once.
+# Small models that may hold two seats of one panel, and more only when no other usable model is left;
+# every other model seats once.
 _MAY_REPEAT = re.compile(r"flash|muse-ember|^gpt-[0-9]+(\.[0-9]+)*-luna$|^claude-haiku")
 
 
@@ -547,9 +547,12 @@ def resolve_slot(
     environment's ordered stand-in list for this tier. For round_robin, seed carries the sequence number.
     hard_exclude: model ids that can never be picked; with strict_distinct, the models in `exclude`
     (already chosen) join them. Both filter the candidate list for every strategy, fallbacks included,
-    and the soft re-admission below is not taken; an empty result raises ExclusionExhausted.
+    and the soft re-admission below is not taken, except that under `hard_exclude` alone a small model
+    that already holds two seats can take another; an empty result raises ExclusionExhausted.
     GLM models are never picked. A model in `exclude` is not picked again unless it may repeat
-    (a small model); when nothing else is left that also raises ExclusionExhausted.
+    (a small model); when nothing else is left that also raises ExclusionExhausted. A small model that
+    `exclude` holds twice is skipped while another usable listed or stand-in model remains, so it takes
+    more than two seats only when no other usable model is left.
     """
     hard = set(hard_exclude) | (set(exclude) if strict_distinct else set())
     blocked = hard | {m for m in exclude if not _may_repeat(m)}
@@ -561,24 +564,27 @@ def resolve_slot(
         return [m for m in ids if m not in blocked and not _is_glm(m)]
 
     listed = usable(models)
-    candidates = allowed(listed)
-    source = list(models)
-    stand = False
-    if not candidates:
-        stand_listed = usable(stand_ins)
-        candidates = allowed(stand_listed)
-        source = list(stand_ins)
-        stand = True
+    stand_listed = usable(stand_ins)
+    full = {m for m in exclude if _may_repeat(m) and list(exclude).count(m) >= 2}
+    # second pass: nothing but full small models is left, so one takes a further seat
+    for skip in (full, set()):
+        candidates = [m for m in allowed(listed) if m not in skip]
+        source, stand = list(models), False
         if not candidates:
-            if listed or stand_listed:
-                raise ExclusionExhausted(",".join(models))
-            raise NoModelAvailable(",".join(models))
+            candidates = [m for m in allowed(stand_listed) if m not in skip]
+            source, stand = list(stand_ins), True
+        if candidates:
+            break
+    if not candidates:
+        if listed or stand_listed:
+            raise ExclusionExhausted(",".join(models))
+        raise NoModelAvailable(",".join(models))
     if strategy == "fixed":
         model = candidates[0]
     elif strategy in ("random", "round_robin"):
         pool = [m for m in candidates if m not in set(exclude)]
         if not pool:
-            if hard:
+            if hard and not full.intersection(candidates):
                 raise ExclusionExhausted(",".join(models))
             pool = candidates
         if strategy == "random":
@@ -663,17 +669,15 @@ def resolve(
                     f"{slot['seed'] if 'seed' in slot else base}|{slot['slot_id']}|{i}"
                 )
             elif strategy == "round_robin":
-                slot_seed = (
-                    (sequence if sequence is not None else date.today().toordinal())
-                    + i
-                    - 1
-                )
+                slot_seed = (sequence if sequence is not None else base) + i - 1
             else:
                 slot_seed = None
             exclude = (
                 tuple(chosen)
                 if panel["distinct_across_slots"] or strict_distinct
-                else tuple(m for m in chosen if not _may_repeat(m))
+                else tuple(
+                    m for m in chosen if not _may_repeat(m) or chosen.count(m) >= 2
+                )
             )
             try:
                 picked = resolve_slot(
@@ -728,7 +732,7 @@ def resolve(
                 }
             )
     # A later seat may take a model an earlier seat listed as backup.
-    seated = {m for m in chosen if not _may_repeat(m)}
+    seated = {m for m in chosen if not _may_repeat(m) or chosen.count(m) >= 2}
     for reviewer in reviewers:
         reviewer["fallbacks"] = [m for m in reviewer["fallbacks"] if m not in seated]
     if reflect:

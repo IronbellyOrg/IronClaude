@@ -1,17 +1,18 @@
 ---
 name: sc:validate-tests-protocol
 description: Validate tier classification behavior against YAML test specifications. Self-validation skill for /sc-task command testing.
-allowed-tools: Read, Glob, Grep, TodoWrite
+allowed-tools: Read, Glob, Grep, Write, TodoWrite
 ---
 
 # /sc:validate-tests - Behavioral Test Validation Skill
 
 ## Purpose
 
-Self-validation skill that enables Claude to test its own tier classification and behavioral compliance against YAML specification files.
+Self-validation skill that enables Claude to test its own tier classification and behavioral compliance against YAML specification files. The repository ships no test files: you supply them as the target.
 
 ```
-/sc:validate-tests [test-file|test-directory] [flags]
+/sc:validate-tests <test-file|test-directory> [flags]
+# The target is required: with none, report that and stop.
 ```
 
 ---
@@ -20,10 +21,12 @@ Self-validation skill that enables Claude to test its own tier classification an
 
 ### Explicit Invocation
 
+The target is required; there is no default. With no target, say that a target is required and stop.
+
 ```bash
-/sc:validate-tests tests/sc-task/
-/sc:validate-tests tests/sc-task/test_tier_classification.yaml
-/sc:validate-tests --all
+/sc:validate-tests <test-dir>
+/sc:validate-tests <test-dir>/test_tier_classification.yaml
+/sc:validate-tests <test-dir> --all
 ```
 
 ### Auto-Suggest
@@ -37,14 +40,14 @@ Self-validation skill that enables Claude to test its own tier classification an
 ## Usage
 
 ```bash
-/sc:validate-tests [target] [flags]
+/sc:validate-tests <target> [flags]
 ```
 
 ### Flags
 
 | Flag | Description |
 |------|-------------|
-| `--all` | Run all test files in `tests/sc-task/` |
+| `--all` | Run all test files in the target directory |
 | `--verbose` | Show detailed results for each test case |
 | `--summary` | Show only pass/fail counts (default) |
 | `--category [name]` | Run specific test category only |
@@ -53,7 +56,7 @@ Self-validation skill that enables Claude to test its own tier classification an
 
 ### Test Categories
 
-| Category | File | Description |
+| Category | File name looked for in the target | Description |
 |----------|------|-------------|
 | `classification` | `test_tier_classification.yaml` | Golden dataset tier tests |
 | `routing` | `test_verification_routing.yaml` | Verification method selection |
@@ -308,27 +311,21 @@ rules:
   /sc:validate-tests Report
 ═══════════════════════════════════════════════════════════
 
-Test Suite: tests/sc-task/
+Test Suite: <test-dir>
 Timestamp:  2025-01-23 14:30:00
 
 RESULTS
 ───────────────────────────────────────────────────────────
-  Total:    300 tests
-  ✅ Pass:   287 (95.7%)
-  ❌ Fail:   11  (3.7%)
-  ⏭️ Skip:   2   (0.7%)
+  Total:    <total> tests
+  ✅ Pass:   <passed> (<pct>%)
+  ❌ Fail:   <failed> (<pct>%)
+  ⏭️ Skip:   <skipped> (<pct>%)
 
 BY CATEGORY
 ───────────────────────────────────────────────────────────
-  classification    96/100  ████████████████████░░░░  96%
-  routing          38/40   ███████████████████░░░░░  95%
-  compound         29/30   ████████████████████████  97%
-  boosters         24/25   ████████████████████████  96%
-  comparison       39/40   ████████████████████████  98%
-  edge             33/35   ██████████████████████░░  94%
-  integration      28/30   ████████████████████████  93%
+  <category>       <passed>/<total>  <bar>  <pct>%
 
-STATUS: ⚠️ 11 failures require attention
+STATUS: ⚠️ <failed> failures require attention
 ───────────────────────────────────────────────────────────
 ```
 
@@ -371,7 +368,7 @@ Analysis:
   - Compound phrase "minor auth" not in override list
 
 Recommendation:
-  Add to config/tier-keywords.yaml under strict_wins:
+  Suggested for classification-algorithm.yaml beside this skill, under compound_phrases.strict_overrides:
     - "minor auth" → STRICT
 
 ───────────────────────────────────────────────────────────
@@ -384,31 +381,31 @@ Recommendation:
 ### Run All Tests
 
 ```bash
-/sc:validate-tests --all
+/sc:validate-tests <test-dir> --all
 
-# Output: Summary of all 300 tests
+# Output: Summary of every test in the target
 ```
 
 ### Run Specific Category
 
 ```bash
-/sc:validate-tests --category classification
+/sc:validate-tests <test-dir> --category classification
 
-# Output: 100 tier classification tests
+# Output: The classification tests in the target
 ```
 
 ### Verbose Single File
 
 ```bash
-/sc:validate-tests tests/sc-task/test_compound_phrases.yaml --verbose
+/sc:validate-tests <test-dir>/test_compound_phrases.yaml --verbose
 
-# Output: Detailed trace for each of 30 compound phrase tests
+# Output: Detailed trace for each compound phrase test
 ```
 
 ### Save Report
 
 ```bash
-/sc:validate-tests --all --report claudedocs/validation-report.md
+/sc:validate-tests <test-dir> --all --report claudedocs/validation-report.md
 
 # Output: Full report saved to file
 ```
@@ -416,7 +413,7 @@ Recommendation:
 ### Stop on First Failure
 
 ```bash
-/sc:validate-tests --all --stop-on-fail
+/sc:validate-tests <test-dir> --all --stop-on-fail
 
 # Output: Stops and shows detail at first failure
 ```
@@ -429,12 +426,12 @@ After validation:
 
 ```yaml
 if all_tests_pass:
-  - "Classification logic validated against 300 test cases"
+  - "Classification logic validated against the supplied test cases"
   - "Ready for production use"
 
 if failures_exist:
   - "Review failure details"
-  - "Update tier-keywords.yaml or classification logic"
+  - "Suggest changes to classification-algorithm.yaml or the classification logic"
   - "Re-run validation"
 ```
 
@@ -453,6 +450,7 @@ if failures_exist:
 ### Will Not
 
 - Modify test files automatically
+- Write any file other than the `--report` path you give
 - Update configuration without user approval
 - Execute actual code changes during validation
 - Skip test categories without explicit flag

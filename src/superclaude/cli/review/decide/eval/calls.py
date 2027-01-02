@@ -295,6 +295,8 @@ def write_run_state(path: str | os.PathLike[str], state: dict[str, Any]) -> None
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(json.dumps(state, indent=2, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
         os.replace(tmp, p)
     except BaseException:
         if os.path.exists(tmp):

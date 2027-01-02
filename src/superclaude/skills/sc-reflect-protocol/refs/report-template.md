@@ -2,7 +2,7 @@
 
 ## Template overview
 
-Wave 5 reads this ref and writes the report body to `REPORT.md.draft` matching the skeleton below; a script step publishes it as `REPORT.md` (SKILL.md section 4.5, step 5.1). Every section is fillable without ambiguity: required fields are listed inline, conditional sections name their activation triggers, and worked examples illustrate the exact rendering format. The Grounded vs `[INFERRED]` tag is binary — there is no third bucket. Per-Task Verdicts is conditional and only activates when `per_task_verdicts.length ≥ 2` per §16 row 6 (P4-MANDATORY). The Grounding Gaps section only renders when `grounding-gaps.yaml` is non-empty. All other sections are unconditional.
+Wave 5 reads this ref and writes the report body to `REPORT.md.draft` matching the skeleton below; a script step publishes it as `REPORT.md` (SKILL.md section 4.5, step 5.1). Every section is fillable without ambiguity: required fields are listed inline, conditional sections name their activation triggers, and worked examples illustrate the exact rendering format. The Grounded vs `[INFERRED]` tag is binary — there is no third bucket. Per-Task Verdicts is conditional and only activates when `per_task_verdicts.length ≥ 2` per §16 row 6 (P4-MANDATORY). The Grounding Gaps section only renders when `grounding-gaps.yaml` is non-empty. The Findings block section is written only for a Tier 2 run of the `shadow` or `panel` engine, including one that fell back to `legacy`. All other sections are unconditional.
 
 Wave 5 MUST NOT introduce findings that were not already classified upstream. Unclassifiable findings are dropped before Wave 5 synthesis per §11.1 (no third bucket). Wave 5's job is to render the validated card stream into the skeleton, not to re-judge it.
 
@@ -241,3 +241,31 @@ Worked example:
 ```
 
 Wave 5 ordering: P0 recommendations first, then P1, then P2. Within a priority, deviation-linked recs precede proactive recs. Cross-cutting recs (no `file` target) appear last in their priority band.
+
+## Findings block section (Tier 2 runs of the shadow or panel engine)
+
+**When.** Every report of a run that reached Tier 2 under the `shadow` or `panel` engine carries this section, and so does the report of a run that fell back from one of them to `legacy` (`panel_fallback_reason` is set). It is written also when the report lists no finding; the block is then empty. A Tier 1 report and any other report of the `legacy` engine carry no such block.
+
+**Where.** It is the last section of the report, under the exact heading line `## Findings block`, and it holds exactly one fence labelled `findings-v2`. The report holds no other fence labelled `findings-v1` or `findings-v2`.
+
+**What.** One JSON line per finding the report lists after the drops of the evidence validator, and no other line. `id` is the id the report uses for that finding. The grade the report gives a finding decides two fields:
+
+- a blocking finding has `blocking` true;
+- a Medium finding has severity `MAJOR` and `blocking` false;
+- a Note has severity `MINOR` and `blocking` false.
+
+The other fields (`category`, `lens`, `claim`, `refs`, `citations`) follow the line format of `refs/reviewer-spec.md` of this skill. Every Medium line has a one-line `claim` and at least one citation with role `plan`, with the plan text copied as `quote` when the finding names a plan text.
+
+**From where.** When the merged output of the debate step holds a findings block, its lines are the starting point, changed to the ids and grades of the report. Otherwise the lines are written from the findings of the report.
+
+**Check.** Counted by the rule of `refs/reviewer-spec.md`, the lines of the block give the `blocking`, `medium` and `note` values of `finding_counts` in the run's `return-contract.yaml`. `label_high` is not checked.
+
+**Why.** The plan remediation of `/sc:workflow` reads the Medium findings from the last findings block of the report.
+
+Example with one blocking line, one Medium line and one Note line:
+
+```findings-v2
+{"id":"N1","severity":"MAJOR","blocking":true,"category":"unpassable-check","lens":"reflect-pre","claim":"Task 2 names a check that cannot pass as written.","refs":[],"citations":[{"role":"plan","path":"plan.md","line_start":40,"line_end":40,"quote":"the check prints 0"}]}
+{"id":"N2","severity":"MAJOR","blocking":false,"category":"missing-requirement","lens":"reflect-pre","claim":"Task 3 has no test for an empty input.","refs":["R-4"],"citations":[{"role":"plan","path":"plan.md","line_start":52,"line_end":53,"quote":"Tests first for the parser"}]}
+{"id":"N3","severity":"MINOR","blocking":false,"category":"other","lens":"reflect-pre","claim":"Task 5 cites line 12 where the sentence is on line 14.","refs":[],"citations":[{"role":"plan","path":"plan.md","line_start":71,"line_end":71}]}
+```

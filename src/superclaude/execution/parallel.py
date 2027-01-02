@@ -113,6 +113,15 @@ class ParallelExecutor:
             print(f"⚡ Parallel Executor: Planning {len(tasks)} tasks")
             print("=" * 60)
 
+        ids = [task.id for task in tasks]
+        duplicates = sorted({task_id for task_id in ids if ids.count(task_id) > 1})
+        if duplicates:
+            raise ValueError(f"Duplicate task ids: {duplicates}")
+        for task in tasks:
+            unknown = [dep for dep in task.depends_on if dep not in ids]
+            if unknown:
+                raise ValueError(f"Task {task.id!r} depends on unknown ids: {unknown}")
+
         # Find parallel groups using topological sort
         groups = []
         completed = set()
@@ -127,7 +136,7 @@ class ParallelExecutor:
             ]
 
             if not ready:
-                # Circular dependency or logic error
+                # Ids are valid, so only a cycle is left
                 remaining = [t.id for t in tasks if t.id not in completed]
                 raise ValueError(f"Circular dependency detected: {remaining}")
 
@@ -184,6 +193,7 @@ class ParallelExecutor:
             print("=" * 60)
 
         results = {}
+        failed: Set[str] = set()  # failed or skipped in this run only
         start_time = time.time()
 
         for group in plan.groups:
@@ -192,15 +202,18 @@ class ParallelExecutor:
             group_start = time.time()
 
             # Execute group in parallel
-            group_results = self._execute_group(group)
+            group_results = self._execute_group(group, failed)
             results.update(group_results)
+            failed.update(t.id for t in group.tasks if t.status is TaskStatus.FAILED)
 
             group_time = time.time() - group_start
             if not self.quiet:
                 print(f"   Completed in {group_time:.2f}s")
 
         total_time = time.time() - start_time
-        actual_speedup = plan.sequential_time_estimate / total_time
+        actual_speedup = (
+            plan.sequential_time_estimate / total_time if total_time > 0 else 1.0
+        )
 
         if not self.quiet:
             print("\n" + "=" * 60)
@@ -211,16 +224,29 @@ class ParallelExecutor:
 
         return results
 
-    def _execute_group(self, group: ParallelGroup) -> Dict[str, Any]:
-        """Execute single parallel group"""
+    def _execute_group(self, group: ParallelGroup, failed: Set[str]) -> Dict[str, Any]:
+        """Execute single parallel group, skipping dependents of failed tasks"""
 
         results = {}
+        runnable = []
+
+        for task in group.tasks:
+            blocked = [dep for dep in task.depends_on if dep in failed]
+            if not blocked:
+                runnable.append(task)
+                continue
+
+            task.status = TaskStatus.FAILED
+            task.error = RuntimeError(f"Skipped: dependency {blocked[0]!r} failed")
+            task.result = None
+            results[task.id] = None
+
+            if not self.quiet:
+                print(f"   ⏭️ {task.description}: {task.error}")
 
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             # Submit all tasks in group
-            future_to_task = {
-                executor.submit(task.execute): task for task in group.tasks
-            }
+            future_to_task = {executor.submit(task.execute): task for task in runnable}
 
             # Collect results as they complete
             for future in as_completed(future_to_task):
@@ -230,6 +256,7 @@ class ParallelExecutor:
                     result = future.result()
                     task.status = TaskStatus.COMPLETED
                     task.result = result
+                    task.error = None
                     results[task.id] = result
 
                     if not self.quiet:
@@ -238,6 +265,7 @@ class ParallelExecutor:
                 except Exception as e:
                     task.status = TaskStatus.FAILED
                     task.error = e
+                    task.result = None
                     results[task.id] = None
 
                     if not self.quiet:

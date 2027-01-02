@@ -25,6 +25,8 @@ from pathlib import Path
 PROGRESS_SCHEMA_VERSION = 1
 LEDGER_BOUND_BYTES = 2 * 1024 * 1024  # per input; over it the package is unknown
 STAGE_FILE_BOUND_BYTES = 256
+TASK_STEPS_MAX = 40  # issue 1173: named plan steps published per package
+TASK_STEP_NAME_MAX = 80
 SWEEP_FILE_BUDGET_BYTES = (
     1835008  # 1.75 MiB, the design budget below the observer's 2 MiB cap
 )
@@ -91,6 +93,7 @@ class LedgerFacts:
     running: int = (
         0  # tasks whose latest start has no later verdict, plus retrying tasks
     )
+    task_states: tuple[tuple[str, str], ...] = ()  # (id, done|running|failed|open)
 
 
 def _unknown(reason: str, line: int | None) -> LedgerFacts:
@@ -230,12 +233,28 @@ def parse_ledger(text: str | bytes) -> LedgerFacts:
         return _unknown("ledger-truncated", len(lines))
 
     done: list[str] = []
+    states: list[tuple[str, str]] = []
     blocked = retrying = ruled = unstarted = started_open = 0
     for task_id, t in tasks.items():
         is_done = (
             t.last_status == "complete"
             and t.last_verdict is not None
             and (t.last_start is None or t.last_start < t.last_verdict)
+        )
+        running_open = t.last_start is not None and (
+            t.last_verdict is None or t.last_verdict < t.last_start
+        )
+        states.append(
+            (
+                task_id,
+                "done"
+                if is_done
+                else "failed"
+                if t.last_record in ("verdict-blocked", "halt")
+                else "running"
+                if t.last_record == "retry" or running_open
+                else "open",
+            )
         )
         if is_done:
             done.append(task_id)
@@ -274,6 +293,7 @@ def parse_ledger(text: str | bytes) -> LedgerFacts:
         archive_marker=archive_marker,
         retries=retries,
         running=started_open + retrying,
+        task_states=tuple(states),
     )
 
 
@@ -313,6 +333,16 @@ class PackageFacts:
     reason: str | None
     tasks: TaskCounts | None
     spec: tuple[int, int] | None = None
+    task_steps: tuple[tuple[str, str, str], ...] = ()  # (id, name, state)
+
+
+def plan_task_titles(plan_text: str) -> dict[str, str]:
+    """``{id: heading title}`` of the plan's task headings; the id stands in for an empty title."""
+    titles: dict[str, str] = {}
+    for m in _TASK_HEADING.finditer(plan_text):
+        line = plan_text[m.start(1) :].split("\n", 1)[0]
+        titles[m.group(1)] = line[len(m.group(1)) :].strip(" :\t\r") or m.group(1)
+    return titles
 
 
 def plan_task_ids(plan_text: str) -> tuple[tuple[str, ...], str | None]:
@@ -419,7 +449,8 @@ def measure_package(
             return unknown("unknown", ledger.reason or "ledger-nonconforming")
         if not set(ledger.task_ids) <= set(ids):
             return unknown("conflict", "unknown-task-id")
-        if ledger.started:
+        # any task record counts, not only a start line: a lost start must not hide an edit
+        if ledger.task_ids:
             if ledger.pin is None:
                 return unknown("unknown", "ledger-nonconforming")
             if ledger.pin[0] != plan_sha:
@@ -439,6 +470,8 @@ def measure_package(
         unstarted=base.unstarted,
     )
     stage_index = 3 if counts.open == 0 else 2
+    titles = plan_task_titles(plan_text)
+    states = dict(ledger.task_states) if ledger_text is not None else {}
     return PackageFacts(
         package_key=package_key,
         stage_index=stage_index,
@@ -446,6 +479,10 @@ def measure_package(
         state="ok",
         reason=None,
         tasks=counts,
+        task_steps=tuple(
+            (i, titles[i][:TASK_STEP_NAME_MAX], states.get(i, "open"))
+            for i in ids[:TASK_STEPS_MAX]
+        ),
         **revisions,
     )
 
@@ -613,7 +650,7 @@ def _package_dict(p: PackageFacts, *, conflict: bool) -> dict:
             "tasks": None,
             "spec": None,
         }
-    return {
+    out = {
         "packageKey": p.package_key,
         "planRevision": p.plan_revision,
         "sourceRevision": p.source_revision,
@@ -627,6 +664,13 @@ def _package_dict(p: PackageFacts, *, conflict: bool) -> dict:
         if p.spec is None
         else {"completed": p.spec[0], "total": p.spec[1]},
     }
+    if (
+        p.task_steps
+    ):  # optional (schema version 1): absent when there is nothing to name
+        out["taskSteps"] = [
+            {"id": i, "name": n, "state": s} for i, n, s in p.task_steps
+        ]
+    return out
 
 
 def document_revision(doc: dict) -> str:
@@ -800,7 +844,16 @@ def fit_budget(doc: dict, rest_bytes: int, limit: int) -> tuple[dict, int]:
     """
     if rest_bytes + _serialized_len(doc) <= limit:
         return doc, 0
-    rows = list(doc["worktrees"])
+    rows = [
+        {
+            **row,
+            "packages": [
+                {k: v for k, v in p.items() if k != "taskSteps"}
+                for p in row["packages"]
+            ],
+        }
+        for row in doc["worktrees"]
+    ]  # step names go first; only then whole rows
 
     def build(keep: int) -> dict:
         kept = rows[:keep]
@@ -860,6 +913,7 @@ class ConsumedPackage:
     tasks: TaskCounts | None
     stage_index: int | None
     spec: tuple[int, int] | None
+    task_steps: tuple[tuple[str, str, str], ...] = ()  # (id, name, state)
 
 
 @dataclass(frozen=True)
@@ -985,7 +1039,14 @@ def _consume_package(p: object, clean) -> ConsumedPackage | None:
         and _int(spec.get("total")) is not None
     ):
         spec_pair = (spec["completed"], spec["total"])
+    steps = p.get("taskSteps")
     return ConsumedPackage(
+        task_steps=tuple(
+            (clean(s["id"]), clean(s["name"])[:TASK_STEP_NAME_MAX], clean(s["state"]))
+            for s in (steps if isinstance(steps, list) else ())[:TASK_STEPS_MAX]
+            if isinstance(s, dict)
+            and all(isinstance(s.get(k), str) for k in ("id", "name", "state"))
+        ),
         package_key=_text(p.get("packageKey"), clean),
         phase=_text(p.get("phase"), clean),
         state=_text(p.get("state"), clean),

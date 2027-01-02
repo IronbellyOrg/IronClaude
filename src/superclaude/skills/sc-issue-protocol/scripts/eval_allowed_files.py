@@ -93,6 +93,7 @@ SKILL_DIR = SCRIPT_DIR.parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import atomic_file  # noqa: E402
 from issue_allowed_files import CATEGORIES, ListError, parse_list  # noqa: E402
 
 INPUT_FILES = ("cases.json", "models.json", "prices.json", "rule.json")
@@ -100,8 +101,10 @@ SKILL_FILES = (
     "refs/allowed-files.md",
     "scripts/issue_allowed_files.py",
     "scripts/eval_allowed_files.py",
+    "scripts/atomic_file.py",
 )
 COPY_PIN = ("copy", "byte-copy-pin")
+EXTRACT_TIMEOUT = 600.0  # seconds for each process
 STAGES = ("inputs", "gold")
 KNOWN_LIMIT = (
     "Known limit: the eval runs each model as a headless main session that holds Read, "
@@ -129,8 +132,8 @@ def sha256_file(path: Path) -> str:
 
 def write_json(path: Path, data: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    atomic_file.write_text(
+        path, json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     )
 
 
@@ -450,9 +453,26 @@ def select_model(summary: dict, rule: dict) -> tuple[dict | None, str]:
 # --------------------------------------------------------------------------
 
 
+def load_case_list(work_dir: Path) -> list[dict]:
+    """The cases of ``cases.json``; a number goes into file names, so digits only."""
+    cases = load_json(work_dir / "cases.json")["cases"]
+    for case in cases:
+        if not re.fullmatch(r"[0-9]+", str(case["number"])):
+            raise EvalRefusal("bad-case-number")
+    return cases
+
+
+def load_models(work_dir: Path) -> dict:
+    """``models.json``; a picker id goes into file names, so a closed character set."""
+    models = load_json(work_dir / "models.json")
+    for model in [models["gold"], *models["candidates"]]:
+        if not re.fullmatch(r"[A-Za-z0-9._:\[\]-]+", str(model["picker_id"])):
+            raise EvalRefusal("bad-picker-id")
+    return models
+
+
 def load_cases(work_dir: Path) -> list[str]:
-    data = load_json(work_dir / "cases.json")
-    return [str(case["number"]) for case in data["cases"]]
+    return [str(case["number"]) for case in load_case_list(work_dir)]
 
 
 def build_gold(work_dir: Path) -> dict:
@@ -579,7 +599,8 @@ def render_results(summary: dict, case_ids: list[str], gold_model: dict) -> str:
     return "\n".join(lines)
 
 
-def cmd_report(work_dir: Path, skill_dir: Path) -> int:
+def report_data(work_dir: Path, skill_dir: Path) -> tuple[dict, int]:
+    """The content of ``results.json`` from the current rows, and the complete models."""
     gold, prices, rule, case_ids = _load_run(work_dir, skill_dir)
     summary = summarize(load_rows(work_dir), gold, prices, case_ids, _reader(work_dir))
     if summary["n_cases"] < rule["min_cases"]:
@@ -587,20 +608,22 @@ def cmd_report(work_dir: Path, skill_dir: Path) -> int:
     full = [m for m in summary["models"] if m["cases_valid"] == summary["n_cases"]]
     if len(full) < rule["min_models"]:
         raise EvalRefusal(f"too-few-models:{len(full)}/{rule['min_models']}")
-    models = load_json(work_dir / "models.json")
-    write_json(
-        work_dir / "results.json",
-        {
-            "case_ids": case_ids,
-            "gold_model": models["gold"],
-            "rule_sha256": sha256_file(work_dir / "rule.json"),
-            **summary,
-        },
-    )
+    data = {
+        "case_ids": case_ids,
+        "gold_model": load_models(work_dir)["gold"],
+        "rule_sha256": sha256_file(work_dir / "rule.json"),
+        **summary,
+    }
+    return data, len(full)
+
+
+def cmd_report(work_dir: Path, skill_dir: Path) -> int:
+    data, complete = report_data(work_dir, skill_dir)
+    write_json(work_dir / "results.json", data)
     (work_dir / "results.md").write_text(
-        render_results(summary, case_ids, models["gold"]), encoding="utf-8"
+        render_results(data, data["case_ids"], data["gold_model"]), encoding="utf-8"
     )
-    print(f"report models={len(summary['models'])} complete={len(full)}")
+    print(f"report models={len(data['models'])} complete={complete}")
     return 0
 
 
@@ -608,12 +631,15 @@ def cmd_select(work_dir: Path, skill_dir: Path) -> int:
     verify_all(work_dir, skill_dir)
     rule = load_json(work_dir / "rule.json")
     results = load_json(work_dir / "results.json")
+    current = report_data(work_dir, skill_dir)[0]
+    if results != json.loads(json.dumps(current)):
+        raise EvalRefusal("results-stale")
     chosen, why = select_model(results, rule)
     if chosen is None:
         raise EvalRefusal(f"no-model-eligible:{why}")
     expected = {
         c["picker_id"]: c["expected_native"]
-        for c in load_json(work_dir / "models.json")["candidates"]
+        for c in load_models(work_dir)["candidates"]
     }
     write_json(
         work_dir / "chosen-model.json",
@@ -666,6 +692,8 @@ def call_model(
             cwd=cwd,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
             env=env,
@@ -900,9 +928,15 @@ def start_call_proxy(
             break
         try:
             with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+                pass
+            # another program may hold the port: take only our proxy's own start line
+            said = Path(f"{log}.stderr").read_text(encoding="utf-8", errors="replace")
+            line = f"listening on http://127.0.0.1:{port} "
+            if process.poll() is None and line in said:
                 return process, f"http://127.0.0.1:{port}"
         except OSError:
-            time.sleep(0.05)
+            pass
+        time.sleep(0.05)
     stop_call_proxy(process)
     raise EvalRefusal("proxy-not-ready")
 
@@ -980,17 +1014,29 @@ def stop_call_proxy(process: subprocess.Popen, grace: float = 10.0) -> None:
 
 def extract_checkout(commit: str, dest: Path, repo: Path) -> None:
     """Extract ``commit`` into the new folder ``dest`` (``.claude`` left out)."""
+    if not re.fullmatch(r"[0-9a-f]{7,64}", str(commit)):
+        raise EvalRefusal("bad-base-commit")
     dest.mkdir(parents=True, exist_ok=False)
     archive = subprocess.Popen(
         ["git", "archive", commit], cwd=repo, stdout=subprocess.PIPE
     )
-    untar = subprocess.run(
-        ["tar", "-x", "--exclude=.claude", "-C", str(dest)],
-        stdin=archive.stdout,
-        check=False,
-    )
-    archive.stdout.close()
-    if archive.wait() != 0 or untar.returncode != 0:
+    try:
+        untar = subprocess.run(
+            ["tar", "-x", "--exclude=.claude", "-C", str(dest)],
+            stdin=archive.stdout,
+            check=False,
+            timeout=EXTRACT_TIMEOUT,
+        )
+        archive.stdout.close()
+        archive.wait(timeout=EXTRACT_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        archive.kill()
+        shutil.rmtree(dest, ignore_errors=True)
+        raise EvalRefusal(f"extract-failed:{commit[:12]}") from exc
+    finally:
+        archive.stdout.close()
+        archive.wait()
+    if archive.returncode != 0 or untar.returncode != 0:
         shutil.rmtree(dest, ignore_errors=True)
         raise EvalRefusal(f"extract-failed:{commit[:12]}")
 
@@ -1133,13 +1179,13 @@ def accepted(row: dict | None, role: str) -> bool:
 def plan_pairs(
     work_dir: Path, role: str, model: str | None, case: str | None
 ) -> list[tuple[dict, dict, int]]:
-    models = load_json(work_dir / "models.json")
+    models = load_models(work_dir)
     listed = [models["gold"]] if role == "gold" else models["candidates"]
     if model:
         listed = [m for m in listed if m["picker_id"] == model]
         if not listed:
             raise EvalRefusal(f"unknown-model:{model}")
-    cases = load_json(work_dir / "cases.json")["cases"]
+    cases = load_case_list(work_dir)
     if case:
         cases = [c for c in cases if str(c["number"]) == str(case)]
         if not cases:

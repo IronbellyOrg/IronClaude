@@ -6,7 +6,7 @@ Row A6 checks that every `gh` call in the shipped scripts, commands and skills n
 
 - Scope: every `.sh` and `.md` file under `src/superclaude/`. A `.sh` file is read as command lines (comment lines skipped, backslash continuations joined, the line number is the first physical line). A `.md` file is read only inside fenced code blocks. Prose is not scanned.
 - A line counts when it matches the helper `_GH_CMD` of `tests/pr_submit/test_static_grep.py`, extended with the verbs `issue` and `label`, and `_repo_scoped` of the same file is false for it. `_repo_scoped` is that file's helper, extended to accept `gh api user`.
-- A line is scoped when it has a `--repo` flag, is `gh repo view`, is a `gh api` call with a `repos/` path or `graphql`, or is a `gh api user` call.
+- A line is scoped when it has a `--repo` flag, is `gh repo view` with a repository argument, is a `gh api` call with a `repos/` path or `graphql`, or is a `gh api user` call.
 
 Most of the lines below are not calls. They are message strings that quote a command (`die "gh pr view failed"`), a regular expression, a trailing comment, or an example. Two are real unscoped calls: the `gh release create` example in `rules/core/changelog_maintenance.md` and the `gh api "users/$login"` read in `sc-closeout-protocol/scripts/settle.sh`. The scan cannot tell a message from a call, so all of them are listed here instead of being rewritten. The entry `launch-level-pre-push.sh:516` is neither: it passes git the option `credential.https://github.com.helper=!/usr/bin/gh auth git-credential` (git's own login helper, which takes no repository argument) on the one `ls-remote` lookup of the pre-push hook. When a script is edited and a line number moves, copy the new `path:line` from the failure message of the test into this list and drop the old one.
 
@@ -15,27 +15,28 @@ Most of the lines below are not calls. They are message strings that quote a com
 One `path:line` per line, sorted by path and then by line number. The test reads every line of this file that is exactly `src/...:<number>`.
 
 ```text
-src/superclaude/hooks/scripts/launch-level-guard.sh:72
-src/superclaude/hooks/scripts/launch-level-guard.sh:77
-src/superclaude/hooks/scripts/launch-level-guard.sh:84
-src/superclaude/hooks/scripts/launch-level-guard.sh:706
+src/superclaude/hooks/scripts/launch-level-guard.sh:76
+src/superclaude/hooks/scripts/launch-level-guard.sh:81
+src/superclaude/hooks/scripts/launch-level-guard.sh:88
+src/superclaude/hooks/scripts/launch-level-guard.sh:863
+src/superclaude/hooks/scripts/launch-level-guard.sh:907
 src/superclaude/hooks/scripts/launch-level-pre-push.sh:516
 src/superclaude/rules/core/changelog_maintenance.md:140
-src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:121
-src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:693
+src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:124
+src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:700
 src/superclaude/skills/sc-issue-protocol/refs/prepare.md:51
-src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh:72
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:289
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:293
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:299
-src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:133
-src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:214
-src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:300
+src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh:76
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:291
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:295
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:301
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:130
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:211
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:297
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:334
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:337
-src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:340
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:498
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:501
-src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:504
-src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh:41
+src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh:42
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:215
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:216
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:231

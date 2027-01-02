@@ -26,7 +26,7 @@ This guide covers what each piece does and how to use it. The rules the coordina
 - **Orca creates the worktrees** at its default location. Do not create them with raw `git worktree add`.
 - **Workers that edit project files need their own worktree.** Report-only workers may share the feature worktree, because they write only under `.dev/`. A worker that runs `/sc:implement` while anything else may write outside `.dev/` in the same worktree, or whose brief grants a local commit, or that is a parallel experiment to compare or discard, gets its own child worktree (rule WC-11 in the worker contract). The coordinator decides this when it writes the brief.
 - **PRs go through `/sc:pr-submit --monitor 3`**, on `IronbellyOrg/IronClaude` only.
-- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, `/sc:agent`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing` and `/sc:swarm-wizard` stay with the coordinator or the person, except that the governed Full Submit agent runs `/sc:pr-submit --monitor 3` for its own feature branch when its launch prompt names it.
+- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, `/sc:agent`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-pipeline`, `/sc:release-prep`, `/sc:release-testing` and `/sc:swarm-wizard` stay with the coordinator or the person, except that the governed Full Submit agent runs `/sc:pr-submit --monitor 3` for its own feature branch when its launch prompt names it.
 
 ## Watching a run
 
@@ -45,7 +45,7 @@ For a written record, run the sweep.
 ```bash
 /sc:sweep [--run <id>]... [--window <N>h|<N>d] [--root <dir>] [--output <dir>]
 # or without the slash command:
-superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <dir>]
+superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <dir>] [--json-version 1|2]
 ```
 
 | Option | Default | Meaning |
@@ -54,6 +54,7 @@ superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <di
 | `--window <N>h\|<N>d` | `6h` | How far back a session counts as active (at most `720h` or `30d`). Open Tasks, questions and unread reports are listed whatever their age. |
 | `--root <dir>` | the checkout above the current folder | The checkout root; it must hold `.git`. It also decides which project is read. |
 | `--output <dir>` | `<root>/.dev/sweeps/` | That folder or one below it. |
+| `--json-version 1\|2` | `2` | The object printed on standard output by `superclaude sweep run`: `2` is compact, `1` is full. Saved files stay version 1. |
 
 **Which project it reads.** The sweep reads only the project of `--root`: that project's main checkout and the worktrees Orca keeps for it under `<workspaces>/worktrees/<Repo>/`. It reads no other project's worktrees, transcripts or Runs, and its report names none of them. It opens each ccsession tab file to see which folder the tab was launched in (a file name does not name a project), and keeps only the entries of this project. There is no flag to read every project; to sweep another project, run it with that project's `--root`. When the checkout is not recognised, the sweep reads the root alone and the report says `Project folders: <root> only`. A Run found only through the ledger is kept when one of its workers works inside the project; a ledger Run with no worker rows is not listed, and the ready Tasks of ledger Runs are not shown. A Run named with `--run` is always listed, but its ready Tasks that no worker holds are not shown (the report counts the ones it hides); to see them, leave out `--run` so the sweep reads the Run bound to this terminal. The ledger lists Runs by their worker identifiers, so the sweep still asks Orca about a ledger Run that has no worker identifiers (it publishes nothing from it unless one of its workers works inside the project). The ready Tasks of the bound Run are shown without an ownership check, because the bound Run is the project's own.
 
@@ -63,7 +64,7 @@ superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <di
 
 - A report at `<root>/.dev/sweeps/<YYYYMMDD-HHMMSS>-sweep.md` ending with `Report complete`. Thirteen sections, in this order: header, source coverage, waiting on a person (a), asks waiting for the owner, waiting on a person (b), could not determine, retained problems, sessions, worktrees, historical, shift brief, what could not be determined, and a footer. The asks section is always printed. It lists each open terminal ask (a worker terminal whose last turn ends in a `DECISION NEEDED:` line, or that stops at a pending interactive selection) with its age, whether it is past the 10 minute delivery limit, and the question printed word for word; with none found it says so and adds that this is not an all-clear. The header says which source the Run ids came from when they came from the Run ledger, and shows `Last complete ask scan: <time>` (with a lapse line when that time is older than the delivery limit) once an ask scan is recorded.
 - Every session lands in one of nine classes: `waiting on a person`, `stalled (proved)`, `fenced`, `working`, `finished`, `idle`, `person session (active)`, `could not determine` and `live but silent`.
-- One JSON object on standard output with the schema version, scope, window, rows, worktrees, `summary` and `report_path`.
+- One JSON object on standard output. By default it is the compact one: `schema_version` (2), `report_path` and `summary`. With `--json-version 1` it is the full one (schema version, scope, window, rows, worktrees, `summary`, `report_path` and more), which the JSON file beside the report and `latest.json` always hold. In the full object a session row's `detail.links.pull_request` names its open pull request when the run read the list (the scheduled tick does; `sweep run` does not) the row's repository is linkable and exactly one has the row's branch; otherwise it is null.
 - Exit codes: `0` published; `1` internal error or publish failure (message starts with `[sweep <stage>]`); `2` usage error, nothing written.
 
 **The coordinator reads it for you.** Rule WC-16 has the coordinator, on a wake and at most once every 5 minutes, read the sweep report `latest.json` when it is fresh and scoped to its Run, and run `/sc:sweep` only when it is not; it reads the report before it acts. The engine tick keeps `latest.json` fresh (see [`superclaude engine`](cli-groups.md#superclaude-engine) and [Sweep Engine](../developer-guide/sweep-engine.md)). No session schedules this pass. You can also type `/sc:sweep` yourself. The sweep adds to the coordinator's own liveness check; it does not replace it.
@@ -102,7 +103,7 @@ The option table is in [CLI groups](cli-groups.md#superclaude-contract). The swe
 
 ## `/sc:coordinator`: opening the coordinator session
 
-`/sc:coordinator` is the command that opens a project's coordinator session. It is operator only: a person types it, or a script starts the session on the person's recorded authorization; it is never a worker. In 6.4.0 it is a skeleton: only Wave 0 is built (it reads the orchestration guide of the Orca version that is running and stops without starting any worker if it cannot read it), and the other nine wave bodies arrive with later items. It takes no flags. The command's own entry is in the [commands reference](commands.md).
+`/sc:coordinator` is the command that opens a project's coordinator session. It is operator only: a person types it, or a script starts the session on the person's recorded authorization; it is never a worker. It is a skeleton: Wave 0 (the guide loader), the Run rule step, the Decide step of Wave 5 and the result block of Wave 9 are built, and the other steps are placeholders. Wave 0 reads the orchestration guide of the Orca version that is running and stops without starting any worker if it cannot read it. It takes no flags. The command's own entry is in the [commands reference](commands.md).
 
 ## `/sc:closeout`: settle a merged pull request
 

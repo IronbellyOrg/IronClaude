@@ -337,6 +337,11 @@ cmd_run() {
     LIST_DISPATCH=$LIST_RESULT
     scan_runs
     check_in_flight
+    # The scan can take minutes: look again. Both checks stay, so a run unfinished at either
+    # look stops the call, and the baseline ids come from the newer list.
+    read_list "databaseId,status,url" --event workflow_dispatch
+    LIST_DISPATCH=$LIST_RESULT
+    check_in_flight
     # Steps 3 to 6: the one write, then the run it made, then the wait and the judgment.
     dispatch_run
     identify_run

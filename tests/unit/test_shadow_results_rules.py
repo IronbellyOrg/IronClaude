@@ -5,13 +5,15 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from tests.conftest import dev_ignore_target
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_the_results_file_is_not_ignored():
-    path = ".dev/decide/shadow/dev/issue-1-x.jsonl"
+    where, path = dev_ignore_target(ROOT, ".dev/decide/shadow/dev/issue-1-x.jsonl")
     done = subprocess.run(
-        ["git", "check-ignore", "-v", path], cwd=ROOT, capture_output=True, text=True
+        ["git", "check-ignore", "-v", path], cwd=where, capture_output=True, text=True
     )
     assert (done.returncode, done.stdout) == (1, "")
 

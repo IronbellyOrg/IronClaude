@@ -50,42 +50,127 @@ def test_stable_contract_block_and_version_match_the_pinned_1_9_0_block():
     assert 'contract_version: "1.9.0"' in block and "finding_counts:" in block
 
 
+# 9.1 holds the 1.9.0 heading, finding_counts and the version sentence; 17.6 holds the grader row;
+# issue 1361: 4.5 holds the draft-and-publish step (5.1) and the 9. intro holds the report_path wording
+# issue 1591: 6.1.1 holds where the verification stdout and stderr files go
+# issue 1764: 4.6 holds the headless-route bullet, which says the wrapper applies nothing today
+ALLOWED_SECTIONS = (
+    "### 3.1 ",
+    "### 4.3a ",
+    "### 4.5 ",
+    "### 4.6 ",
+    "### 5.4 ",
+    "### 6.1.1 ",
+    "## 9. ",
+    "### 9.1 ",
+    "### 9.2 ",
+    "## 17.6 ",
+    # issue 1780: audit fixes to budget rows, fallbacks, citations, the contract
+    # field name, promotion rules and the write and boundary lists
+    "### 4.0 ",
+    "## 8. ",
+    "### 9.3 ",
+    "### 11.2 ",
+    "## 14. ",
+    "### 14.5.2 ",
+    "### 14.5.4 ",
+    "### 14.5.7 ",
+    "### Will Not",
+    "## 4. ",
+    "### 5.3 ",
+    "## 14.5 ",
+    "### 14.5.3 ",
+    "### 14.5.5 ",
+    "### 14.5.6 ",
+    "### 7.1 ",
+    "### 10.2 ",
+    "### 11.3 ",
+    "## 15. ",
+    "## 16. ",
+    "### 10.9 ",
+    # sections Task 7 may trim of build-folder pointers and build history
+    "### 6.4 ",
+    "## 12. ",
+    "### 12.3 ",
+    "### 12.4 ",
+    "### 12.5 ",
+    "## 13. ",
+    "## 17.5 ",
+    "## 18. ",
+)
+# ``src/superclaude`` lines in the skill folder today; raise only with a reason.
+PATH_HITS = 25
+
+
+def outside_allowed(diff: str, lines: list[str]) -> list[tuple[int, str]]:
+    """``(line, heading)`` for every changed line outside the allowed sections."""
+    headings = [
+        (i, text) for i, text in enumerate(lines, 1) if re.match(r"^#{2,4} ", text)
+    ]
+    bad = []
+    for m in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff, re.M):
+        start, count = int(m.group(1)), int(m.group(2) or 1)
+        for n in range(start, start + max(count, 1)):
+            above = [h for i, h in headings if i <= n]
+            sec = above[-1] if above else ""
+            if not sec.startswith(ALLOWED_SECTIONS):
+                bad.append((n, sec))
+            elif sec.startswith("### 3.1 ") and not any(
+                flag in lines[n - 1] for flag in ("--t2-engine", "--promote-anyway")
+            ):
+                bad.append((n, sec))
+    return bad
+
+
+def path_hits(folder: Path) -> int:
+    return sum(
+        1
+        for p in folder.rglob("*")
+        if p.is_file()
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines()
+        if "src/superclaude" in line
+    )
+
+
+def test_allowed_sections_exist_in_the_real_skill():
+    lines = SKILL.read_text(encoding="utf-8").splitlines()
+    for prefix in ALLOWED_SECTIONS:
+        assert any(line.startswith(prefix) for line in lines), prefix
+
+
+@pytest.mark.parametrize(
+    ("hunk", "bad"),
+    [
+        ("@@ -2 +2 @@", []),
+        ("@@ -4 +4 @@", [(4, "## 1. Other")]),
+        ("@@ -6 +6 @@", []),
+        ("@@ -7 +7 @@", [(7, "### 3.1 Inputs")]),
+    ],
+)
+def test_section_judgement_accepts_and_rejects(hunk, bad):
+    lines = ["## 9. Allowed", "text", "## 1. Other", "text"]
+    lines += ["### 3.1 Inputs", "- `--promote-anyway` edit", "another flag"]
+    assert outside_allowed(hunk, lines) == bad
+
+
+def test_real_skill_folder_holds_no_new_source_path():
+    assert path_hits(SKILL_DIR) <= PATH_HITS
+
+
+@pytest.mark.parametrize(
+    ("text", "count"), [("see ~/.claude", 0), ("src/superclaude", 1)]
+)
+def test_path_count_accepts_and_rejects(tmp_path, text, count):
+    (tmp_path / "doc.md").write_text(text + "\n", encoding="utf-8")
+    assert path_hits(tmp_path) == count
+
+
 def test_skill_changes_are_confined_to_the_allowed_sections():
     diff = git("diff", "HEAD", "-U0", "--", SKILL_REL)
     if diff is None:
         pytest.skip("no git history for the skill")
     lines = SKILL.read_text(encoding="utf-8").splitlines()
-    headings = [
-        (i, text) for i, text in enumerate(lines, 1) if re.match(r"^#{2,4} ", text)
-    ]
-
-    def section(lineno: int) -> str:
-        above = [h for i, h in headings if i <= lineno]
-        return above[-1] if above else ""
-
-    # 9.1 holds the 1.9.0 heading, finding_counts and the version sentence; 17.6 holds the grader row;
-    # issue 1361: 4.5 holds the draft-and-publish step (5.1) and the 9. intro holds the report_path wording
-    # issue 1591: 6.1.1 holds where the verification stdout and stderr files go
-    allowed = (
-        "### 3.1 ",
-        "### 4.3a ",
-        "### 4.5 ",
-        "### 5.4 ",
-        "### 6.1.1 ",
-        "## 9. ",
-        "### 9.1 ",
-        "### 9.2 ",
-        "## 17.6 ",
-    )
-    seen = set()
-    for m in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff, re.M):
-        start, count = int(m.group(1)), int(m.group(2) or 1)
-        for n in range(start, start + max(count, 1)):
-            sec = section(n)
-            seen.add(sec)
-            assert sec.startswith(allowed), f"line {n} changed under {sec!r}"
-            if sec.startswith("### 3.1 "):
-                assert "--t2-engine" in lines[n - 1]
+    assert outside_allowed(diff, lines) == []
 
 
 def test_no_new_src_superclaude_hit_in_the_skill_directory():
@@ -101,13 +186,7 @@ def test_no_new_src_superclaude_hit_in_the_skill_directory():
         pytest.skip("no git history for the skill")
     # `git grep -c` counts lines, so count lines on the working side too
     before = sum(int(row.rsplit(":", 1)[1]) for row in head.splitlines())
-    now = sum(
-        1
-        for p in SKILL_DIR.rglob("*")
-        if p.is_file()
-        for line in p.read_text(encoding="utf-8", errors="replace").splitlines()
-        if "src/superclaude" in line
-    )
+    now = path_hits(SKILL_DIR)
     assert now <= before
 
 

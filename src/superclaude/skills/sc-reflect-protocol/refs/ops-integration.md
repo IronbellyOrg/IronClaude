@@ -55,26 +55,26 @@ For this skill specifically, the eval workspace path is `.dev/eval-workspaces/sc
 The 5-step pre-commit procedure for any change to this skill:
 
 1. **Edit `src/superclaude/skills/sc-reflect-protocol/SKILL.md`** (and/or `src/superclaude/commands/reflect.md` if the command surface also changes). Source of truth is **always** `src/superclaude/`. Never edit `.claude/skills/sc-reflect-protocol/SKILL.md` directly — that copy is regenerated.
-2. **Run `make sync-dev`** to mirror the updated `src/superclaude/{skills,agents,commands}/` tree into `.claude/`. This is the canonical sync command (Makefile:109).
-3. **Run `make verify-sync`** — must exit 0 (Makefile:166). The pre-commit hook also runs this, so a non-zero exit blocks the commit. A non-zero exit means `src/` and `.claude/` diverged; re-run step 2 or investigate the diff.
-4. **Run `make lint-architecture`** (Makefile:362) to confirm bidirectional command↔skill link integrity and frontmatter completeness. This catches missing `Skill:` pointers in `commands/reflect.md` and missing `command:` back-references in the skill frontmatter.
+2. **Run `make sync-dev`** to mirror the updated `src/superclaude/{skills,agents,commands}/` tree into `.claude/`. This is the canonical sync command.
+3. **Run `make verify-sync`** — must exit 0. The pre-commit hook also runs this, so a non-zero exit blocks the commit. A non-zero exit means `src/` and `.claude/` diverged; re-run step 2 or investigate the diff.
+4. **Run `make lint-architecture`** to confirm bidirectional command↔skill link integrity and frontmatter completeness. This catches missing `Skill:` pointers in `commands/reflect.md` and missing `command:` back-references in the skill frontmatter.
 5. **Stage ONLY `src/` and `.dev/` paths.** NEVER stage `.claude/` paths. If `git status` shows `.claude/skills/sc-reflect-protocol/` changes after step 2, that is expected sync output — leave it unstaged. If `git add` ever requires `-f` for a `.claude/` path, apply the `-f` rule above.
 
 ## CI cadence + Makefile targets
 
 | Target | Status | Purpose / cadence |
 |---|---|---|
-| `make reflect-eval` | **NEW (Phase 6)** | Full eval against the v1 pilot suite (~2 min wall clock). Runs on release-candidate branches. |
-| `make reflect-eval-quick` | **NEW (Phase 6)** | 3 pilot cases, <30s. Runs on every PR that touches `src/superclaude/skills/sc-reflect-protocol/` or `src/superclaude/commands/reflect.md`. |
-| `make sync-cost-profile` | **NEW (Phase 6)** | Regenerates `refs/cost-profile.yaml` from the spec §15 table. Idempotent — re-run after any §15 budget table edit. |
-| `make lint-architecture` | existing, Makefile:362 | Bidirectional command↔skill validation + frontmatter completeness. Required by step 4 of the sync workflow. |
-| `make eval-skill SKILL=sc-reflect-protocol` | existing, Makefile:482 | Generic per-skill eval fallback. Used when `reflect-eval` is unavailable or for cross-skill comparison. |
-| `make sync-dev` | existing, Makefile:109 | Mirror `src/superclaude/{skills,agents,commands}/` → `.claude/`. Step 2 of the sync workflow. |
-| `make verify-sync` | existing, Makefile:166 | Confirm `src/` and `.claude/` match. Step 3 of the sync workflow; also pre-commit hook. |
-| `make lint` | existing, Makefile:48 | Run `ruff` linter against Python sources. Baseline for any code-touching PR. |
-| `make test` | existing, Makefile:13 | Full pytest suite. Baseline for any code-touching PR. |
+| `make reflect-eval` | existing | Full eval against the v1 pilot suite (~2 min wall clock). Runs on release-candidate branches. |
+| `make reflect-eval-quick` | existing | Runs the grader on a newly made, empty `-quick` iteration folder, so it checks nothing (the 3-case pilot filter is not built). |
+| `make sync-cost-profile` | existing | Prints a reminder only: `refs/cost-profile.yaml` is edited by hand to match the §15 table. |
+| `make lint-architecture` | existing | Bidirectional command↔skill validation + frontmatter completeness. Required by step 4 of the sync workflow. |
+| `make eval-skill SKILL=sc-reflect-protocol` | existing | Generic per-skill eval fallback. Used when `reflect-eval` is unavailable or for cross-skill comparison. |
+| `make sync-dev` | existing | Mirror `src/superclaude/{skills,agents,commands}/` → `.claude/`. Step 2 of the sync workflow. |
+| `make verify-sync` | existing | Confirm `src/` and `.claude/` match. Step 3 of the sync workflow; also pre-commit hook. |
+| `make lint` | existing | Run `ruff` linter against Python sources. Baseline for any code-touching PR. |
+| `make test` | existing | Full pytest suite. Baseline for any code-touching PR. |
 
-**CI policy summary.** Every PR that modifies `src/superclaude/skills/sc-reflect-protocol/**` or `src/superclaude/commands/reflect.md` MUST pass `make reflect-eval-quick` plus the standard baselines (`make lint`, `make test`, `make verify-sync`, `make lint-architecture`). Release-candidate branches add `make reflect-eval`. The cost-profile regenerator (`make sync-cost-profile`) is run by the contributor whenever spec §15 budgets change; the resulting `refs/cost-profile.yaml` diff is reviewed in the same PR.
+**CI policy summary.** Every PR that modifies `src/superclaude/skills/sc-reflect-protocol/**` or `src/superclaude/commands/reflect.md` MUST pass `make reflect-eval-quick` plus the standard baselines (`make lint`, `make test`, `make verify-sync`, `make lint-architecture`). Release-candidate branches add `make reflect-eval`. `refs/cost-profile.yaml` is edited by hand whenever the §15 budgets change (`make sync-cost-profile` only prints a reminder), and its diff is reviewed in the same PR.
 
 **Failure-handling expectations:**
 
@@ -85,7 +85,7 @@ The 5-step pre-commit procedure for any change to this skill:
 
 ## Vendor-heterogeneity WARN
 
-**Source:** spec §4.0 step 0.6 (vendor heterogeneity check).
+**Source:** SKILL.md §4.0 step 0.6 (vendor heterogeneity check).
 
 For each resolved alias, extract the vendor (Anthropic / Qwen / Kimi / DeepSeek / OpenAI-compat / etc.) by alias-name heuristic. Emit one of:
 
@@ -195,7 +195,7 @@ The exact message body is implementation-defined but MUST include: the resolved-
 
 ## Metrics ingestion config
 
-**Source:** spec §15.1 (Metrics Export).
+**Source:** SKILL.md §15.1 (Metrics Export).
 
 Reflect emits a structured `<output>/metrics.json` per run and appends a one-line summary to `.dev/reflect/runs.jsonl` for cross-run aggregation. The schema deliberately uses flat numeric leaves at the inner level so that conventional flatteners produce metric names like `sc_reflect_wave_durations_ms_wave_0` and `sc_reflect_promotion_gate_conditions_passed`.
 

@@ -603,10 +603,10 @@ def test_retry_ref_rules_text():  # STATIC (wording pins only)
     assert "The two ladders are never mixed." in r
     assert "never used as an adviser" in r and "`T2Model01` is on par" in r
     for row in (
-        "| `haiku` | 1× `sonnet` | 1× `opus` (GPT T1 not launchable, family-fallback) | 2× `opus` |",
-        "| `sonnet` | 1× `opus` | 1× `opus` (GPT T1 not launchable, family-fallback) | 2× `opus` |",
-        "| `opus` (known) | 1× `opus` (top rung) | 1× `opus` (GPT T1 not launchable, family-fallback) | 2× `opus` |",
-        "| unknown | 1× `opus` (top rung, so the two escalations still differ) | 1× `opus` (GPT T1 not launchable, family-fallback) | 2× `opus` |",
+        "| `haiku` | 1× `sonnet` | 1× `sonnet` (GPT T1 not launchable, family-fallback) | 2× `sonnet` |",
+        "| `sonnet` | 1× `sonnet` | 1× `sonnet` (GPT T1 not launchable, family-fallback) | 2× `sonnet` |",
+        "| `opus` (known) | 1× `sonnet` (top rung) | 1× `sonnet` (GPT T1 not launchable, family-fallback) | 2× `sonnet` |",
+        "| unknown | 1× `sonnet` (top rung) | 1× `sonnet` (GPT T1 not launchable, family-fallback) | 2× `sonnet` |",
     ):
         assert row in r, row
     # Ruling eligibility rule (a)/(b)
@@ -923,11 +923,9 @@ def test_revert_delete_is_guarded_against_symlinked_ancestors():  # STATIC
     assert "and something exists at `p`" in retry
 
 
-def test_adviser_is_bundled_with_the_plugin_and_selected_by_available_type():  # STATIC
+def test_adviser_is_read_only_and_selected_by_available_type():  # STATIC
     src = _REPO / "src/superclaude/agents/implement-retry-adviser.md"
-    plugin = _REPO / "plugins/superclaude/agents/implement-retry-adviser.md"
-    assert plugin.is_file() and plugin.read_bytes() == src.read_bytes()
-    assert re.search(r"^tools: Read, Grep, Glob$", plugin.read_text(), re.M)
+    assert re.search(r"^tools: Read, Grep, Glob$", src.read_text(), re.M)
     retry = _impl("refs/retry.md")
     assert "ends in `:implement-retry-adviser`" in retry
     assert "do not guess the plugin prefix" in retry

@@ -354,3 +354,113 @@ def test_a_pull_request_named_with_its_repository_is_read_in_that_repository():
             ("sample-org/web", 7),
         }
     )  # a bare number is the card's own repository; a repository that is not configured is not read
+
+
+def _stop(*args, **kwargs):
+    raise RuntimeError("stopped")
+
+
+def test_a_refresh_that_fails_resumes_at_wave_1_and_the_next_one_at_wave_2(
+    world, tmp_path, monkeypatch, capsys
+):
+    run = make_run(tmp_path, world, monkeypatch)
+    for verb in ("pull", "carryover", "ongoing"):
+        assert drive(capsys, run, verb)[0] == 0
+    state.set_approval(run, "A1")
+    monkeypatch.setattr(state, "utc_now", lambda: NOW + timedelta(hours=3))
+    with monkeypatch.context() as m:
+        m.setattr(iterplan.snapshot, "ongoing_rows", _stop)
+        assert drive(capsys, run, "pull", "--refresh")[0] == 2
+    assert state.ended_waves(run) == []
+    assert state.load_state(run)["approval"] is None
+    monkeypatch.setattr(state, "utc_now", lambda: NOW + timedelta(hours=4))
+    assert drive(capsys, run, "pull", "--refresh")[0] == 0
+    assert state.ended_waves(run) == [1]
+
+
+def test_a_stopped_first_write_of_a_pull_leaves_no_wave_ended(
+    world, tmp_path, monkeypatch, capsys
+):
+    run = make_run(tmp_path, world, monkeypatch)
+    for verb in ("pull", "carryover", "ongoing"):
+        assert drive(capsys, run, verb)[0] == 0
+    monkeypatch.setattr(iterplan.snapshot, "write_pull", _stop)
+    assert drive(capsys, run, "pull")[0] == 2
+    assert state.ended_waves(run) == []
+
+
+def test_a_pull_stopped_while_writing_leaves_no_current_snapshot(
+    world, tmp_path, monkeypatch, capsys
+):
+    run = make_run(tmp_path, world, monkeypatch)
+    assert drive(capsys, run, "pull")[0] == 0
+    monkeypatch.setattr(state, "utc_now", lambda: NOW + timedelta(hours=1))
+    real, done = tables.write, []
+
+    def third_write_stops(path, rows, name=None):
+        if len(done) == 2:
+            _stop()
+        done.append(path)
+        return real(path, rows, name)
+
+    with monkeypatch.context() as m:
+        m.setattr(tables, "write", third_write_stops)
+        assert drive(capsys, run, "pull")[0] == 2
+    assert len(done) == 2
+    assert iterplan.snapshot.load_current(run) is None
+    for verb in ("live", "carryover"):
+        code, line = drive(capsys, run, verb)
+        assert code == 1 and "E-ITER-SNAPSHOT-COUNT" in line, line
+
+
+def test_a_refused_row_keeps_the_previous_snapshot(
+    world, tmp_path, monkeypatch, capsys
+):
+    run = make_run(tmp_path, world, monkeypatch)
+    assert drive(capsys, run, "pull")[0] == 0
+    names = ("keys", "issues", "board", "fields", "parents", "blocked-by", "known")
+    before = {n: run.p(f"{n}.tsv").read_bytes() for n in names}
+    current = run.p("snapshot", "current").read_text()
+    stamps = sorted(f.name for f in run.p("snapshot").iterdir())
+    monkeypatch.setattr(state, "utc_now", lambda: NOW + timedelta(hours=1))
+    real = tables.render
+
+    def last_table_refused(name, rows):
+        if name == "known.tsv":
+            _stop()
+        return real(name, rows)
+
+    monkeypatch.setattr(tables, "render", last_table_refused)
+    assert drive(capsys, run, "pull")[0] == 2
+    assert {n: run.p(f"{n}.tsv").read_bytes() for n in names} == before
+    assert run.p("snapshot", "current").read_text() == current
+    assert sorted(f.name for f in run.p("snapshot").iterdir()) == stamps
+
+
+def test_closed_pull_requests_are_read_no_further_than_the_first_old_page():
+    since = NOW.date()
+    old = {"state": "closed", "merged_at": None, "updated_at": "2020-01-01T00:00:00Z"}
+    new = {
+        "state": "closed",
+        "merged_at": NOW.isoformat(),
+        "updated_at": NOW.isoformat(),
+    }
+    pages = {
+        1: [{**new, "number": n} for n in range(100, 199)] + [{**new, "number": 5}],
+        2: [{**old, "number": n} for n in range(200, 300)],
+        3: [{**old, "number": 999}],
+    }
+    asked = []
+
+    class Fake:
+        def api_json(self, path, paginate=False):
+            if "state=open" in path:
+                return [{"number": 5, "state": "open"}, {"number": 7, "state": "open"}]
+            asked.append(int(path.rsplit("=", 1)[1]))
+            return pages[asked[-1]]
+
+    got = iterplan.snapshot.read_pulls(Fake(), "o/r", since)
+    assert asked == [1, 2]
+    numbers = [p["number"] for p in got]
+    assert numbers == [5, 7, *range(100, 199)]
+    assert got[0]["state"] == "closed"  # in both lists: kept once, the closed copy

@@ -115,7 +115,6 @@ def fake_process(monkeypatch, tmp_path):
     )
     # Anti-vacuity guards: the production class is in place, the fake is installed
     # at the process boundary, and the shared standard-library Popen is untouched.
-    assert runner_mod.ClaudeProcess is runner_mod._ProductionClaudeProcess
     assert process_mod.subprocess.Popen is FakePopen
     assert subprocess.Popen is not FakePopen
     return types.SimpleNamespace(calls=FakePopen.calls, sent=sent)
@@ -292,6 +291,7 @@ def test_preview_equals_real_process_input(
 # --------------------------------------------------------------- legacy route
 
 
+@pytest.mark.usefixtures("single_process_route")
 def test_legacy_route_preview_is_unchanged_and_equals_the_launch_prompt(
     temp_tasklist, patch_git, patch_runner_env, cli_runner, monkeypatch, tmp_path
 ) -> None:
@@ -319,7 +319,7 @@ def test_legacy_route_preview_is_unchanged_and_equals_the_launch_prompt(
         cli_runner, temp_tasklist, out, "standard", 2, "--print-command"
     )
     assert result.exit_code == 0, result.output
-    assert result.output == expected
+    assert result.stdout == expected
     assert constructed == []
 
     runner.run()
@@ -475,5 +475,6 @@ def test_uses_ensemble_route_truth_table(
     config = dataclasses.replace(_config(temp_tasklist, tmp_path / "out"), depth=depth)
     if not production_class:
         monkeypatch.setattr(runner_mod, "ClaudeProcess", lambda **kwargs: None)
-    expected = production_class and depth in {"standard", "deep"}
+    # The route follows the depth alone, never what replaced the process class.
+    expected = depth in {"standard", "deep"}
     assert ReflectRunner(config)._uses_ensemble_route() is expected

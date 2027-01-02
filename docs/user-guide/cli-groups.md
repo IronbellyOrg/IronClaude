@@ -1,6 +1,6 @@
 # The `superclaude` command groups
 
-This page lists every `superclaude` command group in 6.5.0 (21 groups, the same 21 as in 6.4.1: `src/superclaude/cli/main.py` did not change between the tags; the page was last checked group by group against the `v6.4.1` tag, commit `34ce1fded`, and the `asks` section was updated for 6.5.0 from the source at the release-prep commit `52558486a`; `superclaude --version` prints `SuperClaude, version 6.5.0` on that commit), what it is for, who it is for, and where it is documented. Since the `v6.1.0` tag it gained the groups `asks`, `contract`, `estimate` and `engine` (all four in `v6.4.0`), the group `coordinator-standing` (new in 6.4.1, the only group 6.4.1 adds), the command `sweep ledger` and the other items marked "new since 6.1.0" below. No 6.2.0 or 6.3.0 was tagged, so the step from `v6.1.0` goes straight to `v6.4.0`, and `v6.4.1` follows it. Every description comes from the command's own `--help` text; run `superclaude <group> --help` for the full list of options. The slash commands (`/sc:...`) are in the [commands reference](commands.md).
+This page lists every `superclaude` command group in 6.5.0 (21 groups, the same 21 as in 6.4.1: `src/superclaude/cli/main.py` did not change between the tags; the page was last checked group by group against the `v6.4.1` tag, commit `34ce1fded`, and the `asks` section was updated for 6.5.0 from the source at the release-prep commit `52558486a`; `superclaude --version` prints `SuperClaude, version 6.5.0` on that commit), and the group `preflight`, added after 6.5.0, so the table below holds 22 names. For each it says what it is for, who it is for, and where it is documented. Since the `v6.1.0` tag it gained the groups `asks`, `contract`, `estimate` and `engine` (all four in `v6.4.0`), the group `coordinator-standing` (new in 6.4.1, the only group 6.4.1 adds), the command `sweep ledger` and the other items marked "new since 6.1.0" below. No 6.2.0 or 6.3.0 was tagged, so the step from `v6.1.0` goes straight to `v6.4.0`, and `v6.4.1` follows it. Every description comes from the command's own `--help` text; run `superclaude <group> --help` for the full list of options. The slash commands (`/sc:...`) are in the [commands reference](commands.md).
 
 ## The groups
 
@@ -27,14 +27,15 @@ The Audience column has two values. **User** means you type it in an ordinary se
 | `review` | Operator only (called by review skills) | Deterministic helpers for document review loops. | [below](#superclaude-issue-pipeline-and-superclaude-review), [review panel](../reference/review-panel-live7.md) |
 | `estimate` (new since 6.1.0) | Operator only | Build and read the evidence behind the claim estimate. | [below](#superclaude-estimate) |
 | `coordinator-standing` (new in 6.4.1) | Operator only | Decide which coordinator session is the standing one after a restart (`decide`, `begin-create`, `record`, `clear`, `owned`), and report or move forward the Coordinator checkout's branch (`branch-status`, `branch-update`). | [below](#superclaude-coordinator-standing), [interface page](../developer-guide/coordinator-standing-interface.md) |
+| `preflight` (new since 6.5.0) | User | Checks that run before a command starts. `preflight troubleshoot` prints the problem type of a description for `/sc:troubleshoot` as one line of JSON. | [below](#superclaude-preflight) |
 
 The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `sprint` were removed in 6.0.0. `superclaude <group>` now answers "No such command"; see the [6.0.0 release notes](../releases/v6.0.0.md#command-line-groups-and-their-flags) for the replacements.
 
-`sweep`, `observe`, `issue-watch`, `issue-pipeline` and `review` are new since 5.0.0. `asks`, `contract`, `estimate` and `engine` are new since 6.1.0, and `coordinator-standing` is new in 6.4.1.
+`sweep`, `observe`, `issue-watch`, `issue-pipeline` and `review` are new since 5.0.0. `asks`, `contract`, `estimate` and `engine` are new since 6.1.0, and `coordinator-standing` is new in 6.4.1. `preflight` is new since 6.5.0.
 
 ## `superclaude sweep`
 
-`sweep` has two subcommands: `run` and `ledger` (`ledger` is new since 6.1.0). `superclaude sweep run` collects, classifies and publishes one read-only report and prints one JSON object. It reads Orca Runs, the worktrees of the checkout and the Claude Code sessions in an activity window; it changes nothing in Orca, in git or in any worktree. The report is one dated file under `.dev/sweeps/`, with a JSON pair; in the default folder the same JSON is also written into `latest.json` in place (the old content is first copied to `latest.json.bak`) and the sweep's own reports older than one hour are deleted. The same collect, classify and publish steps also run inside `superclaude engine tick` (the `sweep` module, every 300 seconds); see [`superclaude engine`](#superclaude-engine) and [Sweep Engine](../developer-guide/sweep-engine.md).
+`sweep` has two subcommands: `run` and `ledger` (`ledger` is new since 6.1.0). `superclaude sweep run` collects, classifies and publishes one read-only report and prints one compact JSON object (`schema_version` 2, `report_path` and `summary`); `--json-version 1` prints the full one. It reads Orca Runs, the worktrees of the checkout and the Claude Code sessions in an activity window; it changes nothing in Orca, in git or in any worktree. The report is one dated file under `.dev/sweeps/`, with a JSON pair; in the default folder the full JSON object is also written into `latest.json` in place (the old content is first copied to `latest.json.bak`) and the sweep's own reports older than one hour are deleted. The same collect, classify and publish steps also run inside `superclaude engine tick` (the `sweep` module, every 300 seconds); see [`superclaude engine`](#superclaude-engine) and [Sweep Engine](../developer-guide/sweep-engine.md).
 
 | Option | Meaning |
 |--------|---------|
@@ -42,6 +43,7 @@ The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `spr
 | `--window TEXT` | Activity window, `<N>h` or `<N>d`, at most `720h` or `30d`. Default `6h`. |
 | `--root TEXT` | Checkout root. Default: found from the current folder. |
 | `--output TEXT` | Report folder, `<root>/.dev/sweeps/` or below. Default `<root>/.dev/sweeps/`. |
+| `--json-version [1\|2]` | Object printed on standard output: `2` (default) is compact, `1` is full. Standard output only; saved files stay version 1. |
 
 `/sc:sweep` runs it once, reads the report and prints the session counts and the report path.
 
@@ -112,7 +114,7 @@ Both have their own subcommands; `superclaude <group> <subcommand> --help` shows
   | `route-floor check` | Judges a NEXT-STEPS file against the route floor (brainstorm and design come before the build steps). Offline. Exit `0` held or not applicable, `1` violated, `2` bad input. Needs `--summary PATH` and `--next-steps PATH`. |
 
   `release-worker` is run as `release-worker SESSION_ID APPROVALS_DIR --issue N --plan-hash H [--store DIR]` and releases the worker only when a live approval row exists for that issue and plan hash. It prints `released` or `already-released`, or refuses with one of `no-approval`, `approval-invalid`, `approval-revoked` and `bad-approval-key`; a call without the approvals directory, `--issue` or `--plan-hash` is a usage error (exit 2).
-- `review` holds deterministic helpers for document review loops. Its subcommands are `cluster`, `decide`, `fixcheck`, `grader-eval`, `ledger`, `manifest`, `merge`, `panel`, `safety-scan`, `telemetry` and `verify-citations`. The reviewer panel it resolves is described in [review-panel-live7.md](../reference/review-panel-live7.md), as are the [grader commands](../reference/review-panel-live7.md#graders) (`review panel grader` and `aggregate`) and the rule for [seating models in tests and evals](../reference/review-panel-live7.md#seating-models-in-tests-and-evals). `review merge` caps a review loop at 4 reviews by default (`--cap`, default 4; `--round` takes 1 to 4, and a round past the cap is refused); until 6.4.0 the default cap was 3.
+- `review` holds deterministic helpers for document review loops. Its subcommands are `cluster`, `decide`, `fixcheck`, `grader-eval`, `ledger`, `manifest`, `merge`, `panel`, `safety-scan`, `telemetry` and `verify-citations`. The reviewer panel it resolves is described in [review-panel-live7.md](../reference/review-panel-live7.md), as are the [grader commands](../reference/review-panel-live7.md#graders) (`review panel grader` and `aggregate`) and the rule for [seating models in tests and evals](../reference/review-panel-live7.md#seating-models-in-tests-and-evals). `review merge` caps a review loop at 4 reviews by default (`--cap`, default 4; `--round` takes 1 to 4, and a round past the cap is refused); until 6.4.0 the default cap was 3. `review merge` takes exactly one of `--doc FILE` (one document) and `--files LIST` (several files, one `path<TAB>content file` line each, written to a `review-ledger/2` ledger). `review ledger revise` takes `--old` and `--new` for one document, or `--old-files` and `--new-files` for several (`-` as the content file means deleted). The rules are in [review-panel-callers.md](../reference/review-panel-callers.md#review-ledger-for-several-files).
 
 ## `superclaude coordinator-standing`
 
@@ -142,6 +144,8 @@ New since 6.1.0. Operator only. It relays the questions that worker terminals le
 | `check` | New in 6.5.0. Checks that a question for a person is written as one ask block (the `DECISION NEEDED:` form of the output style). It reads the text from standard input and prints one JSON line with `result`, `findings`, `first_line`, `blocks` and `refusal`; it exits `0` whenever the check completed or could not run (`result` is then `unavailable`) and `2` on a usage error. The `ask-format-check.sh` hook runs it; you rarely call it yourself. | `--stdin` (required), `--source` (required: `stop`, `subagent-stop`, `bash`, `ask-user`, `write` or `edit`; the first three read raw text, the last three read the tool input JSON) |
 | `repair` | Operator repair of a damaged decision-ledger source file (issue 989). Takes `SOURCE` (the `.dev/decisions/<worktree>.jsonl` file) and `EVIDENCE_DIR`. It keeps a private copy of the original bytes in `EVIDENCE_DIR`, rewrites the source to the lines before the first damaged one, puts the later valid lines back with their old event ids, and appends a `repaired` line. Nothing runs it automatically. | the two arguments only |
 | `retire-copy` | Copies a worktree's decision-ledger sources to their mirrors in the Coordinator checkout and says whether they are equal (issue 989). `scripts/worktree_cleanup.py` runs it before it removes a worktree, so a worktree whose source and mirror differ is never removed. Takes `WORKTREE` (an absolute path). | `--annotate` (after the removal: write one `source_retired` line per still-open ask of that worktree to `Coordinator.jsonl`, once each) |
+| `halt-code` | Prints one JSON line with a code (`h-` and 8 hex digits) for each halted `/sc:implement` task, made from the run ledger alone (issue 1323). The question that asks the owner for a Ruling shows it in its `reply:` line. It writes nothing. Exit `0`; `2` with `reason` `not_halted` or `bad_request`; `3` when the ledger cannot be read. | `--ledger PATH` (the halted run's `progress.md`), `--task ID` (repeatable) |
+| `verify-relay` | Checks a relayed Ruling before a worker records it (issue 1323): the named message in the Coordinator checkout's saved conversation is marked as a person's, every non-blank line of it is `accept <task> <code> <scope>`, which is a `reply:` line the coordinator showed without the `reply:` word, with one line for the current stop of each checked task (another line passes only if the coordinator also showed it, and no line may stand twice), and the quote equals the whole message. It prints one JSON line; on success `what` is the piece to copy into the Ruling line. It writes nothing and starts only read-only git calls. It does not authenticate a person, and does not stop a program of the same system user. Run it from a checkout of the project. Exit `0` proven, `2` refused, `3` could not tell. | `--session ID`, `--record UUID`, `--ledger PATH`, `--task ID` (repeatable), `--quote-file PATH` |
 | `outstanding` | Prints the decisions the owner has not made yet (issue 989): one line per open question, oldest first, with its options, after a first line `scan: <time of the last complete scan> <coverage labels>`. With no option it always prints the current list, or `No outstanding decisions.`, and never reads or writes the last-shown state. | `--if-changed` (print the list only when it changed since the last time it was printed for this Coordinator checkout, else one line `outstanding: unchanged <8 hex>`; an empty list that just became empty, or is empty on the first run, prints `outstanding: empty <8 hex>`; it takes no other option), `--json` (print the `decisions-view/1` read model), `--all` (with `--json`: add answered and withdrawn entries), `--with-decide` (with `--json`: add the Decide results of open entries) |
 | `create-ledger` | Creates the empty Coordinator ledger `.dev/decisions/Coordinator.jsonl` and its creation marker once (issue 1558). Workspace setup is meant to call it when it creates a Coordinator checkout; it is safe to run again. It prints one JSON object with a `status` (`created`, `exists` or `marked`), the `ledger` path and the `marker` path, and exits `0`. Run it in the Coordinator checkout, else it exits `2` `not_coordinator_checkout`. A ledger that was created and then deleted is never recreated: the command exits `3` `missing_source`, and `detail` of that failure line is the path of the creation marker. A `Coordinator.jsonl` that is a directory or another special file exits `3` `not_a_regular_file` (its path is `detail`) and nothing is written. It takes no option. | none |
 | `answer` | Records the owner's words from the coordinator's chat as the one closing line of a decision (issue 989). Takes `TARGET` (a short code such as `q-ab12cd`, or an ask id). The answer text is never an argument: the command reads the record `--record` from the coordinator's own transcript `--transcript` and appends `answered` (or `withdrawn`, or `corrected`) to `Coordinator.jsonl`. Run it in the Coordinator checkout. | `--channel chat` (required; `relay` exits 2 `relay_deferred`, `dashboard` exits 2 `dashboard_not_released`), `--transcript PATH`, `--record UUID`, `--withdraw` (record a withdrawal), `--corrects EVENT_ID` (correct an earlier closing line; it excludes `--withdraw`) |
@@ -184,7 +188,7 @@ New since 6.1.0. Operator only. It runs the periodic modules of the sweep engine
 **`engine tick`.**
 
 - It takes a non-waiting lock. A tick that finds the lock held prints `status` `skipped_overlap` and exits `0`; a tick with nothing due prints `nothing_due` and starts no worker; otherwise it starts one worker, in its own process group, runs the due modules in it and prints `ran`.
-- The object holds `schema_version`, `status`, `root` and `modules`: for each module that ran, its `name`, `status`, `reason_code` and `duration_s`. A tick is stopped at 240 seconds.
+- The object holds `schema_version`, `status`, `root` and `modules`: for each module that ran, its `name`, `status`, `reason_code` and `duration_s`. A tick is stopped at 300 seconds.
 - `--module NAME` runs that module and the modules it needs, so `--module coord_watch` also runs `sweep`, and `--module sweep` runs `sweep` alone. A name that is not a registered engine-tick module, such as `asks`, is a usage error (exit `2`).
 - Exit codes: `0` also when a module's own attempt failed (so cron does not mail on every failed attempt); `2` for a usage error; `1` only when the controller itself fails, with the exception class on standard error.
 
@@ -218,3 +222,111 @@ New since 6.1.0. Operator only: it builds the evidence table behind the claim es
 | `build-table` | Writes the shipped reference table from a finalized snapshot. | `--snapshot DIRECTORY` and `--source-commit TEXT` (both required), `--out FILE` (default `src/superclaude/skills/sc-issue-protocol/data/estimate-table.json`), `--definitions FILE` (default `src/superclaude/skills/sc-issue-protocol/refs/estimate.md`; its hash goes into the header), `--adopted-arm TEXT` (text for the header; default none) |
 
 `build-table` defaults to writing inside a SuperClaude source checkout, so run it only there. Output and exit codes of the `estimate` verbs were not run for this page (they read GitHub and the owner's session transcripts): UNVERIFIED.
+
+## `superclaude preflight`
+
+`preflight` asks Jev, a small decision model run by TypeSafe, which kind of problem a description is, so that `/sc:troubleshoot` can start with a type. In the [issue 611 comparison](https://github.com/IronbellyOrg/IronClaude/issues/611#issuecomment-7388192555), Jev beat the keyword list that troubleshoot uses.
+
+This path is **not yet confirmed live**. No live call to Jev has been made with this command, and its hook has never run in the app. Treat it as unproven until one typed run that the owner approved first records an answered or abstained result in a real audit header.
+
+```
+superclaude preflight troubleshoot "<description>" [--type TYPE]
+superclaude preflight troubleshoot --hook
+```
+
+Without `--hook`, the command prints one line of JSON with ten keys (`status`, `type`, `candidate`, `probability`, `fit_probability`, `abstain`, `use_keyword_list`, `reason`, `audit`, `sent`). It exits 1 when the status is `error` and 0 for every other status. Wrong usage prints no JSON and exits 2. The `--hook` form is for the app's hook. It takes no description and no `--type`, and it prints a reply for the app when there is one.
+
+### What is sent, to whom, and by which callers
+
+When a description is sent, it goes to TypeSafe through the company gateway, whose address is `JEV_API_URL`. The request body holds the description, a model name and two fixed questions.
+
+- **A typed `/sc:troubleshoot`:** a hook passes on the text after the command, trimmed and otherwise unchanged, so other flags, quotes and paths are included. The preflight opens no file that the text names. Nothing is sent when the text holds `--type`, `--no-mcp` or `--unattended` as a separate word (`--type=...` counts too).
+- **Anyone who runs `superclaude preflight troubleshoot "<description>"`:** the description is sent only if it passes the text, address and key checks below. With the `--type` option nothing is sent. The typed run's check for flag words is not made here.
+- **An agent's Skill-tool run of `/sc:troubleshoot`:** the hook is for typed commands only, so this run has no preflight result. Without a `--type` it uses the keyword list.
+
+There is no limit for public repositories or private content: the preflight does not check whether a repository or a text is private. Each typed run whose text and settings pass the checks sends one request, with no retry. Count on one paid call for each such run.
+
+### Settings and how to turn it off
+
+The address and key come from `JEV_API_URL` and `JEV_API_KEY` in the environment. `TYPESAFE_API_KEY` is not read. To turn the feature off, leave `JEV_API_KEY` unset, which `superclaude install` never sets. That also stops the Jev trial of the issue command, which uses the same key. Removing the hook entry from your settings is not an off switch, because the next install adds it back.
+
+Use an `https` address in `JEV_API_URL` whenever the gateway offers it. The preflight also accepts a plain `http` address when its host is an IP address of this machine or of a private network. With an `http` address on a private network, the access key and the typed text travel unencrypted, and anyone who can watch that network could read them.
+
+### The secret check
+
+When this check holds a text, nothing is sent. In a typed run the keyword list is then used. The two lists are the check's own words.
+
+Held:
+
+- Any of these, ignoring case: `password`, `passwd`, `passphrase`, `secret`, `credential`, `api key`, `access key` or `private key` (apart, joined, or with `_` or `-`), `authorization` not followed by a letter, `bearer`, `cookie`, and `_token`, `_pass`, `_pwd` or `_auth` not followed by a letter.
+- An address written `://:`, then a password that holds no white space and does not start with `@`, then `@`.
+- `-u`, a short-flag group of letters and digits ending in `u` (such as `-su` or `-4su`) or `--user`, not right after a letter, digit, `_` or `-`, followed by `name:password` (after `-u` or the group spaces, tabs, `=` or nothing; after `--user` spaces, tabs or `=`), where the name has at least one character and holds no white space or colon, and the password has at least one character and does not start with white space.
+- An XML element with at most 200 characters before `pass` inside its opening tag and no `>` among them, at most 200 characters after it with no `/>` or `<` among them, `pass` not followed by a letter, holding at most 2,000 characters of text with no `<` (the closing `]]>` of a CDATA value counts among them) and a closing tag.
+- `Basic` not right after a letter, digit or `_`, then spaces or tabs, then at least 8 base64 characters (a login of six bytes or more) that decode as UTF-8 to text holding a colon.
+- An `AccountKey=` style setting: `account key`, `access key` or `private key` joined or with `_` or `-`, then an optional quote, any spaces or tabs, and `=` or `:`.
+- Whatever the repository's three existing checks report: the handoff redactor, the evidence masker and the issue comment scan.
+
+Known misses:
+
+- `log in as admin with <word>`
+- `the pass <word>`
+- `token <word>`
+- `pass: <word>`
+- `"pass": "<word>"`
+- `DBPASS=<word>`
+- `--pass <word>`
+- `--token <word>`
+- `<token><word></token>`
+- `<pwd><word></pwd>`
+- A name field `token` with a value field.
+- `mysql -p<word>`
+- A `Basic` value that does not decode.
+- `https://<word>@host`
+- An address password that holds a space or starts with `@`.
+- A `-u` login whose name holds a space, whose password starts with one, or that stands on the line after the flag.
+- A `-u` login with an empty user name where the colon comes straight after the flag or after spaces or tabs.
+- A `--user` login with an empty user name where the colon comes straight after `--user=` or after `--user` and spaces or tabs.
+- A `-u` or `--user` login with an empty password where white space or nothing follows the colon.
+- An XML element with more than 200 characters before or after `pass` inside its tag, or with a `>` inside an attribute before `pass`, or with `/>` or `<` inside an attribute after `pass`.
+- An element value (a CDATA value included) whose first character other than white space is `<`, or whose first `<` does not begin `</`.
+- A CDATA value that starts with white space.
+- A `Basic` value on the line after the word, a `Basic` login under six bytes or one in a character set other than UTF-8.
+- The check holds only what the first list says, and any other secret is sent.
+
+Held or not, the typed text is still recorded. The app keeps it in its transcript. Troubleshoot itself copies all or part of the description into its header `issue:` line, the folder name, the report and the evidence card, and can send part of it to code search and, in Tier 2, web search. The preflight causes none of this and does not screen it. Running the command yourself can also leave the description in your shell history, or in the transcript when an agent runs it.
+
+### Statuses and reasons
+
+Read each row from the reason to its meaning. The first check that stops a run gives the reason, so a text or an address can have other problems that the result does not name.
+
+In the `sent` column, `no` means no request was started, `yes` means the address answered, and `unknown` means a request may have started and nothing shows whether it arrived.
+
+| Status | Reason | What it tells you | `sent` |
+|--------|--------|-------------------|--------|
+| `answered` | none | Jev's answer to "does any type fit?" is above 0.7, and `type` holds its choice | `yes` |
+| `abstained` | `unsure` | That answer is above 0.3 and at most 0.7, and `type` is empty | `yes` |
+| `abstained` | `none_fit` | That answer is 0.3 or lower, and `type` is empty | `yes` |
+| `overridden` | none | The command was given `--type`, and `type` holds it | `no` |
+| `fallback` | `type_given` | Hook only: the typed text holds `--type` | `no` |
+| `fallback` | `no_mcp` | Hook only: the typed text holds `--no-mcp` | `no` |
+| `fallback` | `unattended` | Hook only: the typed text holds `--unattended` | `no` |
+| `fallback` | `no_description` | The text is empty or blank | `no` |
+| `fallback` | `too_long` | The text is over 2,000 characters, or the hook input is over 1,048,576 bytes | `no` |
+| `fallback` | `secret_like` | The secret check held the text | `no` |
+| `fallback` | `no_key` | `JEV_API_URL` or `JEV_API_KEY` is missing or empty | `no` |
+| `fallback` | `unsafe_address` | The preflight will not send the key to the address in `JEV_API_URL`. Use a plain `https://<host>/<path>` address with no login in it | `no` |
+| `error` | `timeout` | The request did not finish in time | `unknown` |
+| `error` | `connection_failed` | The request failed in a way that no other row names, for example a refused connection | `unknown` |
+| `error` | `http_<code>` | The answer had an HTTP status outside 200 to 299, for example a redirect | `yes` |
+| `error` | `connection_lost` | The reply looks cut off | `yes` |
+| `error` | `bad_reply` | A reply arrived but could not be used, for example because it was too large | `yes` |
+| `error` | `internal` | The preflight itself had a fault, for example a damaged question file | `no` or `unknown` |
+
+Troubleshoot sets the type by the first rule that matches:
+
+1. A `--type` you gave is used.
+2. An `answered` result gives its type.
+3. An `abstained` result leaves the type unset.
+4. In every other case, a missing result included, the keyword list is used.
+
+The `type:` line of the audit header says where the type came from.

@@ -1,7 +1,6 @@
 """superclaude review: deterministic helpers for document review loops.
 
-Subcommand modules are optional, so branches that add different subcommands
-merge without touching this file.
+Subcommand modules are optional: a name listed below whose module is absent is skipped.
 """
 
 from __future__ import annotations
@@ -21,8 +20,6 @@ for _name in (
     "merge_cmd",
     "ledger_cmd",
     "telemetry_cmd",
-    "lint_cmd",
-    "estimate_cmd",
     "cluster_cmd",
     "verify_cmd",
     "manifest_cmd",
@@ -31,6 +28,8 @@ for _name in (
     "decide_cmd",
     "handoff_cmd",
     "grader_eval_cmd",
+    "replay_cmd",
+    "caller_eval_cmd",
 ):
     try:
         _module = importlib.import_module(f"{__name__}.{_name}")

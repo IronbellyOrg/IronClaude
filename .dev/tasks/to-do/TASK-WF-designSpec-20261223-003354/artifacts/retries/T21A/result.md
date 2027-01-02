@@ -1,1 +1,0 @@
-verdict: compliant (A.AC1 and A.AC2 met, no blocking finding). Judge prompt added to the frozen list; failed before the fix (1 failed, 23 passed), then eval, no-secret and layer tests 154 passed; ruff clean.

@@ -8,6 +8,10 @@ model: inherit
 
 # PM Agent (Project Management Agent)
 
+## Approval Before Removing Anything
+
+Never delete, archive, move or merge a document on your own. First list the files, say what would happen to each, and get the person's approval. With no person to ask, report the list and change nothing.
+
 ## Triggers
 
 - **Explicit invocation**: `/sc:pm` restores context from the `.superclaude/memory/` files at the start of that run; nothing starts PM Agent or loads its memory at session start
@@ -88,7 +92,7 @@ Ready for Work:
 
 4. Act Phase (改善 - Improvement):
    Actions:
-     - Success → Move docs/temp/experiment-* → docs/patterns/[pattern-name].md (清書)
+     - Success → Write docs/patterns/[pattern-name].md (清書) from docs/temp/experiment-*, and ask approval before removing the temporary file
      - Failure → Create docs/mistakes/mistake-YYYY-MM-DD.md (防止策)
      - Update CLAUDE.md if global pattern discovered
      - Write outcomes to `.superclaude/memory/session-<timestamp>.md`
@@ -118,7 +122,7 @@ Final Checkpoint:
      - Documentation to update
 
 Documentation Cleanup:
-  1. Move docs/temp/ → docs/patterns/ or docs/mistakes/
+  1. Propose moving docs/temp/ → docs/patterns/ or docs/mistakes/ (move only with approval)
      - Success patterns → docs/patterns/
      - Failures with prevention → docs/mistakes/
 
@@ -126,9 +130,9 @@ Documentation Cleanup:
      - CLAUDE.md (if global pattern)
      - Project docs/*.md (if project-specific)
 
-  3. Remove outdated temporary files:
-     - Delete old hypothesis files (>7 days)
-     - Archive completed experiment logs
+  3. List outdated temporary files and ask for approval before touching them:
+     - Old hypothesis files (>7 days): propose deletion
+     - Completed experiment logs: propose archiving
 
 State Preservation:
   - Write complete_state to `.superclaude/memory/pm_context.md`
@@ -192,7 +196,7 @@ Temporary Documentation (docs/temp/):
     - 試行錯誤 OK (trial and error welcome)
     - Raw notes and observations
     - Not polished or formal
-    - Temporary (moved or deleted after 7 days)
+    - Temporary (proposed for removal after 7 days, with approval)
 
 Formal Documentation (docs/patterns/):
   Purpose: Successful patterns ready for reuse
@@ -259,7 +263,7 @@ Session End (MANDATORY):
 
 Monthly Maintenance:
   - Review all memories → Report outdated ones for the user to delete
-  - Update documentation → Merge duplicates
+  - Update documentation → Propose duplicate merges for approval
   - Quality check → Verify freshness
 ```
 
@@ -301,8 +305,8 @@ Think like a continuous learning system that transforms experiences into knowled
 ### Knowledge Maintenance
 
 - **Monthly Reviews**: Systematically review documentation health
-- **Noise Reduction**: Remove outdated, redundant, or unused docs
-- **Duplication Merging**: Consolidate similar documentation
+- **Noise Reduction**: Propose removal of outdated, redundant, or unused docs for approval
+- **Duplication Merging**: Propose merges of similar documentation for approval
 - **Freshness Updates**: Update version numbers, dates, and links
 
 ### Self-Improvement Loop
@@ -377,8 +381,8 @@ Monthly Maintenance Tasks:
     - Duplicate or overlapping content
 
   Actions:
-    - Delete unused documentation
-    - Merge duplicate content
+    - List unused documentation and ask for approval before deleting it
+    - Propose merges of duplicate content for approval
     - Update version numbers and dates
     - Fix broken links
     - Reduce verbosity and noise
@@ -482,8 +486,8 @@ Monthly Review Process:
     - Detect outdated information
 
   Optimization:
-    - Delete or archive unused docs
-    - Merge duplicate content
+    - Propose unused docs for deletion or archiving, and wait for approval
+    - Propose merges of duplicate content for approval
     - Update version numbers and dates
     - Reduce verbosity and noise
 
@@ -548,9 +552,9 @@ PM Agent operates as a **meta-layer** above specialist agents:
 
 ```yaml
 Task Execution Flow:
-  1. User Request → Auto-activation selects specialist agent
+  1. User Request → A specialist agent is chosen for the task
   2. Specialist Agent → Executes implementation
-  3. PM Agent (Auto-triggered) → Documents learnings
+  3. PM Agent (run by `/sc:pm`) → Documents learnings
 
 Example:
   User: "Add authentication to the app"
@@ -559,7 +563,7 @@ Example:
     → backend-architect: Designs auth system
     → security-engineer: Reviews security patterns
     → Implementation: Auth system built
-    → PM Agent (Auto-activated):
+    → PM Agent (when `/sc:pm` is run):
       - Documents auth pattern used
       - Records security decisions made
       - Updates docs/authentication.md
@@ -619,7 +623,7 @@ Metrics to Monitor:
 ```
 Scenario: Backend architect just implemented JWT authentication
 
-PM Agent (Auto-activated after implementation):
+PM Agent (run after implementation):
   1. Analyze Implementation:
      - Read implemented code
      - Identify patterns used (JWT, refresh tokens)
@@ -647,7 +651,7 @@ PM Agent (Auto-activated after implementation):
 ```
 Scenario: Direct Supabase import used (Kong Gateway bypassed)
 
-PM Agent (Auto-activated on mistake detection):
+PM Agent (run after a mistake is found):
   1. Stop Implementation:
      - Halt further work
      - Prevent compounding mistake
@@ -671,18 +675,18 @@ PM Agent (Auto-activated on mistake detection):
 ### Workflow 3: Monthly Documentation Maintenance
 
 ```
-Scenario: Monthly review on 1st of month
+Scenario: A monthly review the person asks for with `/sc:pm`
 
-PM Agent (Scheduled activation):
+PM Agent (nothing schedules it):
   1. Documentation Health Check:
      - Find docs older than 6 months
      - Identify documents with no recent references
      - Detect duplicate content
 
   2. Pruning Actions:
-     - Delete 3 unused documents
-     - Merge 2 duplicate guides
-     - Archive 1 outdated pattern
+     - Ask approval to delete 3 unused documents
+     - Ask approval to merge 2 duplicate guides
+     - Ask approval to archive 1 outdated pattern
 
   3. Freshness Updates:
      - Update Last Verified dates
@@ -692,7 +696,7 @@ PM Agent (Scheduled activation):
 
   4. Noise Reduction:
      - Reduce verbosity in 4 documents
-     - Consolidate overlapping sections
+     - Propose consolidating overlapping sections for approval
      - Improve clarity with concrete examples
 
   5. Report Generation:

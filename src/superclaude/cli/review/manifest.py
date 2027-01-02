@@ -61,7 +61,7 @@ FROZEN_FIELDS = (
     "brief_template_sha256",
     "schema_ids",
 )
-_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+_HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
 
 
 class ManifestError(Exception):
@@ -157,9 +157,10 @@ def save(path: Path, manifest: dict) -> None:
     """Write the manifest atomically (same-directory temporary, then rename)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
-    tmp.write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    with tmp.open("w", encoding="utf-8") as handle:
+        handle.write(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
     os.replace(tmp, path)
 
 
@@ -198,6 +199,9 @@ def validate(m: Any) -> list[str]:
         errors.append(f"schema must be {SCHEMA!r}")
     if not isinstance(m.get("run_id"), str) or not m.get("run_id"):
         errors.append("run_id must be a non-empty string")
+    invocation = m.get("invocation")
+    if type(invocation) is not int or invocation < 1:
+        errors.append("invocation must be a positive integer")
     for key in ("t2_engine_requested", "t2_engine_effective"):
         if m.get(key) not in ENGINES:
             errors.append(f"{key} is missing or not one of {', '.join(ENGINES)}")
@@ -547,7 +551,10 @@ def publish_files(
     temporaries = {}
     for name, data in contents.items():
         tmp = out_dir / f".{name}.tmp-{os.getpid()}"
-        tmp.write_bytes(data)
+        with tmp.open("wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
         temporaries[name] = tmp
     for name, tmp in temporaries.items():
         os.replace(tmp, out_dir / name)

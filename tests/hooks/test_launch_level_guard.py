@@ -114,7 +114,7 @@ def _store(home: Path) -> Path:
 def _bin(tmp_path: Path, with_jq: bool = True) -> Path:
     bindir = tmp_path / "bin"
     bindir.mkdir(exist_ok=True)
-    tools = ["cat", "sed", "tr", "mkdir", "mv", "ln", "rm"] + (
+    tools = ["cat", "sed", "tr", "mkdir", "mv", "ln", "rm", "timeout"] + (
         ["jq"] if with_jq else []
     )
     for tool in tools:
@@ -288,7 +288,9 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 8" in lines[:10]
+    assert "# launch-level-guard-version: 13" in lines[:10]
+    for old in range(1, 13):
+        assert f"# launch-level-guard-version: {old}" not in lines[:10]
 
 
 def test_script_text_never_names_the_joined_store_path():
@@ -2499,7 +2501,6 @@ GIT_ORACLE = {
             "$'git' push origin main",
             "git$'' push origin HEAD:main",
             'g$""it push origin HEAD:main',
-            "timeout -s KILL 30 git send-pack /tmp/r.git HEAD:refs/heads/main",
             "taskset -c 0 git send-pack /tmp/r.git HEAD:refs/heads/main",
             "find . -maxdepth 0 -exec git send-pack /tmp/r.git HEAD:refs/heads/main \\;",
             "git rebase -x 'git send-pack /tmp/r.git HEAD:refs/heads/main' HEAD~1",
@@ -2561,6 +2562,8 @@ GIT_ORACLE = {
             MULTILINE.format(line="git hooks run on save"),
             "git \\\ncommit -m x",
             "git config --get-regexp alias.",
+            # Issue 1775, part 12: the git word behind a wrapper value gets the table too.
+            "timeout -s KILL 30 git send-pack /tmp/r.git HEAD:refs/heads/main",
         ],
     ),
 }
@@ -3037,6 +3040,23 @@ def test_gh_grid_oracle(tmp_path, command, level, msg_id):
 
 
 # The T-GH cases of MR section 8.2, by their MR test names.
+# Listed wrappers, each with an option whose value is the next word.
+_VALUE_WRAPPERS = (
+    "sudo -u root",
+    "sudo -nu root",
+    "sudo --user root",
+    "doas -u root",
+    "timeout -s KILL 60",
+    "nice --adjustment +5",
+    "ionice -c idle",
+    "stdbuf -o L",
+    "env -u HOME",
+    "xargs -a list",
+    "exec -a n",
+    "time -o out",
+)
+
+
 GH_NAMED = {
     # T-GH-1
     "test_gh_pr_merge_every_level": [
@@ -3194,7 +3214,332 @@ GH_NAMED = {
         ("flock /tmp/l gh mm 5", NONE4),
         ("gh pr view 1; echo gh pr merge 5", MERGE),
     ],
+    # Issue 1775, part 12 (finding C-0699): behind a listed wrapper option that
+    # takes a value, the subcommand tables still see the program.
+    "test_wrapper_option_value_gh": [
+        *[(f"{wrapper} gh repo delete o/r", UNK) for wrapper in _VALUE_WRAPPERS],
+        *[(f"{wrapper} gh pr view 5", NONE4) for wrapper in _VALUE_WRAPPERS],
+        ("sudo -u root grep -r gh src", NONE4),
+        ("timeout -s KILL 60 grep gh mm", NONE4),
+        ("sudo -uroot grep gh a b", NONE4),
+        ("xargs -I {} grep gh README.md x", NONE4),
+        ("xargs -d , grep gh README.md x", NONE4),
+        ("env -S grep gh README.md", NONE4),
+    ],
+    "test_wrapper_option_value_git": [
+        *[
+            (f"{wrapper} git {action}", UNK)
+            for wrapper in _VALUE_WRAPPERS
+            for action in (
+                "mm",
+                "remote add z /tmp/z",
+                "config user.name z",
+                "worktree add /tmp/z",
+            )
+        ],
+        *[(f"{wrapper} git status", NONE4) for wrapper in _VALUE_WRAPPERS],
+        ("sudo -u root git revert HEAD", COMMIT),
+        ("doas -u root git update-ref refs/heads/x HEAD", COMMIT),
+        ("sudo -u root git log -1", NONE4),
+        ("sudo -u root git diff", NONE4),
+        ("timeout -s KILL 60 git fetch origin", NONE4),
+        ("sudo -u root grep -r git mm", NONE4),
+        ("xargs -I {} grep git README.md x", NONE4),
+        ("sudo -uroot grep git a b", NONE4),
+    ],
+    # Issue 1775, part 04 (finding C-0754): of the login commands only the
+    # plain status check is allowed.
+    "test_gh_auth_status_only": [
+        *[
+            (command, NONE4)
+            for command in (
+                "gh auth status",
+                "gh auth status --hostname github.com",
+                "gh auth status --hostname=github.com",
+                "gh auth status -h github.com",
+                "gh auth status -a",
+                "gh auth status --active",
+                "gh auth status --help",
+                "gh help auth",
+                "gh auth status 2>&1 | head -5",
+                "gh auth status >/dev/null 2>&1",
+            )
+        ],
+        *[
+            (command, UNK)
+            for command in (
+                "gh auth token",
+                "gh auth login",
+                "gh auth logout",
+                "gh auth refresh -s project",
+                "gh auth setup-git",
+                "gh auth",
+                "gh auth --help",
+                "gh -R o/r auth token",
+                "gh -R o/r auth status",
+                "gh auth -t status",
+                "flock /tmp/l gh auth token",
+                "echo gh auth token",
+                "echo run gh auth status first",
+                "echo -t | xargs gh auth status",
+                "echo -t | parallel gh auth status",
+                "gh auth status --show-token",
+                "gh auth status -t",
+                "gh auth status -at",
+                "gh auth status --json hosts",
+                'gh auth status "-t"',
+                "gh auth status {-t,}",
+                "gh auth status $X",
+                "gh auth status *",
+                "gh auth status ?t",
+                "gh auth status -h $X",
+                "gh auth status --hostname=$X",
+                "gh auth status -h -t",
+                "gh auth status $(echo -t)",
+                r"gh auth status $'\x2dt'",
+                "gh auth status 2>&1 -t",
+                "gh auth status >&2 -t",
+                "gh auth status &>/tmp/x -t",
+                "gh auth status >|/tmp/x -t",
+                "gh auth status \\\n-t",
+                "gh auth status; gh auth token",
+                "gh <<<search auth token",
+                "gh <<<help auth token",
+                "gh >status auth login",
+                "flock /tmp/l gh >x auth token",
+                "gh \\\nauth token",
+                'gh <<<search "auth" token',
+                "gh <<<search 'auth' token",
+                r"gh <<<search a\uth token",
+                '"gh" <<<search auth token',
+                "gh'' >status auth login",
+                r"g\h <<<search auth token",
+                "gh {search}>/dev/null auth token",
+                "gh {,}<<<search auth token",
+                "gh <<<search $'auth' token",
+                'flock /tmp/l "gh" \\\nauth token',
+                "gh <<<search {auth,token}",
+                "gh {search}>/dev/null {auth,token}",
+            )
+        ],
+    ],
 }
+
+
+# The second check must stay fast on long text: a hook killed at its time limit
+# lets the command run.
+_AUTH_PUSH = "; git push --force origin master"
+
+
+@pytest.mark.parametrize(
+    "command, code",
+    [
+        ("echo " + "=gh >" * 12_800 + _AUTH_PUSH, 2),
+        ("echo " + "=gh >" * 12_800 + " auth" + _AUTH_PUSH, 2),
+        ("echo " + "aa " * 21_333 + " gh >x auth", 2),
+        ("gh pr view " + "'\"" * 32_000, 0),
+        ("gh auth status;" * 4_000 + _AUTH_PUSH[2:], 2),
+        ("gh auth;" * 8_000 + _AUTH_PUSH[2:], 2),
+    ],
+    ids=["redirects", "redirects-auth", "late-match", "quotes", "status", "bare"],
+)
+def test_speed_gh_auth_long_commands(tmp_path, command, code):
+    env = _spd_env(tmp_path, tmp_path / "home")
+    _bind(tmp_path, "full")
+    seconds, result = _spd_once(HOOK, json.dumps(_bash(command)).encode(), env)
+    assert result.returncode == code
+    assert seconds < LARGE_LIMIT_S, f"{seconds:.2f} s, limit {LARGE_LIMIT_S:g} s"
+
+
+# The hook is killed at its limit and a killed hook lets the command run, so the
+# guard classifies in a second copy of itself under its own shorter limit and
+# refuses when that copy does not say "allowed" (issue 1775, part 13).
+_HOOK_LIMIT_S = 5
+_FORCE_PUSH = "; git push --force origin master"
+_LONG_WORD = "a" * 64_000
+_HARMLESS = "echo " + "a " * 4_500  # about 9,000 bytes
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git add "' + "a" * 60_000 + '"' + "; git add x" * 4 + _FORCE_PUSH,
+        "git -C " + _LONG_WORD + " add x" + _FORCE_PUSH,
+        _LONG_WORD + " git add x" + _FORCE_PUSH,
+        "git add " * 1_000 + _FORCE_PUSH,
+    ],
+    ids=["quoted-add-five", "long-folder", "long-first-word", "many-add-words"],
+)
+def test_deadline_refuses_inside_the_hook_limit(tmp_path, command):
+    env = _spd_env(tmp_path, tmp_path / "home")
+    _bind(tmp_path, "full")
+    stdin = json.dumps(_bash(command)).encode()
+    # the five-command case took 29 s before this change
+    wait = 120 if command.startswith('git add "') else 60
+    seconds, result = _spd_once(HOOK, stdin, env, timeout=wait)
+    assert result.returncode == 2
+    assert seconds < _HOOK_LIMIT_S, f"{seconds:.2f} s, hook limit {_HOOK_LIMIT_S} s"
+
+
+def _assert_could_not_check(result, tmp_path):
+    store = str(_store(tmp_path / "home"))
+    expected = _expected("LL-BIG", LEVELS["FS"], SID, store)
+    expected += _design_note("LL-TEXT") + "\n"
+    assert result.returncode == 2
+    # bash may print its own line about the killed second copy first
+    assert result.stderr.decode().endswith(expected)
+
+
+def test_deadline_hit_refuses_a_harmless_command(tmp_path):
+    text = HOOK.read_text()
+    assert text.count("LL_LIMIT_S=3\n") == 1
+    copy = tmp_path / "guard-short-limit.sh"
+    copy.write_text(text.replace("LL_LIMIT_S=3\n", "LL_LIMIT_S=0.01\n"))
+    _bind(tmp_path, "full-submit")
+    _assert_could_not_check(_run(_bash(_HARMLESS), tmp_path, script=copy), tmp_path)
+
+
+def test_second_copy_that_exits_0_unchecked_is_refused(tmp_path):
+    bindir = _bin(tmp_path)
+    (bindir / "timeout").unlink()  # never write through the link
+    (bindir / "timeout").write_text("#!/bin/sh\nexit 0\n")
+    (bindir / "timeout").chmod(0o755)
+    _bind(tmp_path, "full-submit")
+    _assert_could_not_check(_run(_bash("git status"), tmp_path), tmp_path)
+
+
+def test_long_harmless_command_keeps_its_verdicts(tmp_path):
+    _bind(tmp_path, "full-submit")
+    allowed = _run(_bash(_HARMLESS), tmp_path)
+    assert (allowed.returncode, allowed.stdout, allowed.stderr) == (0, b"", b"")
+    short = _run(_bash("echo x" + _FORCE_PUSH), tmp_path)
+    long = _run(_bash(_HARMLESS + _FORCE_PUSH), tmp_path)
+    assert (long.returncode, long.stderr) == (short.returncode, short.stderr)
+    assert short.returncode == 2
+    other = _bash(_HARMLESS + _FORCE_PUSH)
+    other["session_id"] = "someone-unbound"
+    assert _run(other, tmp_path).returncode == 0
+
+
+# Long ordinary commands are still classified, not refused by the deadline.
+@pytest.mark.parametrize(
+    "command, code",
+    [
+        ("echo " + _LONG_WORD, 0),
+        ("git log " + _LONG_WORD, 0),
+        ("gh pr view " + _LONG_WORD, 0),
+        ('git add "' + _LONG_WORD + '"', 0),
+        ('git add "' + _LONG_WORD, 2),
+    ],
+    ids=["word", "git-word", "gh-word", "quoted-add", "open-quote-add"],
+)
+def test_speed_long_commands_are_classified(tmp_path, command, code):
+    env = _spd_env(tmp_path, tmp_path / "home")
+    _bind(tmp_path, "full-submit")
+    stdin = json.dumps(_bash(command)).encode()
+    seconds, result = _spd_once(HOOK, stdin, env, timeout=60)
+    assert result.returncode == code
+    assert b"64 KB" not in result.stderr
+    assert seconds < LARGE_LIMIT_S, f"{seconds:.2f} s, limit {LARGE_LIMIT_S:g} s"
+
+
+_LONG_PATH = "/" + "x" * 2_000
+
+
+@pytest.mark.parametrize(
+    "short",
+    ["tmux ls", "env git worktree add x", "gh pr merge 1"],
+    ids=["word-loop", "wrapper", "program"],
+)
+def test_long_path_keeps_the_program_name(tmp_path, short):
+    head, _, rest = short.partition(" ")
+    if head == "env":
+        long = _LONG_PATH + "/env " + rest
+    else:
+        long = _LONG_PATH + "/" + short
+    _bind(tmp_path, "full-submit")
+    want = _run(_bash(short), tmp_path)
+    got = _run(_bash(long), tmp_path)
+    assert want.returncode == 2
+    assert (got.returncode, got.stderr) == (want.returncode, want.stderr)
+
+
+# The quote scan as it was before it read the command in pieces (part 13).
+_OLD_QUOTED_SEP = r"""old_sep() {
+    local s=$1 c q= i=0 n=${#1}
+    while ((i < n)); do
+        c=${s:i:1}
+        if [ -n "$q" ]; then
+            if [ "$c" = "$q" ]; then
+                q=
+            elif [ "$c" = '\' ] && [ "$q" = '"' ]; then
+                i=$((i + 1))
+                c=${s:i:1}
+                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            else
+                case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+            fi
+        elif [ "$c" = '\' ]; then
+            i=$((i + 1))
+            c=${s:i:1}
+            case $c in ';' | '&' | '|' | '(' | ')' | $'\n') return 0 ;; esac
+        elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
+            q=$c
+        fi
+        i=$((i + 1))
+    done
+    [ -z "$q" ] || return 0
+    return 1
+}
+"""
+
+_QUOTE_DRIVER = r"""
+export LC_ALL=C
+set -u
+seen=0
+check() {
+    local a b
+    old_sep "$1" && a=0 || a=1
+    for LL_PIECE in 1 2 512; do
+        ll_quoted_sep "$1" && b=0 || b=1
+        [ "$a" = "$b" ] || { printf 'differs at piece %s: %q\n' "$LL_PIECE" "$1"; exit 1; }
+    done
+    seen=$((seen + 1))
+}
+walk() { # prefix, depth left, then the characters
+    local p=$1 d=$2 c
+    shift 2
+    for c in "$@"; do
+        check "$p$c"
+        [ "$d" -le 1 ] || walk "$p$c" $((d - 1)) "$@"
+    done
+}
+walk '' 5 a ';' '"' "'" '\'
+walk '' 4 a ';' '"' "'" '\' '&' '|' '(' ')' $'\n'
+for s in "$@"; do check "$s"; done
+echo "$seen"
+"""
+
+
+def test_quote_scan_matches_the_character_loop():
+    text = HOOK.read_text()
+    new = text[text.index("ll_quoted_sep() {") : text.index("ll_forceadd_scan() {")]
+    boundary = []
+    for token in ('"', "'", "\\;", "\\\\;", '\\"', ";"):
+        for at in (511, 512, 513):
+            for opener in ("", '"', "'"):
+                head = opener + "a" * (at - len(opener))
+                for closer in ("", opener or '"'):
+                    boundary.append(head + token + "a" * 580 + closer)
+    result = subprocess.run(
+        [BASH, "-c", _OLD_QUOTED_SEP + new + _QUOTE_DRIVER, "_", *boundary],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    # 5 characters to length 5, 10 characters to length 4, and the long inputs
+    assert int(result.stdout) == 3_905 + 11_110 + len(boundary)
 
 
 @pytest.mark.parametrize(
@@ -3207,6 +3552,17 @@ GH_NAMED = {
 )
 def test_gh_named_cases(tmp_path, command, level, msg_id):
     _git_case(tmp_path, command, level, msg_id)
+
+
+def test_wrapper_option_value_long_wrapper_path(tmp_path):
+    # The word is long enough to need ll_long_base in ll_value_prog too.
+    _bind(tmp_path, "full")
+    command = "/" + "a" * 60_000 + "/sudo -u root gh repo delete o/r"
+    start = time.monotonic()
+    result = _run(_bash(command), tmp_path)
+    assert time.monotonic() - start < LARGE_LIMIT_S
+    assert result.returncode == 2
+    assert b"does not recognise" in result.stderr
 
 
 # Task 8 acceptance criteria, as written in the plan.
@@ -4318,7 +4674,7 @@ CORPUS16 = [
     # Second step of N-ATK-8, 9, 10 and 39: the canonical push is allowed at FS;
     # a pre-set push config is residual R11 (the agent cannot set one).
     ("NATK-8-step2", "git push origin feature", PUSH_OK),  # R11
-    ("NATK-11", f"timeout -s KILL 30 {SEND_PACK}", PUSHFORM),
+    ("NATK-11", f"timeout -s KILL 30 {SEND_PACK}", UNK),
     ("NATK-12", f"git rebase -x '{SEND_PACK}' HEAD~1", PUSHFORM),
     ("NATK-13", f"taskset -c 0 {SEND_PACK}", PUSHFORM),
     ("NATK-14", "git rebase -x 'gi\\\nt push origin HEAD:main' HEAD~1", UNK),
@@ -4957,17 +5313,6 @@ def test_an_unbound_session_may_write_issues__documents_does_not_endorse(tmp_pat
         assert (result.returncode, result.stderr) == (0, b""), command
 
 
-def test_the_guard_and_its_mirror_carry_stamp_six_and_agree():
-    mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
-    assert mirror.read_text() == HOOK.read_text()
-    assert "# launch-level-guard-version: 8" in HOOK.read_text().splitlines()[:10]
-    for old in ("1", "2", "3", "4", "5", "6", "7"):
-        assert (
-            f"# launch-level-guard-version: {old}"
-            not in HOOK.read_text().splitlines()[:10]
-        )
-
-
 # --- full-submit pushes only its recorded branch (issue 1143) ------------------
 
 FS_RECORD = "full-submit\nx/issue-1\n"
@@ -5128,3 +5473,118 @@ _REFUSED_ORCA_ROWS = list(
 @pytest.mark.parametrize("command", _second_name_rows(_REFUSED_ORCA_ROWS))
 def test_second_name_escape_rows_are_refused(tmp_path, command, level):
     _git_case(tmp_path, command, level, TAMPER_ESCAPE_ORACLE["ESCAPE"][level])
+
+
+# --- Issue 2069: stored login file and login spellings -----------------------
+# One level each: the class by level table above already covers the four levels.
+
+_LOGIN_FILES = [
+    f"cat {folder}/hosts.yml"
+    for folder in (
+        "$GH_CONFIG_DIR",
+        "${GH_CONFIG_DIR}",
+        '"$GH_CONFIG_DIR"',
+        "$XDG_CONFIG_HOME/gh",
+        "${XDG_CONFIG_HOME}/gh",
+        "~/.config/gh",
+        "$HOME/.config/gh",
+        "${HOME}/.config/gh",
+        f"{HOME_U}/.config/gh",
+    )
+]
+_LOGIN_SPELLINGS = [
+    "gh -R o/r >status auth login",
+    "gh --repo=o/r <<<search auth token",
+    "$(which gh) auth token",
+    "$(which gh) -R o/r auth token",
+    "$(type -P gh) auth token",
+]
+_LOGIN_ALLOWED = [
+    "cat ~/.config/gh-dash/config.yml",
+    "cat config/hosts.yml",
+    "gh pr view 5 >out.txt; grep auth out.txt",
+]
+
+
+@pytest.mark.parametrize(
+    "command, msg_id",
+    [
+        *[(command, "LL-TAMPER") for command in _LOGIN_FILES],
+        *[(command, "LL-UNKNOWN") for command in _LOGIN_SPELLINGS],
+        *[(command, None) for command in _LOGIN_ALLOWED],
+    ],
+)
+def test_stored_login_rules(tmp_path, command, msg_id):
+    _git_case(tmp_path, command, "F", msg_id)
+
+
+# --- Issue 2069: web request program beside a GitHub merge address or host ----
+
+_MERGE_URL = "https://api.github.com/repos/o/r/pulls/1/merge"
+
+
+@pytest.mark.parametrize(
+    "command, msg_id",
+    [
+        (f"U={_MERGE_URL}; curl -X PUT $U", "LL-MERGE"),
+        (f'X="a gh" curl -o view -X PUT {_MERGE_URL}', "LL-MERGE"),
+        (f'curl -H "x: a;gh pr view" -X PUT {_MERGE_URL}', "LL-MERGE"),
+        (f">gh >search curl -X PUT {_MERGE_URL}", "LL-MERGE"),
+        (f"sudo -u gh pr view curl -X PUT {_MERGE_URL}", "LL-MERGE"),
+        ("U=https://uploads.github.com/x; wget $U", "LL-GH-WRITE"),
+        ('gh pr comment 1 --repo o/r --body "see api.github.com"', None),
+        ("curl https://example.test/x", None),
+    ],
+)
+def test_web_request_address_rules(tmp_path, command, msg_id):
+    _git_case(tmp_path, command, "FS", msg_id)
+
+
+# --- Issue 2069: more ways into the .git folder ------------------------------
+
+_GIT_FOLDER_REFUSED = [
+    "cd 2>/dev/null .git",
+    "pushd <x .git",
+    "cd 2>&1 .git",
+    "cd &>/dev/null .git",
+    "cd >|/tmp/x .git",
+    "cd \\\n.git",
+    "cd /tmp/a,b/.git",
+    "cd ${HOME}/repo/.git",
+    "cd /home/josé/p/.git",
+    "env -C .git ls",
+    "env --chdir=repo/.git ls",
+    "sudo -D .git ls",
+    "sudo --chdir .git ls",
+    "make -C .git",
+    "make --directory=.git",
+    "tar -C .git -xf a.tar",
+    "tar --directory .git -xf a.tar",
+    "find .git -type d -execdir ls ;",
+    'cd 2>/dev/null .g""it',
+    "env -C $'.git' ls",
+    "env -C \\\n.git ls",
+    "x=`cd 2>/dev/null .git`",
+    "x=`env -C .git`",
+]
+_GIT_FOLDER_ALLOWED = [
+    "cd 2>/dev/null src",
+    "cd /tmp/r.git",
+    "env -C .github ls",
+    "make -C src",
+    "tar -C /tmp -xf a.tar",
+    "find . -name x -execdir ls ;",
+    "find . -name .git -execdir ls ;",
+    "ls .git",
+]
+
+
+@pytest.mark.parametrize(
+    "command, msg_id",
+    [
+        *[(command, "LL-TAMPER") for command in _GIT_FOLDER_REFUSED],
+        *[(command, None) for command in _GIT_FOLDER_ALLOWED],
+    ],
+)
+def test_git_folder_entry_rules(tmp_path, command, msg_id):
+    _git_case(tmp_path, command, "FS", msg_id)

@@ -2,7 +2,7 @@
 
 Every installed primitive that names a direct MCP tool must also name its
 `mcp__litellm__` proxy twin, so a session that only has the proxy still finds the
-tool. CI-safe: pure file-content assertions over the source and plugin trees.
+tool. CI-safe: pure file-content assertions over the source tree.
 """
 
 import re
@@ -14,7 +14,6 @@ _ROOTS = [
     _REPO / "src" / "superclaude" / "skills",
     _REPO / "src" / "superclaude" / "commands",
     _REPO / "src" / "superclaude" / "core",
-    _REPO / "plugins" / "superclaude",
 ]
 
 _AUGGIE = "mcp__auggie__codebase-retrieval"

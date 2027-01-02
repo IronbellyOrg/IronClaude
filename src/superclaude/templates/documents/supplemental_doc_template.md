@@ -1,7 +1,7 @@
 ---
-id: "GFXAI-[TOPIC-NAME]"
+id: "[PRODUCT]-[TOPIC-NAME]"
 title: "[Human Readable Title]"
-description: "[One-sentence summary - must match FILE_INVENTORY_STATUS entry]"
+description: "[One-sentence summary - must match the file inventory entry, if your project keeps one]"
 version: "1.0"
 status: "📝 Template"
 type: "📑 Reference"
@@ -121,7 +121,7 @@ task_type: "static"
 
 **Industry Context**: [Include relevant research, benchmarks, or best practices. **Bold key statistics** for visibility.]
 
-**What This Means for GFxAI**: [Interpret the research and provide specific, actionable guidance for our product.]
+**What This Means for [Product]**: [Interpret the research and provide specific, actionable guidance for our product.]
 
 ### Subsection 1.2
 
@@ -166,7 +166,7 @@ function example() {
 
 ### Metrics and Benchmarks
 
-| Metric | Industry Benchmark | GFxAI Target | Notes |
+| Metric | Industry Benchmark | [Product] Target | Notes |
 |--------|-------------------|--------------|-------|
 | Metric 1 | X% | Y% | Context about this metric |
 | Metric 2 | X units | Y units | Why we set this target |

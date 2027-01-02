@@ -24,6 +24,8 @@ from pathlib import Path
 from typing import Any, Protocol
 from uuid import uuid4
 
+from superclaude.cli.engine.clock import utc_now
+
 from . import audit, github, launch, predicates, record
 from .launch import Launcher
 from .predicates import ApprovalResult, DiscoveredIssue, format_utc, parse_utc
@@ -859,7 +861,7 @@ class SystemClock:
     """The real ``Clock``."""
 
     def now(self) -> datetime:
-        return datetime.now(timezone.utc)
+        return utc_now()
 
     def monotonic(self) -> float:
         return time.monotonic()
@@ -925,6 +927,11 @@ class CycleResult:
     lines: tuple[dict, ...] = ()
     attempted_issue: int | None = None
     """The issue whose launch ended with an unknown outcome (R26); None otherwise."""
+    cancelled_approvals: tuple[tuple[int, int], ...] = ()
+    """Each ``(issue, approval event id)`` this cycle skipped as ``edited_after_approval``
+    at the candidate check (issue 775); the retry re-check reports none."""
+    own_login: str | None = None
+    """The login the cycle read; never printed and never written to the notes file."""
 
 
 # Exit precedence (design 4.3, OD-10).
@@ -1041,11 +1048,14 @@ class _LastResult:
 class _Cycle:
     """The state of one ``run_cycle`` call; every step is one method."""
 
-    def __init__(self, deps: Deps, dry_run: bool) -> None:
+    def __init__(
+        self, deps: Deps, dry_run: bool, deadline: Deadline | None = None
+    ) -> None:
         self.deps = deps
         self.dry_run = dry_run
         self.cycle_id = uuid4().hex
-        self.deadline = Deadline(deps.clock)
+        self.deadline = Deadline(deps.clock) if deadline is None else deadline
+        self.cancelled: list[tuple[int, int]] = []  # (issue, approval event id)
         self.budget = github.CallBudget()
         self.lines: list[dict] = []
         self.conds: list[tuple[str, int]] = []  # (reason, exit) of each condition
@@ -1070,6 +1080,8 @@ class _Cycle:
         self.would_retry = False  # a dry-run replay report: not a shadow launch
         self.shadow: record.DryRunDoc | None = None
         self.shadow_reset = False
+        self.blocker_reads = 0  # "blocked by" requests made (issue 999)
+        self.blocker_warned: set[int] = set()  # issues warned about an unread list
 
     # -- small helpers -------------------------------------------------------
 
@@ -1190,8 +1202,15 @@ class _Cycle:
         """A rate limit with no header to read: clamp to 3600 s (DF-51, C22)."""
         assert self.doc is not None
         when = self.now() + _RATE_CLAMP
-        self._set(record.set_next_permitted(self.doc, when))
+        self._set_guessed_wait(when)
         return _Stop("rate_limit_clamped")
+
+    def _set_guessed_wait(self, when: datetime) -> None:
+        """Store a wait no header gave, marked so it stays with this repository."""
+        assert self.doc is not None
+        if not self.dry_run:
+            record.mark_guessed_wait(self.deps.store.state_dir, when)
+        self._set(record.set_next_permitted(self.doc, when))
 
     def _origin_ok(self, timeout: float) -> bool:
         """Run the origin check with a ``timeout`` the caller took from the deadline.
@@ -1322,7 +1341,10 @@ class _Cycle:
         if stop is not None:
             if wait is not None:
                 assert self.doc is not None
-                self._set(record.set_next_permitted(self.doc, wait))
+                if stop == "rate_limit_clamped":
+                    self._set_guessed_wait(wait)
+                else:
+                    self._set(record.set_next_permitted(self.doc, wait))
             raise _Stop(stop)
         issues = self._discover()
         by_number = {i.number: i for i in issues}
@@ -1351,7 +1373,9 @@ class _Cycle:
             self._save()  # DF-17: only a real cycle saves the migrated store
         wait = doc.next_permitted_at
         if wait is not None and self.now() < wait:
-            raise _Stop("rate_limited")
+            # a guessed wait keeps its own word, so the sweep does not spread it
+            guessed = record.is_guessed_wait(store.state_dir, wait)
+            raise _Stop("rate_limit_clamped" if guessed else "rate_limited")
 
     def _login_step(self) -> None:
         cfg = self.deps.config
@@ -1361,7 +1385,10 @@ class _Cycle:
             if read.kind == "rate_limited" and capture.last is not None:
                 assert self.doc is not None
                 when, reason = github.rate_limit_wait(capture.last, self.now())
-                self._set(record.set_next_permitted(self.doc, when))
+                if reason == "rate_limit_clamped":
+                    self._set_guessed_wait(when)
+                else:
+                    self._set(record.set_next_permitted(self.doc, when))
                 raise _Stop(reason)
             raise _Stop(read.reason)
         who = read.value
@@ -1606,6 +1633,41 @@ class _Cycle:
         if why is not None:
             raise _Skip(why)
 
+    def _blockers(
+        self, c: _Cand, *, since: datetime | None = None, reserved: bool = False
+    ) -> str:
+        """Read the "blocked by" list of ``c``: ``open``, ``clear`` or ``unreadable``.
+
+        ``unreadable`` stops no start: it writes one warning per issue per cycle. A
+        rate limit ends the cycle. A spent budget skips the issue unless the verdict
+        is already ``open``, which with ``since`` set needs a complete read. No other
+        failure is raised (issue 999).
+        """
+        d, cfg = self.deps, self.deps.config
+        before = self.budget.calls
+        read = github.blocked_by(
+            d.runner,
+            self.budget,
+            c.n,
+            self._tf,
+            reserved=reserved,
+            repo=cfg.repo,
+        )
+        self.blocker_reads += self.budget.calls - before
+        if read.kind == "rate_limited":
+            raise self._rate_stop()
+        verdict = predicates.blocker_verdict(
+            read.value,  # type: ignore[arg-type]
+            read.reason is None,
+            since,
+        )
+        if verdict != "open" and read.kind == "budget_exhausted":
+            raise _Skip("budget_exhausted")
+        if verdict == "unreadable" and c.n not in self.blocker_warned:
+            self.blocker_warned.add(c.n)
+            self._warn("blockers_unreadable", issue=c.n)
+        return verdict
+
     def _rearm(self, c: _Cand, e: Entry) -> None:
         """An approver's move to Implement re-arms a ``claimed`` entry (B1 to B4).
 
@@ -1721,6 +1783,17 @@ class _Cycle:
             )
             if self._hit(markers, e.pending_at, None, self.doc.rearmed.get(c.n)):
                 return self._claim(c, None)  # T-10
+            if record.is_blocked_entry(e):
+                raise _Skip("blocked")
+            # The dependencies/blocked_by read (issue 999): a due start that a
+            # blocker stopped is marked, which gives its daily start back.
+            now = self.now()
+            if (
+                record.blocked_mark_due(e, now)
+                and self._blockers(c, since=e.pending_at) == "open"
+            ):
+                self._set(record.mark_blocked(self.doc, c.n, now))
+                return "blocked", "abandoned"  # T-19
             raise _Skip("already_dispatched")
         if state == "abandoned":  # an attempts_exhausted tombstone
             return self._reclaim(c, "already_dispatched")
@@ -1749,6 +1822,12 @@ class _Cycle:
             own_login=self.login or "",
         )
         if why is not None:
+            if (
+                why == "edited_after_approval"
+                and approval.approval_event_id is not None
+            ):
+                # reported to the step that runs after the cycle (issue 775)
+                self.cancelled.append((c.n, approval.approval_event_id))
             raise _Skip(why)
         if items is None:  # a re-armed claim already read it this cycle
             items = self._val(
@@ -1763,6 +1842,10 @@ class _Cycle:
         c.item = live
         assert live is not None  # project_check passed, so exactly one live item
         self._status_gate(c, live)
+        # The dependencies/blocked_by read (issue 999). Before _launch, so a dry
+        # run reports it and the skip undoes a re-arm.
+        if self._blockers(c) == "open":
+            raise _Skip("blocked")
         # The ship gate (R33) sits before _launch, so a dry run's would_launch is
         # honest and a gated level touches no store and no probe.
         if (
@@ -1790,7 +1873,7 @@ class _Cycle:
         raise _Skip("revalidation_failed")
 
     def _revalidate(self, c: _Cand) -> predicates.ProjectItem:
-        """FR-011: G7, G3' and G6' with the 3 reserved calls.
+        """FR-011: G7, G3', G6' and the "blocked by" list with the 5 reserved calls.
 
         Returns the live Project item the re-read confirmed: the Status and
         Pipeline must equal the ones examined (``revalidation_failed``).
@@ -1847,6 +1930,11 @@ class _Cycle:
         why = predicates.implement_source_check(item.status_name, seen)
         if why is not None:
             raise _Skip(why)
+        # The dependencies/blocked_by read again (issue 999), last so that the call
+        # is spent only for a start that would otherwise go ahead. "blocked" is no
+        # definite no, so _replay keeps its retry for a later cycle.
+        if self._blockers(c, reserved=True) == "open":
+            raise _Skip("blocked")
         return item
 
     def _fail(self, c: _Cand, reason: str) -> tuple[str, str]:
@@ -2313,6 +2401,7 @@ class _Cycle:
             discovery_count=self.discovery_count,
             clock_skew_s=self.clock_skew_s,
             approvers_commit=self.approvers_commit,
+            blocker_reads=self.blocker_reads,
         )
         lines = (*self.lines, cycle)
         try:
@@ -2333,18 +2422,25 @@ class _Cycle:
             probe="skipped" if self.would_launch is not None else None,
             lines=lines,
             attempted_issue=self.attempted_issue,
+            cancelled_approvals=tuple(self.cancelled),
+            own_login=self.login,
         )
 
 
-def run_cycle(deps: Deps, dry_run: bool) -> CycleResult:
+def run_cycle(
+    deps: Deps, dry_run: bool, deadline: Deadline | None = None
+) -> CycleResult:
     """Run one poll cycle (design 6.2) and return what it did.
 
     ``check_platform`` is the caller's. Never calls ``subprocess`` (every
     command goes through ``deps.runner`` and ``deps.launcher``), reads time only
     through ``deps.clock``, writes ``dispatch.json`` never in a dry-run, and
     leaves the lock to the context manager of ``deps.store.lock()``.
+
+    ``deadline`` is the cycle's time budget; None starts a new one. ``once``
+    passes its own, so the notice step after the cycle shares the same 240 s.
     """
-    return _Cycle(deps, dry_run).run()
+    return _Cycle(deps, dry_run, deadline).run()
 
 
 # --- Part 3: the status report and the SLO numbers (design 10.2 and 10.3) -----
@@ -2386,10 +2482,10 @@ def _is_stale(entry: Entry, now: datetime) -> bool:
 
 def _retry_orca(which: Callable[[str], str | None]) -> str:
     """First ``_ORCA_CLIS`` name ``which`` resolves, else the first name (OQ-50)."""
-    for name in launch._ORCA_CLIS:
+    for name in launch.ORCA_CLIS:
         if which(name):
             return name
-    return launch._ORCA_CLIS[0]
+    return launch.ORCA_CLIS[0]
 
 
 PROMPTS_FILE = "launch-prompts.json"
@@ -2417,11 +2513,8 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
     try:
         data = read_prompts(state_dir)
         data[str(n)] = prompt
-        tmp = state_dir / (PROMPTS_FILE + ".tmp")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, sort_keys=True)
-        os.replace(tmp, state_dir / PROMPTS_FILE)
+        text = json.dumps(data, sort_keys=True)
+        record.write_state_file(state_dir / PROMPTS_FILE, text.encode())
     except OSError:
         pass
 
@@ -2703,6 +2796,11 @@ def status_report(
         "counts": counts,
         "day_cap_used": record.day_cap_count(doc, now),
         "stale": stale,
+        "blocked": [  # marked as stopped by a blocker (issue 999)
+            {"issue": n, "updated_at": format_utc(doc.entries[n].updated_at)}
+            for n in sorted(doc.entries)
+            if record.is_blocked_entry(doc.entries[n])
+        ],
         "retry": retry,
         "cycle_streak": _streak_for(tail).as_json(),
         "approver_roles_warning": _roles_warning(tail),

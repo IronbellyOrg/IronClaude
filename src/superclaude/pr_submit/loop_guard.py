@@ -5,8 +5,9 @@ The round counter increments by EXACTLY 1 at the single FSM transition
 sha_attributed_to_our_push``, and increments nowhere else; it is monotonic (a
 vanished re-review does NOT decrement); the HALT gate uses ``round_counter >=
 max_rounds`` (INV-5, ``>=`` not ``>``); the user-facing label is ``round_counter +
-1``; and ``max_rounds=N`` yields exactly N pushes. The off-by-one here is the spec's
-named P0 defect (T-626-OFF-BY-ONE).
+1``; and ``max_rounds=N`` yields at most N reviewed rounds, plus at most one final
+Medium push outside the counter. The off-by-one here is the spec's named P0 defect
+(T-626-OFF-BY-ONE).
 
 NFR-6 / AC-9 core purity (T-N50): ZERO shell or version-control command tokens —
 the counter is pure arithmetic over already-observed events.
@@ -16,8 +17,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-DEFAULT_MAX_ROUNDS = 4
-HARD_CAP_MAX_ROUNDS = 6
+from .models import DEFAULT_MAX_ROUNDS
+from .models import HARD_CAP_MAX_ROUNDS as HARD_CAP_MAX_ROUNDS  # re-export
 
 
 def should_halt(round_counter: int, max_rounds: int) -> bool:
@@ -25,7 +26,7 @@ def should_halt(round_counter: int, max_rounds: int) -> bool:
 
     Evaluated BEFORE opening each fix cycle. With an explicit budget of
     ``max_rounds=2`` (an example, not the default) the gate fires once the counter
-    reaches 2 — so exactly 2 cycles (and exactly 2 pushes) occur, never 3
+    reaches 2 — so at most 2 reviewed cycles occur, never 3
     (the canonical off-by-one, T-626).
     """
     return round_counter >= max_rounds

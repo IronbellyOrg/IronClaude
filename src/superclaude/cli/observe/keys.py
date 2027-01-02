@@ -169,7 +169,8 @@ class KeySource:
                 data = os.read(self._fd, 4096)
             except OSError:
                 data = b""
-            if not data:
+            if not data:  # end of file stays readable: wait, or the caller spins
+                time.sleep(max(deadline - time.monotonic(), 0.0))
                 return None
             self._buf += data
 

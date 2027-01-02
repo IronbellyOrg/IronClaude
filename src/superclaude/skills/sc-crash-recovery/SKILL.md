@@ -1,7 +1,7 @@
 ---
 name: sc-crash-recovery
 description: Post-crash work-state recovery. Fans parallel subagents across pipeline artifacts (.dev/releases, manifest.json, execution-log.jsonl, .roadmap-state.json), recent Claude Code session logs, project memory (`.superclaude/memory/`), git status, and auggie semantic sweeps to produce a structured "where was I, what's in-flight, what to resume" report with concrete resume commands. Use this skill whenever the user mentions a server crash, reboot, machine restart, lost session, dropped pipelines, "where was I", "what was I working on", "what's in flight", "resume", "pick up where I left off", "recover state", or logs back in after an outage — even when they don't explicitly say "crash recovery". Also use after `/sc:implement` or `/sc:task` runs fail or get interrupted, when investigating stalled work, or when starting a fresh session on a project that has unfinished pipeline runs. Supports a single project (default, current cwd) or fleet sweep across all workspaces with `--all`.
-allowed-tools: Read, Glob, Grep, Bash(ls *), Bash(wc *), Bash(cat *), Bash(head *), Bash(tail *), Bash(stat *), Bash(git status *), Bash(git ls-files *), Bash(~/.claude/skills/sc-crash-recovery/scripts/*), Task
+allowed-tools: Read, Glob, Grep, Bash(ls *), Bash(wc *), Bash(cat *), Bash(head *), Bash(tail *), Bash(stat *), Bash(~/.claude/skills/sc-crash-recovery/scripts/*), Task
 metadata:
   type: workflow
 ---
@@ -59,7 +59,7 @@ If you got `--all`, tell the user how many projects you're sweeping and warn thi
 
 ### Step 2: Run the bootstrap scan (sequential, fast)
 
-Before fanning out, run `~/.claude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh '<project>' --since <duration>` for each project, passing on the user's time window (leave `--since` out when the user gave none). When that file does not exist, run the project copy `.claude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh` the same way. This is a cheap shell scan that returns:
+Before fanning out, run `~/.claude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh '<project>' --since <duration>` for each project, passing on the user's time window (leave `--since` out when the user gave none). When that file does not exist, run the project copy `.claude/skills/sc-crash-recovery/scripts/bootstrap_scan.sh` the same way, but only when it does not lie inside a scanned project; when it does, run no scan, start no git-state investigator, and list the scan and the git state as not checked under 'What I could not determine'. This is a cheap shell scan that returns:
 
 - whether `.dev/`, `docs/`, `.superclaude/memory/`, `.git/` exist (`has_memory`) and how many `*.md` memory files it holds (`memory_count`)
 - file counts and most-recent mtimes for known artifact directories
@@ -74,7 +74,7 @@ The scan prints what it could not read on stderr. List and route by every place 
 
 One exception to "its investigator is still started". When a `could not fully check:` line ends with `a git filter program may be set`, do not start git-state for that project and run no git command there yourself: git status and git diff would start that program. List the project's git state under "What I could not determine" as not checked, with that reason.
 
-Never repeat or propose git's `safe.directory` advice, whether it comes from the scan or an investigator; list the project under 'What I could not determine'.
+Never repeat or propose git's `safe.directory` advice, whether it comes from the scan or an investigator; list the project under 'What I could not determine'. The scan and the git-state investigator ask git only through `~/.claude/skills/sc-crash-recovery/scripts/guarded_git.sh`; the reasons are in `refs/git-guard.md`. Run no git command in a scanned project yourself. The git counts are taken without the project's own git settings and without settings the user includes under a condition on its folder, so where either sets line-ending or file-mode rules they can differ from what git prints there. Give the git-state investigator, as `<SCRIPTS_DIR>`, the absolute path of the folder you started the scan from.
 
 Show the user a one-line summary per project after bootstrap (e.g. `tracel3t: 3 .dev/releases/current, 1 stalled task package, 2 recent sessions, dirty git`). This gives them feedback while the heavy fan-out runs.
 

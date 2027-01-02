@@ -88,4 +88,4 @@ The duplication matrix is **mandatory** when similar files are detected. Pass 3 
 
 ## Incremental Save Protocol
 
-Save after every 5-10 files. Never accumulate more than 10 unwritten results.
+You cannot write files. Audit in mini-batches of 5-10 files and return your complete report, header first, as your final message; the orchestrator saves it. Name any assigned file you did not audit.

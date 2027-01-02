@@ -6,7 +6,9 @@ asserted via ``assert_not_called``.
 
 from __future__ import annotations
 
+import os
 import subprocess
+import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -57,6 +59,7 @@ def test_run_help_shows_all_spec9_flags(cli_runner) -> None:
         assert flag in result.output, f"missing option in help: {flag}"
 
 
+@pytest.mark.usefixtures("patch_runner_env")
 def test_dry_run_never_launches(cli_runner, temp_tasklist, patch_git) -> None:
     """--dry-run derives + previews but never constructs ClaudeProcess (case 9)."""
     with patch("superclaude.cli.reflect.runner.ClaudeProcess") as mock_cls:
@@ -67,6 +70,8 @@ def test_dry_run_never_launches(cli_runner, temp_tasklist, patch_git) -> None:
     mock_cls.assert_not_called()
 
 
+@pytest.mark.usefixtures("patch_runner_env")
+@pytest.mark.usefixtures("single_process_route")
 def test_print_command_prints_and_never_launches(
     cli_runner, temp_tasklist, patch_git
 ) -> None:
@@ -87,6 +92,7 @@ def test_nonexistent_tasklist_is_nonzero(cli_runner) -> None:
     assert result.exit_code != 0
 
 
+@pytest.mark.usefixtures("patch_runner_env")
 def test_print_command_argv_preview_matches_build_command(
     cli_runner, temp_tasklist, patch_git
 ) -> None:
@@ -118,6 +124,122 @@ def test_print_command_argv_preview_matches_build_command(
     mock_cls.assert_not_called()
 
 
+@pytest.mark.parametrize("preview_flag", ["--dry-run", "--print-command"])
+def test_tmux_preview_launches_nothing(
+    cli_runner, temp_tasklist, monkeypatch, patch_git, patch_runner_env, preview_flag
+) -> None:
+    """A preview with --tmux opens no window and runs no inner command."""
+    import superclaude.cli.reflect.commands as commands_mod
+
+    launched = []
+    monkeypatch.setattr(commands_mod, "_is_tmux_available", lambda: True)
+    monkeypatch.setattr(
+        commands_mod, "_launch_tmux", lambda config: launched.append(config) or 0
+    )
+    before = temp_tasklist.read_bytes()
+    with patch("superclaude.cli.reflect.runner.ClaudeProcess") as mock_cls:
+        result = cli_runner.invoke(
+            reflect_group, ["run", str(temp_tasklist), "--tmux", preview_flag]
+        )
+    assert result.exit_code == 0, result.output
+    assert launched == []
+    mock_cls.assert_not_called()
+    assert temp_tasklist.read_bytes() == before
+
+
+def _window_config(tmp_path):
+    return SimpleNamespace(
+        tasklist_path=tmp_path / "TASK.md",
+        output_dir=tmp_path / "reflect-out",
+        depth="deep",
+        timeout_seconds=600,
+        transport="stub",
+        reviewers=3,
+        promote=True,
+        allow_single_vendor=False,
+        isolate_reviewers=False,
+        reachability=True,
+        resume=False,
+        base_override=None,
+        tier2_fallback_enabled=False,
+        fix=False,
+        max_fix_iterations=2,
+    )
+
+
+def _fake_window_run(monkeypatch, *, session_exists=False, start_fails=False):
+    """Stub every window call; the inner run "fails" without writing a code."""
+    import superclaude.cli.reflect.commands as commands_mod
+
+    calls = []
+
+    def fake_run(argv, **kwargs):
+        calls.append(argv[1])
+        if argv[1] == "has-session":
+            return SimpleNamespace(returncode=0 if session_exists else 1)
+        if argv[1] == "new-session" and start_fails:
+            raise subprocess.CalledProcessError(1, argv)
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(commands_mod.subprocess, "run", fake_run)
+    return commands_mod, calls
+
+
+def test_tmux_never_reports_an_old_result(tmp_path, monkeypatch) -> None:
+    commands_mod, _ = _fake_window_run(monkeypatch)
+    config = _window_config(tmp_path)
+    config.output_dir.mkdir()
+    (config.output_dir / ".reflect-exitcode").write_text("0", encoding="utf-8")
+
+    assert commands_mod._launch_tmux(config) == 2
+
+
+@pytest.mark.parametrize("failure", ["session_exists", "start_fails", "unlink"])
+def test_tmux_launch_problems_are_blocked_with_a_message(
+    tmp_path, monkeypatch, capsys, failure
+) -> None:
+    commands_mod, calls = _fake_window_run(
+        monkeypatch,
+        session_exists=failure == "session_exists",
+        start_fails=failure == "start_fails",
+    )
+    config = _window_config(tmp_path)
+    config.output_dir.mkdir()
+    sentinel = config.output_dir / ".reflect-exitcode"
+    if failure == "unlink":
+        sentinel.mkdir()  # unlink() of a directory raises OSError
+    else:
+        sentinel.write_text("0", encoding="utf-8")
+
+    assert commands_mod._launch_tmux(config) == 2
+    assert capsys.readouterr().err.startswith("reflect: ")
+    assert "kill-session" not in calls
+    if failure != "start_fails":
+        assert "new-session" not in calls
+    if failure == "session_exists":
+        assert sentinel.read_text(encoding="utf-8") == "0"
+
+
+def test_tmux_inner_command_runs_this_interpreter(tmp_path) -> None:
+    cmd = _build_inner_command(_window_config(tmp_path))
+    assert cmd[:2] == [sys.executable, "-c"]
+    assert cmd[3:5] == ["reflect", "run"]
+
+
+def test_tmux_inner_command_ignores_a_package_in_the_checkout(tmp_path) -> None:
+    """A `superclaude` folder in the folder the window starts in must not run."""
+    shadow = tmp_path / "superclaude"
+    shadow.mkdir()
+    (shadow / "__init__.py").write_text("raise SystemExit(7)\n", encoding="utf-8")
+
+    cmd = _build_inner_command(_window_config(tmp_path))
+    result = subprocess.run(
+        [*cmd[:3], "--version"], cwd=tmp_path, capture_output=True, text=True
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_tmux_inner_command_forwards_isolate_reviewers(tmp_path) -> None:
     """--tmux inner reinvocation preserves explicit reviewer isolation."""
     config = SimpleNamespace(
@@ -134,10 +256,14 @@ def test_tmux_inner_command_forwards_isolate_reviewers(tmp_path) -> None:
         resume=False,
         base_override=None,
         tier2_fallback_enabled=True,
+        fix=True,
+        max_fix_iterations=4,
     )
 
     cmd = _build_inner_command(config)
 
+    assert "--fix" in cmd
+    assert cmd[cmd.index("--max-fix-iterations") + 1] == "4"
     assert "--isolate-reviewers" in cmd
     assert "--no-isolate-reviewers" not in cmd
     # The Tier-2 fallback state is forwarded explicitly so the inner foreground
@@ -162,6 +288,8 @@ def test_tmux_inner_command_forwards_no_isolate_reviewers(tmp_path) -> None:
         resume=False,
         base_override=None,
         tier2_fallback_enabled=False,
+        fix=False,
+        max_fix_iterations=2,
     )
 
     cmd = _build_inner_command(config)
@@ -262,6 +390,8 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
     def _fake_git_master(cwd, *args):
         if args == ("show", "refs/remotes/origin/HEAD:.github/branch-roles.conf"):
             return roles_text
+        if args[:2] == ("rev-parse", "--verify"):
+            return args[2].removesuffix("^{commit}")
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":
@@ -273,15 +403,15 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
     config = resolve_config(str(temp_tasklist), depth="standard", model="test-model")
     assert config.base == _FAKE_BASE
     # Count merge-base SPECIFICALLY (the same mock also records show and rev-parse
-    # HEAD, so total call_count == 3). Proves no EXTRA merge-base git call was added.
+    # HEAD and pinning the base, so total call_count == 4). Proves no EXTRA merge-base git call was added.
     # The fake is invoked as _git(cwd, *args) so "merge-base" is in c.args.
     merge_base_calls = [c for c in mock.call_args_list if "merge-base" in c.args]
     assert len(merge_base_calls) == 1
     assert (
         merge_base_calls[0].args[-1] == "integration"
     )  # the roles file's development value
-    # Exactly THREE git calls: show, merge-base, rev-parse HEAD.
-    assert mock.call_count == 3
+    # Exactly FOUR git calls: show, merge-base, pin the base, rev-parse HEAD.
+    assert mock.call_count == 4
 
     # ---- main-only path: master doesn't exist -> actionable base-unresolved ----
     def _fake_git_main_only(cwd, *args):
@@ -495,3 +625,195 @@ def test_t2_pool_smaller_than_reviewers_exits_blocked_end_to_end(
     assert "1 model(s)" in data["error_detail"]
     assert "3 worker(s)" in data["error_detail"]
     assert _KEY_MARKER not in result.output
+
+
+@pytest.mark.parametrize(("claude", "code"), [(None, 2), ("/usr/bin/claude", 0)])
+def test_preview_reports_a_preflight_blocker(
+    cli_runner, temp_tasklist, patch_git, monkeypatch, claude, code
+) -> None:
+    import superclaude.cli.reflect.runner as runner_mod
+
+    monkeypatch.setattr(runner_mod.shutil, "which", lambda name: claude)
+    before = sorted(temp_tasklist.parent.iterdir())
+
+    result = cli_runner.invoke(reflect_group, ["run", str(temp_tasklist), "--dry-run"])
+
+    assert result.exit_code == code, result.output
+    assert sorted(temp_tasklist.parent.iterdir()) == before
+
+
+_FIX_WARNING = "--fix does nothing"
+
+
+@pytest.mark.parametrize("fix_args", [["--fix"], []], ids=["fix", "no-fix"])
+def test_fix_warns_and_the_preview_is_otherwise_unchanged(
+    cli_runner, temp_tasklist, patch_git, patch_runner_env, fix_args
+) -> None:
+    """C-0451: ``--fix`` says it does nothing, and changes no exit code."""
+    result = cli_runner.invoke(
+        reflect_group, ["run", str(temp_tasklist), "--dry-run", *fix_args]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert (_FIX_WARNING in result.stderr) is bool(fix_args)
+
+
+def test_fix_warns_and_the_review_still_launches(
+    cli_runner,
+    temp_tasklist,
+    patch_git,
+    patch_runner_env,
+    single_process_route,
+    make_claude_process_stub,
+) -> None:
+    factory = make_claude_process_stub("pass.yaml", rc=0)
+    with patch(
+        "superclaude.cli.reflect.runner.ClaudeProcess", side_effect=factory
+    ) as mock_cls:
+        result = cli_runner.invoke(reflect_group, ["run", str(temp_tasklist), "--fix"])
+
+    assert result.exit_code == 0, result.output
+    assert _FIX_WARNING in result.stderr
+    assert mock_cls.call_count == 1
+
+
+def test_fix_warns_before_a_tmux_window_opens(
+    cli_runner, temp_tasklist, monkeypatch, patch_git, patch_runner_env
+) -> None:
+    import superclaude.cli.reflect.commands as commands_mod
+
+    launched = []
+    monkeypatch.setattr(commands_mod, "_is_tmux_available", lambda: True)
+    monkeypatch.setattr(
+        commands_mod, "_launch_tmux", lambda config: launched.append(config) or 0
+    )
+
+    result = cli_runner.invoke(
+        reflect_group, ["run", str(temp_tasklist), "--tmux", "--fix"]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert _FIX_WARNING in result.stderr
+    assert [config.fix for config in launched] == [True]
+
+
+def test_run_help_says_fix_does_nothing(cli_runner) -> None:
+    result = cli_runner.invoke(reflect_group, ["run", "--help"])
+
+    text = " ".join(result.output.split())
+    assert "Does nothing: nothing is fixed" in text
+
+
+_NO_EFFECT_FLAGS = [
+    ["--depth", "standard"],
+    ["--depth", "deep"],
+    ["--promote"],
+    ["--no-promote"],
+    ["--reachability"],
+    ["--no-reachability"],
+    ["--max-fix-iterations", "9"],
+]
+
+
+@pytest.mark.parametrize("flag_args", _NO_EFFECT_FLAGS, ids=" ".join)
+def test_a_typed_flag_without_effect_is_named(
+    cli_runner, temp_tasklist, patch_git, patch_runner_env, flag_args
+) -> None:
+    """C-0451: a flag that changes nothing on this route says so."""
+    plain = cli_runner.invoke(reflect_group, ["run", str(temp_tasklist), "--dry-run"])
+    result = cli_runner.invoke(
+        reflect_group, ["run", str(temp_tasklist), "--dry-run", *flag_args]
+    )
+
+    assert f"Note: {flag_args[0]} has no effect" in result.stderr
+    assert result.exit_code == plain.exit_code == 0, result.output
+    assert "has no effect" not in plain.stderr
+
+
+@pytest.mark.parametrize(
+    ("flag_args", "noted"),
+    [
+        (["--transport", "stub", "--tier2-fallback"], True),
+        (["--transport", "stub"], False),
+        (["--tier2-fallback"], False),
+    ],
+)
+def test_tier2_fallback_is_named_only_when_the_stub_turns_it_off(
+    cli_runner, temp_tasklist, patch_git, patch_runner_env, flag_args, noted
+) -> None:
+    result = cli_runner.invoke(
+        reflect_group, ["run", str(temp_tasklist), "--dry-run", *flag_args]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert ("--tier2-fallback has no effect" in result.stderr) is noted
+
+
+@pytest.mark.parametrize("window_possible", [True, False])
+def test_tmux_is_named_only_when_no_window_opens(
+    cli_runner,
+    temp_tasklist,
+    monkeypatch,
+    patch_git,
+    patch_runner_env,
+    single_process_route,
+    make_claude_process_stub,
+    window_possible,
+) -> None:
+    import superclaude.cli.reflect.commands as commands_mod
+
+    monkeypatch.setattr(commands_mod, "_is_tmux_available", lambda: window_possible)
+    monkeypatch.setattr(commands_mod, "_launch_tmux", lambda config: 0)
+    factory = make_claude_process_stub("pass.yaml", rc=0)
+    with patch("superclaude.cli.reflect.runner.ClaudeProcess", side_effect=factory):
+        result = cli_runner.invoke(
+            reflect_group,
+            ["run", str(temp_tasklist), "--tmux", "--depth", "deep"],
+        )
+
+    assert result.exit_code == 0, result.output
+    assert "Note: --depth has no effect" in result.stderr
+    assert ("Note: --tmux has no effect" in result.stderr) is not window_possible
+
+
+def test_the_window_run_notes_no_flag_the_user_did_not_type(
+    tmp_path, tmp_path_factory, monkeypatch
+) -> None:
+    """The window run is given flags nobody typed; it must not report them."""
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE", raising=False)
+    task = tmp_path / "TASK.md"
+    task.write_text('---\nid: "T"\n---\nbody\n', encoding="utf-8")
+    ident = "-c user.name=t -c user.email=t@t -c commit.gpgsign=false".split()
+    for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "i"]):
+        subprocess.run(["git", "-C", str(tmp_path), *ident, *args], check=True)
+    config = resolve_config(
+        str(task), depth="standard", model="m", base_override="HEAD", promote=True
+    )
+    # The second process only looks claude up; CI test jobs have none installed.
+    fake_bin = tmp_path_factory.mktemp("bin")
+    fake_claude = fake_bin / "claude"
+    fake_claude.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    fake_claude.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake_bin}{os.pathsep}{os.environ['PATH']}")
+
+    done = subprocess.run(
+        [*_build_inner_command(config), "--dry-run"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+
+    assert done.returncode == 0, done.stderr
+    assert "reviewer brief" in done.stdout
+    assert "has no effect" not in done.stderr
+
+
+@pytest.mark.parametrize("option", ["--depth", "--promote", "--reachability"])
+def test_run_help_says_the_flag_has_no_effect(cli_runner, option) -> None:
+    result = cli_runner.invoke(reflect_group, ["run", "--help"])
+
+    text = result.output[result.output.index(f"\n  {option}") + 1 :]
+    text = text[: text.index("\n  --")]
+    assert "no effect" in " ".join(text.split())

@@ -1,6 +1,7 @@
 """Shared stdlib-only text primitives for the swarm recipe modules.
 
-Private leaf: imports only ``re`` and ``datetime`` (annotation only). It
+Private leaf: imports only ``re``, ``datetime`` (annotation only) and the
+shared time format of ``cli/engine/clock``. It
 holds no caps, defaults, policy, registry or package types and never
 reads a clock -- each recipe keeps its own ``iso_now`` clock seam and
 passes the acquired value to :func:`format_timestamp`.
@@ -11,10 +12,17 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
+from superclaude.cli.engine.clock import TIME_FORMAT
+
 
 def format_timestamp(value: datetime) -> str:
     """Format ``value`` as the recipes' second-resolution UTC timestamp."""
-    return value.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return value.strftime(TIME_FORMAT)
+
+
+def truncate_cell(text: str, cap: int) -> str:
+    """Whitespace-collapse + hard-cap a string."""
+    return " ".join(text.split())[:cap]
 
 
 def yaml_str(v: str) -> str:

@@ -57,5 +57,5 @@ def _vendor_from_model_id(model_id: str) -> str:
     ):
         if marker in lowered:
             return vendor
-    # Fall back to the leading path/colon segment as a best-effort vendor key.
-    return lowered.split("/", 1)[0].split(":", 1)[0] or "unknown"
+    # Unlisted ids are one vendor: otherwise any two names would look diverse.
+    return "unknown"

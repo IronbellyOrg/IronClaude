@@ -9,9 +9,11 @@ T-N52 (NFR-8): replaying a fixture twice yields identical deterministic decision
 from __future__ import annotations
 
 import json
+import shutil
 
 import pytest
 
+from superclaude.pr_submit import run_log
 from superclaude.pr_submit.conflicts import conflict_resume_plan
 from superclaude.pr_submit.fsm import (
     RunConfig,
@@ -354,6 +356,8 @@ _NEW_KEY_DEFAULTS = {
     "push_rejected": False,
     "draft_guard": None,
     "frozen_head": False,
+    "final_fix_findings": [],
+    "final_fix_landed": False,
 }
 
 
@@ -806,3 +810,192 @@ def test_sync_concluded_payload_is_redacted(tmp_path):
     dropped = json.loads(raw.splitlines()[-1])["dropped"]
     assert dropped[1] == "[REDACTED]"
     assert "[REDACTED]" in dropped[0]
+
+
+@pytest.mark.parametrize(
+    "event",
+    [
+        {"access_key": "made-up-value"},
+        {"passwd": "made-up-value"},
+        {"token": ["made-up-value"]},
+        {"items": ({"Api-Key": "made-up-value"},)},
+        {"headers": {"Authorization": 12345}},
+    ],
+)
+def test_a_value_under_a_secret_key_is_redacted(tmp_path, event):
+    log = RunLog(1, tmp_path)
+    log.append({"event_type": "round_incremented", **event})
+    written = log.jsonl_path.read_text(encoding="utf-8")
+    assert "made-up-value" not in written
+    assert "12345" not in written
+    assert "[REDACTED]" in written
+
+
+def test_harmless_key_names_are_written_unchanged(tmp_path):
+    fields = {
+        "authorized": True,
+        "idempotency_key": "one",
+        "fix_key": "two",
+        "key": "three",
+        "degraded_tokens": ["graph:absent"],
+    }
+    record = RunLog(1, tmp_path).append({"event_type": "round_incremented", **fields})
+    assert {name: record[name] for name in fields} == fields
+
+
+def test_the_log_own_fields_win_over_the_caller(tmp_path):
+    log = RunLog(1, tmp_path)
+    log.append(
+        {"event_type": "round_incremented", "event_id": 99, "schema_version": "9"}
+    )
+    (record,) = log.read_events()
+    assert (record["schema_version"], record["event_id"]) == ("1.0", 1)
+    assert list(record)[:2] == ["schema_version", "event_id"]
+
+
+def test_check_idempotent_reads_the_log_only_after_it_changes(tmp_path, monkeypatch):
+    log = RunLog(1, tmp_path)
+    log.append({"event_type": "round_incremented"})
+    reads = []
+    real = log.read_events
+    monkeypatch.setattr(log, "read_events", lambda: reads.append(1) or real())
+    assert log.check_idempotent("resolved_thread_ids", "t")
+    assert log.check_idempotent("resolved_thread_ids", "t")
+    assert len(reads) == 1
+    log.append({"event_type": "thread_resolved", "thread_id": "t"})
+    assert not log.check_idempotent("resolved_thread_ids", "t")
+    assert len(reads) == 2
+
+
+def test_check_idempotent_sees_a_write_by_a_second_object(tmp_path):
+    first = RunLog(1, tmp_path)
+    assert first.check_idempotent("resolved_thread_ids", "t")
+    RunLog(1, tmp_path).append({"event_type": "thread_resolved", "thread_id": "t"})
+    assert not first.check_idempotent("resolved_thread_ids", "t")
+
+
+def test_a_failed_snapshot_replace_keeps_the_old_one(tmp_path, monkeypatch):
+    log = RunLog(1, tmp_path)
+    log.materialize_snapshot()
+    old = log.snapshot_path.read_text(encoding="utf-8")
+    log.append({"event_type": "round_incremented"})
+
+    def fail(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("os.replace", fail)
+    with pytest.raises(OSError):
+        log.materialize_snapshot()
+    assert log.snapshot_path.read_text(encoding="utf-8") == old
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "monitor-run-1.jsonl",
+        "state.snapshot.json",
+    ]
+
+
+def test_construction_and_reading_create_no_folder(tmp_path):
+    RunLog(1, tmp_path / "run").rebuild_state()
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_each_writer_creates_the_folder_on_first_write(tmp_path):
+    _run_started(RunLog(1, tmp_path / "a"))
+    RunLog(1, tmp_path / "b").materialize_snapshot()
+
+    assert (tmp_path / "a" / "monitor-run-1.jsonl").exists()
+    assert (tmp_path / "b" / "state.snapshot.json").exists()
+
+
+def test_a_folder_lost_after_a_write_is_not_recreated(tmp_path):
+    log = RunLog(1, tmp_path / "run")
+    _run_started(log)
+    shutil.rmtree(tmp_path / "run")
+
+    with pytest.raises(FileNotFoundError):
+        _run_started(log)
+    with pytest.raises(FileNotFoundError):
+        log.materialize_snapshot()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_unfetched_check_runs_again_before_the_folder_is_created(tmp_path, monkeypatch):
+    log = RunLog(1, tmp_path / "run")
+
+    def refuse(path):
+        raise RuntimeError("not fetched")
+
+    monkeypatch.setattr(run_log, "require_fetched", refuse)
+
+    with pytest.raises(RuntimeError, match="not fetched"):
+        _run_started(log)
+    with pytest.raises(RuntimeError, match="not fetched"):
+        log.materialize_snapshot()
+    assert list(tmp_path.iterdir()) == []
+
+
+_FIX = [{"location": "src/a.py:2", "comment_id": 7}]
+
+
+def _final_triad(**kw):
+    decision = evaluate_push_decision(
+        monitor_ordinal=3,
+        validation_status="validated",
+        needs_human_decision=False,
+        round_counter=4,
+        max_rounds=4,
+        applied_edits=1,
+        final_fix=True,
+    )
+    assert decision.authorized
+    return build_push_triad(
+        run_id="r",
+        cycle_id="fix-5",
+        round_counter=4,
+        pre_push_sha="a" * 40,
+        target_sha="b" * 40,
+        target_branch="feat",
+        target_remote="origin",
+        decision=decision,
+        **kw,
+    )
+
+
+def test_final_fix_is_used_at_push_initiated_and_landed_only_at_push_completed(
+    tmp_path,
+):
+    """Issue 2103: the allowance is used before the push; landed needs a completion."""
+    rl = RunLog(1, tmp_path)
+    assert rl.rebuild_state()["final_fix_findings"] == []
+    decision, initiated, completed = _final_triad(final_fix=_FIX)
+    rl.append(decision)
+    rl.append(initiated)
+    state = rl.rebuild_state()
+    assert state["final_fix_findings"] == _FIX
+    assert state["final_fix_landed"] is False
+    rl.append(completed)
+    assert rl.rebuild_state()["final_fix_landed"] is True
+
+
+def test_push_triad_without_a_final_fix_carries_no_field():
+    assert all("final_fix" not in record for record in _final_triad())
+
+
+def test_a_recorded_final_fix_blocks_a_second_one():
+    """Issue 2103: a resumed run fills `final_fix_used` from the log: no second push."""
+    pushes = []
+    result = run_skill(
+        RunConfig(
+            monitor_ordinal=3,
+            max_rounds=1,
+            findings=[
+                Finding(path="a.py", line=1, body="x", verification_status="verified")
+            ],
+            rereview_findings=[
+                [Finding(path="a.py", line=2, body="y", verification_status="verified")]
+            ],
+            final_fix_used=True,
+            do_push=lambda **_: pushes.append(1),
+        )
+    )
+    assert len(pushes) == 1 and result.final_fix_findings == []

@@ -29,13 +29,19 @@ from typing import BinaryIO
 
 import yaml
 
-# Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
 from superclaude.cli.engine.allowlist import PR_LIST_LIMIT, check_gh, check_inbox_peek
 from superclaude.cli.engine.clock import parse_time
+
+# Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.clock import utc_now as _utcnow
+from superclaude.cli.engine.digest import project_folder_key as _project_key
 from superclaude.contracts import progress as progress_contract
 
+from . import cache as cache_mod
 from .asks import detect_asks, has_human_reply
 from .models import (
+    BRIEF_CAP_REASON,
+    BRIEF_SOURCE,
     CONTRACT_FILE,
     END_OF_PATH,
     HELPER_LIST_MAX,
@@ -101,7 +107,9 @@ ALLOWED_ORCA: tuple[tuple[str, ...], ...] = (
     ("worktree", "current", "--json"),  # pinned, not called in Phase 1
     ("worktree", "ps", "--agent-wait"),  # allowed by R5 (owner 2026-11-08), not called
     ("worktree", "ps", "--agent-wait", "--json"),  # allowed by R5, not called
-)  # 12 templates, 7 verbs (NFR-014; two worker-list paging forms added for issue 766)
+    # The live terminals, so a saved worker reading is never used for one that is still open.
+    ("terminal", "list", "--json", "--limit", "10000"),
+)  # 13 templates, 8 verbs (NFR-014; two worker-list paging forms added for issue 766)
 
 FORBIDDEN_TOKENS = frozenset({"--include-remote"})  # rejected in any position
 
@@ -121,6 +129,12 @@ ALLOWED_GIT: tuple[tuple[str, ...], ...] = (
     ("config", "--show-origin", "--list", "-z"),
     ("ls-files", "-z"),
     ("check-attr", "--stdin", "-z", "filter"),
+)
+# The only other git calls: a .dev submodule's own configuration read as text, run in its
+# git folder before any status runs inside .dev (issue 1442). --file runs no program.
+DEV_CONFIG_GIT: tuple[tuple[str, ...], ...] = (
+    ("config", "--file", "config", "--list", "-z"),
+    ("config", "--file", "config.worktree", "--list", "-z"),
 )
 CONFIG_LIST, LS_FILES, CHECK_ATTR = ALLOWED_GIT[1], ALLOWED_GIT[2], ALLOWED_GIT[3]
 
@@ -374,8 +388,9 @@ def check_orca_argv(args: tuple[str, ...]) -> None:
 
 
 def check_git_args(args: tuple[str, ...]) -> None:
-    """Raise ValueError unless ``args`` equals an ``ALLOWED_GIT`` entry exactly."""
-    if tuple(args) not in ALLOWED_GIT:
+    """Raise ValueError unless ``args`` equals an ``ALLOWED_GIT`` or ``DEV_CONFIG_GIT``
+    entry exactly."""
+    if tuple(args) not in (*ALLOWED_GIT, *DEV_CONFIG_GIT):
         raise ValueError(f"git arguments are not allowed: {args!r}")
 
 
@@ -751,6 +766,11 @@ def parse_worker_show(
                 _get(list_row, "projection", "nextAction", "kind"),
             )
         ),
+        task_id=_text(
+            _first(_get(list_row, "taskId"), _get(show, "dispatch", "taskId"))
+        ),
+        listed_terminal=_text(_get(list_row, "terminal")),
+        retry_of_dispatch=_text(_get(show, "dispatch", "retryOfDispatchId")),
     )
 
 
@@ -1252,18 +1272,21 @@ def _log_records(
                 yield record
 
 
+_TURN_UNKNOWN = object()  # the logs could not be checked: not the same as "still busy"
+
+
 def _turn_end_confirmed(
     path: Path,
     size: int,
     tail_end: datetime,
     helpers: tuple[Path, ...],
     budget: Budget | None,
-) -> datetime | None:
+) -> datetime | None | object:
     """The ended turn checked against the whole log and the helper logs (issue 1699).
 
     A job a helper started is recorded in the helper's log but can report to this session.
-    None when something is pending, the turn is too old to matter, the budget ends or a log
-    cannot be read.
+    None when something is pending or the turn is too old to matter; ``_TURN_UNKNOWN`` when
+    the budget ends or a log cannot be read.
     """
     if (_utcnow() - tail_end).total_seconds() >= QUIET_AFTER_S:
         return None
@@ -1285,7 +1308,7 @@ def _turn_end_confirmed(
             pending |= jobs.pending
             over |= jobs.over
     except (_BudgetSpent, ReadFailed, OSError):
-        return None
+        return _TURN_UNKNOWN
     return None if pending - over else ended
 
 
@@ -1354,10 +1377,33 @@ def _tail_from_bytes(
     session_id: str | None = None
     last_ts: datetime | None = None
     reply_ts: datetime | None = None
+    model_reply_ts: datetime | None = None  # issue 1264: a model's own reply only
+    turn_times: list[datetime] = []  # assistant and user records outside side chains
     requests = _RequestRunTracker()
+
+    def turn(record: dict) -> None:
+        nonlocal model_reply_ts
+        ts = parse_time(record.get("timestamp"))
+        kind = record.get("type")
+        if ts is None or kind not in ("assistant", "user"):
+            return
+        if record.get("isSidechain") is True:
+            return
+        turn_times.append(ts)
+        message = record.get("message")
+        if (
+            kind == "assistant"
+            and isinstance(message, dict)
+            and message.get("model") != "<synthetic>"
+        ):
+            model_reply_ts = ts
+
     for line, cut_record in _log_pieces(data.decode("utf-8", "replace")):
-        if isinstance(cut_record, dict):
+        if isinstance(
+            cut_record, dict
+        ):  # a record cut at U+2028: its pieces never parse
             requests.feed(cut_record)
+            turn(cut_record)
         if not line.strip():
             continue
         record = _json_or_none(line)
@@ -1365,6 +1411,7 @@ def _tail_from_bytes(
             continue  # a last line cut mid-object, or not an object
         parsed.append(record)
         requests.feed(record)
+        turn(record)
         ts = parse_time(record.get("timestamp"))
         sid = record.get("sessionId")
         if ts is not None:
@@ -1381,6 +1428,12 @@ def _tail_from_bytes(
     # A cut tail is known only when a person's reply is in it: a worker's own later messages
     # settle no ask, so an unsettled ask can sit before the cut (WORKER-CONTRACT.md S14).
     saw_reply = has_human_reply(parsed)
+    run = requests.run(path.name) if readable else None
+    log_complete = None
+    if readable:
+        log_complete = complete or (
+            run is not None and any(t < run.first_ts for t in turn_times)
+        )
     return TranscriptTail(
         path=path,
         session_id=session_id,
@@ -1398,7 +1451,9 @@ def _tail_from_bytes(
         # from the records read here only: ``_transcript`` confirms it against the whole log
         # and the helper logs
         turn_ended_ts=_turn_end(parsed)[0] if readable else None,
-        request_run=requests.run(path.name) if readable else None,
+        request_run=run,
+        model_reply_ts=model_reply_ts if readable else None,
+        log_complete=log_complete,
     )
 
 
@@ -1448,6 +1503,131 @@ def _read_backward(
         if has_human_reply(records):
             break
     return b"".join(reversed(wholes)), False
+
+
+# The search for a worker brief in an older session's log (issue 1264): its own time for all
+# open Dispatches together, and how far back one log is read.
+BRIEF_SEARCH_S = 10.0
+BRIEF_SEARCH_CAP = 128 * 1024 * 1024
+
+
+def _search_brief(
+    path: Path, dispatch: str, started: datetime, out_of_time: Callable[[], bool]
+) -> str:
+    """Whether the brief of ``dispatch`` was put to this session at or after ``started``.
+
+    ``found``, ``absent``, ``cap`` or ``time``; the log is read backward in chunks and the read
+    stops at the first record older than ``started``. Raises ``OSError``.
+    """
+    needle = f"--dispatch-id {dispatch}"
+    raw = needle.encode()
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with open(path, "rb", opener=lambda p, _: os.open(p, flags)) as handle:
+        info = os.fstat(handle.fileno())
+        if not stat_codes.S_ISREG(info.st_mode):
+            raise OSError("not a regular file")
+        pos, used, carry = info.st_size, 0, b""
+        while pos > 0:
+            if used >= BRIEF_SEARCH_CAP:
+                return "cap"
+            if out_of_time():
+                return "time"
+            n = min(TRANSCRIPT_CHUNK, pos, BRIEF_SEARCH_CAP - used)
+            pos -= n
+            used += n
+            handle.seek(pos)
+            lines = (handle.read(n) + carry).split(b"\n")
+            carry = lines.pop(0) if pos else b""  # half a line unless byte 0 is here
+            for line in lines:
+                if raw in line and _is_brief(line, needle, started):
+                    return "found"
+            # the oldest record with a time ends the search when it is older
+            for line in lines:
+                record = _json_or_none(line.decode("utf-8", "replace"))
+                if isinstance(record, dict):
+                    at = parse_time(record.get("timestamp"))
+                    if at is not None:
+                        if at < started:
+                            return "absent"
+                        break
+    return "absent"
+
+
+def _is_brief(line: bytes, needle: str, started: datetime) -> bool:
+    """A prompt put to the session itself: not a helper's, a meta or a compaction record."""
+    record = _json_or_none(line.decode("utf-8", "replace"))
+    if not isinstance(record, dict) or record.get("type") != "user":
+        return False
+    if any(record.get(k) for k in ("isMeta", "isCompactSummary", "isSidechain")):
+        return False
+    content = _get(record, "message", "content")
+    at = parse_time(record.get("timestamp"))
+    return (
+        isinstance(content, str)
+        and needle in content
+        and at is not None
+        and at >= started
+    )
+
+
+def _brief_proofs(
+    orca_rows: list[OrcaObservation],
+    transcripts: tuple[TranscriptTail, ...],
+    tab_map: tuple[TabMapEntry, ...],
+    sources: list[SourceCoverage],
+    budget: Budget,
+    scope: ProjectScope,
+) -> tuple[tuple[str, str], ...]:
+    """The (Dispatch id, session id) pairs shown by the brief in the log (issue 1264).
+
+    Searched only for an open Dispatch whose pane names a session that started before it, the
+    one case the join by pane refuses for that reason. Read on every scan, never from the cache.
+    """
+    deadline = time.monotonic() + min(BRIEF_SEARCH_S, budget.left())
+
+    def out_of_time() -> bool:
+        return time.monotonic() >= deadline or budget.spent()
+
+    proofs: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for o in orca_rows:
+        started = o.dispatch_started
+        if (
+            o.dispatch in seen
+            or started is None
+            or o.dispatch_ended is not None
+            or o.dispatch_status not in ("pending", "dispatched")
+            or not o.pane_key
+        ):
+            continue
+        seen.add(o.dispatch)
+        name = o.pane_key.replace(":", "+")
+        for sid in sorted({e.session_id for e in tab_map if e.file_name == name}):
+            for tail in (t for t in transcripts if t.session_id == sid):
+                first = tail.first_record_ts if tail.tail_complete else tail.start_ts
+                folder = tail.launch_folder
+                if first is None or first.replace(microsecond=0) >= started:
+                    continue
+                if folder is not None and not scope.contains(folder):
+                    continue
+                try:
+                    found = _search_brief(tail.path, o.dispatch, started, out_of_time)
+                except OSError:
+                    found = "read"
+                if found == "found":
+                    proofs.append((o.dispatch, sid))
+                elif found != "absent":
+                    reason = {
+                        "cap": BRIEF_CAP_REASON,
+                        "time": TIME_BUDGET_REASON,
+                        "read": "log not readable",
+                    }[found]
+                    sources.append(
+                        SourceCoverage(
+                            BRIEF_SOURCE + o.dispatch, "unscanned", None, reason
+                        )
+                    )
+    return tuple(dict.fromkeys(proofs))
 
 
 def _entry_cap() -> Callable[[Iterable[os.DirEntry]], Iterator[os.DirEntry]]:
@@ -1578,25 +1758,40 @@ def _helper_request_runs(
     since: datetime,
     budget: Budget | None,
     read: bool = True,
-) -> tuple[tuple[RequestRun, ...], int, bool]:
-    """Request runs of the session's helper logs, the count not read, and listing failed.
+    saved: dict[str, RequestRun | None] | None = None,
+) -> tuple[tuple[RequestRun, ...], int, bool, datetime | None]:
+    """Request runs of the session's helper logs, the count not read, listing failed, and the
+    newest write time over every listed log, read or not (issue 1264).
 
     Of the logs modified at or after ``since`` the ``HELPER_RUN_LOGS`` newest are read (ties by
     file name), each at most its last ``HELPER_RUN_TAIL`` bytes, until the budget is spent.
     ``read`` False (the session log itself was not read) lists and counts them, opening none.
+    ``saved`` holds the run of each log read earlier, by its path below ``subagents/``; a log
+    in it is not opened and each log read here is added.
     """
+    saved = {} if saved is None else saved
     listed = _helper_run_logs(path, root, since)
     if listed is None:
-        return (), 0, True
+        return (), 0, True, None
+    newest = (
+        datetime.fromtimestamp(max(m for m, _ in listed), timezone.utc)
+        if listed
+        else None
+    )
     if not read:
-        return (), len(listed), False
+        return (), len(listed), False, newest
     ordered = sorted(listed, key=lambda item: (-item[0], item[1].name))
     runs: list[RequestRun] = []
     unread = max(0, len(ordered) - HELPER_RUN_LOGS)
-    for done, (_, log) in enumerate(ordered[:HELPER_RUN_LOGS]):
+    for _, log in ordered[:HELPER_RUN_LOGS]:
+        name = str(log.relative_to(path.parent / path.stem / "subagents"))
+        if name in saved:
+            if saved[name] is not None:
+                runs.append(saved[name])
+            continue
         if budget is not None and budget.spent():
-            unread += min(len(ordered), HELPER_RUN_LOGS) - done
-            break
+            unread += 1
+            continue
         try:
             with open(log, "rb", opener=_nofollow_opener) as handle:
                 info = os.fstat(handle.fileno())
@@ -1617,15 +1812,21 @@ def _helper_request_runs(
             record = _json_or_none(line) if line.strip() else None
             if isinstance(record, dict):
                 tracker.feed(record)
-        run = tracker.run(log.name)
+        run = saved[name] = tracker.run(log.name)
         if run is not None:
             runs.append(run)
-    return tuple(runs), unread, False
+    return tuple(runs), unread, False, newest
 
 
 def _transcript(
-    path: Path, root: Path | None, budget: Budget | None = None
+    path: Path,
+    root: Path | None,
+    budget: Budget | None = None,
+    note: dict | None = None,
 ) -> tuple[TranscriptTail, str | None]:
+    """``note`` receives ``failed`` (the end of turn could not be checked, so nothing may be
+    saved) and ``checked_end`` (the reply time a whole-log check started from)."""
+    note = {} if note is None else note
     epoch = datetime.fromtimestamp(0, timezone.utc)
 
     def unreadable(mtime: datetime, reason: str) -> tuple[TranscriptTail, str]:
@@ -1676,12 +1877,21 @@ def _transcript(
         return unreadable(mtime, "transcript not readable")
     data, complete, start_ts, size = result  # type: ignore[misc]
     tail = _tail_from_bytes(path, data, complete, mtime, start_ts)
+    if (
+        reason is not None
+    ):  # issue 1264: a read with an error is never "read completely"
+        tail = replace(tail, log_complete=False)
     if tail.turn_ended_ts is not None:
         helpers = _helper_logs(path, root)
         if helpers is None:
+            note["failed"] = True
             tail = replace(tail, turn_ended_ts=None)
         elif helpers or not complete:
+            note["checked_end"] = tail.turn_ended_ts
             ended = _turn_end_confirmed(path, size, tail.turn_ended_ts, helpers, budget)
+            if ended is _TURN_UNKNOWN:
+                note["failed"] = True
+                ended = None
             tail = replace(tail, turn_ended_ts=ended)
     return replace(tail, helper_ts=_helper_mtime(path, root)), reason
 
@@ -1856,7 +2066,9 @@ def _origin_repo(config: bytes) -> str | None:
     return f"{match[1]}/{match[2]}".lower() if match else None
 
 
-def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]:
+def _filter_blocks_status(
+    path: Path, fresh: Callable[[], float]
+) -> tuple[bool, str | None]:
     """(blocked, origin_repo): blocked is True when a git filter with a command is selected
     by a tracked path of ``path``; origin_repo comes from the same config bytes.
 
@@ -1865,20 +2077,22 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
     batched attribute read (at most ``ATTR_BATCH_PATHS`` paths and ``ATTR_BATCH_BYTES``
     bytes of paths per call, so each reply stays far below ``OUTPUT_LIMIT``); each runs
     with fsmonitor off (``_git``). The walk stops at the first batch that holds a selected
-    driver, and the whole attribute walk shares one ``timeout`` window. A driver defined
+    driver, each call asks ``fresh`` for its own timeout and the whole attribute walk
+    also shares one window. A driver defined
     only in a submodule's own config is not seen here; ``--ignore-submodules=all`` on the
     status call closes it. Raises ``GitCallFailed`` when any call fails, times out or its
     output cannot be parsed (an empty tracked path, or a reply without exactly one
     path, attribute and value per path of its batch).
     """
     # shortcut: a filter named only in a submodule's own config is not seen here; the status
-    # call's --ignore-submodules=all closes it. Upgrade if submodule state is ever reported.
-    config = _git(path, *CONFIG_LIST, timeout=timeout, binary=True)
+    # call's --ignore-submodules=all closes it. ``_dev_unsaved`` reads .dev on its own, after
+    # inspecting that config; upgrade if another submodule's state is ever reported.
+    config = _git(path, *CONFIG_LIST, timeout=fresh(), binary=True)
     drivers = _filter_drivers(config)
     origin = _origin_repo(config)
     if not drivers:
         return False, origin
-    tracked = _git(path, *LS_FILES, timeout=timeout, binary=True, limit=GIT_LARGE_LIMIT)
+    tracked = _git(path, *LS_FILES, timeout=fresh(), binary=True, limit=GIT_LARGE_LIMIT)
     if not tracked:
         return False, origin
     paths = tracked.split(b"\0")
@@ -1886,15 +2100,16 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
         paths.pop()
     if b"" in paths:
         raise GitCallFailed("unreadable tracked paths")
-    deadline = time.monotonic() + timeout
+    window = fresh()
+    deadline = time.monotonic() + window
     for batch in _attr_batches(paths):
         left = deadline - time.monotonic()
         if left <= 0:
-            raise GitCallFailed(f"timeout after {timeout:g} s")
+            raise GitCallFailed(f"timeout after {window:g} s")
         stdin = b"\0".join(batch) + b"\0"
-        attrs = _git(path, *CHECK_ATTR, timeout=left, stdin=stdin, binary=True).split(
-            b"\0"
-        )
+        attrs = _git(
+            path, *CHECK_ATTR, timeout=min(left, fresh()), stdin=stdin, binary=True
+        ).split(b"\0")
         if attrs and attrs[-1] == b"":
             attrs.pop()
         if len(attrs) != 3 * len(batch):  # path, attribute, value per path of the batch
@@ -1902,6 +2117,91 @@ def _filter_blocks_status(path: Path, timeout: float) -> tuple[bool, str | None]
         if any(value in drivers for value in attrs[2::3]):
             return True, origin
     return False, origin
+
+
+DEV_CONFIG_REASON = "the .dev configuration could run a program"
+_DEV_IN_GITMODULES = re.compile(r"^\s*path\s*=\s*\.dev\s*$", re.MULTILINE)
+
+
+def _dev_config_runs_programs(config: bytes) -> bool:
+    """True for a monitor, any filter, or an include (``--file`` does not follow those)."""
+    for entry in filter(None, config.split(b"\0")):
+        key, separator, value = entry.partition(b"\n")
+        if key == b"core.fsmonitor":
+            if not separator or value.strip().lower() != b"false":
+                return True
+        elif key.startswith((b"filter.", b"include.", b"includeif.")):
+            return True
+    return False
+
+
+def _dev_git_dir(dev: Path) -> Path | None:
+    """The git folder ``dev/.git`` names, read as text; None when ``dev`` is not fetched."""
+    dot_git = dev / ".git"
+    try:
+        if not os.path.lexists(dot_git):
+            return None
+        if dot_git.is_dir():
+            return dot_git
+        text = dot_git.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise GitCallFailed("unreadable .dev/.git") from exc
+    if not text.startswith("gitdir: "):
+        raise GitCallFailed("unreadable .dev/.git")
+    git_dir = dev / text.removeprefix("gitdir: ")
+    if not git_dir.is_dir() or os.path.lexists(git_dir / "commondir"):
+        raise GitCallFailed("unreadable .dev git folder")
+    return git_dir
+
+
+def _dev_unsaved(
+    path: Path, fresh: Callable[[], float]
+) -> tuple[bool, tuple[str, ...]]:
+    """(blocked, unsaved ".dev/..." paths) of a ``.dev`` submodule, which the status call of
+    ``path`` leaves out (--ignore-submodules=all).
+
+    Nothing that could start a program is read: a fetched .dev gets its configuration
+    inspected as text first, and only then the guarded status call, which enters no
+    submodule of its own. An unfetched .dev is plain files: every one is unsaved. Raises
+    ``GitCallFailed`` when something cannot be read, so the worktree is never called clean.
+    """
+    dev = path / ".dev"
+    try:
+        modules = path / ".gitmodules"
+        declared = modules.is_file() and bool(
+            _DEV_IN_GITMODULES.search(modules.read_text(encoding="utf-8"))
+        )
+        if not dev.is_dir() or (dev.is_symlink() and not declared):
+            return False, ()
+        if dev.is_symlink():
+            raise GitCallFailed(".dev is a link")
+        git_dir = _dev_git_dir(dev)
+        if git_dir is None:
+            if not declared:  # a plain folder: the status call of ``path`` lists it
+                return False, ()
+
+            def stop(error: OSError) -> None:
+                raise error
+
+            return False, tuple(
+                f".dev/{(Path(folder) / name).relative_to(dev).as_posix()}"
+                for folder, _, names in os.walk(dev, onerror=stop)
+                for name in names
+            )
+    except (OSError, UnicodeDecodeError) as exc:
+        raise GitCallFailed("unreadable .dev") from exc
+    for args in DEV_CONFIG_GIT:
+        if args[2] == "config.worktree" and not os.path.lexists(git_dir / args[2]):
+            continue
+        if _dev_config_runs_programs(
+            _git(git_dir, *args, timeout=fresh(), binary=True)
+        ):
+            return True, ()
+    # a filter from the user's own settings that a .dev file selects
+    if _filter_blocks_status(dev, fresh)[0]:
+        return True, ()
+    raw = _git(dev, *ALLOWED_GIT[0], timeout=fresh(), limit=GIT_LARGE_LIMIT)
+    return False, tuple(f".dev/{p}" for _, p in parse_status(raw).entries)
 
 
 def _attr_batches(paths: list[bytes]) -> Iterator[list[bytes]]:
@@ -2340,7 +2640,7 @@ def _progress_reason(reason: str | None) -> str:
     """The closed worktree ``reason`` word for the ``unscanned`` text of a failed read."""
     if reason == "worktree not readable":
         return "worktree-not-readable"
-    if reason == FILTER_REASON:
+    if reason in (FILTER_REASON, DEV_CONFIG_REASON):
         return "git-filter-blocked"
     return "unscanned-budget"
 
@@ -2356,23 +2656,36 @@ def _read_worktree(
     except OSError:
         state, row = _failed_worktree(path, packages, name, "worktree not readable")
         return state, (row, *package_rows)
-    timeout = budget.call_timeout()
-    if timeout is None:
-        reason = _unscanned(budget.budget_reason())
-        state, row = _failed_worktree(path, packages, name, reason)
-        return state, (row, *package_rows)
+    spent = False
+
+    def fresh() -> float:  # one timeout per git call
+        nonlocal spent
+        timeout = budget.call_timeout()
+        if timeout is None:
+            spent = True
+            raise GitCallFailed("timeout: time budget spent")
+        return timeout
+
     try:
-        blocked, origin_repo = _filter_blocks_status(path, timeout)
+        blocked, origin_repo = _filter_blocks_status(path, fresh)
         if blocked:
             state, row = _failed_worktree(path, packages, name, FILTER_REASON)
             return state, (row, *package_rows)
-        raw = _git(path, *ALLOWED_GIT[0], timeout=timeout, limit=GIT_LARGE_LIMIT)
+        raw = _git(path, *ALLOWED_GIT[0], timeout=fresh(), limit=GIT_LARGE_LIMIT)
+        blocked, dev_paths = _dev_unsaved(path, fresh)
+        if blocked:
+            state, row = _failed_worktree(path, packages, name, DEV_CONFIG_REASON)
+            return state, (row, *package_rows)
     except GitCallFailed as exc:
-        cut = str(exc).startswith("timeout") and budget.cut()
+        cut = spent or (str(exc).startswith("timeout") and budget.cut())
         reason = _unscanned(budget.budget_reason()) if cut else "worktree not readable"
         state, row = _failed_worktree(path, packages, name, reason)
         return state, (row, *package_rows)
-    state = _worktree_state(path, parse_status(raw), packages, origin_repo)
+    status = parse_status(raw)
+    if dev_paths:
+        entries = (*status.entries, *(("??", p) for p in dev_paths))
+        status = replace(status, entries=entries)
+    state = _worktree_state(path, status, packages, origin_repo)
     facts = read_progress_inputs(
         path, state.packages, state.changed_paths, state.branch, budget
     )
@@ -2399,17 +2712,8 @@ def _failed_worktree(
 # --- collect ----------------------------------------------------------------------------
 
 
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
-
-
 def _age(now: datetime, mtime: datetime) -> int:
     return max(0, int((now - mtime).total_seconds()))
-
-
-def _project_key(path: Path) -> str:
-    """Claude Code's project folder name: every non-alphanumeric character becomes ``-``."""
-    return re.sub(r"[^A-Za-z0-9]", "-", str(path))
 
 
 def _task_body(task: dict) -> str | None:
@@ -2594,6 +2898,7 @@ def _orca_reads(
     bound: frozenset[str] = frozenset(),
     from_ledger: bool = False,
     exempt: frozenset[str] = frozenset(),
+    cache: "cache_mod.Cache | None" = None,
 ) -> list[OrcaObservation]:
     """worker-list and task-list (ready and all) for every Run, then worker-show.
 
@@ -2690,7 +2995,8 @@ def _orca_reads(
             w for w in workers if (p := _list_row_path(w)) and scope.contains(p)
         ]
         pathless = [w for w in workers if _list_row_path(w) is None]
-        removed = [w for w in workers if not any(w is a for a in admitted)]
+        kept = {id(w) for w in admitted}
+        removed = [w for w in workers if id(w) not in kept]
         tied = bool(admitted)
         if ledger_run and not tied:
             if not listed:
@@ -2794,7 +3100,7 @@ def _orca_reads(
             )
         )
     budget.share_shows(runs, {run: _show_demand(w) for run, w, _, _ in fetched})
-    shows = _read_shows(fetched, budget, state)
+    shows = _read_shows(fetched, budget, state, cache)
     for run, workers, ready_tasks, tasks_by_id in fetched:
         rows.extend(
             _run_rows(
@@ -2886,6 +3192,89 @@ def _run_rows(
 
 ShowRead = tuple[object | None, SourceCoverage]
 
+# The ``worker-show`` fields ``parse_worker_show`` reads: nothing else of a reply is saved.
+_SHOW_FIELDS = (
+    ("dispatch", "id"),
+    ("dispatch", "assigneeHandle"),
+    ("dispatch", "assigneePaneKey"),
+    ("dispatch", "dispatchedAt"),
+    ("dispatch", "completedAt"),
+    ("dispatch", "status"),
+    ("dispatch", "taskId"),
+    ("dispatch", "retryOfDispatchId"),
+    ("projection", "liveness", "verdict"),
+    ("projection", "outcome"),
+    ("projection", "parent"),
+    ("projection", "resource", "terminalState"),
+    ("projection", "nextAction", "kind"),
+    ("observation", "agentWait"),
+    ("terminal", "agentWait"),
+    ("terminal", "worktreePath"),
+    ("worker", "worktreeId"),
+)
+
+
+def _saved_show(show: object) -> dict:
+    """The part of a ``worker-show`` reply that is kept; an absent field stays absent."""
+    small: dict = {}
+    for *parents, leaf in _SHOW_FIELDS:
+        block = _get(show, *parents)
+        if isinstance(block, dict) and leaf in block:
+            target = small
+            for key in parents:
+                target = target.setdefault(key, {})
+            target[leaf] = block[leaf]
+    return small
+
+
+def _live_terminals(budget: Budget) -> tuple[set[str], set[str]] | None:
+    """(handles, pane keys) of the live local terminals, or None when that is not proven."""
+    result = _call(budget, "terminal", "list", "--json", "--limit", "10000")
+    if result.kind != "ok":
+        return None
+    rows = _get(result.data, "terminals")
+    hosts = _get(result.data, "hostScope", "hostIds")
+    if (
+        not isinstance(rows, list)
+        or not isinstance(hosts, list)
+        or "local" not in hosts
+        or _get(result.data, "truncated") is not False
+        or _get(result.data, "totalCount") != len(rows)
+    ):
+        return None
+    handles: set[str] = set()
+    panes: set[str] = set()
+    for row in rows:
+        handle, tab, leaf = (_get(row, k) for k in ("handle", "tabId", "leafId"))
+        if not all(isinstance(v, str) and v for v in (handle, tab, leaf)):
+            return None
+        handles.add(handle)
+        panes.add(f"{tab}:{leaf}")
+    return handles, panes
+
+
+def _row_key(row: dict) -> str:
+    return hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+
+
+def _dead_terminal(row: dict, show: object, live: tuple[set[str], set[str]]) -> bool:
+    """True when neither the worker's terminal handle nor its pane is live."""
+    handle = row.get("terminal")
+    pane = _get(show, "dispatch", "assigneePaneKey")
+    assignee = _get(show, "dispatch", "assigneeHandle")
+    return (
+        row.get("host") == "local"
+        and isinstance(handle, str)
+        and bool(handle)
+        and isinstance(pane, str)
+        and bool(pane)
+        and handle not in live[0]
+        and (
+            assignee is None or (isinstance(assignee, str) and assignee not in live[0])
+        )
+        and pane not in live[1]
+    )
+
 
 def _show_call(
     dispatch: str, budget: Budget, state: _OrcaState, running: bool = False
@@ -2937,6 +3326,7 @@ def _read_shows(
     fetched: list[tuple[str, list[dict], list[dict], dict[str, dict]]],
     budget: Budget,
     state: _OrcaState,
+    cache: "cache_mod.Cache | None" = None,
 ) -> dict[tuple[str, str], ShowRead]:
     """Every ``worker-show`` of every Run, read by ``SHOW_THREADS`` threads.
 
@@ -2946,11 +3336,20 @@ def _read_shows(
     slot, so the rows come back in worker order. An outage seen by one show stops the
     shows that have not started; a call already running finishes. The shows of running
     workers start first, and only they start once the ``Budget`` reserve is reached.
+
+    With a ``cache``, a finished worker whose list row has not changed and whose terminal is
+    not live keeps its saved reading: no call, no allowance, whatever time is left.
     """
     done: dict[tuple[str, str], ShowRead] = {}
     todo: list[tuple[str, str]] = []
     running: set[tuple[str, str]] = set()
+    rows: dict[tuple[str, str], dict] = {}
+    live = None
+    if cache is not None and state.available and any(w for _, w, _, _ in fetched):
+        live = _live_terminals(budget)
     for run, workers, _, _ in fetched:
+        for w in workers:
+            rows.setdefault((run, str(w.get("dispatchId"))), w)
         running.update(
             (run, str(w.get("dispatchId"))) for w in workers if worker_running(w)
         )
@@ -2960,6 +3359,18 @@ def _read_shows(
                 done[(run, dispatch)] = (
                     None,
                     SourceCoverage(name, "unscanned", None, "orca unavailable"),
+                )
+                continue
+            row = rows[(run, dispatch)]
+            entry = None if live is None else cache.load("workers", dispatch)
+            if (
+                entry is not None
+                and entry.get("row") == _row_key(row)
+                and _dead_terminal(row, entry.get("show"), live)
+            ):
+                done[(run, dispatch)] = (
+                    entry["show"],
+                    SourceCoverage(name, "read", None, None),
                 )
             elif not budget.take_show(run):
                 done[(run, dispatch)] = (
@@ -2971,7 +3382,20 @@ def _read_shows(
     todo.sort(key=lambda key: key not in running)  # stable: rows keep their own order
 
     def show(key: tuple[str, str]) -> ShowRead:
-        return _show_call(key[1], budget, state, key in running)
+        read = _show_call(key[1], budget, state, key in running)
+        data = read[0]
+        if (
+            live is not None
+            and _get(data, "dispatch", "status") in ("completed", "failed")
+            and parse_time(_get(data, "dispatch", "completedAt")) is not None
+            and _dead_terminal(rows[key], data, live)
+        ):
+            cache.save(
+                "workers",
+                key[1],
+                {"row": _row_key(rows[key]), "show": _saved_show(data)},
+            )
+        return read
 
     if SHOW_THREADS > 1 and len(todo) > 1:
         with ThreadPoolExecutor(max_workers=SHOW_THREADS) as pool:
@@ -3083,6 +3507,7 @@ def collect(
     version = read_orca_version()
     state = _OrcaState()
     scope = ctx.scope if ctx.scope is not None else project_scope(root)
+    cache = cache_mod.open_cache(scope)
     orca_rows = _orca_reads(
         runs,
         budget,
@@ -3092,6 +3517,7 @@ def collect(
         bound=frozenset(ctx.bound_runs),
         from_ledger=ctx.run_source is not None,
         exempt=frozenset(ctx.reserve_exempt),
+        cache=cache,
     )
 
     ps_result: OrcaResult | None = None
@@ -3138,12 +3564,6 @@ def collect(
         )
     paths, path_rows = _worktree_paths(root.resolve(), ps_result, scope)
     sources.extend(path_rows)
-    worktrees = []
-    for path in paths:
-        worktree, rows = _read_worktree(path, budget)
-        worktrees.append(worktree)
-        sources.extend(rows)
-
     # An admitted worker's show answer may name a foreign folder; repair it now, because
     # a relative contract path is placed against it (the guard below stays as a backstop).
     orca_rows = [
@@ -3163,12 +3583,26 @@ def collect(
         dict.fromkeys((*paths, *_worker_folders(orca_rows, scope)))
     )
     transcripts = _read_transcripts(
-        transcript_paths, sources, budget, since=ctx.window_start
+        transcript_paths, sources, budget, since=ctx.window_start, cache=cache
     )
+    if cache is not None and not budget.spent():
+        cache.prune()
+    # The tab map and the brief search come before the worktree reads, so those cannot use up
+    # the time first (issue 1264).
     state_dir = Path(
         os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state")
     )
     tab_map, problem = _tab_map(state_dir, scope)
+    brief_proofs = _brief_proofs(
+        orca_rows, transcripts, tab_map, sources, budget, scope
+    )
+    # Logs are read before these: the questions are in the logs, and git status on every
+    # worktree can take most of the time budget. What is cut is reported unread.
+    worktrees = []
+    for path in paths:
+        worktree, rows = _read_worktree(path, budget)
+        worktrees.append(worktree)
+        sources.extend(rows)
     sources.append(
         SourceCoverage(
             "ccsession orca-tabs",
@@ -3214,6 +3648,7 @@ def collect(
         collected_start=started,
         collected_end=_utcnow(),
         trusted_runs=tuple(state.trusted_runs),
+        brief_proofs=brief_proofs,
     )
 
 
@@ -3524,13 +3959,88 @@ def _kept_outcome(
     return record, SourceCoverage(name, coverage, _age(now, record.mtime), None)
 
 
+def _log_signature(path: Path, root: Path) -> list | None:
+    """Sizes and times of a session log and of every helper log, or None when in doubt."""
+    session = path.parent / path.stem
+    folder = session / "subagents"
+    counted = _entry_cap()
+    helpers: list[list] = []
+
+    def scan(where: Path) -> list[str]:
+        """Add the logs of ``where``; return the names of its folders."""
+        folders = []
+        with os.scandir(where) as entries:
+            for e in counted(entries):
+                if e.is_dir(follow_symlinks=False):
+                    folders.append(e.name)
+                elif e.name.endswith(".jsonl"):
+                    st = e.stat(follow_symlinks=False)
+                    name = str((where / e.name).relative_to(folder))
+                    helpers.append([name, st.st_size, st.st_mtime_ns, st.st_ctime_ns])
+        return folders
+
+    try:
+        _check_inside(path, root)
+        main = os.stat(path)
+        workflows = folder / "workflows"
+        if session.is_symlink() or folder.is_symlink() or workflows.is_symlink():
+            return None
+        _check_inside(folder, root)
+        if folder.exists():
+            scan(folder)
+            if workflows.is_dir():
+                for name in scan(workflows):
+                    scan(workflows / name)
+    except (ReadFailed, OSError, ValueError):
+        return None
+    main_key = [main.st_size, main.st_mtime_ns, main.st_ino, main.st_ctime_ns]
+    return [main_key, sorted(helpers)]
+
+
+def _helpers_over_limit_only(
+    path: Path, root: Path, since: datetime, unread: int
+) -> bool:
+    listed = _helper_run_logs(path, root, since)
+    return listed is not None and unread == max(0, len(listed) - HELPER_RUN_LOGS)
+
+
+def _in_scope_or_no_asks(scope: ProjectScope, tail: TranscriptTail) -> bool:
+    """False for a log of another project that holds questions: its text is not kept."""
+    folder = tail.launch_folder
+    if not tail.asks or folder is None:
+        return True
+    return folder != UNUSABLE_CWD and scope.contains(folder)
+
+
+def _saved_log(
+    cache: "cache_mod.Cache", path: Path, signature: list
+) -> tuple[TranscriptTail, dict, datetime | None] | None:
+    """The saved reading of a log that has not changed: its result, helper runs and checked end."""
+    entry = cache.load("logs", str(path))
+    if entry is None or entry.get("signature") != signature:
+        return None
+    try:
+        tail = cache_mod.decode(entry["tail"])
+        runs = cache_mod.decode(entry["helpers"])
+        checked_end = cache_mod.decode(entry["checked_end"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not isinstance(tail, TranscriptTail) or not isinstance(runs, dict):
+        return None
+    return tail, runs, checked_end
+
+
 def _read_transcripts(
     paths: tuple[Path, ...],
     sources: list[SourceCoverage],
     budget: Budget | None = None,
     since: datetime | None = None,
+    cache: "cache_mod.Cache | None" = None,
 ) -> tuple[TranscriptTail, ...]:
-    """``since`` (the sweep's window start) turns on the helper log read of issue 1264."""
+    """``since`` (the sweep's window start) turns on the helper log read of issue 1264.
+
+    With a ``cache``, a log whose signature has not changed is not read again.
+    """
     home = Path.home()
     tails: dict[Path, TranscriptTail] = {}
     helpers_unread, helpers_unlisted = 0, False
@@ -3567,7 +4077,9 @@ def _read_transcripts(
         sources.append(SourceCoverage(name, f"{len(files)} files", None, None))
         for file_name in files:
             path = folder / file_name
-            if budget is not None and budget.spent():
+            signature = None if cache is None else _log_signature(path, folder)
+            hit = None if signature is None else _saved_log(cache, path, signature)
+            if hit is None and budget is not None and budget.spent():
                 # Issue 1142 (review of PR 1259): a 4 MiB window makes each read dear, so a spent
                 # time budget stops the reads. The skipped file is an unscanned source, never
                 # dropped silently, and it makes the ask scan incomplete (fails closed).
@@ -3580,20 +4092,73 @@ def _read_transcripts(
                     )
                 )
                 if since is not None:  # its helper logs are counted, never dropped
-                    _, unread, unlisted = _helper_request_runs(
+                    _, unread, unlisted, _ = _helper_request_runs(
                         path, folder, since, budget, read=False
                     )
                     helpers_unread += unread
                     helpers_unlisted = helpers_unlisted or unlisted
                 continue
-            tail, reason = _transcript(path, folder, budget)
+            note: dict = {}
+            if hit is None:
+                tail, reason = _transcript(path, folder, budget, note)
+                saved_runs: dict = {}
+                checked_end = note.get("checked_end")
+            else:
+                tail, saved_runs, checked_end = hit
+                reason = None
+                # the age rule of ``_turn_end_confirmed``, which time alone can change
+                if (
+                    checked_end is not None
+                    and (_utcnow() - checked_end).total_seconds() >= QUIET_AFTER_S
+                ):
+                    tail = replace(tail, turn_ended_ts=None)
+            saved_tail, known = tail, len(saved_runs)
+            unread, unlisted = 0, False
             if since is not None:
-                runs, unread, unlisted = _helper_request_runs(
-                    path, folder, since, budget, read=tail.readable
+                runs, unread, unlisted, newest = _helper_request_runs(
+                    path,
+                    folder,
+                    since,
+                    budget,
+                    read=tail.readable,
+                    saved=saved_runs,
                 )
-                tail = replace(tail, helper_request_runs=runs)
+                tail = replace(
+                    tail,
+                    helper_request_runs=runs,
+                    helper_newest_ts=newest,
+                    helpers_complete=not unlisted,
+                )
                 helpers_unread += unread
                 helpers_unlisted = helpers_unlisted or unlisted
+            # Over the count limit is the only expected "unread"; any other one saves nothing.
+            missed = unread > 0 and not (
+                since is not None
+                and _helpers_over_limit_only(path, folder, since, unread)
+            )
+            if (
+                signature is not None
+                and (hit is None or len(saved_runs) != known)
+                and reason is None
+                and not note.get("failed")
+                and not unlisted
+                and not (tail.readable and missed)
+                and _in_scope_or_no_asks(cache.scope, tail)
+                and _log_signature(path, folder) == signature
+            ):
+                try:
+                    cache.save(
+                        "logs",
+                        str(path),
+                        {
+                            "signature": signature,
+                            "tail": cache_mod.encode(saved_tail),
+                            "helpers": cache_mod.encode(saved_runs),
+                            "checked_end": cache_mod.encode(checked_end),
+                        },
+                    )
+                except (TypeError, RecursionError):
+                    pass
             tails[path] = tail
             if reason is not None:  # only a problem gets its own row
                 sources.append(

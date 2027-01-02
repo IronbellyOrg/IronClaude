@@ -1,6 +1,6 @@
 # codegraph Integration (Design Note)
 
-This note explains how IronClaude installs, registers and uses codegraph (since 5.0.0), and how the same install run retires the old Serena and codebase-memory-mcp registrations. It is for maintainers who change the installer, the hook or the codegraph rules for commands, skills and agents. It was written for 5.0.0 and re-read at tag v6.0.0, which added the retire step for commands, skills and agents (step 10). It was checked again against `master` at commit `51f0c9a1`, which is past tag `v6.1.0`. The installer files it cites (`install_codegraph.py`, `install_mcp.py`, `install_retired_mcp.py`, `doctor.py`) and the hook script are unchanged since v6.0.0, so those line numbers still hold. In `main.py` the only changes are new commands added after the lines cited here. `CHANGELOG.md` entries are named by their heading under `[5.0.0]`, because that file's line numbers moved.
+This note explains how IronClaude installs, registers and uses codegraph (since 5.0.0), and how the same install run retires the old Serena and codebase-memory-mcp registrations. It is for maintainers who change the installer, the hook or the codegraph rules for commands, skills and agents. It was written for 5.0.0 and re-read at tag v6.0.0, which added the retire step for commands, skills and agents (step 10). It was checked again against `master` at commit `51f0c9a1`, which is past tag `v6.1.0`. Some of the installer files it cites have changed since then, so treat a line number as a pointer and check it against the file. `CHANGELOG.md` entries are named by their heading under `[5.0.0]`, because that file's line numbers moved.
 
 For the user-facing view, see [codegraph user guide](../user-guide/codegraph.md) and [MCP installation: default setup](../user-guide/mcp-installation.md#default-setup-codegraph).
 
@@ -52,7 +52,7 @@ For the user-facing view, see [codegraph user guide](../user-guide/codegraph.md)
 - **User scope only.** Any other scope is refused (`install_mcp.py:926-927`).
 - **Prerequisite.** `claude --version` must succeed before discovery or download starts (`install_mcp.py:937-947`).
 - **Read path.** The current entry is read from the top-level `mcpServers.codegraph` of `$CLAUDE_CONFIG_DIR/.claude.json`, or `~/.claude.json` when the variable is unset; an empty variable, a parse error or a duplicate JSON key means "unknown" and no change is attempted (`install_mcp.py:709-757,954-960`).
-- **Write path.** Writes go only through `claude mcp add-json codegraph <json> --scope user` and `claude mcp remove codegraph --scope user`, with output discarded. `add-json` and the `remove` used when restoring a previous entry are each bounded to 60 s (`install_mcp.py:893-902,914`). The `remove` that replaces an owned stale entry goes through `_remove_exact_user_entry`, which uses its default 10 s per call (`install_mcp.py:809-814,985`).
+- **Write path.** Writes go only through `claude mcp add-json codegraph <json> --scope user` and `claude mcp remove codegraph --scope user`, with output discarded. `add-json` and the `remove` used when restoring a previous entry are each bounded to 60 s (`install_mcp.py:893-902,914`). The `remove` that replaces an owned stale entry goes through `remove_exact_user_entry`, which uses its default 10 s per call (`install_mcp.py:809-814,985`).
 - **Exact entry.** `type: stdio`, the absolute launcher path, `args: ["serve", "--mcp"]`, `alwaysLoad: true`, and env `CODEGRAPH_TELEMETRY=0`, `CODEGRAPH_NO_UPDATE_CHECK=1`, `CODEGRAPH_MCP_TOOLS=node,search,callers,callees,impact,files,status` (`install_codegraph.py:35`; `install_mcp.py:862-874`).
 - **Owned versus user-managed.** An entry that holds only fields IronClaude writes is "owned" and is replaced when it differs; anything else is "user" and is kept if its command runs, or reported as a failure if it does not, with the removal command to run (`install_mcp.py:877-890,967-999`). A failed add or verification restores the previous entry when possible (`install_mcp.py:905-919,1000-1020`).
 - **No live check.** Success means the entry was read back equal to the expected one; no indexing or MCP handshake is performed, and the message asks the user to restart Claude sessions (`install_mcp.py:962-966`).
@@ -96,11 +96,11 @@ For the user-facing view, see [codegraph user guide](../user-guide/codegraph.md)
 
 ## Retire step: Serena and codebase-memory-mcp
 
-The retire step removes old MCP registrations IronClaude can prove it wrote (`install_retired_mcp.py:1-10`).
+The retire step removes old MCP registrations of known shapes (`install_retired_mcp.py:1-10`).
 
 - **Scope and bounds.** Only top-level user-scope entries are read and removed, with `claude mcp remove <name> --scope user`; 10 s per `claude` call and 15 s for the whole step (`install_retired_mcp.py:34-35,393-395`; `install_mcp.py:809-851`). Each entry is re-read and re-matched right before removal and checked again after; nothing is retried (`install_mcp.py:816-823`).
 - **Exit code.** No outcome changes the install exit code; the caller wraps the step in `try/except` (`main.py:257-269`; `install_retired_mcp.py:391`).
-- **Tier R (provable shapes).** Three Serena argv rows that only IronClaude or its pre-fork ancestor wrote are always removed (`install_retired_mcp.py:54-89,190-192`). A codebase-memory-mcp entry counts when its command is an absolute path named `codebase-memory-mcp`, with stdio, no args and no `env` or `headers` (`install_retired_mcp.py:151-175`).
+- **Tier R (known shapes).** Three Serena argv rows that only IronClaude or its pre-fork ancestor wrote are always removed (`install_retired_mcp.py:54-89,190-192`). A codebase-memory-mcp entry is removed by shape alone, also when a person added it by hand: an absolute path named `codebase-memory-mcp`, stdio (or no type), no args and no `env` or `headers`. It is kept when that path is `~/.local/bin/codebase-memory-mcp`, the binary exists and codegraph is not ready, or when the path ends in `/.local/bin/codebase-memory-mcp` under another home folder (`install_retired_mcp.py:151-175`).
 - **Tier K (kept).** Any other plain Serena launcher, including the current-pin `serena-agent==1.7.0` registration, is kept with the removal command printed, until codegraph is ready (`install_retired_mcp.py:91-95,193-195`; `CHANGELOG.md`, `[5.0.0]`, "Added (retire step)"). Entries with non-empty `env` or `headers` are kept as customised (`install_retired_mcp.py:147-148,188-189`).
 - **When codegraph is ready.** Removal widens to any plain Serena launcher, every renamed launcher except `serena-local`, and the kind-B codebase-memory registration whose binary still exists; the binary and its companions stay (`install_retired_mcp.py:27-30,163-171,259-290`).
 - **Receipt and marker files.** `~/.local/bin/.superclaude-codebase-memory.json` and `~/.local/bin/.superclaude-codebase-memory.pending` are deleted only once the codebase-memory-mcp binary is gone, and only when each is a private regular file the user owns in a directory that is not a symlink and not group- or world-writable (`install_retired_mcp.py:31-32,206-248,343-382`).
@@ -116,13 +116,13 @@ The code shows where the pin lives and what checks it. This is not a documented 
 |---|---|
 | `src/superclaude/cli/install_codegraph.py:26-33` | `VERSION`, `TAG` and the four SHA-256 digests |
 | `src/superclaude/cli/install_codegraph.py:34-35` | `MCP_TOOLS`, chosen by the schema-cost check in `.dev/codegraph-migration/evidence/P2-mcp-tools-schema.md` |
-| `src/superclaude/core/CODEGRAPH.md:34` (and the byte-identical `plugins/superclaude/core/CODEGRAPH.md`) | `Pinned codegraph version: 1.6.2` |
+| `src/superclaude/core/CODEGRAPH.md:34` | `Pinned codegraph version: 1.6.2` |
 | `src/superclaude/commands/graph.md:55`, `src/superclaude/skills/sc-graph-protocol/SKILL.md:50-51,133-134`, `src/superclaude/skills/sc-impact-protocol/SKILL.md:128-129` | Text and examples that name 1.6.2 behaviour |
 
 Tests that pin it:
 
 - `tests/cli/test_install_codegraph.py:126-141` checks that the digest table equals the release checksums saved in `.dev/codegraph-migration/evidence/P2-release-SHA256SUMS.txt`, that `TAG` is `v` plus `VERSION`, and that `MCP_TOOLS` matches the evidence file and leaves out `explore`.
-- `tests/core/test_codegraph_guide.py:76-85` checks that the guide's pin line equals `VERSION`; `tests/core/test_codegraph_guide.py:133` checks that the plugin copy is byte-identical.
+- `tests/core/test_codegraph_guide.py:76-85` checks that the guide's pin line equals `VERSION`.
 - Test fixtures hard-code `1.6.2` (`tests/cli/test_install_codegraph.py:38,45,96`; `tests/unit/test_cli_doctor.py:241,287`; `tests/cli/test_update_command.py:506`).
 
 UNVERIFIED: how to fetch and save a new release's checksum file, how to rerun the schema-cost check, and whether the `1.6.2` behaviour notes in `/sc:graph` and its skill still hold for a newer codegraph. No script or document in the repository describes these steps.

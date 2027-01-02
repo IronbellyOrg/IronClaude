@@ -27,11 +27,20 @@ import sys
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from click.testing import CliRunner
 
-from superclaude.cli.issue_watch import audit, cli, cycle, github, launch, record
+from superclaude.cli.issue_watch import (
+    audit,
+    cli,
+    cycle,
+    github,
+    launch,
+    notice,
+    record,
+)
 from superclaude.cli.issue_watch import runner as runner_mod
 from superclaude.cli.issue_watch.cli import issue_watch_group
 from superclaude.cli.issue_watch.predicates import ORCA_ID_PATTERN
@@ -41,6 +50,8 @@ from superclaude.cli.main import main
 from .conftest import (
     CYCLE_NOW,
     FIXED_NOW,
+    OWN_LOGIN,
+    T_APPROVED,
     FailingStore,
     FakeClock,
     FakeRunner,
@@ -105,6 +116,11 @@ def runner_calls(tmp_path, monkeypatch) -> list[tuple[str, ...]]:
 def config(tmp_path) -> cycle.Config:
     """A valid enabled config whose paths are all inside ``tmp_path``."""
     return make_config(tmp_path)
+
+
+def _clock_only_deps() -> SimpleNamespace:
+    """Stand-in deps for a faked cycle: ``once`` reads only the clock, for its deadline."""
+    return SimpleNamespace(clock=FakeClock(FIXED_NOW))
 
 
 def write_config(path: Path, config: cycle.Config, **over: object) -> Path:
@@ -833,13 +849,13 @@ def test_once_exits_with_the_exit_code_of_the_cycle(
     """AC-17, FR-026: once exits with the code the cycle returns (section 4)."""
     seen: list[tuple[object, bool]] = []
     built: list[cycle.Config] = []
-    sentinel = object()
+    sentinel = _clock_only_deps()
 
     def fake_build(cfg):
         built.append(cfg)
         return sentinel
 
-    def fake_cycle(deps, dry_run):
+    def fake_cycle(deps, dry_run, deadline=None):
         seen.append((deps, dry_run))
         return cycle.CycleResult(exit_code=code, reason=reason, cycle_id="0" * 32)
 
@@ -857,7 +873,7 @@ def test_once_dry_run_passes_the_flag_and_prints_probe_and_would_launch(
 ):
     seen: list[bool] = []
 
-    def fake_cycle(deps, dry_run):
+    def fake_cycle(deps, dry_run, deadline=None):
         seen.append(dry_run)
         return cycle.CycleResult(
             exit_code=0,
@@ -867,7 +883,7 @@ def test_once_dry_run_passes_the_flag_and_prints_probe_and_would_launch(
             probe="skipped",
         )
 
-    monkeypatch.setattr(cli, "build_deps", lambda cfg: object())
+    monkeypatch.setattr(cli, "build_deps", lambda cfg: _clock_only_deps())
     monkeypatch.setattr(cycle, "run_cycle", fake_cycle)
     result = run("once", "--dry-run", "--config", str(config_file))
     assert result.exit_code == 0
@@ -880,11 +896,11 @@ def test_once_dry_run_passes_the_flag_and_prints_probe_and_would_launch(
 def test_once_without_dry_run_prints_no_probe_or_would_launch_line(
     config_file, monkeypatch
 ):
-    monkeypatch.setattr(cli, "build_deps", lambda cfg: object())
+    monkeypatch.setattr(cli, "build_deps", lambda cfg: _clock_only_deps())
     monkeypatch.setattr(
         cycle,
         "run_cycle",
-        lambda deps, dry_run: cycle.CycleResult(
+        lambda deps, dry_run, deadline=None: cycle.CycleResult(
             exit_code=0,
             reason="launched",
             cycle_id="0" * 32,
@@ -900,11 +916,11 @@ def test_once_without_dry_run_prints_no_probe_or_would_launch_line(
 
 
 def _fake_result(monkeypatch, **fields):
-    monkeypatch.setattr(cli, "build_deps", lambda cfg: object())
+    monkeypatch.setattr(cli, "build_deps", lambda cfg: _clock_only_deps())
     monkeypatch.setattr(
         cycle,
         "run_cycle",
-        lambda deps, dry_run: cycle.CycleResult(
+        lambda deps, dry_run, deadline=None: cycle.CycleResult(
             exit_code=fields.pop("exit_code", 0),
             reason=fields.pop("reason", "launched"),
             cycle_id="0" * 32,
@@ -1116,7 +1132,9 @@ def test_once_exits_2_on_an_unsupported_platform_and_runs_nothing__design_4_1(
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(cli, "build_deps", lambda cfg: calls.append("build_deps"))
     monkeypatch.setattr(
-        cycle, "run_cycle", lambda deps, dry_run: calls.append("run_cycle")
+        cycle,
+        "run_cycle",
+        lambda deps, dry_run, deadline=None: calls.append("run_cycle"),
     )
     result = run_readonly(tmp_path, "once", *extra, "--config", str(config_file))
     assert result.exit_code == 2
@@ -1178,6 +1196,193 @@ def test_once_prints_exit_6_when_the_final_save_fails(
     )
     assert audit_lines(tmp_state.state_dir) == []
     assert tmp_state.load().last_completed_cycle_at is None
+
+
+# -- once: the notice step after the cycle (issue 775) ----------------------------
+
+_SECRET_775 = "text that must never reach the output"  # pragma: allowlist secret
+
+
+def _once_with_cancelled(monkeypatch, config_file, *args, advance=0.0, step=None, **f):
+    """``once`` over a faked cycle that reports one cancelled approval.
+
+    The faked cycle moves the clock on by ``advance`` seconds and writes nothing
+    to the error stream. Returns the result, the keyword sets the faked step got
+    and the stand-in deps.
+    """
+    clock = FakeClock(FIXED_NOW)
+    deps = SimpleNamespace(
+        clock=clock, host="test-host", store=object(), audit=object(), runner=object()
+    )
+    calls: list[dict] = []
+
+    def fake_cycle(got, dry_run, deadline=None):
+        clock.advance(advance)
+        return cycle.CycleResult(
+            exit_code=f.get("exit_code", 0),
+            reason=f.get("reason", "cycle_complete"),
+            cycle_id="0" * 32,
+            attempted_issue=f.get("attempted_issue"),
+            cancelled_approvals=f.get("cancelled", ((9, 4242),)),
+            own_login=OWN_LOGIN,
+        )
+
+    def fake_step(**kwargs):
+        calls.append(kwargs)
+        if step is not None:
+            step(kwargs)
+
+    monkeypatch.setattr(cli, "build_deps", lambda cfg: deps)
+    monkeypatch.setattr(cycle, "run_cycle", fake_cycle)
+    monkeypatch.setattr(notice, "send_due", fake_step)
+    return run("once", *args, "--config", str(config_file)), calls, deps
+
+
+def test_once_dry_run_never_calls_the_notice_step__i775(config_file, monkeypatch):
+    result, calls, _ = _once_with_cancelled(monkeypatch, config_file, "--dry-run")
+    assert calls == []
+    assert (result.exit_code, result.stdout) == (0, "cycle: cycle_complete\nexit: 0\n")
+    assert result.stderr == ""
+
+
+def test_once_calls_the_notice_step_once_and_prints_the_same_output__i775(
+    config, config_file, monkeypatch
+):
+    result, calls, deps = _once_with_cancelled(monkeypatch, config_file)
+    assert (result.exit_code, result.stdout) == (0, "cycle: cycle_complete\nexit: 0\n")
+    assert result.stderr == ""
+    (call,) = calls
+    timeout_for = call.pop("timeout_for")
+    assert call == {
+        "cancelled": ((9, 4242),),
+        "own_login": OWN_LOGIN,
+        "cycle_id": "0" * 32,
+        "host": "test-host",
+        "repo": config.repo,
+        "state_dir": config.state_dir,
+        "store": deps.store,
+        "log": deps.audit,
+        "runner": deps.runner,
+        "clock": deps.clock,
+    }
+    assert timeout_for() == cycle.GH_TIMEOUT_S
+    # a cycle with no cancelled approval never reaches the step
+    _, calls, _ = _once_with_cancelled(monkeypatch, config_file, cancelled=())
+    assert calls == []
+
+
+def test_once_with_a_nonzero_cycle_still_calls_the_step_and_keeps_the_code__i775(
+    config_file, monkeypatch
+):
+    result, calls, _ = _once_with_cancelled(
+        monkeypatch,
+        config_file,
+        exit_code=7,
+        reason="launch_unknown",
+        attempted_issue=12,
+    )
+    assert len(calls) == 1
+    assert result.exit_code == 7
+    assert result.stdout == "cycle: launch_unknown\nexit: 7\nattempted: 12\n"
+    assert result.stderr == ""
+
+
+def test_a_raising_notice_step_changes_neither_stdout_nor_the_exit_code__i775(
+    config_file, monkeypatch
+):
+    def boom(kwargs):
+        raise RuntimeError(_SECRET_775)
+
+    fields = {"exit_code": 7, "reason": "launch_unknown", "attempted_issue": 12}
+    quiet, _, _ = _once_with_cancelled(monkeypatch, config_file, cancelled=(), **fields)
+    result, calls, _ = _once_with_cancelled(
+        monkeypatch, config_file, step=boom, **fields
+    )
+    assert len(calls) == 1
+    assert (result.exit_code, result.stdout) == (quiet.exit_code, quiet.stdout)
+    assert quiet.stderr == ""
+    assert result.stderr == "issue-watch: notice_failed: RuntimeError\n"
+    assert _SECRET_775 not in result.output
+    assert "cycle_crashed" not in result.output
+    assert fallback_lines(result.output) == []
+
+
+@pytest.mark.parametrize(
+    ("advance", "expected"), [(0, 20.0), (230, 10.0), (236, None), (240, None)]
+)
+def test_the_notice_step_gets_what_is_left_of_the_one_240_s_limit__i775(
+    config_file, monkeypatch, advance, expected
+):
+    """The limit starts before the cycle: a limit started after it would give 20 s."""
+    got: list[float | None] = []
+    _once_with_cancelled(
+        monkeypatch,
+        config_file,
+        advance=advance,
+        step=lambda kwargs: got.append(kwargs["timeout_for"]()),
+    )
+    assert got == [expected]
+
+
+def _approval_cancelled_world(gh_world):
+    """Issue 9, approved, then commented on by another login; the step is served."""
+    world = gh_world()
+    world.issue(
+        9,
+        edits={
+            "comments": [
+                {
+                    "id": 5,
+                    "author": "other-user",
+                    "created_at": T_APPROVED + timedelta(minutes=5),
+                    "edited_at": None,
+                }
+            ]
+        },
+    )
+    return world.serve_notice(9, int(T_APPROVED.timestamp()))
+
+
+def test_three_real_runs_post_one_notice_and_keep_one_note_row__i775(
+    tmp_path, tmp_state, gh_world, monkeypatch
+):
+    world = _approval_cancelled_world(gh_world)
+    event_id = int(T_APPROVED.timestamp())
+    path = write_config(tmp_path / "on.json", world.config)
+    monkeypatch.setattr(cli, "build_deps", lambda cfg: world.deps(tmp_path, tmp_state))
+    for _ in range(3):
+        result = run("once", "--config", str(path))
+        assert (result.exit_code, result.stdout) == (
+            0,
+            "cycle: cycle_complete\nexit: 0\n",
+        )
+        assert result.stderr == ""
+        world.clock.advance(300)
+    posts = [argv for argv in world.gh_argvs if "POST" in argv]
+    assert posts == [tuple(notice.argv_post(9, event_id, repo=world.config.repo))]
+    rows = json.loads((tmp_state.state_dir / notice.CANCELLED_FILE).read_text("utf-8"))
+    assert list(rows) == ["9"] and rows["9"]["approval_event_id"] == event_id
+    assert rows["9"]["noted_at"] != rows["9"]["last_seen"]
+    lines = audit_lines(tmp_state.state_dir)
+    decisions = [ln["reason"] for ln in lines if ln["kind"] == "decision"]
+    assert decisions == ["edited_after_approval"] * 3
+    assert [ln["exit"] for ln in lines if ln["kind"] == "cycle"] == [0, 0, 0]
+    sent = [ln for ln in lines if ln["reason"] == "notice_sent"]
+    assert [(ln["kind"], ln["issue"]) for ln in sent] == [("warning", 9)]
+
+
+def test_a_real_dry_run_posts_reads_and_notes_nothing__i775(
+    tmp_path, tmp_state, gh_world, monkeypatch
+):
+    world = _approval_cancelled_world(gh_world)
+    path = write_config(tmp_path / "on.json", world.config)
+    monkeypatch.setattr(cli, "build_deps", lambda cfg: world.deps(tmp_path, tmp_state))
+    result = run("once", "--dry-run", "--config", str(path))
+    assert result.exit_code == 0
+    marker = notice.marker(int(T_APPROVED.timestamp()))
+    assert not any("POST" in argv for argv in world.gh_argvs)
+    assert not any(marker in part for argv in world.gh_argvs for part in argv)
+    assert not (tmp_state.state_dir / notice.CANCELLED_FILE).exists()
 
 
 # ==============================================================================
@@ -1258,6 +1463,7 @@ def test_status_json_has_exactly_the_design_fields(
         "counts",
         "day_cap_used",
         "stale",
+        "blocked",
         "retry",
         "cycle_streak",
         "approver_roles_warning",
@@ -1285,6 +1491,7 @@ def test_status_json_has_exactly_the_design_fields(
                 "updated_at": "2026-11-06T12:00:00Z",
             },
         ],
+        "blocked": [],
         "retry": [
             {
                 "issue": 5,
@@ -1326,6 +1533,41 @@ def test_status_json_has_exactly_the_design_fields(
     assert runner_calls == []
 
 
+def test_status_lists_a_blocked_entry_and_how_to_clear_it__i999(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    """Issue 999: the list, the count, the warning; ``reset --help`` says the same."""
+    started = NOW - timedelta(hours=3)
+    seed_store(
+        config,
+        entries=(
+            entry(
+                9,
+                "abandoned",
+                NOW - timedelta(hours=1),
+                last_reason="blocked",
+                launches=1,
+                consumed_at=started,
+                pending_at=started,
+            ),
+        ),
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    args = ("--config", str(config_file))
+    report = json.loads(run_readonly(tmp_path, "status", "--json", *args).output)
+    assert report["blocked"] == [{"issue": 9, "updated_at": "2026-11-07T12:00:00Z"}]
+    assert report["counts"] == {"abandoned": 1}
+    text = run_readonly(tmp_path, "status", *args).output
+    assert (
+        "blocked: 1\n"
+        "  issue 9: marked blocked 2026-11-07T12:00:00Z; the cause is not proven."
+        " Confirm that no claim session runs, then reset 9 --forfeit-guarantee\n"
+    ) in text
+    helped = " ".join(run("reset", "--help").output.split())
+    assert "the cause is not proven: confirm that no claim session runs" in helped
+    assert "Resetting a blocked entry gives its start back." in helped
+
+
 def test_status_text_lists_stale_entries_and_the_retry_commands(
     tmp_path, config, config_file, fixed_clock, monkeypatch
 ):
@@ -1347,6 +1589,7 @@ def test_status_text_lists_stale_entries_and_the_retry_commands(
         "stale: 2\n"
         "  issue 5 unknown launch_unknown updated 2026-11-06T12:00:00Z\n"
         "  issue 6 abandoned pending_orphan updated 2026-11-06T12:00:00Z\n"
+        "blocked: 0\n"
         "retry: 2\n"
         f"  issue 5: run from {_CWD}\n"
         "    retry not_possible (retry_id_unusable)\n"
@@ -2495,6 +2738,8 @@ def assert_lock_free(config: cycle.Config) -> None:
 def reset_env(config, config_file, fixed_clock, monkeypatch, runner_calls):
     """A fixed clock and host; ``reset`` may never run a cycle, Orca or a process."""
     monkeypatch.setattr(cli.socket, "gethostname", lambda: HOST)
+    # reset --rate-limit removes the sweep's wait file under ~: never the real home
+    monkeypatch.setenv("HOME", str(config.state_dir.parent / "home"))
 
     def never(*args, **kwargs):
         raise AssertionError("reset must never launch")
@@ -3128,6 +3373,44 @@ def test_a_refusal_in_an_unwritable_state_directory_falls_back_to_stderr(
     assert not (reset_env.state_dir / "audit.jsonl").exists()
 
 
+def test_reset_rate_limit_removes_the_sweep_wait_so_the_next_sweep_lists(
+    reset_env, config_file, tmp_path, monkeypatch
+) -> None:
+    from superclaude.cli.issue_watch import defaults, dispatch, generate, repos
+
+    base = generate.Base(tmp_path / "cfg", tmp_path / "base", tmp_path / "wt")
+    wait = dispatch.rate_wait_path(base.state_dir)
+    wait.parent.mkdir(parents=True)
+    wait.write_text('{"next_permitted_at": "2999-01-01T00:00:00Z"}', encoding="utf-8")
+    listed: list[int] = []
+
+    def fake_list(*args):
+        listed.append(1)
+        return repos.RepoList((), ())
+
+    monkeypatch.setattr(dispatch, "list_repos", fake_list)
+
+    def sweep():
+        return dispatch.run_sweep(
+            object(),
+            orca="/usr/bin/orca",
+            superclaude="/usr/bin/superclaude",
+            defaults=defaults.load_defaults(base.config_dir),
+            base=base,
+            deps_factory=lambda config: None,
+        )
+
+    assert sweep().waiting_until is not None and listed == []
+    seed_reset_store(reset_env, abandoned9())
+    flags = ("--state-dir", str(base.state_dir))
+    assert reset(config_file, *ISSUE_FLAGS, *flags).exit_code == 0
+    assert wait.exists()  # resetting one issue leaves the account wait alone
+    assert reset(config_file, *RATE_FLAGS, *flags).exit_code == 0
+    assert not wait.exists()
+    assert sweep().waiting_until is None and listed == [1]
+    assert reset(config_file, *RATE_FLAGS, *flags).exit_code == 0  # nothing to remove
+
+
 # ==============================================================================
 # run-all (plan Task 25)
 # ==============================================================================
@@ -3423,3 +3706,17 @@ def test_run_all_reports_a_sweep_error_before_a_refused_config(run_all) -> None:
     )
     assert res.exit_code == 1
     assert res.output.strip().endswith("sweep: error list_failed")
+
+
+def test_only_the_launcher_runner_gets_the_long_stderr_limit(config) -> None:
+    deps = _REAL_BUILD_DEPS(config)
+    assert deps.runner._stderr_cap == runner_mod.STDERR_CAP_BYTES
+    assert deps.launcher._runner._stderr_cap == runner_mod.LAUNCH_STDERR_CAP_BYTES
+
+
+def test_reset_rate_limit_drops_the_guessed_wait_note(tmp_path) -> None:
+    store = record.init_state(tmp_path / "state", CYCLE_NOW)
+    record.mark_guessed_wait(store.state_dir, CYCLE_NOW)
+    with store.lock():
+        assert cli._reset_locked(store, None, CYCLE_NOW, tmp_path / "wait.json")[1] == 0
+    assert not (store.state_dir / record.GUESSED_WAIT_FILE).exists()

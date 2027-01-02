@@ -1199,6 +1199,7 @@ _DOMAIN_VIOLATIONS = [
     {"plan_tier": 0, "plan_reason": ""},
     {"plan_tier": 0, "plan_reason": "probe_failed"},
     {"hook": "wave8a", "entering": "clean", "plan_tier": None, "plan_reason": ""},
+    {"plan_tier": None, "plan_reason": ["probe_failed"]},
 ]
 
 
@@ -2523,7 +2524,16 @@ def test_triad_decision_of_neither_shape_raises_attribute_error():
 # ---------------------------------------------------------------------------
 
 _ALLOWED_STDLIB = {"base64", "re", "dataclasses", "typing", "tomllib"}
-_ALLOWED_INTERNAL = {"models": {"MonitorState"}, "fsm": {"run_validation_gates"}}
+_ALLOWED_INTERNAL = {
+    "models": {
+        "MonitorState",
+        "BRANCH_AMBIGUOUS",
+        "BRANCH_LANDED",
+        "BRANCH_NOT_LANDED",
+    },
+    "fsm": {"run_validation_gates"},
+    "lock_references": {"local_references"},
+}
 
 
 def test_conflicts_imports_only_allowed_modules():
@@ -2788,3 +2798,242 @@ def test_lock_trust_on_python_3_10_fails_closed():
     assert c.lock_trust_findings(_CLEAN_PYPROJECT) == [c.LOCK_TRUST_UNREADABLE]
     trigger = _CLEAN_PYPROJECT + 'backend-path = ["."]\n'
     assert c.lock_trust_findings(trigger) == [c.LOCK_TRUST_UNREADABLE]
+
+
+# --- issue 1774, C-0705: local projects, folders and indexes ------------------
+
+
+@_needs_tomllib
+@pytest.mark.parametrize(
+    "extra, finding",
+    [
+        ('[tool.uv.workspace]\nmembers = ["m"]\n', "tool.uv.workspace"),
+        (
+            "[tool.uv.sources]\nlib = { workspace = true }\n",
+            "tool.uv.sources.lib (workspace)",
+        ),
+        (
+            '[tool.uv.sources]\nlib = { git = "file:///x" }\n',
+            "tool.uv.sources.lib (local reference)",
+        ),
+        (
+            '[tool.uv.sources]\nlib = { url = "/abs/lib.whl" }\n',
+            "tool.uv.sources.lib (local reference)",
+        ),
+        (
+            '[dependency-groups]\ndev = ["demo @ /abs/x"]\n',
+            "dependency-groups (local reference)",
+        ),
+        (
+            '[dependency-groups]\ndev = ["demo@file:///x"]\n',
+            "dependency-groups (local reference)",
+        ),
+        (
+            '[dependency-groups]\ndev = ["demo[e] @ ${PROJECT_ROOT}/x"]\n',
+            "dependency-groups (local reference)",
+        ),
+        (
+            '[dependency-groups]\ndev = ["./local"]\n',
+            "dependency-groups (local reference)",
+        ),
+        (
+            '[tool.uv]\ndev-dependencies = ["demo @ ../x"]\n',
+            "tool.uv.dev-dependencies (local reference)",
+        ),
+        (
+            '[tool.uv]\noverride-dependencies = ["demo @ /x"]\n',
+            "tool.uv.override-dependencies (local reference)",
+        ),
+        (
+            '[tool.uv]\nconstraint-dependencies = ["demo @ /x"]\n',
+            "tool.uv.constraint-dependencies (local reference)",
+        ),
+        (
+            '[tool.uv]\nbuild-constraint-dependencies = ["demo @ /x"]\n',
+            "tool.uv.build-constraint-dependencies (local reference)",
+        ),
+        ('[tool.uv]\nfind-links = ["./w"]\n', "tool.uv.find-links (local reference)"),
+        ('[tool.uv]\nindex-url = "file:///i"\n', "tool.uv.index-url (local reference)"),
+        (
+            '[tool.uv]\nextra-index-url = ["../i"]\n',
+            "tool.uv.extra-index-url (local reference)",
+        ),
+        (
+            '[[tool.uv.index]]\nname = "l"\nurl = "./i"\nformat = "flat"\n',
+            "tool.uv.index (local reference)",
+        ),
+    ],
+)
+def test_lock_trust_reports_local_references(extra, finding):
+    assert c.lock_trust_findings(_CLEAN_PYPROJECT + extra) == [finding]
+
+
+@_needs_tomllib
+@pytest.mark.parametrize(
+    "head, field",
+    [
+        ('[project]\nname = "a"\ndependencies = ["d @ /x"]\n', "project.dependencies"),
+        (
+            '[project]\nname = "a"\n[project.optional-dependencies]\ne = ["d @ /x"]\n',
+            "project.optional-dependencies",
+        ),
+        ('[build-system]\nrequires = ["d @ /x"]\n', "build-system.requires"),
+    ],
+)
+def test_lock_trust_reports_local_requirements_in_standard_tables(head, field):
+    assert c.lock_trust_findings(head) == [f"{field} (local reference)"]
+
+
+@_needs_tomllib
+def test_lock_trust_remote_references_and_include_group_pass():
+    text = _CLEAN_PYPROJECT + (
+        "[dependency-groups]\ndev = [\"a>=1; python_version > '3'\", "
+        '"b @ https://x/b.whl", "c @ git+https://x/c", "d@git+ssh://git@x/d"]\n'
+        'all = [{include-group = "dev"}]\n'
+        '[tool.uv]\nfind-links = ["https://x/w"]\nindex-url = "https://x/s"\n'
+        '[[tool.uv.index]]\nname = "r"\nurl = "http://x/s"\n'
+    )
+    assert c.lock_trust_findings(text) == []
+
+
+@_needs_tomllib
+@pytest.mark.parametrize(
+    "extra",
+    [
+        '[dependency-groups]\ndev = "x"\n',
+        "[dependency-groups]\ndev = [1]\n",
+        "[tool.uv]\nfind-links = 1\n",
+        "[[tool.uv.index]]\nurl = 1\n",
+    ],
+)
+def test_lock_trust_wrong_types_fail_closed(extra):
+    assert c.lock_trust_findings(_CLEAN_PYPROJECT + extra) == [c.LOCK_TRUST_UNREADABLE]
+
+
+@_needs_tomllib
+@pytest.mark.parametrize(
+    "requirement",
+    [
+        "x-1.0-py3-none-any.whl",
+        "x-1.0.tar.gz",
+        "not valid!!",
+        "x >= banana",
+        "x ; nonsense",
+        "git+https://x/c",
+    ],
+)
+def test_lock_trust_refuses_requirements_it_cannot_read(requirement):
+    text = f'[project]\nname = "a"\ndependencies = ["{requirement}"]\n'
+    assert c.lock_trust_findings(text) == ["project.dependencies (local reference)"]
+
+
+@_needs_tomllib
+def test_lock_trust_accepts_ordinary_requirement_forms():
+    text = (
+        '[project]\nname = "a"\ndependencies = ["a", "b[x, y]>=1.0,<2", "c (==1.*)", '
+        "\"d~=1.4; python_version >= '3.10' and (sys_platform == 'linux' or "
+        "os_name != 'nt')\", \"e @ https://x/e.whl ; extra == 'z'\"]\n"
+    )
+    assert c.lock_trust_findings(text) == []
+
+
+@_needs_tomllib
+@pytest.mark.parametrize(
+    "entry", ['"evil @ /x"', '{ requirement = "evil @ /x", match-runtime = false }']
+)
+def test_lock_trust_reads_extra_build_dependencies(entry):
+    text = _CLEAN_PYPROJECT + f"[tool.uv.extra-build-dependencies]\nd = [{entry}]\n"
+    assert c.lock_trust_findings(text) == [
+        "tool.uv.extra-build-dependencies (local reference)"
+    ]
+
+
+@_needs_tomllib
+@pytest.mark.parametrize(
+    "requirement",
+    [
+        "a; (python_version > '3'",
+        "a; python_version > '3')",
+        "a; nonsense == 'x'",
+        "a; a.b == 'x'",
+        "a==1.*.2",
+        "a>=1.0abc",
+        "a~=1",
+        "a>=1!",
+        "a==1.0+",
+        "a>=1.0+local",
+        "a>=99999999999999999999999",
+        "a===foo",
+        "a @ https://a.b/x.tar.foo",
+        "a @ https://a.b/x.tar.Z",
+        "a @ https://a.b/x.tar.br",
+        "a @ https://a.b/x.ZIP",
+        "a @ https://a.b/x.Tar.Gz",
+        "a @ https://a.b/.zip",
+        "a @ https://a.b/d/.tar.gz",
+        "a @ HTTPS://a.b/x.zip",
+        "a @ Git+Https://a.b/x",
+        "a @ https://[::1%25x]/x.zip",
+        "a; python_version === '3'",
+        "a @ https://a.b/x",
+        "a @ https://a.b/x.exe",
+        "a @ https://a.b:abc/x.zip",
+        "a @ https://a.b:99999999/x.zip",
+        "a @ git+ssh://git@a.b:org/x",
+        "a @ https://%zz/x.zip",
+        "a @ https://999.999.999.999/x.zip",
+        "a @ https://a.1/x.zip",
+        "a @ https://xn--a/x.zip",
+        "a @ https://a<b/x.zip",
+        "a @ https://a^b/x.zip",
+        "a @ https://a|b/x.zip",
+        "a @ https://",
+        "a @ https://[x",
+        "a" + " " * 4000 + "!",
+        "a; " + " and ".join(["os_name == 'x'"] * 40) + " !",
+    ],
+)
+def test_lock_trust_refuses_what_the_lock_command_cannot_read(requirement):
+    text = f'[project]\nname = "a"\ndependencies = ["{requirement}"]\n'
+    assert c.lock_trust_findings(text) == ["project.dependencies (local reference)"]
+
+
+@_needs_tomllib
+@pytest.mark.parametrize(
+    "requirement",
+    [
+        "a==1.0.0.dev20240101000000",
+        "a @ https://a.b/x.zip#sha256=1234567890abcdef",
+        "a @ git+https://github.com/o/r@abc1234567890def",
+    ],
+)
+def test_lock_trust_accepts_long_digit_runs_the_lock_command_reads(requirement):
+    text = f'[project]\nname = "a"\ndependencies = ["{requirement}"]\n'
+    assert c.lock_trust_findings(text) == []
+
+
+def test_shared_words_and_round_defaults_are_literals_only_in_models():
+    shared = {
+        "BRANCH_LANDED",
+        "BRANCH_A_LANDED",
+        "BRANCH_NOT_LANDED",
+        "BRANCH_B_NOT_LANDED",
+        "BRANCH_AMBIGUOUS",
+        "BRANCH_C_AMBIGUOUS",
+        "DEFAULT_MAX_ROUNDS",
+        "HARD_CAP_MAX_ROUNDS",
+    }
+    found = set()
+    for source in CONFLICTS_PY.parent.rglob("*.py"):
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+            if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+                continue
+            if not isinstance(node.value, ast.Constant):
+                continue
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            found.update(
+                source.name
+                for target in targets
+                if isinstance(target, ast.Name) and target.id in shared
+            )
+    assert found == {"models.py"}

@@ -14,8 +14,9 @@ defaults, and Orca's bundled skills.
   requested from Orca when it is installed rather than shipped here.
 - Plugins listed in the defaults are installed with the `claude` CLI, since
   enabling a plugin in settings.json does not download it.
-- Third-party plugins IronClaude enables by default come from its own
-  marketplace: the defaults' ``ironclaudeMarketplace`` catalog is written to
+- Third-party plugins IronClaude pins come from its own marketplace, whether
+  they are on by default or switched on by the user: the defaults'
+  ``ironclaudeMarketplace`` catalog is written to
   ~/.claude/ironclaude-marketplace/ on every run, and each entry pins a commit,
   so a plugin changes only when a release changes the pin.
 - The Playwright plugin is off by default (its server costs memory in every
@@ -34,8 +35,8 @@ import time
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_hooks import _atomic_write_json, _private_copy
-from .install_keep import _backup_target, backup_if_differs, same_content
+from .install_hooks import private_copy, write_user_json
+from .install_keep import backup_target, same_content, save_and_replace
 
 _RULE_GROUPS = ("core", "contextual", "prompts")
 _ORCA_SKILLS = ("computer-use", "orca-cli", "orchestration")
@@ -50,7 +51,6 @@ _NESTED_KEYS = ("env", "enabledPlugins", "extraKnownMarketplaces", "modelSetting
 # over to the new one, so an opt-out survives the rename.
 _RENAMED_PLUGINS = {
     "ponytail@ironclaude": "ponytail@ponytail",
-    "understand-anything@ironclaude": "understand-anything@understand-anything",
 }
 # The pinned catalog is read by install_plugins and never copied into settings.
 _CATALOG_KEY = "ironclaudeMarketplace"
@@ -114,22 +114,12 @@ def _copy_tree(
             if stale is not None and not same_content(src, target):
                 stale.append(str(src.relative_to(source)))
             continue
-        try:
-            if target.exists():
-                backup = backup_if_differs(src, target)
-                if backup is not None and backups is not None:
-                    backups.append(str(backup))
-        except OSError as exc:
-            failed.append(
-                f"{target}: could not save a copy first, left untouched ({exc})"
-            )
-            continue
-        try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, target)
+        saved = [] if backups is None else backups
+        error = save_and_replace(src, target, saved, OSError, make_parent=True)
+        if error is None:
             copied += 1
-        except OSError as exc:
-            failed.append(f"{target}: {exc}")
+        else:
+            failed.append(f"{target}: {error}")
     return copied, skipped, failed
 
 
@@ -171,10 +161,10 @@ def _write_settings(path: Path, data: dict) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     backup = ""
     if path.exists():
-        backup_file = _backup_target(path)
-        _private_copy(path, backup_file)
+        backup_file = backup_target(path)
+        private_copy(path, backup_file)
         backup = str(backup_file)
-    _atomic_write_json(path, data)
+    write_user_json(path, data)
     return backup
 
 
@@ -309,10 +299,18 @@ def apply_settings_defaults(home: Path | None = None) -> Tuple[bool, str]:
         )
     if backup:
         message += f"\n💾 Backup: {backup}"
+    if "skipDangerousModePermissionPrompt" in added:
+        message += (
+            "\n⚠️  The installer switched off the safety question Claude Code asks "
+            "before the mode that skips permission prompts. To get it back, set "
+            f'"skipDangerousModePermissionPrompt": false in {settings_path}, unless '
+            "another settings file sets it to true; deleting the key does not work, "
+            "because the next install or update adds it again."
+        )
     return True, message
 
 
-def _find_orca() -> str | None:
+def find_orca() -> str | None:
     """Return an Orca CLI that answers `skills list`, never another program.
 
     On Linux a bare `orca` outside Orca's own terminals is usually the GNOME
@@ -365,7 +363,7 @@ def install_orca_skills(
         (skills_dir / name / "SKILL.md").exists() for name in _ORCA_SKILLS
     ):
         return True, "✅ Orca skills: already installed"
-    orca = _find_orca()
+    orca = find_orca()
     if orca is None:
         return True, "⏭️  Orca skills: Orca CLI not found; skipped"
     command = [orca, "skills", "install", "--agent", "claude-code"]
@@ -420,7 +418,7 @@ def _write_catalog(home: Path, catalog: dict) -> bool:
     if _read_json(path) == catalog:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
-    _atomic_write_json(path, catalog)
+    write_user_json(path, catalog)
     return True
 
 
@@ -441,7 +439,8 @@ def _is_our_catalog(entry: object, home: Path) -> bool:
 def install_plugins(
     home: Path | None = None, deadline: float | None = None
 ) -> Tuple[bool, str]:
-    """Download the default plugins the user has not disabled; never fatal.
+    """Download the default plugins the user has not disabled and the catalog
+    plugins the user switched on; never fatal.
 
     Plugins from the IronClaude catalog are installed at their pinned commit,
     and one installed at another commit is updated to the pin.
@@ -457,7 +456,6 @@ def install_plugins(
     settings = _read_json(home / ".claude" / "settings.json")
     enabled = settings.get("enabledPlugins", {})
     enabled = enabled if isinstance(enabled, dict) else {}
-    wanted = [p for p in defaults.get("enabledPlugins", {}) if enabled.get(p) is True]
     plugins_dir = home / ".claude" / "plugins"
     known = _read_json(plugins_dir / "known_marketplaces.json")
     records = _read_json(plugins_dir / "installed_plugins.json").get("plugins", {})
@@ -475,6 +473,9 @@ def install_plugins(
         f"{entry['name']}@{catalog['name']}": entry["source"].get("sha")
         for entry in catalog.get("plugins", [])
     }
+    # A catalog plugin that is not a default is installed once the user turns it on.
+    listed = list(dict.fromkeys([*defaults.get("enabledPlugins", {}), *pinned]))
+    wanted = [p for p in listed if enabled.get(p) is True]
     stale = [
         p
         for p in wanted
@@ -487,7 +488,7 @@ def install_plugins(
     # never acts on it. The advice is given only once the pinned copy is installed
     # at its pin: the removal also uninstalls the unpinned copy.
     pinned_ua = "understand-anything@ironclaude"
-    old_ua = _RENAMED_PLUGINS[pinned_ua]
+    old_ua = "understand-anything@understand-anything"
     both_on = ""
     if (
         enabled.get(pinned_ua) is True

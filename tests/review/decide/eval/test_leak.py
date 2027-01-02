@@ -957,3 +957,84 @@ def test_leak_functions_that_read_keys_are_registered_as_key_openers():
         dotted = f"{leak.__name__}.{name}"
         assert dotted in registered and callable(getattr(leak, name))
     assert not registered & set(cases.MODEL_INPUT_PATH)
+
+
+# ---------------------------------------------------------------- issue 1770
+
+SHORT = "Keep the old cache"  # 18 characters: below the 25 of check 1
+
+
+def test_a_short_answer_copied_into_an_excerpt_fails_and_is_flagged(study):
+    write_bundle(study, owner=SHORT, texts=(f"Note: {SHORT} for now.",))
+    findings = leak.check_case(study, "c07", max_number=10**6)
+    assert 1 in fails(findings) and 1 in flags(findings)
+
+
+def test_a_too_short_answer_is_only_flagged(study):
+    write_bundle(study, owner="Keep it", texts=("Keep it simple.",))
+    findings = leak.check_case(study, "c07", max_number=10**6)
+    assert not fails(findings) and flags(findings) == [1]
+
+
+def test_a_clicked_answer_has_nothing_to_search(study):
+    write_bundle(study, owner=SHORT, selection_label=SHORT, texts=(f"{SHORT}.",))
+    assert leak.check_case(study, "c07", max_number=10**6) == []
+
+
+def test_a_short_answer_that_is_an_options_text_is_not_a_fail(study):
+    write_bundle(study, owner="One shared store", texts=("Use One shared store.",))
+    path = study / "cases" / "c07.public.json"
+    public = json.loads(path.read_text(encoding="utf-8"))
+    public["decision"]["question"] = "One shared store, or Stores split by region?"
+    path.write_text(json.dumps(public), encoding="utf-8")
+    findings = leak.check_case(study, "c07", max_number=10**6)
+    assert not any("question holds" in f[2] for f in findings)
+    assert not fails(findings) and [f[0] for f in findings] == ["FLAG", "FLAG"]
+
+
+@pytest.mark.parametrize("dot_dev", [False, True])
+def test_guard_searches_the_case_folder_the_study_names(
+    tmp_path, repo, capsys, dot_dev
+):
+    data = tmp_path / "data"
+    study, other = data / "s1", data / "pilot-cases"
+    write_bundle(other)
+    study.mkdir(parents=True)
+    checkout = repo / ".dev" if dot_dev else repo
+    if dot_dev:  # its own repository, as the `.dev` submodule is
+        checkout.mkdir()
+        git(checkout, "init", "-q")
+    committed = checkout / "decide-eval" / "studies" / "s1"
+    committed.mkdir(parents=True)
+    (committed / "study.json").write_text(json.dumps({"case_dir": "pilot-cases"}))
+    (checkout / "notes.md").write_text(f"Copied: {BASE_TEXT}\n", encoding="utf-8")
+    git(checkout, "add", "notes.md")
+    code, out, err = guard(study, checkout, capsys)
+    assert code == 1 and "E-PRIVATE-STAGED" in err and "pilot-cases/" in out
+
+
+@pytest.mark.parametrize(
+    "options,owner,question,failing",
+    [
+        (["Yes", "No"], "do not cache now", "Do not cache now?", True),
+        (
+            ["Keep the cache", "Keep the cache and add a TTL"],
+            "and add a TTL",
+            "Keep the cache, or Keep the cache and add a TTL?",
+            False,
+        ),
+    ],
+)
+def test_options_are_cut_from_the_question_as_whole_phrases(
+    study, options, owner, question, failing
+):
+    write_bundle(study, owner=owner)
+    path = study / "cases" / "c07.public.json"
+    public = json.loads(path.read_text(encoding="utf-8"))
+    public["decision"]["question"] = question
+    public["decision"]["options"] = [
+        {"id": f"o{i}", "text": t} for i, t in enumerate(options, start=1)
+    ]
+    path.write_text(json.dumps(public), encoding="utf-8")
+    findings = leak.check_case(study, "c07", max_number=10**6)
+    assert any("question holds" in f[2] for f in findings) is failing

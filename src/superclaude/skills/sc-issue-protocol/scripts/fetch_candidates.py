@@ -21,10 +21,11 @@ hoping a keyword search returns it. It writes:
   <files and commands it names>``. Every issue is in exactly one part, and a line
   never holds a line break, so a title cannot add a line of its own.
 
-The output is integers only (issues read, pull requests skipped, index parts), plus
-the line ``check did not run: the issues could not be read`` when the read failed,
-and then exits 1: a failed read is never an empty list of issues, so the caller must
-stop before it posts. It never prints a title, a body or an error text of GitHub.
+The output is integers only (issues read, pull requests skipped, index parts). When
+the read failed it prints only ``check did not run: the issues could not be read``,
+writes and deletes nothing, and exits 1: a failed read is never an empty list of
+issues, so the caller must stop before it posts. It never prints a title, a body or
+an error text of GitHub.
 Exit 2 with a one-line message on bad arguments or a directory that cannot be written.
 
 shortcut: the index line holds the first 500 characters of the cleaned body; the
@@ -39,11 +40,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import atomic_file  # noqa: E402
+
 PART_SIZE = 100
 SUMMARY_CHARS = 500
 MAX_NAMES = 8
 GH_TIMEOUT = 600
-_REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 _JQ = (
     ".[] | if .pull_request then {pull_request: true} else {number, id, title, state,"
     " url: .html_url, body, labels: [.labels[].name]} end"
@@ -156,7 +161,7 @@ def write_parts(records: list[dict], out_dir: Path) -> int:
     parts = [ordered[i : i + PART_SIZE] for i in range(0, len(ordered), PART_SIZE)]
     for k, part in enumerate(parts, start=1):
         text = "\n".join(index_line(r) for r in part) + "\n"
-        (out_dir / f"index-{k}.txt").write_text(text, encoding="utf-8")
+        atomic_file.write_text(out_dir / f"index-{k}.txt", text)
     return len(parts)
 
 
@@ -170,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", required=True, help="owner/repo of the origin remote")
     parser.add_argument("--out", required=True, help="directory for the output files")
     args = parser.parse_args(argv)
-    if not _REPO.match(args.repo):
+    if not _REPO.fullmatch(args.repo):
         _fail("--repo must look like owner/repo")
     out_dir = Path(args.out)
     try:
@@ -178,18 +183,19 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as err:
         _fail(f"cannot create {args.out}: {err.strerror or err}")
     result = read_issues(args.repo)
-    records, skipped = result if result is not None else ([], 0)
+    if result is None:
+        # A failed read writes and deletes nothing: earlier files stay as they were.
+        print("check did not run: the issues could not be read")
+        return 1
+    records, skipped = result
     try:
-        (out_dir / "candidates.json").write_text(json.dumps(records), encoding="utf-8")
+        atomic_file.write_text(out_dir / "candidates.json", json.dumps(records))
         parts = write_parts(records, out_dir)
     except OSError as err:
         _fail(f"cannot write the output files: {err.strerror or err}")
     print(f"issues read: {len(records)}")
     print(f"pull requests skipped: {skipped}")
     print(f"index parts: {parts}")
-    if result is None:
-        print("check did not run: the issues could not be read")
-        return 1
     return 0
 
 

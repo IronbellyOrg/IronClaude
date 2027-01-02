@@ -1029,12 +1029,6 @@ def test_full_ladder_managed_ledger_archives(tmp_path):
     assert (pk.done / "artifacts/retries/T1_brief-3.md").is_file()
 
 
-def test_plugin_helper_copy_is_byte_identical():
-    plugin = Path(str(_SCRIPT).replace("src/superclaude/", "plugins/superclaude/"))
-    assert plugin != _SCRIPT and plugin.is_file()
-    assert plugin.read_bytes() == _SCRIPT.read_bytes()
-
-
 # --- every legal halt reason line archives -----------------------------------------
 _RETRY_REF = _SCRIPT.parents[1] / "refs/retry.md"
 
@@ -1192,10 +1186,6 @@ def test_compliant_complete_with_notes_token_keeps_print_state_files(tmp_path):
 
 # --- T-11 / FR-070: archive gate and the commit sidecar (--commit-tasks) -------------
 _MW_REF = _SCRIPT.parents[1] / "refs/managed-workspace.md"
-_REPO_ROOT = Path(__file__).resolve().parents[2]
-# Recorded base commit of the issue-326 work (the merge-base with origin/integration,
-# saved in the baseline log of the plan package); hardcoded on purpose.
-_BASE_COMMIT = "862384852faebe3255c2876527103696cfd3cf3b"
 _SIDECAR = (
     'run 1: commit-tasks=off ledger-lines=2 branch=- at=2026-10-01T06:30:00Z args="" '
     "source=./TASK.md worktree=/w\n"
@@ -1259,27 +1249,16 @@ def test_gate_refusal_adds_no_ledger_record_kind_and_no_helper_change():
     assert "no record" in _gate_step_one()
 
 
-def test_plugin_managed_workspace_ref_is_byte_identical():
-    plugin = Path(str(_MW_REF).replace("src/superclaude/", "plugins/superclaude/"))
-    assert plugin != _MW_REF and plugin.is_file()
-    assert plugin.read_bytes() == _MW_REF.read_bytes()
-
-
-def test_archive_helper_is_unchanged_against_the_recorded_base_commit():
-    rel = "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py"
-    try:
-        have = subprocess.run(
-            ["git", "cat-file", "-e", f"{_BASE_COMMIT}^{{commit}}"],
-            cwd=_REPO_ROOT,
-            capture_output=True,
-        )
-    except OSError as err:
-        pytest.skip(f"git is not available: {err}")
-    if have.returncode != 0:
-        pytest.skip(f"base commit {_BASE_COMMIT} is not available (shallow clone)")
-    diff = subprocess.run(
-        ["git", "diff", "--quiet", _BASE_COMMIT, "--", rel],
-        cwd=_REPO_ROOT,
-        capture_output=True,
-    )
-    assert diff.returncode == 0, f"{rel} differs from {_BASE_COMMIT}"
+def test_ownerless_marker_message_names_the_manual_step(p):
+    """Issue 1781: the helper never removes it, so it must say how a person does."""
+    marker = p.pkg / ".archiving"
+    marker.mkdir()
+    with pytest.raises(aw.ArchiveError, match="rmdir") as exc:
+        aw.clear_marker(p.root, p.pkg, "any")
+    assert exc.value.code == "E-ARCHIVE-MARKER" and marker.is_dir()
+    with pytest.raises(aw.ArchiveError, match="rmdir"):
+        p.run()
+    (marker / "owner").write_text("t\n")
+    with pytest.raises(aw.ArchiveError) as owned:
+        aw.clear_marker(p.root, p.pkg, "wrong")
+    assert "rmdir" not in str(owned.value) and (marker / "owner").exists()

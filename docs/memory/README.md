@@ -4,7 +4,7 @@ This directory holds memory and learning data used by the SuperClaude Framework'
 
 ## Overview
 
-1. **ReflexionPattern** - explicit error-learning API (`src/superclaude/pm_agent/reflexion.py`). Stores error records in `solutions_learned.jsonl` and returns the first stored row that resembles a new error. It is not loaded at session start and the PM Agent does not call it for you. See the [user guide](../user-guide/memory-system.md) for the exact contract.
+1. **ReflexionPattern** - explicit error-learning API (`src/superclaude/pm_agent/reflexion.py`). Stores error records in `solutions_learned.jsonl` and returns the first stored row with a solution that resembles a new error. It is not loaded at session start and the PM Agent does not call it for you. See the [user guide](../user-guide/memory-system.md) for the exact contract.
 2. **Workflow Metrics** - documented design for performance tracking; no tracked code writes the file (see below)
 3. **Pattern Learning** - legacy pattern records; no tracked code adds to them (see below)
 
@@ -18,7 +18,7 @@ This directory holds memory and learning data used by the SuperClaude Framework'
 
 The location depends on how `ReflexionPattern` is constructed: the `memory_dir` argument, else a non-empty `REFLEXION_OUTPUT_DIR`, else `docs/memory/` under the current working directory. Detailed mistake write-ups go to the sibling `mistakes/` directory (default `docs/mistakes/`).
 
-The lookup compares lowercase, whitespace-separated word sets built from `error_type`, `error_message` (each run of digits replaced by `N`, then cut to the first 100 characters) and `test_name`. A stored row matches when shared words divided by all distinct words is 0.7 or higher (exactly 0.7 matches). Rows are read in file order and the first matching row is returned. There is no ranking and no newest-first order, and no other field, such as `status`, affects matching.
+The lookup compares lowercase, whitespace-separated word sets built from `error_type`, `error_message` (each run of digits replaced by `N`, then cut to the first 100 characters) and `test_name`. A stored row matches when shared words divided by all distinct words is 0.7 or higher (exactly 0.7 matches). Rows are read in file order and the first matching row that has a non-empty `solution` is returned; rows without one are skipped. There is no ranking and no newest-first order, and no other field, such as `status`, affects matching.
 
 Storage is this local file only. `get_solution()` first calls a MindBase hook, but that hook is a stub that always returns `None`; no MindBase backend is implemented.
 
@@ -43,7 +43,7 @@ The `synthetic` marker appears only in the sample file; the recorder does not wr
 
 **Purpose**: Task performance tracking (design intent)
 **Format**: JSON Lines
-**Written by**: no tracked code in this repository (the two analysis scripts only read it). Any records already in the file came from outside this repository's tracked code.
+**Written by**: no tracked code in this repository, and none reads it (the two analysis scripts were removed in issue 1789). Any records already in the file came from outside this repository's tracked code.
 
 Designed to track token usage, execution time, and success rates for workflow optimization. This is separate from error learning (`solutions_learned.jsonl`).
 
@@ -89,11 +89,11 @@ A historical 2025-10-17 validation note. Its figures are unmeasured estimates, n
 
 #### last_session.md
 
-Session notes and context from previous work sessions.
+Historical, 2025-10-17: session notes and context from previous work sessions.
 
 #### next_actions.md
 
-Planned improvements and next steps for the memory system.
+Historical, 2025-10-17: planned improvements and next steps for the memory system.
 
 ## File Management
 
@@ -195,7 +195,7 @@ No file-size figure has been measured. Earlier text quoted 0.5-1 KB per metrics 
 
 ### Search Performance
 
-No size or search-time figure has been measured for `solutions_learned.jsonl`. The lookup reads the file from the top on every call and stops at the first matching row, so a lookup that finds no match reads every line.
+No size or search-time figure has been measured for `solutions_learned.jsonl`. The lookup reads the file from the top on every call and stops at the first matching row that has a solution, so a lookup that finds no such row reads every line.
 
 ## Troubleshooting
 
@@ -211,18 +211,18 @@ Fix the ownership or permissions by hand, after making a backup, and only on the
 
 ### Corrupted JSON
 
-There is no repair command. The lookup skips a line that is not valid JSON. A line that is valid JSON but not an object makes `get_statistics()` raise and can make `get_solution()` raise. A row with an `error_type`, `error_message` or `test_name` key whose value is not a string makes `get_solution()` raise when the lookup reaches it, unless an earlier row matched first. To fix any of these, back up the file, read it, and correct or remove the line by hand.
+There is no repair command. The lookup skips a line that is not valid JSON. A line that is valid JSON but not an object makes `get_statistics()` raise and can make `get_solution()` raise. A row with an `error_type`, `error_message` or `test_name` key whose value is not a string makes `get_solution()` raise when the lookup reaches it, unless an earlier solved row matched first. To fix any of these, back up the file, read it, and correct or remove the line by hand.
 
 ### Duplicate Entries
 
-There is no deduplication command. After a backup, read the file and decide by hand which rows to keep. The lookup returns the first matching row in file order, so an earlier duplicate answers before a later one.
+There is no deduplication command. After a backup, read the file and decide by hand which rows to keep. The lookup returns the first matching row that has a solution, in file order, so an earlier solved duplicate answers before a later one.
 
 ## Related Documentation
 
 - **User Guide**: [docs/user-guide/memory-system.md](../user-guide/memory-system.md)
 - **Implementation**: `src/superclaude/pm_agent/reflexion.py`
 - **Pytest plugin**: `src/superclaude/pytest_plugin.py`
-- **Architecture notes**: [docs/reference/pm-agent-autonomous-reflection.md](../reference/pm-agent-autonomous-reflection.md)
+- **Architecture notes**: [docs/reference/pm-agent-autonomous-reflection.md](../reference/pm-agent-autonomous-reflection.md) (historical design, 2025-10-17)
 - **PM Agent definition**: [src/superclaude/agents/pm-agent.md](../../src/superclaude/agents/pm-agent.md)
 
 ## Quick Commands

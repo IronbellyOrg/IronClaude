@@ -305,6 +305,36 @@ def test_the_other_governed_levels_keep_the_old_commit_and_outward_lines(
     assert SUBMIT_COMMIT not in lines and SUBMIT_OUTWARD not in lines
 
 
+def _plan_lines(text: str) -> int:
+    return sum(line.startswith("Plan approval:") for line in text.splitlines())
+
+
+@pytest.mark.parametrize("level", ["full", "full-submit"])
+@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
+def test_the_full_levels_carry_no_plan_approval_line(level: str, stage: str) -> None:
+    assert _plan_lines(brief.build(452, stage, None, NONCE, level)) == 0
+
+
+@pytest.mark.parametrize("round_no", [2, 3])
+def test_a_hand_back_round_carries_no_plan_approval_line(round_no: int) -> None:
+    text = brief.build(
+        452,
+        "implement",
+        None,
+        NONCE,
+        "full-submit",
+        round_no=round_no,
+        prior_prs=(21,),
+    )
+    assert _plan_lines(text) == 0
+    assert f"Round {round_no} for issue 452." in text
+
+
+@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
+def test_the_worktree_level_keeps_one_plan_approval_line(stage: str) -> None:
+    assert _plan_lines(brief.build(452, stage, None, NONCE, "worktree")) == 1
+
+
 def test_the_full_submit_lines_equal_the_contract_section_five_copy() -> None:
     section = re.search(
         r"## 5\. Coordinator brief template.*", CONTRACT.read_text(), re.S
@@ -578,6 +608,14 @@ def test_the_report_line_documents_one_completion_call(level: str, stage: str) -
     assert span.endswith("--report-path .dev/issues/452/result.md")
     assert "{" not in report[0] and "}" not in report[0]
     assert "--to" not in span.split() and "--run" not in span.split()
+
+
+@pytest.mark.parametrize("level", GOVERNED_LEVELS)
+@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
+def test_the_report_line_names_both_orca_program_names(level: str, stage: str) -> None:
+    lines = brief.build(452, stage, None, NONCE, level).splitlines()
+    (report,) = [line for line in lines if line.startswith("Report:")]
+    assert "none of the words orca, orca-ide, tmux," in report
 
 
 # --- issue 790 follow-up: the hand-back round block ---------------------------

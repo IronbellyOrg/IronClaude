@@ -22,6 +22,8 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
+
 from superclaude.cli.pipeline.process import ClaudeProcess
 from superclaude.cli.reflect.config import resolve_config
 from superclaude.cli.reflect.ensemble import run_adversarial_scorer
@@ -40,6 +42,7 @@ def _config(tasklist, **overrides):
 # --- (a) Tier-1 grounded-audit child is restricted ------------------------
 
 
+@pytest.mark.usefixtures("single_process_route")
 def test_tier1_audit_child_is_restricted(
     temp_tasklist, patch_git, patch_runner_env, make_claude_process_stub
 ) -> None:

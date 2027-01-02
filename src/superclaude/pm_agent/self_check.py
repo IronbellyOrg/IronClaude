@@ -13,12 +13,16 @@ The Four Questions:
 4. Is there evidence?
 """
 
+import re
 from typing import Any, Dict, List, Tuple
 
 
 class SelfCheckProtocol:
     """
     Post-implementation validation
+
+    The checks read what the caller puts in the implementation dict (flags,
+    lists and output text); they run no tests and verify nothing themselves.
 
     Mandatory Questions (The Four Questions):
         1. Are all tests passing?
@@ -60,6 +64,20 @@ class SelfCheckProtocol:
         # Hiding failures
         # "probably works" statements
     ]
+
+    # Non-zero failure/error counts, FAIL/FAILED, or a cross mark. The words allowed
+    # between a number and "failed" are a closed list, so "5 passed without errors" passes.
+    # shortcut: free-text matching misses unlisted wordings; take exit codes if this matters
+    FAILURE_PATTERN = re.compile(
+        r"(?i:\b0*[1-9][\d,]*[ \t]+(?:[a-z]+(?:-[a-z]+)+[ \t]+)?"
+        r"(?:(?:[a-z-]+[ \t]+)?(?:tests?|test\(s\)|cases?|suites?|checks?|assertions?|scenarios?|examples?|specs?)[ \t]+)?"
+        r"(?:failed|failing|failures?|errors?)\b"
+        # "failed: 0" is a zero count, "failed: 0 != 1" is an error message
+        r"(?![ \t]*[:=][ \t]*0+\b(?![ \t]*[!=<>]))"
+        r"|(?<!\bexpected )\b(?:failed|failures?|errors?)[ \t]*[:=][ \t]*0*[1-9])"
+        r"|\bFAIL(?:ED)?\b|[❌✕✖✗✘]"
+    )
+    ANSI_PATTERN = re.compile(r"\x1b\[[0-9;]*m")
 
     def validate(self, implementation: Dict[str, Any]) -> Tuple[bool, List[str]]:
         """
@@ -121,10 +139,14 @@ class SelfCheckProtocol:
         test_output = impl.get("test_output", "")
         if not test_output:
             return False
+        test_output = self.ANSI_PATTERN.sub("", test_output)
 
-        # Check for passing indicators in output
-        passing_indicators = ["passed", "OK", "✓", "✅"]
-        return any(indicator in test_output for indicator in passing_indicators)
+        # A reported failure outweighs any passing phrase in the same output
+        if self.FAILURE_PATTERN.search(test_output):
+            return False
+
+        # Check for passing indicators in output ("OK" as a whole word only)
+        return bool(re.search(r"\bpassed\b|\bOK\b|✓|✅", test_output))
 
     def _check_requirements_met(self, impl: Dict[str, Any]) -> List[str]:
         """

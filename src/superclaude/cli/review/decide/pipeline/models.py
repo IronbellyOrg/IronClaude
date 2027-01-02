@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import argparse
 import fcntl
-import hashlib
 import json
 import os
 import re
@@ -38,6 +37,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from superclaude.cli.engine.clock import TIME_FORMAT, utc_stamp
+from superclaude.cli.engine.digest import sha256_hex as _sha256
 from superclaude.cli.review.telemetry import (
     EVIDENCE_PROOFS,
     EVIDENCE_STATUSES,
@@ -54,7 +55,8 @@ TIMED_OUT = "stage timed out"
 KINDS = ("call", "smoke")
 OUTCOMES = ("ok", "failed", "unknown")
 INVALID_STATUSES = ("substituted", "unserved", "unknown")
-_TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+_TIME_FORMAT = TIME_FORMAT
+_now = utc_stamp
 _STAMP = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\S*"
 _REQUEST = re.compile(rf"^{_STAMP} REQUEST alias=(\S+) -> real=(\S+)\s*$", re.M)
 _RESPONSE = re.compile(rf"^{_STAMP} RESPONSE backend served model=(.*?)[ \t\r]*$", re.M)
@@ -111,14 +113,6 @@ def _run_state(run: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).strftime(_TIME_FORMAT)
-
-
-def _sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
 def _read_lines(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
@@ -167,14 +161,14 @@ def _publish(path: Path, data: bytes) -> None:
         raise
 
 
-class _Lock:
+class LedgerLock:
     """An exclusive lock on the run folder for the length of one read-modify-write."""
 
     def __init__(self, run_dir: Path) -> None:
         run_dir.mkdir(parents=True, exist_ok=True)
         self._fh = open(run_dir / ".ledger.lock", "a")  # noqa: SIM115 - closed in __exit__
 
-    def __enter__(self) -> "_Lock":
+    def __enter__(self) -> "LedgerLock":
         fcntl.flock(self._fh, fcntl.LOCK_EX)
         return self
 
@@ -265,7 +259,7 @@ def reserve(
         if not (isinstance(value, str) and value):
             raise LedgerError("bad_value", f"{name} must be a non-empty string")
     run = Path(run_dir)
-    with _Lock(run):
+    with LedgerLock(run):
         held = reservations(run)
         done = {r["attempt_id"]: r for r in rows(run)}
         if kind == "call" and sum(1 for r in held if r["kind"] == "call") >= call_cap:
@@ -340,7 +334,7 @@ def _check_tokens(tokens: dict[str, Any]) -> dict[str, int | None]:
     return out
 
 
-def _same_model(requested: str | None, served: str | None) -> bool:
+def same_model(requested: str | None, served: str | None) -> bool:
     if not requested or not served:
         return False
     return _ONE_M.sub("", requested.strip()) == _ONE_M.sub("", served.strip())
@@ -383,7 +377,7 @@ def read_served(log_text: str, picker_id: str, requested_model: str) -> dict[str
         why = "no response line" if not responses else "more than one response line"
         return result(None, "none", "unknown", why)
     served = responses[0].group(1).strip()
-    status = "served" if _same_model(requested_model, served) else "substituted"
+    status = "served" if same_model(requested_model, served) else "substituted"
     return result(served, "label-only" if tier else "gateway", status, "")
 
 
@@ -409,7 +403,7 @@ def served(
     expected = requested_model
     if requested_model == picker_id and known:
         expected = known[0]
-    other = [name for name in known if not _same_model(expected, name)]
+    other = [name for name in known if not same_model(expected, name)]
     if other:
         model, proof, status, reason = other[0], "gateway", "substituted", ""
     elif not names or len(known) < len(names):
@@ -494,7 +488,7 @@ def finish(
             "bad_value", f"status must be one of {', '.join(EVIDENCE_STATUSES)}"
         )
     run = Path(run_dir)
-    with _Lock(run):
+    with LedgerLock(run):
         record = _find(run, attempt_id)
         if any(r["attempt_id"] == attempt_id for r in rows(run)):
             raise LedgerError("already_finished", f"{attempt_id} already has a row")
@@ -507,7 +501,14 @@ def finish(
             target = run / SLICES / f"{attempt_id}.log"
             _publish(target, log_slice.encode("utf-8"))
             slice_path = str(target)
-        usd, usd_reason = price_usd(prices, record["requested_model"], counters)
+        # a substituted call is priced as the model that answered, any other as requested
+        billed = record["requested_model"]
+        if evidence["status"] == "substituted":
+            billed = evidence["served_model"]
+        if evidence["served_model"] is None or billed is None:
+            usd, usd_reason = None, "no price: the served model is unknown"
+        else:
+            usd, usd_reason = price_usd(prices, billed, counters)
         row = _row(
             record,
             call_evidence=evidence,
@@ -532,7 +533,7 @@ def recover(run_dir: str | os.PathLike[str]) -> list[str]:
     (a new attempt that names it) can call again. Returns the attempt ids closed."""
     run = Path(run_dir)
     closed: list[str] = []
-    with _Lock(run):
+    with LedgerLock(run):
         finished = {r["attempt_id"] for r in rows(run)}
         for record in reservations(run):
             if record["attempt_id"] in finished:
@@ -647,7 +648,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _slot_info(path: str | None, slot_id: str | None) -> dict[str, Any]:
+def slot_info(path: str | None, slot_id: str | None) -> dict[str, Any]:
     if not path:
         return {}
     data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -687,7 +688,7 @@ def models_ledger_main(args: list[str]) -> None:
                 call_cap=ns.call_cap,
                 kind=ns.kind,
                 retry_of=ns.retry_of,
-                panel=_slot_info(ns.panel_resolution, ns.slot_id),
+                panel=slot_info(ns.panel_resolution, ns.slot_id),
             )
             print(
                 json.dumps({"attempt_id": record["attempt_id"], "kind": record["kind"]})

@@ -10,6 +10,7 @@ from pathlib import Path
 import click
 
 from superclaude import __version__
+from superclaude.cli.dev_submodule import guard
 
 
 def _run_step(step, *args, **kwargs):
@@ -23,13 +24,14 @@ def _run_step(step, *args, **kwargs):
 
 @click.group()
 @click.version_option(version=__version__, prog_name="SuperClaude")
-def main():
+@click.pass_context
+def main(ctx: click.Context):
     """
     SuperClaude - AI-enhanced development framework for Claude Code
 
     A pytest plugin providing PM Agent capabilities and optional skills system.
     """
-    pass
+    ctx.with_resource(guard())
 
 
 @main.command()
@@ -59,8 +61,8 @@ def install(target: str, force: bool, list_only: bool):
     Installs the framework to ~/.claude/ and, as a required user-level phase,
     the pinned, checksum-verified codegraph binary registered as a user-scope
     MCP server (a failure there exits 1; --force is not forwarded to it). It then
-    retires stale MCP registrations and the commands, skills and agents this release
-    no longer ships, removing only what IronClaude can prove it installed.
+    retires stale MCP registrations of known shapes and the commands, skills and
+    agents this release no longer ships (only copies it can prove it installed).
 
     Examples:
         superclaude install
@@ -265,7 +267,7 @@ def install(target: str, force: bool, list_only: bool):
         )
     click.echo(codegraph_message, err=not codegraph_success)
 
-    # Step 9: retire stale MCP registrations IronClaude can prove it wrote.
+    # Step 9: retire stale MCP registrations of known shapes.
     # Non-fatal by design: nothing here may change the exit code.
     click.echo("\n📦 Retiring stale MCP registrations...")
     try:
@@ -622,6 +624,10 @@ from superclaude.cli.coord_standing import coordinator_standing_group  # noqa: E
 
 main.add_command(coordinator_standing_group, name="coordinator-standing")
 
+from superclaude.cli.coordinator import coordinator_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(coordinator_group, name="coordinator")
+
 from superclaude.cli.engine.cli import engine_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
 
 main.add_command(engine_group, name="engine")
@@ -642,6 +648,22 @@ main.add_command(estimate_group, name="estimate")
 from superclaude.cli.evidence.cli import evidence_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
 
 main.add_command(evidence_group, name="evidence")
+
+from superclaude.cli.secret_scan import secret_scan_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(secret_scan_group, name="secret-scan")
+
+from superclaude.cli.dev_archive.cli import dev_archive_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(dev_archive_group, name="dev-archive")
+
+from superclaude.cli.preflight.commands import preflight_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(preflight_group, name="preflight")
+
+from superclaude.cli.project_setup.cli import project_setup_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(project_setup_group, name="project-setup")
 
 if __name__ == "__main__":
     main()
