@@ -61,11 +61,11 @@ One JSON object on one line:
 
 | Reason | Answer | Meaning |
 |---|---|---|
-| `standing-connected` | `keep` | a connected terminal runs the recorded session |
+| `standing-connected` | `keep` | a connected terminal runs the recorded session, or the record has just moved to its fork (below) |
 | `first-seen-recorded` | `keep` | no record yet; exactly one matched, identity-passing terminal is connected, and the record was written |
 | `record-no-terminal` | `wait` | a record exists and no coordinator terminal is connected yet |
 | `unmatched-terminals` | `wait` | a record exists and the connected terminals match no tab record |
-| `session-id-changed` | `wait` | a matched terminal runs another session id (for example after `/clear`) and none runs the recorded one |
+| `session-id-changed` | `wait` | a matched terminal runs another session id (for example after `/clear`) and none runs the recorded one or a fork that takes its place |
 | `worktree-missing` | `wait` | a record exists and the Coordinator worktree is missing; a person decides |
 | `marker-spent` | `wait` | the creation marker is spent and no session has appeared (a failed launch lands here) |
 | `saved-evidence-blocks-create` | `ambiguous` | no record, nothing connected, no marker, but saved conversations or tab records exist for the Coordinator folder |
@@ -79,7 +79,9 @@ One JSON object on one line:
 
 ### Evaluation order
 
-Unreadable input gives `unknown` first and writes nothing. Then, with a coordinator terminal connected: a matched terminal that runs the record's session is `keep`; with a record and no such terminal the answer is `wait`; with no record, an unmatched connected terminal gives `unknown`, several matched ones `ambiguous`, one matched terminal that fails the identity check `ambiguous`, and one that passes `keep` (the first-seen record is written). Saved evidence never overrides a connected terminal. With no coordinator terminal connected: worktree missing with a record, a record, the spent marker, saved evidence, then `create`; the marker comes before saved evidence. The only file `decide` writes besides the alert state is the first-seen record.
+Unreadable input gives `unknown` first and writes nothing. Then, with a coordinator terminal connected: a matched terminal that runs the record's session is `keep`; with a record and no such terminal the record may move to a fork (next paragraph), else the answer is `wait`; with no record, an unmatched connected terminal gives `unknown`, several matched ones `ambiguous`, one matched terminal that fails the identity check `ambiguous`, and one that passes `keep` (the first-seen record is written). Saved evidence never overrides a connected terminal. With no coordinator terminal connected: worktree missing with a record, a record, the spent marker, saved evidence, then `create`; the marker comes before saved evidence. The only file `decide` writes besides the alert state is the standing record.
+
+A conversation can continue under a new session id as a fork. `decide` moves the record to it (`started_by` `fork`, answer `keep`) only when every connected terminal has a tab record and exactly one terminal titled `COORD-<Repo>` or `COORD-<Repo>-<digits>` runs a session whose saved log names the recorded id in `forkedFrom` (first 1 MiB) and was written after the recorded session's log, or that log is gone. Only a direct fork counts; `/clear` leaves no such mark. Limit: a person who records the older session while only its fork is connected is overridden at the next run.
 
 ## Other commands
 

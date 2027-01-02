@@ -4,16 +4,18 @@ Parts: the matching rule (which saved session a connected terminal runs) and the
 terminal title look like the coordinator of this repo); ``gather``, which reads every input once; and the
 answer function for a connected coordinator terminal (``answer_connected``). The answer for a worktree with
 no connected terminal and the waiting state are added next to them. Nothing here calls Orca, and the only
-file the answer functions ever write is the first-seen record.
+file the answer functions ever write is the standing record (first seen, or moved to a fork).
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 from superclaude.cli.engine.clock import iso_utc
 
@@ -22,6 +24,7 @@ from .evidence import (
     Conversation,
     TabRecord,
     Terminal,
+    default_projects_dir,
     find_coordinator_worktree,
     read_conversations,
     read_tab_records,
@@ -182,6 +185,7 @@ class Evidence:
     # None: could not be read. Only the idle answer needs them; a connected coordinator never does.
     conversations: tuple[Conversation, ...] | None = None
     marker_spent: bool | None = None
+    projects_dir: str | os.PathLike | None = None
 
 
 def _soft(read):
@@ -247,6 +251,7 @@ def gather(
             lambda: tuple(read_conversations(projects_dir, repo, path))
         ),
         marker_spent=_soft(lambda: store.marker_spent(repo, state_dir)),
+        projects_dir=projects_dir,
     )
 
 
@@ -274,11 +279,46 @@ def sorted_candidates(
     )
 
 
+def _forked_from(log: Path, session_id: str) -> bool:
+    """True when a line in the first 1 MiB of ``log`` was copied from ``session_id`` (a fork of it).
+
+    Only the top-level ``forkedFrom`` field counts, so text inside a message cannot claim it.
+    """
+    try:
+        with log.open("rb") as handle:
+            head = handle.read(1 << 20)
+    except OSError:
+        return False
+    for line in head.split(b"\n"):
+        try:
+            origin = json.loads(line).get("forkedFrom")
+        except (ValueError, RecursionError, AttributeError):
+            continue
+        if isinstance(origin, dict) and origin.get("sessionId") == session_id:
+            return True
+    return False
+
+
+def _continues(ev: Evidence, heir: str, standing_id: str) -> bool:
+    """True when ``heir`` is a fork of ``standing_id`` and was active after it (or its log is gone)."""
+    if ev.conversations is None:
+        return False
+    log = next((c for c in ev.conversations if c.session_id == heir), None)
+    if log is None:
+        return False
+    old = _activity(ev, standing_id)
+    if old is not None and log.last_activity <= old:
+        return False
+    base = Path(ev.projects_dir) if ev.projects_dir else default_projects_dir()
+    return _forked_from(base / log.project_folder / f"{heir}.jsonl", standing_id)
+
+
 def answer_connected(ev: Evidence, now: datetime | None = None) -> Answer:
     """The answer when at least one coordinator terminal is connected.
 
     Order: a matched terminal that runs the record's session is ``keep``; with a record and no such
-    terminal the answer is ``wait``; with no record, an unmatched connected terminal gives ``unknown``,
+    terminal, when every terminal is matched and exactly one titled for this repo runs a newer fork of
+    the recorded session, the record moves to it (``keep``), else ``wait``; with no record, an unmatched connected terminal gives ``unknown``,
     several matched ones ``ambiguous``, and one matched terminal ``ambiguous`` when its title fails the
     identity check and ``keep`` (the first-seen record is written) when it passes. Saved evidence is never
     read here: a connected coordinator always has its own saved conversation.
@@ -295,6 +335,18 @@ def answer_connected(ev: Evidence, now: datetime | None = None) -> Answer:
                 if c is not standing  # type: ignore[misc]
             )
             return Answer("keep", "standing-connected", standing_id, extras)
+        # An unmatched terminal may be the recorded session itself, so it blocks the move.
+        if len(matched) == len(classified):
+            heirs = [
+                c
+                for c in matched
+                if c.identity and _continues(ev, c.session_id, standing_id)
+            ]
+            if len(heirs) == 1:
+                heir = heirs[0]
+                store.write_record(ev.repo, heir.session_id, "fork", ev.state_dir, now)
+                extras = tuple(c.terminal.handle for c in classified if c is not heir)
+                return Answer("keep", "standing-connected", heir.session_id, extras)
         if matched:
             return Answer("wait", "session-id-changed")
         return Answer("wait", "unmatched-terminals")

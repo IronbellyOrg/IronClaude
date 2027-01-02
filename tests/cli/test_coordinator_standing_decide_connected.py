@@ -404,3 +404,57 @@ def test_write_failure_is_a_write_error_not_an_answer(lab, tmp_path):
     broken = decide.Evidence(**{**ev.__dict__, "state_dir": blocker / "sub"})
     with pytest.raises(store.StandingWriteError):
         decide.answer_connected(broken, NOW)
+
+
+def _forked(lab, session, parent, mtime=1_700_000_100, line=None):
+    lab.conversation(session)
+    f = lab.projects / FOLDER / f"{session}.jsonl"
+    f.write_text(line or json.dumps({"forkedFrom": {"sessionId": parent}}) + "\n")
+    os.utime(f, (mtime, mtime))
+
+
+def _fork_lab(lab, title="COORD-IronClaude \u00b7 Claude Code", **kw):
+    lab.record("old")
+    lab.conversation("old")
+    lab.terminal("term_new", title=title)
+    lab.tab("new", "term_new")
+    _forked(lab, "new", "old", **kw)
+
+
+def test_record_moves_to_a_fork_of_the_recorded_session(lab):
+    _fork_lab(lab)
+    got = lab.run()
+    assert (got.answer, got.reason, got.session) == (
+        "keep",
+        "standing-connected",
+        "new",
+    )
+    assert store.read_record(REPO, lab.state)["started_by"] == "fork"
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"title": "COORD-IronClaude (fork)"},
+        {"mtime": 1_600_000_000},
+        {"line": json.dumps({"text": '"forkedFrom":{"sessionId":"old"}'}) + "\n"},
+        {"line": json.dumps({"forkedFrom": {"sessionId": "other"}}) + "\n"},
+    ],
+    ids=["fork-title", "older-fork", "quoted-in-text", "other-parent"],
+)
+def test_record_stays_when_the_fork_does_not_qualify(lab, kw):
+    _fork_lab(lab, **kw)
+    got = lab.run()
+    assert (got.answer, got.reason) == ("wait", "session-id-changed")
+    assert store.read_record(REPO, lab.state)["session_id"] == "old"
+
+
+@pytest.mark.parametrize("second", ["another-fork", "unmatched"])
+def test_record_stays_with_a_second_candidate_or_unknown_tab(lab, second):
+    _fork_lab(lab)
+    lab.terminal("term_two")
+    if second == "another-fork":
+        lab.tab("two", "term_two")
+        _forked(lab, "two", "old")
+    assert lab.run().answer == "wait"
+    assert store.read_record(REPO, lab.state)["session_id"] == "old"
