@@ -286,7 +286,7 @@ def _forked_from(log: Path, session_id: str) -> bool:
     """
     try:
         with log.open("rb") as handle:
-            head = handle.read(1 << 20)
+            head = handle.read(1024 * 1024)
     except OSError:
         return False
     for line in head.split(b"\n"):
