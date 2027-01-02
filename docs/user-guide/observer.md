@@ -105,6 +105,7 @@ If the height is too small for the desk, the desk is replaced by a one-line noti
 | `h` | Show or hide historical rows. |
 | `m` | Mark now. Workers that change afterwards are starred and `changed since HH:MM (n)` appears. |
 | `n` / `p` | Select the next or previous question (questions screen only). |
+| `y` / `x` (with a question selected) | Record whether answering it was the right call: `y` yes, `x` no. After a vote the question pane of the Decision Desk shows it as its last line, and pressing the other key changes it. The desk is hidden on a short terminal; the status message still names the vote. |
 | `v` | Switch between the worker list and the [one-line view](#the-one-line-view). |
 | `e` | Export: write the plain-text record to a new file. It does not write the JSON snapshot, which a live session rewrites by itself (see [Files](#files-it-writes)). The file name carries the time to the whole second, so two exports in the same second overwrite each other. |
 | `q` or Ctrl-C | Quit. The terminal is restored; Ctrl-Z then `fg` also repaints correctly. |
@@ -147,6 +148,7 @@ With the sweep group shown, the row detail also says what each session is doing:
 | A live session (automatic, no key) | `snapshot.json` in that same folder, or at the path given by `--snapshot FILE`. It is overwritten once per read cycle, so it is the latest state, not a copy saved at export time | 600 |
 | A `--fixture` session | A snapshot only when you pass `--snapshot FILE`; no automatic file | 600 |
 | `--once` | The plain-text record on standard output; a snapshot only when you add `--snapshot` | n/a |
+| `y` or `x` on a selected question | `votes.jsonl` in `${XDG_STATE_HOME:-~/.local/state}/superclaude/observe/`: one appended line per vote with `runId`, `id` (the message id), `rightCall` (true or false) and `at` (UTC time). The latest line for a question wins. Saved votes are read when the observer starts. A vote answers nothing and permits nothing; no question text is saved | 600 |
 
 The record and the snapshot hold ids, times and counts. They never hold question text, message bodies, prompts, tokens or secrets.
 

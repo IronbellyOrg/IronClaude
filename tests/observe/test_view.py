@@ -1431,3 +1431,51 @@ def test_the_progress_band_data_of_a_fixture_read(fake_clock):
         ).progress
         is None
     )
+
+
+def test_vote_keys_need_a_selected_question_and_show_on_the_desk(fake_clock):
+    from dataclasses import replace
+
+    from superclaude.cli.observe.view import Effect
+
+    message = r3_questions(("w-002", "Ship on Friday?"))
+    result = r3_result(message, fake_clock)
+    view = build_view(result, Session(), fake_clock)
+    for char in ("y", "x"):  # nothing selected
+        assert (
+            apply_key(Session(), Key("text", char), view, fake_clock)[1] is Effect.NONE
+        )
+    session = apply_key(Session(), Key("text", "n"), view, fake_clock)[0]
+    view = build_view(result, session, fake_clock)
+    assert view.desk.vote_line == ""
+    for char, effect in (("y", Effect.VOTE_YES), ("x", Effect.VOTE_NO)):
+        assert apply_key(session, Key("text", char), view, fake_clock)[1] is effect
+        for focus in ("filter", "inspector"):
+            typed = replace(session, focus=focus)
+            assert (
+                apply_key(typed, Key("text", char), view, fake_clock)[1] is Effect.NONE
+            )
+    for right, line in (
+        (True, "your vote: right call"),
+        (False, "your vote: not the right call"),
+    ):
+        voted = replace(session, votes={session.selected_question: right})
+        assert build_view(result, voted, fake_clock).desk.vote_line == line
+    off = build_view(r3_result(message, fake_clock, link=False), session, fake_clock)
+    assert apply_key(session, Key("text", "y"), off, fake_clock)[1] is Effect.NONE
+
+
+def test_the_saved_vote_is_drawn_in_the_question_pane(fake_clock):
+    from dataclasses import replace
+
+    from superclaude.cli.observe.commands import resolve_policy
+    from superclaude.cli.observe.render import _desk_question_pane
+
+    result = r3_result(r3_questions(("w-002", "Ship on Friday?")), fake_clock)
+    view = build_view(result, Session(), fake_clock)
+    session = apply_key(Session(), Key("text", "n"), view, fake_clock)[0]
+    voted = replace(session, votes={session.selected_question: False})
+    policy = resolve_policy({}, "utf-8", {}, 160, 40)
+    desk = build_view(result, voted, fake_clock).desk
+    pane = "\n".join(str(line) for line in _desk_question_pane(desk, 80, policy))
+    assert "your vote: not the right call" in pane
