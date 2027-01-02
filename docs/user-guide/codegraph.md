@@ -117,7 +117,7 @@ What you get:
 
 `/sc:impact` never edits code, runs tests, or builds, syncs or removes an index.
 
-Source: `src/superclaude/commands/impact.md` lines 13, 20-38, 47-64; `src/superclaude/skills/sc-impact-protocol/SKILL.md` lines 48, 100-103, 175.
+Source: `src/superclaude/skills/sc-impact-protocol/SKILL.md`.
 
 ## Which commands use codegraph
 

@@ -102,7 +102,7 @@ user_settings_defaults.json
         """
 README.md __init__.py adversarial.md agent.md analyze.md auggie-review.md
 brainstorm.md business-panel.md cleanup-audit.md cleanup.md cli-eval.md
-design.md document.md explain.md git.md graph.md help.md impact.md implement.md
+design.md document.md explain.md git.md graph.md help.md implement.md
 init-lite.md pm.md post-release.md pr-submit.md recommend.md reflect.md
 release-split.md research.md spec-panel.md swarm-wizard.md task.md test.md
 troubleshoot.md validate-tests.md workflow.md

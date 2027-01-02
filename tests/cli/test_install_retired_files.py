@@ -182,8 +182,10 @@ _REMOVED_AFTER_6_4_0_AGENTS = ("issue-judge-t1", "issue-judge-t3")
 @requires_tag
 def test_retired_names_are_what_the_releases_removed():
     assert sorted(data.RETIRED_COMMANDS) == sorted(
-        _REMOVED_IN_6_0_0_COMMANDS + _REMOVED_IN_6_1_0_COMMANDS
+        _REMOVED_IN_6_0_0_COMMANDS + _REMOVED_IN_6_1_0_COMMANDS + ("impact",)
     )
+    # /sc:impact became a skill (issue 1697): three tagged versions and one untagged
+    assert len(data.RETIRED_COMMANDS["impact"]) == 4
     assert sorted(data.RETIRED_SKILLS) == sorted(
         _REMOVED_IN_6_0_0_SKILLS + _REMOVED_IN_6_1_0_SKILLS
     )
@@ -787,7 +789,11 @@ def test_upgrade_removes_all_twelve_commands_and_five_skills_when_nothing_is_cus
         if (claude / "commands" / "sc" / f"{n}.md").exists()
     ] == []
     assert [n for n in RETIRED_SKILLS_5_0_0 if (claude / "skills" / n).exists()] == []
-    assert "Kept" not in result.output.split("Retiring commands")[-1]
+    # a plain install keeps the old impact skill, so /sc:impact's command stays
+    retiring = result.output.split("Retiring commands")[-1]
+    assert retiring.count("Kept") == 1 and "Kept /sc:impact" in retiring
+    assert "superclaude update" in retiring
+    assert (claude / "commands" / "sc" / "impact.md").exists()
 
 
 @requires_tag
@@ -818,3 +824,66 @@ def test_the_step_never_changes_the_exit_code(home, monkeypatch, command, failin
     result = CliRunner().invoke(main, [command])
     assert result.exit_code == expected, result.output
     assert "Retire step skipped (RuntimeError)" in result.output
+
+
+# ---- a command that became a skill (/sc:impact, issue 1697) ----------------------
+
+
+def _old_impact(home, monkeypatch, skill_name: str, folder: Path | None = None):
+    content = b"the old impact command\n"
+    monkeypatch.setattr(data, "RETIRED_COMMANDS", {"impact": (sha(content),)})
+    monkeypatch.setattr(data, "RETIRED_SKILLS", {})
+    monkeypatch.setattr(data, "RETIRED_AGENTS", {})
+    command = (folder or home / ".claude" / "commands" / "sc") / "impact.md"
+    command.parent.mkdir(parents=True, exist_ok=True)
+    command.write_bytes(content)
+    skill = home / ".claude" / "skills" / "sc-impact-protocol" / "SKILL.md"
+    skill.parent.mkdir(parents=True, exist_ok=True)
+    skill.write_text(f"---\nname: {skill_name}\n---\n")
+    return command
+
+
+def test_old_command_goes_once_the_skill_has_the_name(home, monkeypatch):
+    command = _old_impact(home, monkeypatch, "sc:impact")
+    assert retire.run_retire_files_step() == {"command:impact": "removed"}
+    assert not command.exists()
+    assert retire.run_retire_files_step() == {}
+
+
+def test_old_command_stays_while_the_skill_has_the_old_name(home, monkeypatch, capsys):
+    command = _old_impact(home, monkeypatch, "sc:impact-protocol")
+    assert retire.run_retire_files_step() == {"command:impact": "kept"}
+    out = capsys.readouterr().out
+    assert command.exists()
+    assert "superclaude update" in out and "rm " not in out
+
+
+def test_edited_old_command_is_kept_and_reported(home, monkeypatch, capsys):
+    command = _old_impact(home, monkeypatch, "sc:impact")
+    command.write_text("my own version\n")
+    assert retire.run_retire_files_step() == {"command:impact": "kept"}
+    assert command.exists() and f"rm {command}" in capsys.readouterr().out
+
+
+def test_edited_old_command_waits_for_the_skill_too(home, monkeypatch, capsys):
+    command = _old_impact(home, monkeypatch, "sc:impact-protocol", home / "elsewhere")
+    command.write_text("my own version\n")
+    assert retire.run_retire_files_step(command.parent) == {"command:impact": "kept"}
+    out = capsys.readouterr().out
+    assert f"superclaude update --target {command.parent}" in out
+    assert command.exists() and "rm " not in out
+
+
+def test_old_command_in_a_custom_target_is_removed(home, monkeypatch):
+    command = _old_impact(home, monkeypatch, "sc:impact", home / "elsewhere")
+    assert retire.run_retire_files_step(command.parent) == {"command:impact": "removed"}
+    assert not command.exists()
+
+
+def test_fresh_install_has_the_impact_skill_and_no_command(home, monkeypatch):
+    _stub_risky_installers(monkeypatch)
+    result = CliRunner().invoke(main, ["install"])
+    assert result.exit_code == 0, result.output
+    skill = home / ".claude" / "skills" / "sc-impact-protocol" / "SKILL.md"
+    assert "\nname: sc:impact\n" in skill.read_text(encoding="utf-8")
+    assert not (home / ".claude" / "commands" / "sc" / "impact.md").exists()

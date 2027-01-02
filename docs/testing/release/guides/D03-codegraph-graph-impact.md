@@ -2,7 +2,7 @@
 
 - **Capability:** each new git checkout gets a code-graph index from a session-start hook; `/sc:graph` reports whether the index is ready and, only when you type `/sc:graph init`, builds it; `/sc:impact` lists what depends on named symbols or on a diff and never stops, falling back to Grep when the graph is not usable. Two switches turn parts of this off: `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` (the hook only) and `SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off` (codegraph use in commands, skills and agents only).
 - **Audience:** end user
-- **Source of truth:** `src/superclaude/hooks/scripts/codegraph-session-start.sh:11-31` and its registration `src/superclaude/hooks/hooks.json:24-31`; `src/superclaude/commands/graph.md:9-53` with `src/superclaude/skills/sc-graph-protocol/SKILL.md:21-151`; `src/superclaude/commands/impact.md:13-63` with `src/superclaude/skills/sc-impact-protocol/SKILL.md:19-178`; the shared rules `src/superclaude/core/CODEGRAPH.md:7-37`; `CHANGELOG.md:84-93`
+- **Source of truth:** `src/superclaude/hooks/scripts/codegraph-session-start.sh:11-31` and its registration `src/superclaude/hooks/hooks.json:24-31`; `src/superclaude/commands/graph.md:9-53` with `src/superclaude/skills/sc-graph-protocol/SKILL.md:21-151`; `src/superclaude/skills/sc-impact-protocol/SKILL.md:16-44` with `src/superclaude/skills/sc-impact-protocol/SKILL.md:63-230`; the shared rules `src/superclaude/core/CODEGRAPH.md:7-37`; `CHANGELOG.md:84-93`
 - **Est. time:** `Tier A: 2 minutes. Tier B: 3 minutes. Tier C: 15-25 minutes in interactive Claude Code sessions.`
 
 ## Preconditions
@@ -54,7 +54,7 @@ claude mcp get codegraph
 **Do:**
 
 ```bash
-ls ~/.claude/commands/sc/graph.md ~/.claude/commands/sc/impact.md ~/.claude/CODEGRAPH.md ~/.claude/hooks/codegraph-session-start.sh
+ls ~/.claude/commands/sc/graph.md ~/.claude/skills/sc-impact-protocol/SKILL.md ~/.claude/CODEGRAPH.md ~/.claude/hooks/codegraph-session-start.sh
 grep -c 'codegraph-session-start.sh' ~/.claude/settings.json
 ```
 
@@ -228,13 +228,13 @@ cd /tmp/d03/repo && SUPERCLAUDE_CODEGRAPH_AUTOINIT=0 XDG_STATE_HOME=/tmp/d03/sta
 /sc:impact parse_config
 ```
 
-**Expected result:** Claude loads `sc:impact-protocol` and prints the `## Summary` table of the report. Two files are written in `/tmp/d03/repo/.dev/impact/parse-config-<YYYYMMDDTHHMMSSZ>/`: `impact.md` and `return-contract.yaml`. The contract shows `command: impact`, `status: success` (or `partial` only when `degraded` holds a token other than `graph:unresolved`), `input: {mode: symbols, symbols: [parse_config], ...}`, `readiness` with `access: mcp` and `index_state: fresh`, `advisory: false`, a `symbols` entry for `parse_config` in `pkg/config.py` with `start_line: 1`, and `dependents` rows that include at least:
+**Expected result:** Claude loads `sc:impact` and prints the `## Summary` table of the report. Two files are written in `/tmp/d03/repo/.dev/impact/parse-config-<YYYYMMDDTHHMMSSZ>/`: `impact.md` and `return-contract.yaml`. The contract shows `command: impact`, `status: success` (or `partial` only when `degraded` holds a token other than `graph:unresolved`), `input: {mode: symbols, symbols: [parse_config], ...}`, `readiness` with `access: mcp` and `index_state: fresh`, `advisory: false`, a `symbols` entry for `parse_config` in `pkg/config.py` with `start_line: 1`, and `dependents` rows that include at least:
 
 - `caller: load_settings`, `file: pkg/config.py`, `def_line: 5`, `partition: prod`, `hop: 1`, `source: callers`, `resolution: call-site-verified`, `call_site_line: 7`
 - `caller: test_parse_config`, `file: tests/test_config.py`, `def_line: 4`, `partition: test`, `hop: 1`, `resolution: def-line` (only production rows get call-site confirmation)
 - `caller: main`, `file: pkg/cli.py`, `def_line: 4`, `hop: 2`, `source: impact`, `resolution: def-line`
 
-`impact.md` starts with YAML front matter, then these headings in order: `## Summary`, `## How to read this`, `## Readiness`, `## Input`, `## Definitions`, `## Production dependents`, `## Test dependents`, `## Limits`, `## Degraded and fallbacks` (`## Unclassified dependents`, `## Tests (advisory)` and `## Unmapped files` appear only when they have content). (source: default output dir and slug `src/superclaude/skills/sc-impact-protocol/SKILL.md:29`; steps 4-7 `SKILL.md:42-46`; advisory rule `SKILL.md:55` with `Freshness experiment E-1: outcome-A` at `src/superclaude/core/CODEGRAPH.md:35`; status merge `SKILL.md:98-103`; layout `SKILL.md:144-157`; outputs `src/superclaude/commands/impact.md:47-50`; extra rows of kind file, such as `test_config.py`, may also appear.) UNVERIFIED: the three `dependents` rows are what `codegraph callers` and `codegraph impact` returned once for this fixture with codegraph 1.6.2; no code line, `--help` output or transcript range holds them.
+`impact.md` starts with YAML front matter, then these headings in order: `## Summary`, `## How to read this`, `## Readiness`, `## Input`, `## Definitions`, `## Production dependents`, `## Test dependents`, `## Limits`, `## Degraded and fallbacks` (`## Unclassified dependents`, `## Tests (advisory)` and `## Unmapped files` appear only when they have content). (source: default output dir and slug `src/superclaude/skills/sc-impact-protocol/SKILL.md:73`; steps 4-7 `SKILL.md:88-92`; advisory rule `SKILL.md:99-101` with `Freshness experiment E-1: outcome-A` at `src/superclaude/core/CODEGRAPH.md:35`; status merge `SKILL.md:150-155`; layout `SKILL.md:194-209`; outputs `src/superclaude/skills/sc-impact-protocol/SKILL.md:33-34`; extra rows of kind file, such as `test_config.py`, may also appear.) UNVERIFIED: the three `dependents` rows are what `codegraph callers` and `codegraph impact` returned once for this fixture with codegraph 1.6.2; no code line, `--help` output or transcript range holds them.
 
 **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`
 
@@ -253,7 +253,7 @@ Then in the session:
 /sc:impact --diff --output-dir /tmp/d03/out/diff1
 ```
 
-**Expected result:** `git diff --stat` shows `pkg/config.py | 2 +-`. `/tmp/d03/out/diff1/return-contract.yaml` shows `input.mode: diff`, `diff_base` equal to the SHA `git rev-parse HEAD` printed, `changed_files: [pkg/config.py]`, a `symbols` entry `name: parse_config` with `mapped_by: hunk`, and the same dependents as Step 13. Status is `success`, or `partial` with `graph:stale` if codegraph had not yet synced your edit (the index catches up only while a codegraph MCP server watches the worktree). (source: diff mode D1-D4 `src/superclaude/skills/sc-impact-protocol/SKILL.md:41`; `--diff` default `HEAD` `src/superclaude/commands/impact.md:32`; stale handling `SKILL.md:170`; `src/superclaude/core/CODEGRAPH.md:83`)
+**Expected result:** `git diff --stat` shows `pkg/config.py | 2 +-`. `/tmp/d03/out/diff1/return-contract.yaml` shows `input.mode: diff`, `diff_base` equal to the SHA `git rev-parse HEAD` printed, `changed_files: [pkg/config.py]`, a `symbols` entry `name: parse_config` with `mapped_by: hunk`, and the same dependents as Step 13. Status is `success`, or `partial` with `graph:stale` if codegraph had not yet synced your edit (the index catches up only while a codegraph MCP server watches the worktree). (source: diff mode D1-D4 `src/superclaude/skills/sc-impact-protocol/SKILL.md:87`; `--diff` default `HEAD` `src/superclaude/skills/sc-impact-protocol/SKILL.md:68`; stale handling `SKILL.md:222`; `src/superclaude/core/CODEGRAPH.md:83`)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`
 
@@ -265,7 +265,7 @@ Then in the session:
 /sc:impact parse_config --tests --output-dir /tmp/d03/out/tests1
 ```
 
-**Expected result:** The contract has `input.tests: true`, `tests: [{path: tests/test_config.py, source: both}]` and `selection_source: advisory` (`codegraph affected pkg/config.py --json --quiet` returns `tests/test_config.py`, and the name heuristic `**/test_config.*` finds the same file). If `affected` contributed nothing, the row is `source: heuristic` and `selection_source: heuristic_only`. `impact.md` has a `## Tests (advisory)` section ending with `Adds tests to a selection; never removes any.` (source: `src/superclaude/skills/sc-impact-protocol/SKILL.md:47,94-95,154`; `src/superclaude/commands/impact.md:35`). UNVERIFIED: that `codegraph affected` returns `tests/test_config.py` (and so `source: both`) was observed once with codegraph 1.6.2 on this fixture; no code line, `--help` output or transcript range holds it. The `heuristic` fallback above is the code-backed alternative.
+**Expected result:** The contract has `input.tests: true`, `tests: [{path: tests/test_config.py, source: both}]` and `selection_source: advisory` (`codegraph affected pkg/config.py --json --quiet` returns `tests/test_config.py`, and the name heuristic `**/test_config.*` finds the same file). If `affected` contributed nothing, the row is `source: heuristic` and `selection_source: heuristic_only`. `impact.md` has a `## Tests (advisory)` section ending with `Adds tests to a selection; never removes any.` (source: `src/superclaude/skills/sc-impact-protocol/SKILL.md:93,140-141,206`; `src/superclaude/skills/sc-impact-protocol/SKILL.md:71`). UNVERIFIED: that `codegraph affected` returns `tests/test_config.py` (and so `source: both`) was observed once with codegraph 1.6.2 on this fixture; no code line, `--help` output or transcript range holds it. The `heuristic` fallback above is the code-backed alternative.
 
 **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`
 
@@ -277,7 +277,7 @@ Then in the session:
 /sc:impact parse_config --diff --output-dir /tmp/d03/out/blocked1
 ```
 
-**Expected result:** The run stops at flag validation with `status: blocked`; no codegraph lookup runs. The contract is still written because the output directory resolves: `/tmp/d03/out/blocked1/return-contract.yaml` shows `status: blocked`. Afterwards, exit the session (`/exit`) and restore the fixture: `cd /tmp/d03/repo && git checkout -- pkg/config.py`. (source: "either symbols or `--diff`, never both" `src/superclaude/commands/impact.md:31`; STOP rule and contract-on-block `src/superclaude/skills/sc-impact-protocol/SKILL.md:21-23,100`)
+**Expected result:** The run stops at flag validation with `status: blocked`; no codegraph lookup runs. The contract is still written because the output directory resolves: `/tmp/d03/out/blocked1/return-contract.yaml` shows `status: blocked`. Afterwards, exit the session (`/exit`) and restore the fixture: `cd /tmp/d03/repo && git checkout -- pkg/config.py`. (source: "both symbols and `--diff`" `src/superclaude/skills/sc-impact-protocol/SKILL.md:67`; STOP rule and contract-on-block `src/superclaude/skills/sc-impact-protocol/SKILL.md:65-67,152`)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`
 
@@ -313,7 +313,7 @@ cd /tmp/d03/repo && SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off XDG_STATE_HOME=/tmp/d03
 /sc:impact parse_config --output-dir /tmp/d03/out/off1
 ```
 
-**Expected result:** `/sc:graph` reports `index: disabled (unknown), checked <UTC>`, `access: none; ...` and `next: codegraph use in primitives is switched off by SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off; unset it to use the graph`. `/sc:impact` still finishes and writes both files; `/tmp/d03/out/off1/return-contract.yaml` shows `status: partial`, `graph:disabled` in `degraded`, `readiness` with `index_state: disabled` and `access: none`, and `dependents` rows with `source: grep`, `resolution: unresolved` and `caller: null`. It never says the symbol has no dependents. Exit the session afterwards. (source: switch `src/superclaude/core/CODEGRAPH.md:11`; `src/superclaude/skills/sc-graph-protocol/SKILL.md:36,54`; Grep fallback `src/superclaude/skills/sc-impact-protocol/SKILL.md:48`; failure table row `SKILL.md:167`; never stops `src/superclaude/commands/impact.md:13,63`)
+**Expected result:** `/sc:graph` reports `index: disabled (unknown), checked <UTC>`, `access: none; ...` and `next: codegraph use in primitives is switched off by SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off; unset it to use the graph`. `/sc:impact` still finishes and writes both files; `/tmp/d03/out/off1/return-contract.yaml` shows `status: partial`, `graph:disabled` in `degraded`, `readiness` with `index_state: disabled` and `access: none`, and `dependents` rows with `source: grep`, `resolution: unresolved` and `caller: null`. It never says the symbol has no dependents. Exit the session afterwards. (source: switch `src/superclaude/core/CODEGRAPH.md:11`; `src/superclaude/skills/sc-graph-protocol/SKILL.md:36,54`; Grep fallback `src/superclaude/skills/sc-impact-protocol/SKILL.md:94`; failure table row `SKILL.md:219`; never stops `src/superclaude/skills/sc-impact-protocol/SKILL.md:16,43`)
 
 **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`
 
@@ -326,11 +326,11 @@ cd /tmp/d03/repo && SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off XDG_STATE_HOME=/tmp/d03
 | `[CLAUDE-SESSION]` `/sc:graph status --worktree-local` | The message "`--worktree-local` applies only to `init`" and `status: blocked` | `src/superclaude/skills/sc-graph-protocol/SKILL.md:26` | ☐ |
 | `[CLAUDE-SESSION]` `/sc:graph status --output-dir /tmp/d03/repo/.git/x` (session in `/tmp/d03/repo`) | `status: blocked`; nothing written inside `.git/` | `src/superclaude/skills/sc-graph-protocol/SKILL.md:27` | ☐ |
 | `[CLAUDE-SESSION]` In a new clone started with `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` (no index): `/sc:graph init --worktree-local` | Refused, `refused_reason: worktree_local_not_nested`; no init runs | `src/superclaude/skills/sc-graph-protocol/SKILL.md:79` | ☐ |
-| `[CLAUDE-SESSION]` `/sc:impact Config.parse_config` | `status: blocked`: pass the bare name; codegraph has no `Class/method` addressing | `src/superclaude/skills/sc-impact-protocol/SKILL.md:23` | ☐ |
-| `[CLAUDE-SESSION]` `/sc:impact parse_config --depth 4` | `status: blocked` (depth must be 1-3) | `src/superclaude/skills/sc-impact-protocol/SKILL.md:25` | ☐ |
-| `[CLAUDE-SESSION]` `/sc:impact --diff nosuchref` | `status: blocked` (the base ref does not resolve) | `src/superclaude/skills/sc-impact-protocol/SKILL.md:24` | ☐ |
-| `[CLAUDE-SESSION]` `/sc:impact parse_config --test-depth 2` (no `--tests`) | `status: blocked` | `src/superclaude/skills/sc-impact-protocol/SKILL.md:28` | ☐ |
-| `[CLAUDE-SESSION]` `/sc:impact parse_config --caller sc-implement-protocol --output-dir /tmp/d03/out/caller1` | Chat output is three lines: status, degraded tokens, contract path | `src/superclaude/commands/impact.md:38`; `src/superclaude/skills/sc-impact-protocol/SKILL.md:32` | ☐ |
+| `[CLAUDE-SESSION]` `/sc:impact Config.parse_config` | `status: blocked`: pass the bare name; codegraph has no `Class/method` addressing | `src/superclaude/skills/sc-impact-protocol/SKILL.md:67` | ☐ |
+| `[CLAUDE-SESSION]` `/sc:impact parse_config --depth 4` | `status: blocked` (depth must be 1-3) | `src/superclaude/skills/sc-impact-protocol/SKILL.md:69` | ☐ |
+| `[CLAUDE-SESSION]` `/sc:impact --diff nosuchref` | `status: blocked` (the base ref does not resolve) | `src/superclaude/skills/sc-impact-protocol/SKILL.md:68` | ☐ |
+| `[CLAUDE-SESSION]` `/sc:impact parse_config --test-depth 2` (no `--tests`) | `status: blocked` | `src/superclaude/skills/sc-impact-protocol/SKILL.md:72` | ☐ |
+| `[CLAUDE-SESSION]` `/sc:impact parse_config --caller sc-implement-protocol --output-dir /tmp/d03/out/caller1` | Chat output is three lines: status, degraded tokens, contract path | `src/superclaude/skills/sc-impact-protocol/SKILL.md:74`; `src/superclaude/skills/sc-impact-protocol/SKILL.md:78` | ☐ |
 | `[LOCAL-WRITE]` In `/tmp/d03/hooked`, append a line to `pkg/cli.py`, then `pgrep -f 'codegraph\.js (init\|index)' \|\| codegraph status` with no Claude session open | `Pending Changes:` and `Modified:  1 files`: a stale index is detectable without an MCP server | `src/superclaude/core/CODEGRAPH.md:19,37`; UNVERIFIED: the `Pending Changes:` and `Modified:  1 files` text was observed once with codegraph 1.6.2 and is in no code line, `--help` output or transcript range | ☐ |
 | `[CLAUDE-SESSION]` A new clone started with `SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off` only (hook switch unset) | `.codegraph/codegraph.db` still appears: the primitives switch does not affect the hook | `src/superclaude/core/CODEGRAPH.md:26`; `CHANGELOG.md:87` | ☐ |
 | `[CLAUDE-SESSION]` Delete `/tmp/d03/clone2/.codegraph`, then resume with `claude --continue` in `/tmp/d03/clone2` | No new index: the hook is registered for the `startup` matcher only. That Claude Code reports a resumed session as `resume`, not `startup`, is Claude Code behaviour: UNVERIFIED here | `src/superclaude/hooks/hooks.json:24` | ☐ |

@@ -1,7 +1,7 @@
-"""Drift guards for /sc:impact and sc:impact-protocol (issue #323, Phase 3).
+"""Drift guards for the /sc:impact skill (issue #323, Phase 3).
 
 `/sc:impact` lists the dependents of symbols from the code graph and never stops its
-caller. These tests pin the command frontmatter and activation, the skill's exact
+caller. These tests pin the skill's frontmatter, that no command file exists, its exact
 allowlist (per-verb CLI patterns, never a wildcard), the absence of build or write
 verbs and of explore, the outline-only file mode, the guide and runtime-surface
 lookups, every contract field and failure row, the closed token list, the impact.md
@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
-_COMMAND = _REPO / "src" / "superclaude" / "commands" / "impact.md"
+_COMMAND = _REPO / "src" / "superclaude" / "commands" / "impact.md"  # must not exist
 _SKILL = _REPO / "src" / "superclaude" / "skills" / "sc-impact-protocol" / "SKILL.md"
 
 _SKILL_TOOLS = {
@@ -142,10 +142,13 @@ def _section(text: str, heading: str) -> str:
     return text.split(heading, 1)[1].split("\n## ", 1)[0]
 
 
-def test_impact_command_frontmatter():
-    fm = _frontmatter(_COMMAND)
-    assert fm["name"] == "impact"
-    assert "codegraph" in fm["mcp-servers"]
+def test_impact_ships_as_one_skill():
+    assert not _COMMAND.exists()
+    assert "## Activation" not in _text(_SKILL)
+
+
+def test_impact_skill_frontmatter():
+    hint = _frontmatter(_SKILL)["argument-hint"]
     for flag in (
         "--diff",
         "--depth",
@@ -155,15 +158,12 @@ def test_impact_command_frontmatter():
         "--output-dir",
         "--caller",
     ):
-        assert flag in fm["argument-hint"], flag
-
-
-def test_impact_command_invokes_protocol_skill():
-    assert "> Skill sc:impact-protocol" in _section(_text(_COMMAND), "## Activation")
+        assert flag in hint, flag
+    assert _frontmatter(_SKILL)["description"].startswith('"List the definitions')
 
 
 def test_impact_skill_name():
-    assert _frontmatter(_SKILL)["name"] == "sc:impact-protocol"
+    assert _frontmatter(_SKILL)["name"] == "sc:impact"
 
 
 def test_impact_allowed_tools_exact():
@@ -171,19 +171,19 @@ def test_impact_allowed_tools_exact():
 
 
 def test_impact_no_wildcards():
-    for path in (_COMMAND, _SKILL):
+    for path in (_SKILL,):
         text = _text(path)
         for banned in ("Bash(codegraph *)", "mcp__codegraph__*", "Bash(codegraph)"):
             assert banned not in text, f"{path.name} names {banned}"
 
 
 def test_impact_no_mutating_verbs():
-    for path in (_COMMAND, _SKILL):
+    for path in (_SKILL,):
         assert not _MUTATING.findall(_text(path)), path.name
 
 
 def test_impact_no_explore():
-    for path in (_COMMAND, _SKILL):
+    for path in (_SKILL,):
         text = _text(path)
         for banned in ("codegraph_explore", "codegraph explore", "codegraph context"):
             assert banned not in text, f"{path.name} names {banned}"
@@ -195,7 +195,7 @@ def test_impact_node_file_mode_has_symbols_only():
             assert '"symbolsOnly": true' in line, line
 
 
-@pytest.mark.parametrize("path", [_COMMAND, _SKILL], ids=lambda p: p.name)
+@pytest.mark.parametrize("path", [_SKILL], ids=lambda p: p.name)
 def test_impact_guide_lookup_line(path):
     text = _text(path)
     assert "~/.claude/CODEGRAPH.md" in text
@@ -258,7 +258,7 @@ def test_impact_advisory_rule():
 
 
 def test_impact_unattended_section_between_outputs_and_boundaries():
-    text = _text(_COMMAND)
+    text = _text(_SKILL)
     assert (
         text.index("## Outputs")
         < text.index("## Unattended mode")
@@ -340,7 +340,7 @@ def test_impact_example_uses_placeholders_only():
 
 _SKILLS = _REPO / "src" / "superclaude" / "skills"
 
-# (caller file, its --caller value): every caller that invokes sc:impact-protocol.
+# (caller file, its --caller value): every caller that invokes sc:impact.
 _IMPACT_CALLERS = [
     ("sc-reflect-protocol/SKILL.md", "sc-reflect-protocol"),
     ("sc-implement-protocol/SKILL.md", "sc-implement-protocol"),
@@ -355,7 +355,7 @@ _IMPACT_CALLERS = [
 @pytest.mark.parametrize(("rel", "caller"), _IMPACT_CALLERS)
 def test_impact_callers_wired(rel, caller):
     text = _text(_SKILLS / rel)
-    assert "Skill sc:impact-protocol" in text, rel
+    assert "Skill sc:impact" in text, rel
     assert f"--caller {caller}" in text, rel
     # Every caller treats a blocked or failed run like graph:absent.
     assert "`status: blocked|failed` counts as `graph:absent`" in text, rel
@@ -364,9 +364,9 @@ def test_impact_callers_wired(rel, caller):
 def test_impact_troubleshoot_wave1_does_not_call_impact():
     text = _text(_SKILLS / "sc-troubleshoot-protocol" / "SKILL.md")
     wave1 = text.split("### Wave 1: Tier 1", 1)[1].split("\n### Wave 6:", 1)[0]
-    assert "sc:impact-protocol" not in wave1
+    assert "sc:impact" not in wave1
     wave6 = text.split("\n### Wave 6:", 1)[1].split("\n## ", 1)[0]
-    assert "Skill sc:impact-protocol" in wave6
+    assert "Skill sc:impact" in wave6
 
 
 @pytest.mark.parametrize(

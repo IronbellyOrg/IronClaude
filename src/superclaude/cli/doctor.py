@@ -8,10 +8,10 @@ import json
 import os
 import shutil
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterable, Optional
 
 from .install_hooks import ccsession_script, is_ccsession_hook
-from .install_skills import skill_activation_targets
+from .install_skills import direct_skills, skill_activation_targets
 
 
 def run_doctor(verbose: bool = False) -> Dict[str, Any]:
@@ -35,7 +35,7 @@ def run_doctor(verbose: bool = False) -> Dict[str, Any]:
     checks.append(agents_check)
 
     # Check 3: Skills installed
-    skills_check = _check_skills_installed()
+    skills_check = _check_skills_installed(direct_folders=direct_skills().values())
     checks.append(skills_check)
 
     # Check 4: Configuration
@@ -329,9 +329,15 @@ def _check_agents_installed() -> Dict[str, Any]:
 
 
 def _check_skills_installed(
-    skills_dir: Optional[Path] = None, commands_dir: Optional[Path] = None
+    skills_dir: Optional[Path] = None,
+    commands_dir: Optional[Path] = None,
+    direct_folders: Iterable[str] = (),
 ) -> Dict[str, Any]:
-    """Check installed skills and resolve command activation dependencies."""
+    """Check installed skills and resolve command activation dependencies.
+
+    ``direct_folders`` are skill folders that replace a command file; they are
+    required once any ``/sc:`` command is installed.
+    """
     if skills_dir is None:
         skills_dir = Path.home() / ".claude" / "skills"
     if commands_dir is None:
@@ -357,6 +363,9 @@ def _check_skills_installed(
             except (OSError, ValueError):
                 # No permission, broken link or not UTF-8: name the file.
                 unreadable.append(str(command_path))
+
+    if commands_dir.exists() and any(commands_dir.glob("*.md")):
+        required_skills.update(direct_folders)
 
     installed = set(skills)
     unresolved = sorted(

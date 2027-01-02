@@ -18,6 +18,7 @@ import pytest
 _REPO = Path(__file__).resolve().parents[2]
 CONTRACT_PATH = _REPO / "src" / "superclaude" / "core" / "WORKER-CONTRACT.md"
 COMMANDS_DIR = _REPO / "src" / "superclaude" / "commands"
+SKILLS_DIR = _REPO / "src" / "superclaude" / "skills"
 
 _THIS = sys.modules[__name__]
 
@@ -107,6 +108,13 @@ RULE_PHRASES = {
         None,
         [
             "it applies only in a session whose current prompt carries a live Orca preamble with Task and Dispatch IDs"
+        ],
+    ),
+    "brief-guard-skill-only": (
+        None,
+        [
+            "the existing skill copies are the copies to test and any command copy is ignored",
+            "When neither a command copy nor such a skill copy exists, the line is refused",
         ],
     ),
     "brief-guard-case-1": (
@@ -1600,10 +1608,30 @@ def _check_repo_setup_gated(text: str) -> None:
             )
 
 
+def _skill_entries() -> dict:
+    """`<name>` -> SKILL.md for each workflow that ships as a skill named `sc:<name>`."""
+    found = {}
+    for path in Path(_THIS.SKILLS_DIR).glob("sc-*/SKILL.md"):
+        name = re.search(
+            r"^name: sc:([a-z-]+)$", path.read_text(encoding="utf-8"), re.M
+        )
+        if name and not name.group(1).endswith("-protocol"):
+            found[name.group(1)] = path
+    return found
+
+
+def _entry_path(name: str) -> Path:
+    """The file that defines a command: its command file, else its skill."""
+    command = Path(_THIS.COMMANDS_DIR) / f"{name}.md"
+    return command if command.exists() else _skill_entries().get(name, command)
+
+
 def _check_no_unattended_sections() -> None:
+    entries = {p.stem: p for p in Path(_THIS.COMMANDS_DIR).glob("*.md")}
+    entries.update(_skill_entries())
     have = sorted(
-        p.stem
-        for p in Path(_THIS.COMMANDS_DIR).glob("*.md")
+        name
+        for name, p in entries.items()
         if re.search(r"^## Unattended mode\s*$", p.read_text(encoding="utf-8"), re.M)
     )
     assert set(have) == set(UNATTENDED_COMMANDS), (
@@ -1624,9 +1652,7 @@ def _token_re(tok: str) -> re.Pattern:
 
 def _unattended_section(name: str) -> str:
     """The text of `## Unattended mode` up to the next `## ` heading."""
-    lines = (
-        (Path(_THIS.COMMANDS_DIR) / f"{name}.md").read_text(encoding="utf-8")
-    ).splitlines()
+    lines = _entry_path(name).read_text(encoding="utf-8").splitlines()
     start = next(
         (i for i, ln in enumerate(lines) if ln.rstrip() == "## Unattended mode"), None
     )
@@ -2900,7 +2926,7 @@ _AC14_REMOVALS = [
 def test_p1_command_set_is_complete():
     _check_p1_set(P1_COMMANDS, UNATTENDED_EXPECT)
     for name in P1_COMMANDS:
-        assert (Path(_THIS.COMMANDS_DIR) / f"{name}.md").exists(), name
+        assert _entry_path(name).exists(), name
 
 
 def test_p1_set_check_fails_on_a_missing_extra_or_repeated_command():
@@ -3013,7 +3039,7 @@ def _check_p2_set(p1, p2, expect, post=POST_P2_COMMANDS) -> None:
     )
     assert len(expect) == 25, f"UNATTENDED_EXPECT has {len(expect)} entries, not 25"
     for name in (*p1, *p2, *P4_COMMANDS, *post):
-        assert (Path(_THIS.COMMANDS_DIR) / f"{name}.md").exists(), f"{name}: no file"
+        assert _entry_path(name).exists(), f"{name}: no file"
 
 
 def test_p2_command_set_is_complete():

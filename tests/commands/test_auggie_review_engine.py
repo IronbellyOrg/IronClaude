@@ -423,7 +423,7 @@ def test_wave1_checkout_is_reviewed_and_impact_call():
     assert "**`checkout_is_reviewed`** is the one value" in WAVE1
     assert "`impact: ignored (checkout is not the reviewed commit)`" in WAVE1
     for unchanged in (
-        "   > Skill sc:impact-protocol",
+        "   > Skill sc:impact",
         "with `--diff <base> --depth 1 --output-dir <output-dir>/inputs/impact --caller sc-auggie-review-protocol`",
         "read only `status`, `degraded`, `readiness.index_state`, `dependents[].caller` and `dependents[].file` from its `return-contract.yaml`",
         "`status: blocked|failed` counts as `graph:absent` (continue without it).",
@@ -1148,8 +1148,9 @@ UNCHANGED_OPTION_ROWS = {
     "--unattended": "194c4ad8a2e2ce6bca6e919e71830659d83ee32f8feaca8efafa1f6262af2029",
     "--report-dir": "c29f0d750a17fabc2ef7d82d7a93c12a05bf9b525570a3d8956a8663963befc1",
 }
-# sha256 of the `## Unattended mode` section before the one added sentence.
-UNATTENDED_BEFORE = "65bc7ec533781cd66cb6c86f58d9ff166d208f8b37c668677309e076827e0e8a"
+# sha256 of the `## Unattended mode` section before the one added sentence; only the
+# impact skill's name changed since (the `-protocol` suffix was dropped, issue 1697).
+UNATTENDED_BEFORE = "ea3466c1d849640ff59e89b369d099c17ca0fd212febabfc911ed4fb23a05f01"
 POSTING_LATER = (
     "- **Posting later.** Whoever posts the summary later compares the head of the "
     "pull request with the reviewed commit first and follows the moved-head rule of "

@@ -78,6 +78,8 @@ Each skill it lists has a reason to stand alone:
 
 The same holds the other way round. A command with no `## Activation` section has no protocol skill behind it; the command file carries the flow; `src/superclaude/commands/analyze.md` is one, with its own Behavioral Flow section. So a skill does not need a command in front of it, and a command does not need a skill behind it. The Activation section is how a command and a skill are joined when both exist.
 
+A workflow may also ship as one skill with no command file. Its `SKILL.md` has `name: sc:<name>`, carries the flags, stop rules and `## Unattended mode` section, and is what `/sc:<name>` runs; the folder name still works in a `Skill` call. `/sc:impact` (`skills/sc-impact-protocol/`) is the only one so far.
+
 ### 1.3 The Activation Pattern
 
 A command that backs a skill has an `## Activation` section. This is the real block of `/sc:brainstorm`:

@@ -69,7 +69,7 @@ working-tree edit is applied by `sc:pr-submit`, not by troubleshoot. C3b also in
 
 Before `S3_FIXING` applies the cycle's first edit, invoke
 
-> Skill sc:impact-protocol
+> Skill sc:impact
 
 with `<symbols the fix edits> --depth 2 --output-dir <output-dir>/impact/round-<n> --caller sc-pr-submit-protocol`
 and read only `status`, `degraded`, `symbols[].prod.total`, `symbols[].transitive.count` and `report_path`

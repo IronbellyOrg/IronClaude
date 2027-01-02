@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -60,3 +63,24 @@ def test_help_size_and_shape():
 def test_help_names_builtins():
     text = _text()
     assert "/code-review" in text and "/security-review" in text
+
+
+def test_help_lists_a_skill_only_workflow_by_its_typed_name(tmp_path):
+    shutil.copytree(
+        _REPO / "src/superclaude/skills/sc-impact-protocol",
+        tmp_path / ".claude/skills/sc-impact-protocol",
+    )
+    line = next(
+        x
+        for x in _text().splitlines()
+        if x.startswith('find -L "$HOME/.claude/skills"')
+    )
+    out = subprocess.run(
+        ["bash", "-c", line],
+        env={"HOME": str(tmp_path), "PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert out.startswith("/sc:impact | ")
+    assert "options in its own `SKILL.md`" in _text()

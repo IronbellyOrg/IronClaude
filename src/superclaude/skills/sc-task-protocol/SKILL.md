@@ -93,7 +93,7 @@ Execute task according to tier requirements:
 4. Identify all affected files and test files
 5. Make changes with full checklist
 6. Identify all files that import changed code: invoke
-   > Skill sc:impact-protocol
+   > Skill sc:impact
    with `<changed symbols> --depth 2 --output-dir .dev/impact/task-<slug> --caller sc-task-protocol` and read only `status`, `degraded`, `dependents[].file` and `unmapped_files` from its `return-contract.yaml`; the dependent files are candidates, and every unmapped file is checked with Grep too. Confirm every candidate file with Grep (word-boundary pattern for the symbol, then Read the call site) and copy `degraded` into the task notes. `status: blocked|failed` counts as `graph:absent`: then, or when it returns no rows, Grep alone, and record that fallback in the task notes. The call changes no tier, gate or verification step
    Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) the call passes `--unattended --output-dir <report-dir>/nested/impact-<n>/` in place of `--output-dir .dev/impact/task-<slug>` (`<n>` counts from 1 and is never reused), and the nested contract is listed in `artifacts`, also when the call failed.
 7. Update all affected files

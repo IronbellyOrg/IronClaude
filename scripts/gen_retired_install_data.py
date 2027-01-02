@@ -47,6 +47,18 @@ COMMAND_EXCLUDE = {"README.md"}
 AGENT_EXCLUDE = {"README.md", "__init__.py"}
 
 
+# Command versions that workspaces installed and that the release tags may not give:
+# /sc:impact at commit eb4fd90680 (no tag holds it) and at 75d0d1e2c2 (the v5.0.0
+# copy, kept here so a run without that tag still knows it) (issue 1697). Merged only
+# while the command is gone and its replacement skill ships.
+UNTAGGED_COMMANDS = {
+    "impact": (
+        "9a219314946a42ba57d62c3f42527dda01398c28af3011f864cb96d2126c9e24",
+        "ab808095288b0b525b8791fac54c2e9ea282be3939d15ff1e6fb6901f39c0104",
+    ),
+}
+
+
 def _git(repo: Path, *args: str) -> bytes:
     return subprocess.run(
         ["git", "-C", str(repo), *args],
@@ -163,6 +175,10 @@ def generate(repo: Path, tags: list[str], ref: str | None = None) -> dict:
                 continue
             for rel, digest in files.items():
                 skills.setdefault(name, {}).setdefault(rel, set()).add(digest)
+
+    for name, digests in UNTAGGED_COMMANDS.items():
+        if name not in commands_now and f"sc-{name}-protocol" in skills_now:
+            commands.setdefault(name, set()).update(digests)
 
     def freeze(hashes: set[str]) -> tuple[str, ...]:
         return tuple(sorted(hashes))
