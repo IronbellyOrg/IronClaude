@@ -26,6 +26,7 @@ Rules:
 
 - Keep every option the advocates proposed, with its own id, name and description unchanged, and give each one a comparison entry.
 - To combine options, write the combination as a new option with a new id and list its parts in `combines`. Never rewrite a proposed option.
+- `pick` is one option id as a plain string. It is not an object and carries no rationale or confidence: those belong to the card.
 - `reason` names, for each other option, the one criterion that decides the pick over it: `cost`, `reversibility`, `evidence` or `owner_fit`. Write the explanation in the comparison.
 - Record every disagreement you cannot settle. Invent no agreement.
 

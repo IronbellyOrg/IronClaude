@@ -381,3 +381,13 @@ def test_the_run_record_line_is_appended_not_rewritten(tmp_path, monkeypatch):
     debate._keep_unshown(out, [{"card": "d1"}])
     lines = record.read_text().splitlines()
     assert lines == ['{"stage": "debate"}', '{"stage": "judge"}', debate.UNSHOWN_LINE]
+
+
+def test_the_judge_brief_says_pick_is_a_bare_option_id():
+    role = (
+        Path(__file__).resolve().parents[3]
+        / "src/superclaude/skills/sc-decide-protocol/refs/roles/judge.md"
+    ).read_text(encoding="utf-8")
+    assert "`pick` is one option id as a plain string." in debate.brief_section(
+        role, "Comparison"
+    )
