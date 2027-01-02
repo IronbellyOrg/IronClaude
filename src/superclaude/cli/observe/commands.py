@@ -11,8 +11,8 @@ import io
 import os
 import sys
 import time
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -49,6 +49,7 @@ from superclaude.cli.observe.view import (
     apply_key,
     build_view,
 )
+from superclaude.cli.observe.votes import VOTES_NAME, append_vote, load_votes
 
 POSIX_ONLY_TEXT = (
     "interactive mode needs a POSIX terminal; use --once"  # PROPOSED wording
@@ -320,6 +321,23 @@ class LiveScreen:
             self._live = None
 
 
+def _save_vote(
+    session: Session, right_call: bool, path: Path, clock: Any
+) -> tuple[Session, str]:
+    """Save the selected question's vote; the session changes only if the write worked."""
+    run_id, message_id = session.selected_question
+    if not isinstance(run_id, str):
+        return session, "vote not saved: run id unknown"
+    at = datetime.fromtimestamp(clock.wall(), timezone.utc).isoformat()
+    try:
+        append_vote(path, run_id, message_id, right_call, at)
+    except OSError as exc:
+        return session, f"vote not saved: {exc}"
+    votes = {**session.votes, session.selected_question: right_call}
+    saved = "right call" if right_call else "not the right call"
+    return replace(session, votes=votes), f"vote saved: {saved}"
+
+
 def run_loop(
     collector: Any,
     keys: Any,
@@ -331,8 +349,9 @@ def run_loop(
     snapshot_file: Path,
     write_snapshots: bool,
 ) -> int:
-    """Poll, read keys, redraw. Keys change the session only; ``q`` or Ctrl-C ends it."""
-    session = Session()
+    """Poll, read keys, redraw. Keys change the session only, except ``e`` (export) and ``y``/``x`` (a local vote file). ``q`` or Ctrl-C ends it."""
+    votes_file = directory / VOTES_NAME
+    session = Session(votes=load_votes(votes_file))
     limit = getattr(collector, "sweep_max_age", None)  # a stand-in collector has none
     seen = -1
     written = 0
@@ -370,6 +389,10 @@ def run_loop(
                         message = f"exported {target}"
                     except OSError as exc:
                         message = f"export failed: {exc}"
+                if effect in (Effect.VOTE_YES, Effect.VOTE_NO):
+                    session, message = _save_vote(
+                        session, effect is Effect.VOTE_YES, votes_file, clock
+                    )
                 view = build_view(result, session, clock, limit, True)
             if keys.consume_redraw():
                 dirty = True

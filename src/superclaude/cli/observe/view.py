@@ -117,6 +117,11 @@ DESK_NO_TEXT = "question text not given"
 DESK_EVICTED = "selected {qid} no longer in source window"
 DESK_HIDDEN = "decision desk hidden: terminal too short"
 DESK_SELECTED_HIDDEN = "selected question not shown"
+DESK_VOTE_LINES = {
+    None: "",  # no line before a vote: the desk height is pinned
+    True: "your vote: right call",
+    False: "your vote: not the right call",
+}
 DESK_TEXT_LINES = 4  # the question text wraps to at most this many desk lines
 DESK_EVIDENCE_TITLE = "LINKED SESSION"  # the title of the evidence pane (D-8)
 UNAVAILABLE = "unavailable (no source)"
@@ -208,6 +213,8 @@ class Session:
     # The collapsible sweep items the person opened ("recommendation", "watcher state"); kept
     # per item name, so choosing another row keeps it. A new session starts with none.
     expanded: frozenset = frozenset()
+    # Saved votes by (Run id, message id): True = answering was the right call.
+    votes: Mapping = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -309,6 +316,7 @@ class DeskView:
         tuple[str, str], ...
     ]  # empty unless linked to a collected row
     notes: tuple[str, ...]
+    vote_line: str = ""  # screen only; "" until the question has a saved vote
 
 
 @dataclass(frozen=True)
@@ -1585,6 +1593,7 @@ def _desk(
     worker_state: str,
     as_of: str,
     sweep_ctx: _SweepContext | None = None,
+    votes: Mapping | None = None,
 ) -> DeskView | None:
     """The Decision Desk, or None unless the link is on and a question is selected (R3).
 
@@ -1638,6 +1647,7 @@ def _desk(
         link=line.link,
         session_fields=fields,
         notes=tuple(notes),
+        vote_line=DESK_VOTE_LINES[(votes or {}).get(selected)],
     )
 
 
@@ -1892,6 +1902,7 @@ def build_view(
             worker_state=state,
             as_of=as_of,
             sweep_ctx=sweep_ctx,
+            votes=session.votes,
         ),
     )
 
@@ -1905,6 +1916,8 @@ class Effect(Enum):
     NONE = "none"
     EXPORT = "export"
     QUIT = "quit"
+    VOTE_YES = "vote_yes"  # a local file write for the selected question
+    VOTE_NO = "vote_no"
 
 
 def _baseline_of(rows: Any) -> dict:
@@ -2034,6 +2047,11 @@ def apply_key(
                 return _move_question(
                     session, panel, 1 if char == "n" else -1
                 ), Effect.NONE
+            if char in ("y", "x") and any(
+                line.key == session.selected_question for line in panel.lines
+            ):
+                effect = Effect.VOTE_YES if char == "y" else Effect.VOTE_NO
+                return replace(session), effect
             if name == "escape" and session.selected_question is not None:
                 return replace(session, selected_question=None), Effect.NONE
         if name == "enter" and view.selected is not None:

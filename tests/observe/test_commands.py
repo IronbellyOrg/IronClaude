@@ -1001,3 +1001,61 @@ def test_fixture_replay_reads_its_own_sweep_files_and_never_the_real_folder(
     assert any(
         Path(p) == FixtureSource("base").sweep_dir / "latest.json" for p in opened
     )
+
+
+def _vote_run(fake_clock, state_dir, *chars):
+    """One run_loop over linked questions; returns (messages, last view)."""
+    from tests.observe.test_view import r3_questions, r3_result
+
+    result = r3_result(r3_questions(("w-002", "Ship on Friday?")), fake_clock)
+
+    class Source:
+        sweep_max_age = None
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+        def latest(self):
+            return result
+
+    screen = FakeScreen()
+    code = run_loop(
+        Source(),
+        ScriptedKeys([text_key(c) for c in (*chars, "q")], gate=lambda: True),
+        screen,
+        fake_clock,
+        make_policy=lambda: commands.resolve_policy({}, "utf-8", {}, 160, 40),
+        directory=state_dir,
+        snapshot_file=state_dir.parent / "s.json",
+        write_snapshots=False,
+    )
+    assert code == 0
+    return [m for _, m, _ in screen.frames], screen.frames[-1][0]
+
+
+def test_a_vote_is_saved_and_shown_again_after_a_restart(fake_clock, tmp_path):
+    messages, view = _vote_run(fake_clock, tmp_path, "n", "x")
+    assert "vote saved: not the right call" in messages
+    assert view.desk.vote_line == "your vote: not the right call"
+    assert "Friday" not in (tmp_path / "votes.jsonl").read_text()
+    _, view = _vote_run(fake_clock, tmp_path, "n")
+    assert view.desk.vote_line == "your vote: not the right call"
+
+
+def test_a_failed_vote_write_is_not_shown_as_saved(fake_clock, tmp_path):
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("x")
+    messages, view = _vote_run(fake_clock, blocker / "sub", "n", "y")
+    assert any((m or "").startswith("vote not saved:") for m in messages)
+    assert view.desk.vote_line == ""
+
+
+def test_a_vote_without_a_run_id_is_not_recorded(fake_clock, tmp_path):
+    session = commands.Session(selected_question=(None, "m1"))
+    path = tmp_path / "votes.jsonl"
+    after, message = commands._save_vote(session, True, path, fake_clock)
+    assert message == "vote not saved: run id unknown"
+    assert after is session and not path.exists()

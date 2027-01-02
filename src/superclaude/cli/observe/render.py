@@ -858,6 +858,8 @@ def _desk_question_pane(
                 last[: _prefix_length(last, max(inner - 3, 1))] + "..."
             ]
         body += _roled(text, "attention")
+    if desk.vote_line:  # last, so the question text above keeps its place
+        body += _wrapped(desk.vote_line, inner, policy, "muted")
     return _frame(DESK_TITLE, body, width, policy, weight="heavy")
 
 
