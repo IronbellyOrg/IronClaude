@@ -26,6 +26,7 @@ SHARED = (
     "_bmad-output/specs/s/spec.md",
     "_bmad-output/planning-artifacts/prds/p/prd.md",
     "_bmad-output/implementation-artifacts/1-2-story.md",
+    "_bmad-output/implementation-artifacts/1-3-validation-report.md",
     "_bmad-output/brainstorming/b.md",
     "_bmad-output/forge/idea.md",
     "_bmad/custom/config.toml",
@@ -57,6 +58,11 @@ HIDDEN = (
     "_bmad-output/specs/s/transcripts/a.md",
     "_bmad-output/specs/s/session.jsonl",
     "_bmad-output/specs/s/.memlog.md",
+    "_bmad-output/planning-artifacts/.env",
+    "_bmad-output/specs/s/.env.production",
+    "_bmad-output/specs/s/config.user.toml",
+    "_bmad-output/planning-artifacts/prds/p/validation-report-prd.html",
+    "_bmad-output/planning-artifacts/prds/p/validation-report-prd.md",
 )
 
 
