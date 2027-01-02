@@ -22,6 +22,7 @@ The current worktree is the repository root returned by `git rev-parse --show-to
 
 Inside an IronClaude checkout, source is authoritative for the intended current contract. That does not prove the same bytes or backing skill will run. Identify the actual callable copy separately:
 
+- A skill-only workflow has no command file: a skill whose `name:` is `sc:<x>` (no `-protocol` ending) is the command `/sc:<x>`. Treat it as installed and runnable, verify its interface in its `SKILL.md`, and never report it as `not installed` or a contract gap because `commands/sc/<x>.md` is absent.
 - Commands: project `.claude/commands/` before installed `~/.claude/commands/`.
 - Skills: installed `~/.claude/skills/<name>/SKILL.md` first, then project `.claude/skills/<name>/SKILL.md`.
 - Agents: project `.claude/agents/<name>.md` first, then installed `~/.claude/agents/<name>.md`.

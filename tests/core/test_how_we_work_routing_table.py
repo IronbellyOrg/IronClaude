@@ -140,6 +140,10 @@ def _command_text(token: str) -> str | None:
     """Return the source text for a /sc:<name> command or a /<skill>; None for a built-in."""
     if token.startswith("sc:"):
         path = _COMMANDS / f"{token[3:]}.md"
+        if not path.is_file():  # a workflow that ships as a skill named sc:<name>
+            skill = _SKILLS / f"sc-{token[3:]}-protocol" / "SKILL.md"
+            if skill.is_file() and f"\nname: {token}\n" in skill.read_text("utf-8"):
+                path = skill
         assert path.is_file(), f"/{token} has no {path.relative_to(_REPO)}"
         return path.read_text(encoding="utf-8")
     if token in _BUILTINS:

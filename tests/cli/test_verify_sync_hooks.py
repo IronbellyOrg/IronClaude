@@ -14,6 +14,9 @@ WARNING — DO NOT RUN WITH pytest-xdist:
     against the outer repo regardless of subprocess `cwd`, so any
     cross-source mutation MUST happen in-place.
 
+The skill-only workflow tests at the end of this file are the exception: they run `make`
+in a temporary copy of the tree, with PYTHONPATH and the Makefile pointed at that copy.
+
 Test scope:
     V1 — clean tree exits zero with `=== Hooks ===` block visible
     V2 — removing `.claude/hooks/auggie-flag-clear.sh` → MISSING error
@@ -247,3 +250,89 @@ def test_V7_regression_to_master():  # noqa: N802 — V1-V7 are release-spec §9
             result = _run_verify_sync()
     assert result.returncode != 0
     assert "DRIFT" in result.stdout or "DIFFERS" in result.stdout
+
+
+# ---- a workflow that ships as a skill only (issue 1697), in a copy of the tree ----
+
+IMPACT_SKILL = "src/superclaude/skills/sc-impact-protocol/SKILL.md"
+
+
+def _tree_copy(tmp_path: Path) -> Path:
+    tree = tmp_path / "tree"
+    shutil.copytree(
+        REPO_ROOT / "src",
+        tree / "src",
+        ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"),
+    )
+    for name in ("Makefile", "pyproject.toml"):
+        shutil.copy2(REPO_ROOT / name, tree / name)
+    (tree / ".claude" / "skills").mkdir(parents=True)
+    return tree
+
+
+def _make(tree: Path, target: str) -> subprocess.CompletedProcess:
+    # UV_NO_SYNC: reuse this checkout's environment without reinstalling it from the copy.
+    env = {
+        **os.environ,
+        "UV_NO_SYNC": "1",
+        "UV_PROJECT_ENVIRONMENT": str(REPO_ROOT / ".venv"),
+        "PYTHONPATH": str(tree / "src"),
+    }
+    return subprocess.run(
+        ["make", target],
+        cwd=tree,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+
+
+def test_lint_accepts_the_skill_only_impact_workflow(tmp_path):
+    result = _make(_tree_copy(tmp_path), "lint-architecture")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "sc-impact-protocol ships as a skill only" in result.stdout
+
+
+def test_lint_refuses_a_skill_only_workflow_that_also_has_a_command(tmp_path):
+    tree = _tree_copy(tmp_path)
+    (tree / "src/superclaude/commands/impact.md").write_text("# /sc:impact\n")
+    result = _make(tree, "lint-architecture")
+    assert result.returncode != 0
+    assert "must not also have" in result.stdout
+
+
+def test_lint_refuses_a_protocol_skill_with_no_command_and_no_direct_name(tmp_path):
+    tree = _tree_copy(tmp_path)
+    skill = tree / IMPACT_SKILL
+    text = skill.read_text(encoding="utf-8")
+    skill.write_text(text.replace("name: sc:impact\n", "name: sc:impakt\n"), "utf-8")
+    result = _make(tree, "lint-architecture")
+    assert result.returncode != 0
+    assert "sc-impact-protocol has no matching command" in result.stdout
+    assert "does not end in -protocol" in result.stdout
+
+
+def _sync_retired_copy(tmp_path: Path, edited: bool) -> None:
+    shipped = subprocess.run(
+        ["git", "cat-file", "blob", "v6.4.1:src/superclaude/commands/impact.md"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+    )
+    if shipped.returncode:
+        pytest.skip("git tag v6.4.1 is not present")
+    tree = _tree_copy(tmp_path)
+    copy = tree / ".claude" / "commands" / "sc" / "impact.md"
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(shipped.stdout + (b"my tweak\n" if edited else b""))
+    result = _make(tree, "sync-dev")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert copy.exists() is edited
+
+
+def test_sync_removes_an_unchanged_retired_command_copy(tmp_path):
+    _sync_retired_copy(tmp_path, edited=False)
+
+
+def test_sync_keeps_an_edited_retired_command_copy(tmp_path):
+    _sync_retired_copy(tmp_path, edited=True)

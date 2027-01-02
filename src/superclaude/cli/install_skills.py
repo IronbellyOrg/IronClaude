@@ -26,7 +26,11 @@ import shlex
 from pathlib import Path
 from typing import List, Tuple
 
-from .install_skill import install_skill_command, list_available_skills
+from .install_skill import (
+    _get_skill_source,
+    install_skill_command,
+    list_available_skills,
+)
 
 _SKILL_ACTIVATION_RE = re.compile(
     r"^\s*>?\s*Skill\s+([A-Za-z0-9:_-]+)\s*$", re.MULTILINE
@@ -36,6 +40,30 @@ _SKILL_ACTIVATION_RE = re.compile(
 def skill_activation_targets(command_path: Path) -> set[str]:
     """Return the skills explicitly activated by a command file."""
     return set(_SKILL_ACTIVATION_RE.findall(command_path.read_text(encoding="utf-8")))
+
+
+def declared_name(skill_dir: Path) -> str | None:
+    """The frontmatter ``name:`` of the skill in ``skill_dir``; None when unreadable."""
+    try:
+        text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return None
+    found = re.search(r"^name:[ \t]*(\S+)[ \t]*$", text, re.MULTILINE)
+    return found.group(1) if found else None
+
+
+def direct_skills() -> dict[str, str]:
+    """``<name>`` -> folder for each shipped skill that is typed as ``/sc:<name>``.
+
+    Such a skill has no command file; its ``name:`` is ``sc:<name>``.
+    """
+    found = {}
+    for folder in list_available_skills():
+        source = _get_skill_source(folder)
+        name = declared_name(source) if source else None
+        if name and name.startswith("sc:") and not name.endswith("-protocol"):
+            found[name[len("sc:") :]] = folder
+    return found
 
 
 def _has_corresponding_command(skill_name: str) -> bool:

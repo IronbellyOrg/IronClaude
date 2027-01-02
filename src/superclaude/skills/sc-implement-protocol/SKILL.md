@@ -87,7 +87,7 @@ E-LEGACY copy: `Removed flags: --type/--framework/--safe/--with-tests. Pass a sp
    - `index_state` other than `fresh`, or `access: none`: no codegraph call this run; the floor (Grep, Glob, Read) serves every step below; add the matching token from the closed list in `~/.claude/CODEGRAPH.md` section 3.
    - Print one line: `codegraph: index_state=<state> access=<access> checked_at=<ts>`, plus the token when degraded.
    - Record the run state and every `graph:*` token in `codegraph.md` in the ledger directory (legacy `.dev/implement/<slug>/codegraph.md`; managed `<pkg>/artifacts/codegraph.md`), appending one line per later token. This file is not the ledger and not a task notes file: it adds no `notes@` token and changes no inline-review rule.
-   - The check never interrupts the run, never changes a verdict and adds no STOP code. The existing `sc:impact-protocol` delegations at Q1 and Q6 are unchanged: they run their own readiness inside that skill, and this protocol does not count that as a second check of its own.
+   - The check never interrupts the run, never changes a verdict and adds no STOP code. The existing `sc:impact` delegations at Q1 and Q6 are unchanged: they run their own readiness inside that skill, and this protocol does not count that as a second check of its own.
 
 ### Enumerable tasks
 
@@ -142,7 +142,7 @@ Q1a CONTEXT Before the first edit, load context for up to 5 symbols the task nam
 Q1 EXEC    Implement only that task. Touched files = paths this task created or modified via Write, Edit, or Bash (product paths, not the ledger).
            A drive-by file not implied by the AC is blocking only when a confirmed `quoted-constraint-breach` or `harmful-effect` applies; otherwise it is a minor that stays in `files=` and goes to notes.
            Rename, delete or signature-change task: before the first edit, for each symbol it renames, deletes or re-signs, invoke
-             > Skill sc:impact-protocol
+             > Skill sc:impact
            with `<symbol> --depth 1 --limit 10 --output-dir <ledger dir>/impact/<task-id> --caller sc-implement-protocol` (`<ledger dir>` = the package folder, or `.dev/implement/<slug>/`). Read only its `return-contract.yaml` (`status`, `degraded`, `readiness.index_state`, `readiness.checked_at`, `symbols[].prod`, `symbols[].test`, `report_path`): print one warning line with the production and test dependent counts, pass `report_path` to the Q3 package as context, and note `index_state`, `checked_at` and the `degraded` tokens in the task's notes. `status: blocked|failed` counts as `graph:absent`. This is a warning only: it never widens the edits beyond the AC, never adds a touched file and never changes the verdict.
 Q1b CHECK  After Q1 and each later fix, repair or retry write, before its Q2: `superclaude evidence check --files <every file the task wrote>`; repair a refusal at once with `superclaude evidence capture --from` when the Repair rule in `refs/evidence.md` proves the file is new, else with the copy command there, which leaves the file in place. An `EVIDENCE-H1` refusal is the exception there: never repaired, only reported.
 Q2 DIFF    `git diff "$start"` (tree-ish vs worktree — not `..WORKTREE`, which is not a Git revision).
@@ -156,7 +156,7 @@ Q3 REVIEW  Load refs/qa.md. Reviewer (not the implementer voice) fills:
 Q4 VERDICT The parent derives each finding's severity (anchor Read-back, origin, inherited cap) and applies the `refs/qa.md` order over confirmed blocking findings only. Closed enum only.
 Q5 FIX     If Q4 is not compliant: because `minor` and `note` findings never change the verdict, only a confirmed `blocking` finding or a non-finding `cannot-verify` step reaches this fix pass, and a `cannot-verify` with no blocker keeps this same route. The fixer first writes the family probe (`refs/qa.md`, Family probe), then exactly one fix pass, re-run Q2–Q4 once. If still not compliant, the Repair round (confirmed blockers only) and then the retry ladder in refs/retry.md take over.
 Q6 EXTRAS  Detect and run lint/typecheck/tests if present, each through `superclaude evidence capture` (`refs/evidence.md`). Record extras. Never overwrite Q4.
-           Advisory test list (optional extra): invoke `> Skill sc:impact-protocol` with `--diff HEAD --tests --output-dir <ledger dir>/impact/<task-id>-tests --caller sc-implement-protocol` and read only `status`, `degraded`, `tests[]` and `selection_source` from its `return-contract.yaml`; copy the `degraded` tokens into the task's notes. Its tests may be added to the extras run, never removed from it; `status: blocked|failed` counts as `graph:absent` and the extras run as before.
+           Advisory test list (optional extra): invoke `> Skill sc:impact` with `--diff HEAD --tests --output-dir <ledger dir>/impact/<task-id>-tests --caller sc-implement-protocol` and read only `status`, `degraded`, `tests[]` and `selection_source` from its `return-contract.yaml`; copy the `degraded` tokens into the task's notes. Its tests may be added to the extras run, never removed from it; `status: blocked|failed` counts as `graph:absent` and the extras run as before.
 Q6b CHECK  After Q6, before any verdict line: `superclaude evidence check --files <files>` over every file the task wrote and every file the line will cite; repair with `capture --from` or the copy command, by the same rule, so no `evidence=` or `notes@` token names a refused file. A cited summary whose raw bytes are gone is `unavailable`, never a pass. An `EVIDENCE-H1` refusal is never repaired here either: leave the file, cite it nowhere and report it.
 Q7 GATE    Apply the Halt table in refs/qa.md and the ladder in refs/retry.md. User acceptance (Ruling): `refs/qa.md` Halt table. Write ledger line(s). Flush before the next task.
 Q8a COMMIT Flag on, no task open, a boundary due: `refs/commit-step.md`; settle it before Q8.
@@ -173,9 +173,9 @@ Codegraph runs only when the Wave 0 run state is `index_state: fresh` with `acce
 |---|---|---|---|
 | Wave 0 step 9 | the one readiness check | `codegraph_status` (CLI form per `~/.claude/CODEGRAPH.md`) | none needed: record the `graph:*` token |
 | Q1a | definitions, callers, blast radius before the edit | `codegraph_search`, `codegraph_node`, `codegraph_callers`, `codegraph_impact` | Grep, Read |
-| Q1 rename/delete/signature | dependent counts | `sc:impact-protocol`, unchanged | its own floor |
+| Q1 rename/delete/signature | dependent counts | `sc:impact`, unchanged | its own floor |
 | Q2b | did the change reach every dependent | `codegraph_callers`, `codegraph_impact`, `codegraph_callees` | Grep `\b<symbol>\b`, Read |
-| Q6 advisory tests | test list | `sc:impact-protocol`, unchanged | extras run as before |
+| Q6 advisory tests | test list | `sc:impact`, unchanged | extras run as before |
 
 Rules for every row: confirm each row by Grep plus Read of the call site before it is cited or drives an edit (the CS1 to CS5 procedure of `~/.claude/CODEGRAPH.md` section 5); at most 5 rows per symbol and 20 per run; an empty graph answer is never read as "no dependents"; a truncated list is re-queried once with a higher limit, then `graph:truncated` is recorded. Never call `codegraph_explore`, `codegraph init`, `codegraph index` or `codegraph sync`.
 

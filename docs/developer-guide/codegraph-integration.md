@@ -27,7 +27,7 @@ For the user-facing view, see [codegraph user guide](../user-guide/codegraph.md)
 | `doctor` checks | `src/superclaude/cli/doctor.py` (`_check_codegraph`, `_check_retired_mcp`) |
 | SessionStart hook | `src/superclaude/hooks/hooks.json`, `src/superclaude/hooks/scripts/codegraph-session-start.sh` |
 | Rules for commands, skills and agents | `src/superclaude/core/CODEGRAPH.md` (installed as `~/.claude/CODEGRAPH.md`), `src/superclaude/core/CLAUDE.md` block |
-| Commands | `src/superclaude/commands/graph.md`, `src/superclaude/commands/impact.md` |
+| Commands | `src/superclaude/commands/graph.md`, `src/superclaude/skills/sc-impact-protocol/SKILL.md` |
 
 ## Acquisition: getting the pinned binary
 
@@ -86,7 +86,7 @@ For the user-facing view, see [codegraph user guide](../user-guide/codegraph.md)
 - **Primitives switch.** `SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off` turns off codegraph use in commands, skills and agents only (token `graph:disabled`); `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` turns off only the hook (`core/CODEGRAPH.md:11,26`; `CHANGELOG.md`, `[5.0.0]`, "Added: codegraph in commands, skills and agents").
 - **Main-session guidance.** The installed `~/.claude/CLAUDE.md` carries a codegraph block between `SUPERCLAUDE_CODEGRAPH_BEGIN` and `SUPERCLAUDE_CODEGRAPH_END` (`core/CLAUDE.md:28-30`).
 - **`/sc:graph`** reports readiness and is the only manual init path; init runs only when the user's own message starts with `/sc:graph init`, never from a skill or agent (`commands/graph.md:14,44-53,62-66`).
-- **`/sc:impact`** lists definitions and dependents, writes `impact.md` and `return-contract.yaml`, falls back to Grep, and never stops its caller or changes its gate or verdict (`commands/impact.md:13,47-50,60-64`).
+- **`/sc:impact`** lists definitions and dependents, writes `impact.md` and `return-contract.yaml`, falls back to Grep, and never stops its caller or changes its gate or verdict (`src/superclaude/skills/sc-impact-protocol/SKILL.md:16,33-34,41-44`).
 
 ## Observability: `install --list` and `doctor`
 
@@ -117,7 +117,7 @@ The code shows where the pin lives and what checks it. This is not a documented 
 | `src/superclaude/cli/install_codegraph.py:26-33` | `VERSION`, `TAG` and the four SHA-256 digests |
 | `src/superclaude/cli/install_codegraph.py:34-35` | `MCP_TOOLS`, chosen by the schema-cost check in `.dev/codegraph-migration/evidence/P2-mcp-tools-schema.md` |
 | `src/superclaude/core/CODEGRAPH.md:34` | `Pinned codegraph version: 1.6.2` |
-| `src/superclaude/commands/graph.md:55`, `src/superclaude/skills/sc-graph-protocol/SKILL.md:50-51,133-134`, `src/superclaude/skills/sc-impact-protocol/SKILL.md:128-129` | Text and examples that name 1.6.2 behaviour |
+| `src/superclaude/commands/graph.md:55`, `src/superclaude/skills/sc-graph-protocol/SKILL.md:50-51,133-134`, `src/superclaude/skills/sc-impact-protocol/SKILL.md:172-173` | Text and examples that name 1.6.2 behaviour |
 
 Tests that pin it:
 

@@ -144,7 +144,7 @@ _RF_BANNED = (
 
 def test_reflect_calls_impact_protocol_with_its_caller():
     text = _text(_RF_SKILL)
-    assert "Skill sc:impact-protocol" in text
+    assert "Skill sc:impact" in text
     assert "--caller sc-reflect-protocol" in text
     assert (
         "--diff <baseline_ref> --depth 1 --limit 100 --output-dir <output>/artifacts/impact"

@@ -1,6 +1,7 @@
 ---
-name: sc:impact-protocol
-description: "Codegraph-backed dependents report: definitions, production and test dependents with shown/total and call-site resolution, optional advisory test list from codegraph affected; writes impact.md and return-contract.yaml; never stops its caller."
+name: sc:impact
+description: "List the definitions of symbols (or of the symbols a diff touches) and their production and test dependents from the code graph, with an advisory test list on --tests. Fails open to Grep when codegraph or the graph is missing."
+argument-hint: "<symbol>... | --diff [<base>] [--depth 1-3] [--limit N] [--tests] [--test-depth N] [--output-dir <dir>] [--caller <name>]"
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash(printenv SUPERCLAUDE_CODEGRAPH_PRIMITIVES), Bash(pgrep -f *), Bash(git rev-parse *), Bash(realpath *), Bash(git diff *), Bash(codegraph --version), Bash(codegraph status), Bash(codegraph query *), Bash(codegraph node *), Bash(codegraph callers *), Bash(codegraph impact *), Bash(codegraph affected *), mcp__codegraph__codegraph_status, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_node, mcp__codegraph__codegraph_callers, mcp__codegraph__codegraph_impact
 ---
 
@@ -10,26 +11,69 @@ complexity: standard
 mcp-servers: [codegraph]
 -->
 
-# sc:impact-protocol
+# /sc:impact
 
-Backs `/sc:impact` (`~/.claude/commands/sc/impact.md`, or the project `.claude/commands/sc/impact.md`). Callers invoke it directly with `> Skill sc:impact-protocol` and the arguments their own skill names, then read only `<output-dir>/return-contract.yaml`. It never stops a caller: every failure ends in `status: partial`, `blocked` or `failed` with the reason recorded, and callers treat `blocked` and `failed` like `graph:absent`.
+Answers "what depends on this before I change it": for named symbols, or for the symbols a diff touches, it lists their definitions, their production and test dependents (direct callers plus transitive impact), confirms the call sites of the rows it shows, and with `--tests` adds an advisory list of test files. Callers invoke it with `> Skill sc:impact` and the arguments their own skill names, then read only `<output-dir>/return-contract.yaml`. It never stops a caller: every failure ends in `status: partial`, `blocked` or `failed` with the reason recorded, and callers treat `blocked` and `failed` like `graph:absent`.
 
 Codegraph usage rules: read `~/.claude/CODEGRAPH.md` (in a dev checkout without an install, the labelled fallback is `src/superclaude/core/CODEGRAPH.md`). Read it once per run; the readiness check, the closed token list, the pin line, the E-1 line and the call-site procedure come from it.
 
+## Usage
+
+```bash
+/sc:impact parse_config                         # dependents of one symbol
+/sc:impact load_spec write_report --depth 3     # several symbols, three hops
+/sc:impact --diff                               # symbols changed in the working tree vs HEAD
+/sc:impact --diff origin/<development-branch> --tests   # symbols a branch changed, plus advisory tests; <development-branch> is the development role in .github/branch-roles.conf
+/sc:impact parse_config --caller sc-implement-protocol --output-dir .dev/impact/t3
+/sc:impact parse_config --unattended --report-dir .dev/impact/run1   # worker mode: contract written there
+```
+
+## Outputs
+
+- `<output-dir>/impact.md`: the human report (12 fixed sections).
+- `<output-dir>/return-contract.yaml`: the capped machine contract (at most 40 dependent rows, 6 KB). Calling skills read only this file.
+
+## Unattended mode
+
+The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This section lists only what `/sc:impact` resolves itself.
+
+- **Switch.** It applies only when `--unattended` is a standalone argument token outside any quoted argument; otherwise nothing here applies and no worker contract is written.
+- **Report directory.** Exactly one of `--output-dir <dir>` or `--report-dir <dir>`, passed explicitly: the default `<worktree>/.dev/impact/...` directory does not satisfy it, and both, or neither, is refused before any work. `--report-dir` follows the path rules of `--output-dir` (never inside `.git/` or `.codegraph/`, never under the distributable skill, agent or command folders of a `.claude/` folder, created if missing and writable); a directory that fails them counts as no report directory known, so the refusal is printed in chat only.
+- **Contract.** With `--output-dir` the worker fields (`worker_contract_version`, `worker_status`, `artifacts`, and `reason` when failed) are added to the existing `<output-dir>/return-contract.yaml` beside every existing field. With `--report-dir` alone, `impact.md` and the command's own contract stay in the default directory, and the skill writes `<report-dir>/return-contract.yaml` with the existing fields plus the worker fields, listing `impact.md` and the own contract in `artifacts`. `command` and `report_path` keep their existing values (`report_path` is already `impact.md`). The own status values success, partial and failed map to succeeded, partial and failed, and a flag-STOP `blocked` maps to failed with the STOP in `reason`.
+- **Gates.** None: the command never stops its caller and falls back to Grep. Nested invocations: none.
+- **Outward actions.** It edits no code, runs no tests, and pushes, commits and stages nothing.
+
+## Boundaries
+
+**Will:**
+
+- Locate definitions and dependents and label every row `def-line`, `call-site-verified` or `unresolved`
+- Report `shown/total` counts and say when a list was cut
+- Fall back to Grep and keep going whenever codegraph is not usable
+
+**Will Not:**
+
+- Edit code, run tests, or build, sync or remove an index (Write and Edit touch only `impact.md` and `return-contract.yaml` under `--output-dir`, and, under `--unattended` with `--report-dir`, `<report-dir>/return-contract.yaml`; use `/sc:graph` for index status)
+- Conclude that a symbol has no dependents or no tests from an empty graph answer
+- Change any caller's severity, gate or verdict while the contract says `advisory: true`
+- Use a file-mode `codegraph_node` call without `"symbolsOnly": true`
+- Run CLI `codegraph status` while `pgrep -f 'codegraph\.js (init|index)'` prints a line
+- Prefix a CLI call with environment variables
+
 ## 1. Flags (step 1 validates them)
 
-| Flag | Default | Validation | STOP → `status: blocked` (contract still written when `--output-dir` resolves, or `--report-dir` under `--unattended`) |
-|---|---|---|---|
-| `<symbol>...` | none | 1-30 items, each `^[A-Za-z_$][A-Za-z0-9_$]*$` | none and no `--diff`; both symbols and `--diff`; more than 30; a dotted or path-qualified name ("pass the bare name; codegraph has no `Class/method` addressing") |
-| `--diff [<base>]` | `HEAD` when given without a value | `git rev-parse --verify --quiet <base>^{commit}` succeeds | the ref does not resolve |
-| `--depth` | `2` | integer 1-3 | outside 1-3 |
-| `--limit` | `20` | integer 1-100 | outside 1-100 |
-| `--tests` | `false` | — | — |
-| `--test-depth` | unset | integer 1-5, only with `--tests` | without `--tests`; outside 1-5 |
-| `--output-dir` | `<worktree_root>/.dev/impact/<slug>-<YYYYMMDDTHHMMSSZ>/`; `<slug>` = first symbol or `diff-<base>`, lowercased, non-alphanumerics → `-`, max 40 chars | absolute after resolution; not inside `.git/` or `.codegraph/`; created if missing; existing outputs are overwritten | inside `.git`/`.codegraph` → blocked; not creatable or writable → `status: failed`, reason printed |
-| `--caller` | unset | `^[a-z0-9][a-z0-9:-]{0,63}$` | malformed |
-| `--unattended` | `false` | standalone argument token outside any quoted argument; needs exactly one of `--output-dir` / `--report-dir`, passed explicitly | neither or both (the default directory does not satisfy it) → no work, the refusal is printed in chat only |
-| `--report-dir` | unset | only with `--unattended`; same rules as `--output-dir` | inside `.git`/`.codegraph` → blocked, printed in chat only; not creatable or writable → printed in chat only |
+| Flag | Description | Default | Validation | STOP → `status: blocked` (contract still written when `--output-dir` resolves, or `--report-dir` under `--unattended`) |
+|---|---|---|---|---|
+| `<symbol>...` | Bare symbol names | none | 1-30 items, each `^[A-Za-z_$][A-Za-z0-9_$]*$` | none and no `--diff`; both symbols and `--diff`; more than 30; a dotted or path-qualified name ("pass the bare name; codegraph has no `Class/method` addressing") |
+| `--diff [<base>]` | Map the changed hunks of `git diff` (or against `<base>`, from the common ancestor) to the symbols they touch | `HEAD` when given without a value | `git rev-parse --verify --quiet <base>^{commit}` succeeds | the ref does not resolve |
+| `--depth` | Transitive depth for impact | `2` | integer 1-3 | outside 1-3 |
+| `--limit` | Caller rows per symbol | `20` | integer 1-100 | outside 1-100 |
+| `--tests` | Add an advisory test list from `codegraph affected` plus a path heuristic; it can add tests to a selection, never remove any | `false` | — | — |
+| `--test-depth` | Depth of the test list; unset is codegraph's own | unset | integer 1-5, only with `--tests` | without `--tests`; outside 1-5 |
+| `--output-dir` | Where `impact.md` and `return-contract.yaml` are written | `<worktree_root>/.dev/impact/<slug>-<YYYYMMDDTHHMMSSZ>/`; `<slug>` = first symbol or `diff-<base>`, lowercased, non-alphanumerics → `-`, max 40 chars | absolute after resolution; not inside `.git/` or `.codegraph/`; created if missing; existing outputs are overwritten | inside `.git`/`.codegraph` → blocked; not creatable or writable → `status: failed`, reason printed |
+| `--caller` | Name of the calling skill; shortens chat output | unset | `^[a-z0-9][a-z0-9:-]{0,63}$` | malformed |
+| `--unattended` | Worker mode: no step waits for a person | `false` | standalone argument token outside any quoted argument; needs exactly one of `--output-dir` / `--report-dir`, passed explicitly | neither or both (the default directory does not satisfy it) → no work, the refusal is printed in chat only |
+| `--report-dir` | Directory for the worker contract, instead of `--output-dir`, never both | unset | only with `--unattended`; same rules as `--output-dir` | inside `.git`/`.codegraph` → blocked, printed in chat only; not creatable or writable → printed in chat only |
 
 With `--caller` set, chat output is three lines: status, `degraded`, contract path. Without it, print the `## Summary` table of `impact.md`.
 
@@ -184,10 +228,3 @@ The run continues, outputs are written, and the caller is never stopped.
 | budget-limited rows | step 7 | unchanged | `graph:unresolved` | counted, not cited | n/a |
 | bad flags | step 1 | blocked | none | no lookups | blocked |
 | output dir unwritable | step 10 | failed | none | reason printed | failed |
-
-## Will Not
-
-- Edit code, run tests, or build, sync or remove an index (Write and Edit touch only `impact.md` and `return-contract.yaml` under `--output-dir`, and, under `--unattended` with `--report-dir`, `<report-dir>/return-contract.yaml`)
-- Use a file-mode `codegraph_node` call without `"symbolsOnly": true`
-- Run CLI `codegraph status` while `pgrep -f 'codegraph\.js (init|index)'` prints a line
-- Prefix a CLI call with environment variables

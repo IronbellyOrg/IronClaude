@@ -755,7 +755,7 @@ def test_removing_a_shared_step_line_is_noticed():
 def test_troubleshoot_handoff_matches_its_skill():
     ref = read("skills/sc-troubleshoot-protocol/refs/remediation-handoff.md")
     phase_a = ref.split("### Phase A")[1].split("### Phase B")[0]
-    assert phase_a.index("sc:impact-protocol") < phase_a.index("1. Write")
+    assert phase_a.index("sc:impact") < phase_a.index("1. Write")
     assert "four-token" not in ref
     assert "not_applicable>" not in ref
 

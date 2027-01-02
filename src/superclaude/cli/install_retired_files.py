@@ -17,6 +17,10 @@ command that removes it. Only names in the generated data are looked at, only in
 ``~/.claude/commands/sc/`` (or the ``--target`` folder the commands were installed
 to), ``~/.claude/skills/`` and ``~/.claude/agents/``. A name the current release
 ships is never touched. A failure on one item is printed and never raised.
+
+One exception to the lines above: a command whose name a shipped skill takes over is
+kept, edited or not, with an update hint and no removal command until that skill is
+installed.
 """
 
 from __future__ import annotations
@@ -39,7 +43,7 @@ _SHOWN = 3  # how many differing paths a kept line names
 
 
 class Finding(NamedTuple):
-    """verdict: absent | remove | keep. ``files`` is only set for a removable skill."""
+    """verdict: absent | remove | keep | wait. ``files`` is only set for a removable skill."""
 
     kind: str
     name: str
@@ -198,7 +202,24 @@ def _classify_one(kind: str, name: str, commands_dir: Path | None) -> Finding:
     if kind == "skill":
         return _classify_skill(name, folder / name, data.RETIRED_SKILLS[name])
     hashes = (data.RETIRED_COMMANDS if kind == "command" else data.RETIRED_AGENTS)[name]
-    return _classify_file(kind, name, folder / f"{name}.md", hashes)
+    finding = _classify_file(kind, name, folder / f"{name}.md", hashes)
+    if kind == "command" and finding.verdict != "absent":
+        return _wait_for_replacement(finding, _folders(commands_dir)["skill"])
+    return finding
+
+
+def _wait_for_replacement(finding: Finding, skills_dir: Path) -> Finding:
+    """Keep a command until the skill that takes over its name is installed.
+
+    A plain install skips skills that exist, so an older copy under the old name
+    would leave no ``/sc:<name>`` at all once the command is gone.
+    """
+    from .install_skills import declared_name, direct_skills
+
+    folder = direct_skills().get(finding.name)
+    if folder and declared_name(skills_dir / folder) != f"sc:{finding.name}":
+        return finding._replace(verdict="wait")
+    return finding
 
 
 def classify_retired_files(commands_dir: Path | None = None) -> list[Finding]:
@@ -279,9 +300,22 @@ def run_retire_files_step(commands_dir: Path | None = None) -> dict[str, str]:
     if not findings:
         click.echo("   No retired commands, skills or agents present.")
         return outcomes
+    default = Path.home() / ".claude" / "commands" / "sc"
+    target = (
+        ""
+        if commands_dir in (None, default)
+        else f" --target {shlex.quote(str(commands_dir))}"
+    )
     removed_any = False
     for finding in findings:
         key = f"{finding.kind}:{finding.name}"
+        if finding.verdict == "wait":
+            click.echo(
+                f"   Kept {_label(finding)}: the skill that replaces it is not "
+                f"installed yet. Run `superclaude update{target}`."
+            )
+            outcomes[key] = "kept"
+            continue
         if finding.verdict == "keep":
             click.echo(
                 f"   Kept {_label(finding)}: {finding.reason}. This release no "

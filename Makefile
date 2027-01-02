@@ -120,6 +120,8 @@ sync-dev:
 		case "$$name" in README.md|__init__.py) continue;; esac; \
 		cp "$$cmd" ".claude/commands/sc/$$name"; \
 	done
+	@# A retired command copy goes only when it is an unchanged shipped one.
+	@PYTHONPATH=src uv run python -c 'from pathlib import Path; from superclaude.cli import install_retired_data as d, install_retired_files as r; [f.path.unlink() for f in (r._classify_file("command", n, Path(".claude/commands/sc", n + ".md"), h) for n, h in d.RETIRED_COMMANDS.items()) if f.verdict == "remove"]'
 	@mkdir -p .claude/hooks
 	@for hook in src/superclaude/hooks/scripts/*.sh src/superclaude/hooks/scripts/*.js src/superclaude/hooks/scripts/*.py; do \
 		[ -f "$$hook" ] || continue; \
@@ -402,7 +404,14 @@ lint-architecture:
 		skill_base=$$(basename "$$d"); \
 		cmd_name=$$(echo "$$skill_base" | sed 's/^sc-//' | sed 's/-protocol$$//'); \
 		cmd_file="src/superclaude/commands/$$cmd_name.md"; \
-		if [ ! -f "$$cmd_file" ]; then \
+		if grep -qx "name: sc:$$cmd_name" "$$d/SKILL.md" 2>/dev/null; then \
+			if [ -f "$$cmd_file" ]; then \
+				echo "  ❌ ERROR [Check 2]: $$skill_base is typed as /sc:$$cmd_name and must not also have $$cmd_file"; \
+				errors=$$((errors+1)); \
+			else \
+				echo "  ✅ [Check 2]: $$skill_base ships as a skill only"; \
+			fi; \
+		elif [ ! -f "$$cmd_file" ]; then \
 			echo "  ❌ ERROR [Check 2]: Skill $$skill_base has no matching command: $$cmd_file"; \
 			errors=$$((errors+1)); \
 		else \
@@ -458,7 +467,10 @@ lint-architecture:
 	echo "=== Check 9: Protocol Naming Consistency ==="; \
 	for skill_md in src/superclaude/skills/sc-*-protocol/SKILL.md; do \
 		name_field=$$(grep "^name:" "$$skill_md" | head -1 | sed 's/^name:[[:space:]]*//' | tr -d ' "'); \
-		if echo "$$name_field" | grep -q ".*-protocol$$"; then \
+		direct="sc:$$(basename $$(dirname $$skill_md) | sed 's/^sc-//; s/-protocol$$//')"; \
+		if [ "$$name_field" = "$$direct" ]; then \
+			echo "  ✅ [Check 9]: $$name_field is the typed name of a skill-only workflow"; \
+		elif echo "$$name_field" | grep -q ".*-protocol$$"; then \
 			echo "  ✅ [Check 9]: $$name_field ends in -protocol"; \
 		else \
 			echo "  ❌ ERROR [Check 9]: $$(dirname $$skill_md | xargs basename) SKILL.md name field '$$name_field' does not end in -protocol"; \

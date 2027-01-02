@@ -24,7 +24,7 @@ Run only the listing commands below (they read files and change nothing). Run ea
 
 List only what exists on disk. Show each name with the `description:` line from its frontmatter, in up to four groups. Skip `README.md`. Each listing prints the name Claude Code shows; do not invent a prefix. The mapping:
 
-- Project-local: `.claude/commands/<name>.md` is `/<name>`; `.claude/commands/<dir>/<name>.md` is `/<dir>:<name>`; `.claude/skills/<name>/SKILL.md` is skill `<name>`.
+- Project-local: `.claude/commands/<name>.md` is `/<name>`; `.claude/commands/<dir>/<name>.md` is `/<dir>:<name>`; `.claude/skills/<name>/SKILL.md` is skill `<name>` (a skill whose `name:` is `sc:<x>` without `-protocol` is listed as `/sc:<x>`).
 - Plugin: `commands/<name>.md` is `/<plugin name>:<name>` and `skills/<name>/SKILL.md` is skill `<plugin name>:<name>`, where `<plugin name>` is the `name` field of `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`.
 
 **Commands (`/sc:`)** - each `$HOME/.claude/commands/sc/<name>.md` is `/sc:<name>`:
@@ -36,13 +36,13 @@ find -L "$HOME/.claude/commands/sc" -maxdepth 1 -name '*.md' 2>/dev/null | while
 **Skills** - each `$HOME/.claude/skills/<name>/SKILL.md`:
 
 ```bash
-find -L "$HOME/.claude/skills" -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null | while read -r f; do d=$(grep -m1 '^description:' "$f"); echo "$(basename "$(dirname "$f")") | ${d#description: }"; done
+find -L "$HOME/.claude/skills" -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null | while read -r f; do d=$(grep -m1 '^description:' "$f"); n=$(basename "$(dirname "$f")"); t=$(sed -n 's/^name: \(sc:[a-z-]*\)$/\1/p' "$f" | grep -m1 -v -- '-protocol$'); [ -n "$t" ] && n="/$t"; echo "$n | ${d#description: }"; done
 ```
 
 **Project-local** - commands and skills defined in the current project:
 
 ```bash
-find -L .claude/commands .claude/skills -maxdepth 2 -name '*.md' \( -path '.claude/commands/*' -o -path '.claude/skills/*/SKILL.md' \) 2>/dev/null | while read -r f; do [ "$(basename "$f")" = README.md ] && continue; case "$f" in .claude/skills/*) n="skill $(basename "$(dirname "$f")")";; .claude/commands/*/*) r=${f#.claude/commands/}; n="/${r%%/*}:$(basename "$f" .md)";; *) n="/$(basename "$f" .md)";; esac; d=$(grep -m1 '^description:' "$f"); echo "$n | ${d#description: }"; done
+find -L .claude/commands .claude/skills -maxdepth 2 -name '*.md' \( -path '.claude/commands/*' -o -path '.claude/skills/*/SKILL.md' \) 2>/dev/null | while read -r f; do [ "$(basename "$f")" = README.md ] && continue; case "$f" in .claude/skills/*) n="skill $(basename "$(dirname "$f")")"; t=$(sed -n 's/^name: \(sc:[a-z-]*\)$/\1/p' "$f" | grep -m1 -v -- '-protocol$'); [ -n "$t" ] && n="/$t";; .claude/commands/*/*) r=${f#.claude/commands/}; n="/${r%%/*}:$(basename "$f" .md)";; *) n="/$(basename "$f" .md)";; esac; d=$(grep -m1 '^description:' "$f"); echo "$n | ${d#description: }"; done
 ```
 
 **Plugin install** - only when Claude Code was given SuperClaude as a plugin. If the text below still shows the literal `${CLAUDE_PLUGIN_ROOT}`, or the variable is empty, skip this group (a skipped group prints nothing and counts as empty):
@@ -56,6 +56,7 @@ These listings use `find`, not shell globs, so a missing folder prints nothing i
 Output rules:
 
 - One line per entry: name, then the description, shortened to one line. A file with no `description:` line is still listed, with `(no description line)`. Sort names alphabetically inside each group.
+- A skill listed as `/sc:<name>` has no command file; you type that name.
 - Skills whose names end in `-protocol` are loaded by their `/sc:` command; list them last in the Skills group under the label "loaded by commands, not run directly".
 - A skipped Plugin group prints nothing and counts as empty.
 - For an empty group print `Nothing installed at <path>.`, using `~/.claude/commands/sc/` (Commands), `~/.claude/skills/` (Skills), or `.claude/commands/ and .claude/skills/ in this project` (Project-local).
@@ -90,7 +91,7 @@ Print these three lines:
 
 - Full workflows, in order, with required flags: read `<the guide path found in step 2>` (normally `~/.claude/HOW-WE-WORK.md`). If none was found, say how to install it, as in step 2.
 - Not sure which tool fits your job: `/sc:recommend "<what you want to do, and why>"`.
-- Options for one command: read its file. Installed `/sc:` commands are at `$HOME/.claude/commands/sc/<name>.md`; project-local commands are under `.claude/commands/`; plugin commands are at `${CLAUDE_PLUGIN_ROOT}/commands/<name>.md`; inside an IronClaude checkout (`src/superclaude/commands/` exists under `git rev-parse --show-toplevel`), read `src/superclaude/commands/<name>.md` under that repository root.
+- Options for one command: read its file. Installed `/sc:` commands are at `$HOME/.claude/commands/sc/<name>.md`; project-local commands are under `.claude/commands/`; plugin commands are at `${CLAUDE_PLUGIN_ROOT}/commands/<name>.md`; inside an IronClaude checkout (`src/superclaude/commands/` exists under `git rev-parse --show-toplevel`), read `src/superclaude/commands/<name>.md` under that repository root. A skill listed as `/sc:<name>` keeps its options in its own `SKILL.md` (`~/.claude/skills/sc-<name>-protocol/SKILL.md`, or the project `.claude/skills/` copy).
 
 ## Examples
 

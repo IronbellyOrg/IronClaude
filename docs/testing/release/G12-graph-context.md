@@ -1,6 +1,6 @@
 # Code graph and project context
 
-covers: cmd:graph, cmd:impact, cmd:init-lite, skill:sc-graph-protocol, skill:sc-impact-protocol, skill:sc-init-lite-protocol, agent:repo-index, cli:init-lite
+covers: cmd:graph, cmd:init-lite, skill:sc-graph-protocol, skill:sc-impact-protocol, skill:sc-init-lite-protocol, agent:repo-index, cli:init-lite
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` and `codegraph` are its commands. The steps taken from the 5.0.0 guides are in `docs/testing/release/guides/D03-codegraph-graph-impact.md` and `docs/testing/release/guides/D16-init-lite-recommend-ic.md`; their `5.0.0` strings, source citations and the exact `codegraph` version in them are stale, so each reuse line carries a new expected result and reads the version from the installed guide (`~/.claude/CODEGRAPH.md`) instead. The session-start hook of D03 (Steps 5 to 8, 17, 18) belongs to row G17, not here.
 
@@ -39,14 +39,14 @@ The dry run prints the `# SuperClaude Context Audit` title, `Project root` (the 
 ```bash
 codegraph --version; command -v codegraph
 grep -m1 '^Pinned codegraph version:' ~/.claude/CODEGRAPH.md
-ls ~/.claude/commands/sc/graph.md ~/.claude/commands/sc/impact.md ~/.claude/commands/sc/init-lite.md ~/.claude/CODEGRAPH.md; echo "exit=$?"
+ls ~/.claude/commands/sc/graph.md ~/.claude/skills/sc-impact-protocol/SKILL.md ~/.claude/commands/sc/init-lite.md ~/.claude/CODEGRAPH.md; echo "exit=$?"
 ```
 
 **Expected result:** the version printed by `codegraph --version` equals the version on the `Pinned codegraph version:` line, `command -v` prints a path, and the `ls` ends `exit=0`.
 
 reuse: docs/testing/release/guides/D03-codegraph-graph-impact.md Steps 1 and 3 (Do blocks; the hook line of Step 3 belongs to G17)
 
-A missing `codegraph` (the installer only warns when `~/.local/bin` is not on `PATH`) makes the Tier B index step and the Tier C `graph` and `impact` entries SKIP with that reason, never PASS.
+A missing `codegraph` (the installer only warns when `~/.local/bin` is not on `PATH`) makes the Tier B index step and the Tier C `graph` entry and the `sc-impact-protocol` skill entry SKIP with that reason, never PASS.
 
 **Result:** (the runner fills this in)
 
@@ -95,7 +95,7 @@ reuse: docs/testing/release/guides/D03-codegraph-graph-impact.md Step 4 (Do bloc
 
 **Expected result:** `1` (one commit); the fixture has `parse_config` in `pkg/config.py`, its caller `load_settings`, that caller's caller (the entry function of `pkg/cli.py`), and a test `test_parse_config` in the fixture's test folder.
 
-Start the live session in the fixture's `repo` folder with `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` set in its environment, so the session-start hook does not index it before `/sc:graph` runs. Keep that session for `cmd: graph`, `cmd: impact` and `cmd: init-lite`.
+Start the live session in the fixture's `repo` folder with `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` set in its environment, so the session-start hook does not index it before `/sc:graph` runs. Keep that session for `cmd: graph`, `skill: sc-impact-protocol` and `cmd: init-lite`.
 
 **Result:** (the runner fills this in)
 
@@ -127,20 +127,6 @@ Then use the session of the entry `cmd: graph`: the skill is tested through its 
 
 **Result:** (the runner fills this in)
 
-#### cmd: impact
-
-**Do:**
-
-reuse: docs/testing/release/guides/D03-codegraph-graph-impact.md Steps 13 to 16 (the prompts `/sc:impact parse_config`, `/sc:impact --diff`, `/sc:impact parse_config --tests` and `/sc:impact parse_config --diff`, each with an `--output-dir`)
-
-**Expected result:** `/sc:impact parse_config` loads `sc:impact-protocol`, prints a summary and writes `impact.md` and `return-contract.yaml`.
-
-The contract names `parse_config` in `pkg/config.py` and lists `load_settings` (production, hop 1), `test_parse_config` (test) and the entry function of `pkg/cli.py` (hop 2) as dependents.
-
-`--diff` maps the edited function through `input.mode: diff`; `--tests` adds the advisory test file `test_config.py`; a symbol together with `--diff` stops at flag validation with `status: blocked` and no graph lookup. The command never stops its caller: with the index unavailable it falls back to Grep and says so (`status: partial`). The three dependent rows were seen once with the 5.0.0 pin, so a row that differs is read against the real call graph before it is called a failure.
-
-**Result:** (the runner fills this in)
-
 #### skill: sc-impact-protocol
 
 **Do:**
@@ -149,9 +135,15 @@ The contract names `parse_config` in `pkg/config.py` and lists `load_settings` (
 test -f ~/.claude/skills/sc-impact-protocol/SKILL.md; echo "exit=$?"
 ```
 
-Then use the session of the entry `cmd: impact`: the skill is tested through its command.
+reuse: docs/testing/release/guides/D03-codegraph-graph-impact.md Steps 13 to 16 (the prompts `/sc:impact parse_config`, `/sc:impact --diff`, `/sc:impact parse_config --tests` and `/sc:impact parse_config --diff`, each with an `--output-dir`)
 
-**Expected result:** `exit=0`, and in the session of `cmd: impact` the transcript shows the skill `sc:impact-protocol` loaded before any lookup.
+**Expected result:** `/sc:impact parse_config` loads `sc:impact`, prints a summary and writes `impact.md` and `return-contract.yaml`.
+
+The contract names `parse_config` in `pkg/config.py` and lists `load_settings` (production, hop 1), `test_parse_config` (test) and the entry function of `pkg/cli.py` (hop 2) as dependents.
+
+`--diff` maps the edited function through `input.mode: diff`; `--tests` adds the advisory test file `test_config.py`; a symbol together with `--diff` stops at flag validation with `status: blocked` and no graph lookup. The command never stops its caller: with the index unavailable it falls back to Grep and says so (`status: partial`). The three dependent rows were seen once with the 5.0.0 pin, so a row that differs is read against the real call graph before it is called a failure.
+
+The file check ends `exit=0`, and the transcript shows the skill `sc:impact` loaded before any lookup.
 
 **Result:** (the runner fills this in)
 

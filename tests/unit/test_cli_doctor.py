@@ -401,3 +401,23 @@ def test_codegraph_check_survives_a_claude_md_that_is_not_utf8(cg_home):
     result = _check_codegraph(home=cg_home.home)
 
     assert result["name"] == "codegraph MCP registration"
+
+
+def test_skill_that_replaced_a_command_is_required_once_commands_are_installed(
+    tmp_path,
+):
+    from superclaude.cli.install_skills import direct_skills
+
+    folders = direct_skills().values()
+    assert "sc-impact-protocol" in folders
+    skills, commands = tmp_path / "skills", tmp_path / "commands"
+    commands.mkdir()
+    (commands / "help.md").write_text("# help\n")
+
+    missing = _check_skills_installed(skills, commands, direct_folders=folders)
+    assert not missing["passed"]
+    assert "sc-impact-protocol" in missing["details"][0]
+
+    (skills / "sc-impact-protocol").mkdir(parents=True)
+    (skills / "sc-impact-protocol" / "SKILL.md").write_text("x")
+    assert _check_skills_installed(skills, commands, direct_folders=folders)["passed"]

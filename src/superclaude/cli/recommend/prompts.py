@@ -152,6 +152,10 @@ C. Read the target's actual interface and relevant backing skill/references.
    and declared positional/keyword syntax, including mode=update and mode=quick.
    Check allowed values and prerequisites, not only flag names. Examples may
    corroborate declarations; conflicting example-only flags are unsupported.
+   A skill-only workflow has no command file: a skill whose `name:` is `sc:<x>`
+   (no `-protocol` ending) is the command `/sc:<x>`, installed and runnable; read
+   its interface in its SKILL.md and never call it not installed for lacking
+   commands/sc/<x>.md.
    Commands may be self-contained. Follow real mandatory skill instructions
    under any heading, including Skill Invocation, and actual names such as tdd;
    never invent a protocol filename or recursively audit unrelated dependencies.
