@@ -89,7 +89,7 @@ Live check, run as the cron user with the cron job's environment, before you rel
 2. `superclaude issue-watch run-all --dry-run --orca <absolute path>` must show `would_run` for each repository you expect to run. Only this command makes the label, issue-field and Projects reads.
 3. `superclaude issue-watch once --dry-run` on a repository with an approved test issue. Read the audit log for any failed read or skipped issue: a missing permission can skip an issue instead of stopping the poll.
 
-Renew the token before it expires. With a token in use, `run-all` first makes one own-account read with it and exits 3 (`gh_auth_failed`) when that read fails, so an expired or revoked token does not end in a clean sweep. A token that reads the account but lacks a permission is not caught this way: run the live check above.
+Renew the token before it expires. With a token in use, `run-all` first makes one own-account read with it, unless an account rate wait is stored, and exits 3 (`gh_auth_failed`) when GitHub refuses the token (HTTP 401), so an expired or revoked token does not end in a clean sweep. Other failures of that read do not stop the sweep, and a token that only lacks a permission is not caught this way: run the live check above.
 
 Roll back: remove the file and the variable, and delete the Coder user secret that delivers them.
 

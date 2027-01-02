@@ -732,15 +732,6 @@ def run_all_command(
     except cycle.ConfigError as exc:
         _config_exit(exc)
     runner = _make_runner()
-    # An expired token would only make every repository be skipped in a sweep that
-    # still ends clean, so one read proves it works before the sweep (issue 815).
-    if _read_token() is not None and generate.account_id(runner) is None:
-        _config_exit(
-            cycle.ConfigError(
-                "gh_auth_failed",
-                "the read with the read token failed; is it expired or revoked?",
-            )
-        )
     orca_path = orca or find_orca(runner, which=shutil.which, timeout=10.0)
     own = (
         superclaude_path or shutil.which("superclaude") or os.path.abspath(sys.argv[0])
@@ -754,6 +745,20 @@ def run_all_command(
                 )
             )
     base = generate.Base(config_dir, state_dir, worktrees_dir)
+    # An expired token would only make every repository be skipped in a sweep that
+    # still ends clean, so one read checks for a refusal first (issue 815). During a
+    # stored account rate wait nothing calls GitHub.
+    if (
+        _read_token() is not None
+        and dispatch.pending_rate_wait(base, cycle.SystemClock().now()) is None
+        and generate.account_refused(runner)
+    ):
+        _config_exit(
+            cycle.ConfigError(
+                "gh_auth_failed",
+                "GitHub refused the read token; is it expired or revoked?",
+            )
+        )
     args = dict(
         orca=orca_path,
         superclaude=own,

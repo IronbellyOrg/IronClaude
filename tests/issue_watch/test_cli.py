@@ -37,6 +37,8 @@ from superclaude.cli.issue_watch import (
     audit,
     cli,
     cycle,
+    dispatch,
+    generate,
     github,
     launch,
     notice,
@@ -3813,8 +3815,40 @@ def test_run_all_with_a_refused_token_exits_3_before_the_sweep__issue815(monkeyp
 
     monkeypatch.setattr(runner_mod.SubprocessRunner, "run", _REAL_RUN)
     monkeypatch.setattr(runner_mod.subprocess, "run", fake)
-    result = run("run-all")
+    result = run("run-all", "--orca", "/x/launcher", "--superclaude", "/x/program")
     assert result.exit_code == 3, result.output
     assert "gh_auth_failed" in result.output
     assert _TOKEN not in result.output
     assert len(seen) == 1
+
+
+def test_run_all_does_not_probe_the_token_during_a_rate_wait__issue815(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv(read_token.ENV_VAR, _TOKEN)
+    state = tmp_path / "state"
+    state.mkdir()
+    base = generate.Base(tmp_path / "cfg", state, tmp_path / "wt")
+    dispatch._write_rate_wait(base, datetime.now(timezone.utc) + timedelta(hours=1))
+    seen: list[list[str]] = []
+
+    def fake(argv, **kwargs):
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 1, "", "HTTP 401: Bad credentials")
+
+    monkeypatch.setattr(runner_mod.SubprocessRunner, "run", _REAL_RUN)
+    monkeypatch.setattr(runner_mod.subprocess, "run", fake)
+    result = run(
+        "run-all",
+        "--config-dir",
+        str(tmp_path / "cfg"),
+        "--state-dir",
+        str(state),
+        "--orca",
+        "/x/launcher",
+        "--superclaude",
+        "/x/program",
+    )
+    assert result.exit_code == 0, result.output
+    assert "sweep: waiting until" in result.output
+    assert seen == []

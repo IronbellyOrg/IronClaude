@@ -31,7 +31,7 @@ from pathlib import Path
 
 from . import cycle
 from .defaults import Defaults
-from .github import repo_argument
+from .github import classify, repo_argument
 from .repos import OrcaRepo
 from .runner import CommandResult, Runner
 
@@ -130,6 +130,11 @@ def account_id(runner: Runner) -> int | None:
     """The account id the runner's ``gh`` calls act as, or None for a failed read."""
     data = _json(runner.run(argv_account(), TIMEOUT_S))
     return _account_id(data.get("id")) if isinstance(data, dict) else None
+
+
+def account_refused(runner: Runner) -> bool:
+    """True only when GitHub refuses the login (HTTP 401) on the own-account read."""
+    return classify(runner.run(argv_account(), TIMEOUT_S)).kind == "auth_failed"
 
 
 def list_projects(runner: Runner, repo: str) -> list[str] | None:
