@@ -1,6 +1,6 @@
 ---
 name: decide
-description: "Recommends a pick for each open decision of a decide-request/1 file (or one question with options) with the standard pipeline, or the configuration named, and writes the run files"
+description: "Recommends a pick for each open decision of a decide-request/1 file (or one question with options) with the single-model v0 prompt and writes the run files"
 category: utility
 complexity: basic
 mcp-servers: []
@@ -25,8 +25,8 @@ Takes a `decide-request/1` file, or one free-text question with its options, and
 
 Repeat `--option` once for each option.
 
-- Without `--depth` and `--config`, free text runs `standard`, the full pipeline, which makes many model calls. `--config v0` runs the single-model baseline prompt, one call.
-- `v0`, `quick-t3`, `standard` and `deep` run. `--depth quick` is `quick-t3`. Every other `--config` ends with exit 2 before any model call.
+- Without `--depth` and `--config`, free text runs `v0`, the single-model baseline prompt.
+- Only `v0` runs for now: `--depth` without `--config v0`, and every other `--config`, end with exit 2 before any model call.
 - With a request file, the file sets `config` and `depth`; a file whose two values disagree is refused (exit 2).
 - `--request` is the worker form: it also writes `return-contract.yaml` in the run's output folder.
 

@@ -1555,17 +1555,7 @@ def test_as_shipped_build_takes_no_depth(world, tmp_path, monkeypatch, depth):
 
 
 def test_as_shipped_both_switches_are_off():
-    # Issue 1720: a request made by hand may run `quick-t3`, `standard` and `deep`, for their
-    # real runs. `build` still writes `v0` for every question (`DEPTHS_READY`).
-    assert SHIPPED[0] is False and SHIPPED[1] == (
-        "quick-t4",
-        "direct-t3",
-        "direct-t4",
-        "quick-worker-tier2",
-        "quick-duo",
-        "quick-trio",
-        "deep-opus",
-    )
+    assert SHIPPED[0] is False and SHIPPED[1] == tuple(contract.CONFIG_DEPTH)
 
 
 # ------------------------------------------------- typing a screen answer (issue 1685)

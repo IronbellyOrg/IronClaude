@@ -62,16 +62,11 @@ def request(tmp_path, **over):
 # ---- which configuration runs (AC1) ----
 
 
-def test_free_text_with_neither_flag_runs_standard(tmp_path):
+def test_free_text_with_neither_flag_runs_v0(tmp_path):
     assert "free text with neither writes no `config`" in text()
-    assert "without both, `standard`" in text()
-    assert "**`v0`, `quick-t3`, `standard` and `deep` run.**" in text()
-    assert contract.resolve_config_depth(request(tmp_path)) == ("standard", "standard")
-    # the skill names exactly the refused configurations and quotes the refusal itself
-    for name in contract.NOT_READY:
-        assert f"`{name}`" in text().split("## Steps")[0], name
-    refusal = contract.switched_off(request(tmp_path, config=contract.NOT_READY[0]))
-    assert refusal.split("; ", 1)[1] in text()
+    assert "without both, `v0`" in text()
+    assert "**Only `v0` runs for now.**" in text()
+    assert contract.resolve_config_depth(request(tmp_path)) == ("v0", "standard")
 
 
 def test_the_config_flag_writes_config_and_v0_runs_the_baseline_prompt(tmp_path):
@@ -148,8 +143,7 @@ def test_the_command_offers_the_three_flags_and_the_new_default():
         "--request <absolute path",
     ):
         assert needle in command
-    assert "free text runs `standard`" in command
-    assert "`v0`, `quick-t3`, `standard` and `deep` run" in command
+    assert "free text runs `v0`" in command
 
 
 # ---- the installed command probe (AC2) ----
