@@ -26,7 +26,7 @@ PATH=/home/coder/.local/bin:/usr/local/bin:/usr/bin:/bin
 
 Notes: `flock -n` makes a second entry exit at once while a sweep runs (the loop has its own lock too and exits 75). `--orca` is explicit because the Orca shim is not on cron's `PATH`; `gh` is found through the `PATH` line. `superclaude issue-watch run-all` exists only in a build that contains the zero-setup work: the `/usr/local/bin/superclaude` on this machine on 2026-11-20 does not list `run-all` yet, so the template must install a build that has it.
 
-**`gh` login under cron's environment.** Run on 2026-11-20: `env -i HOME=$HOME PATH=/usr/bin:/bin /home/coder/.local/bin/gh auth status`. Result: `gh` stayed logged in (`Logged in to github.com account ironbelly`, token scopes `gist`, `project`, `read:org`, `repo`, `workflow`, exit 0). It reads the login from `$HOME/.config/gh/hosts.yml`, so the entry needs `HOME` (cron sets it) and no token variable. Orca listing under the same empty environment worked on 2026-11-18 (6 repositories).
+**`gh` login under cron's environment.** Run on 2026-11-20: `env -i HOME=$HOME PATH=/usr/bin:/bin /home/coder/.local/bin/gh auth status`. Result: `gh` stayed logged in (`Logged in to github.com account ironbelly`, token scopes `gist`, `project`, `read:org`, `repo`, `workflow`, exit 0). It reads the login from `$HOME/.config/gh/hosts.yml`, so the entry needs `HOME` (cron sets it) and no token variable. Orca listing under the same empty environment worked on 2026-11-18 (6 repositories). The optional read-only token for the reads (issue 815, not yet run live) is read from its file `~/.config/superclaude/issue-watch-read-token`, so the crontab line does not change.
 
 ## 3. The central defaults file
 

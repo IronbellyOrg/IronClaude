@@ -27,7 +27,7 @@ from uuid import uuid4
 
 import click
 
-from . import audit, cycle, defaults, dispatch, generate, notice, record
+from . import audit, cycle, defaults, dispatch, generate, notice, read_token, record
 from .launch import MAX_ISSUE_NUMBER, OrcaLauncher, find_orca
 from .record import FileStore, LockError, LockHeld, StoreError
 from .runner import LAUNCH_STDERR_CAP_BYTES, Runner, SubprocessRunner
@@ -65,11 +65,14 @@ def _config_option(func):
 
 def build_deps(config: cycle.Config) -> cycle.Deps:
     """Build the real ``Deps`` for one cycle (design 5.4, DF-45)."""
-    runner = SubprocessRunner()
+    env_for = read_token.env_for(_read_token())
+    runner = SubprocessRunner(env_for=env_for)
     return cycle.Deps(
         runner=runner,
         store=FileStore(config.state_dir),
-        launcher=OrcaLauncher(SubprocessRunner(LAUNCH_STDERR_CAP_BYTES)),
+        launcher=OrcaLauncher(
+            SubprocessRunner(LAUNCH_STDERR_CAP_BYTES, env_for=env_for)
+        ),
         clock=cycle.SystemClock(),
         audit=audit.AuditLog(config.state_dir),
         config=config,
@@ -80,7 +83,12 @@ def build_deps(config: cycle.Config) -> cycle.Deps:
 
 def _make_runner() -> Runner:
     """The one place the real runner of ``run-all`` is made (tests replace it)."""
-    return SubprocessRunner()
+    return SubprocessRunner(env_for=read_token.env_for(_read_token()))
+
+
+def _make_login_runner() -> Runner:
+    """A runner that reads as the ``gh`` login, never with the token."""
+    return SubprocessRunner(env_for=read_token.env_for(None))
 
 
 def _config_exit(exc: cycle.ConfigError) -> NoReturn:
@@ -93,6 +101,14 @@ def _config_exit(exc: cycle.ConfigError) -> NoReturn:
     audit.stderr_fallback(exc.reason, code)
     click.echo(f"issue-watch: {exc.reason}: {exc.detail}", err=True)
     sys.exit(code)
+
+
+def _read_token() -> read_token.ReadToken | None:
+    """The optional read-only token; one that cannot be used is exit 2 (issue 815)."""
+    try:
+        return read_token.load()
+    except read_token.TokenError as exc:  # the message names the source only
+        _config_exit(cycle.ConfigError("config_invalid", str(exc)))
 
 
 def _load_config(config_path: Path, *, platform: bool = True) -> cycle.Config:
@@ -368,9 +384,18 @@ def check_config_command(roles: bool, config_path: Path) -> None:
     in for it. With roles on the retired source is ignored, and a note says so.
     """
     config = _load_config(config_path)
+    token = _read_token()
     source = config.approvers_source
     try:
         static_ids = cycle.validate_setup(config)
+        if token is not None:
+            # the cancelled-approval comment is posted by the login and matched by it
+            account = generate.account_id(_make_runner())
+            if account is None or account != generate.account_id(_make_login_runner()):
+                raise cycle.ConfigError(
+                    "config_invalid",
+                    "the read token and the gh login are not shown to be one account",
+                )
         if config.approvers_file is not None:
             mtime, _ = cycle.approvers_summary(
                 config.approvers_file, allow_empty=config.approver_roles
@@ -388,6 +413,8 @@ def check_config_command(roles: bool, config_path: Path) -> None:
         _config_exit(exc)
     click.echo("configuration is valid")
     click.echo(f"state_dir: {config.state_dir}")
+    if token is not None:
+        click.echo(f"poll_read_token: {token.source}")
     if config.retired_source_ignored:
         click.echo("note: approvers_source ignored (retired IronClaude list)")
     if config.approvers_file is not None:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -70,8 +71,15 @@ def _cap_stderr(text: str, cap: int) -> str:
 class SubprocessRunner:
     """The real ``Runner``: one ``subprocess.run`` call per command, no shell."""
 
-    def __init__(self, stderr_cap: int = STDERR_CAP_BYTES) -> None:
+    def __init__(
+        self,
+        stderr_cap: int = STDERR_CAP_BYTES,
+        *,
+        env_for: Callable[[list[str]], dict[str, str] | None] | None = None,
+    ) -> None:
+        """``env_for`` gives the whole environment of a child, or None to inherit."""
         self._stderr_cap = stderr_cap
+        self._env_for = env_for
 
     def run(
         self, argv: list[str], timeout: float, *, cwd: str | None = None
@@ -92,6 +100,7 @@ class SubprocessRunner:
         ):
             raise TypeError("argv must be a non-empty list of str")
         argv_t = tuple(argv)
+        env = self._env_for(argv) if self._env_for else None
         start = time.monotonic()
         try:
             proc = subprocess.run(
@@ -104,6 +113,7 @@ class SubprocessRunner:
                 timeout=timeout,
                 stdin=subprocess.DEVNULL,
                 cwd=cwd,
+                **({} if env is None else {"env": env}),
             )
         except subprocess.TimeoutExpired as exc:
             return CommandResult(

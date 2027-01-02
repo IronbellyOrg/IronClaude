@@ -23,6 +23,7 @@ import shlex
 import shutil
 import socket
 import stat
+import subprocess
 import sys
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -39,6 +40,7 @@ from superclaude.cli.issue_watch import (
     github,
     launch,
     notice,
+    read_token,
     record,
 )
 from superclaude.cli.issue_watch import runner as runner_mod
@@ -98,6 +100,8 @@ def runner_calls(tmp_path, monkeypatch) -> list[tuple[str, ...]]:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
     monkeypatch.setattr(cycle, "_read_mountinfo", lambda: LOCAL_MOUNTINFO)
+    monkeypatch.delenv(read_token.ENV_VAR, raising=False)
+    monkeypatch.delenv("GH_TOKEN", raising=False)
     calls: list[tuple[str, ...]] = []
 
     def refuse(self, argv, timeout, *, cwd=None):
@@ -3720,3 +3724,80 @@ def test_reset_rate_limit_drops_the_guessed_wait_note(tmp_path) -> None:
     with store.lock():
         assert cli._reset_locked(store, None, CYCLE_NOW, tmp_path / "wait.json")[1] == 0
     assert not (store.state_dir / record.GUESSED_WAIT_FILE).exists()
+
+
+# ==============================================================================
+# The optional read-only token (issue 815)
+# ==============================================================================
+
+_REAL_RUN = runner_mod.SubprocessRunner.run
+_TOKEN = "test-read-token"
+
+
+@pytest.fixture
+def child_envs(monkeypatch) -> list[tuple[list[str], dict | None]]:
+    """Run the real runner over a faked ``subprocess.run``; record each child's env."""
+    seen: list[tuple[list[str], dict | None]] = []
+
+    def fake(argv, **kwargs):
+        seen.append((argv, kwargs.get("env")))
+        return subprocess.CompletedProcess(argv, 0, "1", "")
+
+    monkeypatch.setattr(runner_mod.SubprocessRunner, "run", _REAL_RUN)
+    monkeypatch.setattr(runner_mod.subprocess, "run", fake)
+    return seen
+
+
+def test_reads_carry_the_token_and_the_post_and_launcher_do_not__issue815(
+    config, monkeypatch, child_envs
+):
+    monkeypatch.setenv(read_token.ENV_VAR, _TOKEN)
+    deps = _REAL_BUILD_DEPS(config)
+    deps.runner.run(github.argv_user(), 5)
+    deps.runner.run(notice.argv_post(1, 2, repo=github.REPO), 5)
+    deps.launcher._runner.run(["/x/launcher", "create"], 5)
+    (_, read_env), (_, post_env), (_, launch_env) = child_envs
+    assert read_env["GH_TOKEN"] == _TOKEN
+    for env in (post_env, launch_env):
+        assert "GH_TOKEN" not in env
+        assert read_token.ENV_VAR not in env
+
+
+@pytest.mark.parametrize("command", ["once", "run-all", "check-config"])
+def test_a_broken_token_is_exit_2_and_starts_nothing__issue815(
+    config_file, monkeypatch, child_envs, command
+):
+    monkeypatch.setenv(read_token.ENV_VAR, "two words")
+    monkeypatch.setattr(cli, "build_deps", _REAL_BUILD_DEPS)
+    extra = [] if command == "run-all" else ["--config", str(config_file)]
+    result = run(command, *extra)
+    assert result.exit_code == 2, result.output
+    assert "config_invalid" in result.output
+    assert read_token.ENV_VAR in result.output  # this refusal, not another exit 2
+    assert "two words" not in result.output
+    assert child_envs == []
+
+
+@pytest.mark.parametrize("login_id, code", [(7, 0), (8, 2)])
+def test_check_config_names_the_source_and_compares_the_accounts__issue815(
+    config_file, monkeypatch, login_id, code
+):
+    monkeypatch.setenv(read_token.ENV_VAR, _TOKEN)
+    seen: list[dict] = []
+
+    def fake(argv, **kwargs):
+        env = kwargs.get("env", os.environ)
+        seen.append(dict(env))
+        account = 7 if env.get("GH_TOKEN") == _TOKEN else login_id
+        return subprocess.CompletedProcess(argv, 0, json.dumps({"id": account}), "")
+
+    monkeypatch.setattr(runner_mod.SubprocessRunner, "run", _REAL_RUN)
+    monkeypatch.setattr(runner_mod.subprocess, "run", fake)
+    result = run("check-config", "--config", str(config_file))
+    assert result.exit_code == code, result.output
+    assert _TOKEN not in result.output
+    token_read, login_read = seen
+    assert token_read["GH_TOKEN"] == _TOKEN
+    assert "GH_TOKEN" not in login_read
+    assert read_token.ENV_VAR not in login_read
+    assert ("poll_read_token: environment" in result.output) is (code == 0)
