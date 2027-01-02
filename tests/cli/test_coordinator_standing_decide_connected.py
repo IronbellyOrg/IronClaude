@@ -429,7 +429,8 @@ def test_record_moves_to_a_fork_of_the_recorded_session(lab):
         "standing-connected",
         "new",
     )
-    assert store.read_record(REPO, lab.state)["started_by"] == "fork"
+    record = store.read_record(REPO, lab.state)
+    assert (record["session_id"], record["started_by"]) == ("new", "fork")
 
 
 @pytest.mark.parametrize(
