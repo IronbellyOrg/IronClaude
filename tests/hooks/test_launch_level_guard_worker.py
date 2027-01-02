@@ -222,12 +222,21 @@ def test_a_bound_worker_may_send_worker_done_with_task_and_dispatch_ids(tmp_path
     [
         ("see `result.md` for the report", "LL-ESCAPE"),
         ("the cost was $5", "LL-ESCAPE"),
+        ("the bare claude command is refused now", "LL-ESCAPE"),
         ("first line\nsecond line", "LL-ESCAPE"),
         ("word " * 1700, "LL-ESCAPE"),
         ("I ran git commit then git push of my branch", "LL-PUSH"),
         ("issue-pipeline complete is the coordinator job", "LL-TAMPER"),
     ],
-    ids=["backtick", "dollar", "line-break", "over-8192-bytes", "git-push", "complete"],
+    ids=[
+        "backtick",
+        "dollar",
+        "claude-word",
+        "line-break",
+        "over-8192-bytes",
+        "git-push",
+        "complete",
+    ],
 )
 def test_a_worker_done_body_the_guard_refuses_keeps_its_reason(tmp_path, body, msg_id):
     _bind_worker(tmp_path)

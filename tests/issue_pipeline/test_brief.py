@@ -618,7 +618,7 @@ def test_the_report_line_documents_one_completion_call(level: str, stage: str) -
 def test_the_report_line_names_both_orca_program_names(level: str, stage: str) -> None:
     lines = brief.build(452, stage, None, NONCE, level).splitlines()
     (report,) = [line for line in lines if line.startswith("Report:")]
-    assert "none of the words orca, orca-ide, tmux," in report
+    assert "none of the words orca, orca-ide, claude, claude-code, tmux," in report
 
 
 # --- issue 790 follow-up: the hand-back round block ---------------------------
