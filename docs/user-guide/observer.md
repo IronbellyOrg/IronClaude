@@ -148,7 +148,7 @@ With the sweep group shown, the row detail also says what each session is doing:
 | A `--fixture` session | A snapshot only when you pass `--snapshot FILE`; no automatic file | 600 |
 | `--once` | The plain-text record on standard output; a snapshot only when you add `--snapshot` | n/a |
 
-The record and the snapshot hold ids, times and counts. They never hold question text, message bodies, prompts, tokens or secrets.
+The record and the snapshot hold ids, times and counts. They never hold question text, message bodies, prompts, tokens or secrets. A question line in the record holds the question's id and age, not its subject.
 
 ## Keeping the sweep file fresh
 
