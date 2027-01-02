@@ -1,8 +1,6 @@
 """Gate performance NFR benchmark tests (D-0026).
 
 Validates that gate_passed() meets the <50ms performance NFR for 100KB output.
-Also verifies TrailingGateResult.evaluation_ms is populated with actual timing.
-
 NFR from roadmap Gap 7: gate evaluation <50ms for 100KB output.
 """
 
@@ -14,10 +12,7 @@ from pathlib import Path
 import pytest
 
 from superclaude.cli.pipeline.gates import gate_passed
-from superclaude.cli.pipeline.models import GateCriteria, GateMode, Step
-from superclaude.cli.pipeline.trailing_gate import (
-    TrailingGateRunner,
-)
+from superclaude.cli.pipeline.models import GateCriteria
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -32,21 +27,6 @@ def _generate_100kb_output(path: Path) -> None:
         lines.append('{"task": "T01.01", "event": "tool_use", "data": "x" * 60}')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines))
-
-
-def _step(
-    step_id: str = "perf-1",
-    gate: GateCriteria | None = None,
-    tmp_path: Path | None = None,
-) -> Step:
-    return Step(
-        id=step_id,
-        prompt="benchmark",
-        output_file=(tmp_path or Path("/tmp")) / f"{step_id}.md",
-        gate=gate,
-        timeout_seconds=60,
-        gate_mode=GateMode.BLOCKING,
-    )
 
 
 def _strict_gate() -> GateCriteria:
@@ -98,25 +78,6 @@ class TestGatePerformanceNFR:
         )
 
     @pytest.mark.gate_performance
-    def test_gate_performance_evaluation_ms_populated(self, tmp_path):
-        """TrailingGateResult.evaluation_ms is populated with actual duration."""
-        step = _step(gate=_strict_gate(), tmp_path=tmp_path)
-        _generate_100kb_output(step.output_file)
-
-        runner = TrailingGateRunner()
-        runner.submit(step)
-        results = runner.wait_for_pending(timeout=10.0)
-        results.extend(runner.drain())
-
-        assert len(results) == 1
-        r = results[0]
-        assert r.passed is True
-        assert r.evaluation_ms > 0.0, (
-            f"evaluation_ms should be populated with actual timing, "
-            f"got {r.evaluation_ms}"
-        )
-
-    @pytest.mark.gate_performance
     def test_gate_performance_deterministic(self, tmp_path):
         """Benchmark is deterministic: passes on ≥95% of runs."""
         output_file = tmp_path / "deterministic.md"
@@ -138,15 +99,3 @@ class TestGatePerformanceNFR:
             f"Pass rate {pass_rate:.0%} below 95% threshold. "
             f"{pass_count}/{total} runs under 50ms."
         )
-
-    @pytest.mark.gate_performance
-    def test_gate_performance_no_gate_instant(self, tmp_path):
-        """No-gate path produces evaluation_ms=0.0 (instant pass)."""
-        step = _step(gate=None, tmp_path=tmp_path)
-        runner = TrailingGateRunner()
-        runner.submit(step)
-        results = runner.drain()
-
-        assert len(results) == 1
-        assert results[0].passed is True
-        assert results[0].evaluation_ms == 0.0

@@ -431,3 +431,14 @@ class TestAdvisorySemanticCheck:
         ok, reason = gate_passed(f, gc)
         assert ok is False
         assert "strict_check" in reason
+
+
+def test_non_utf8_output_is_a_failed_gate_naming_the_file(tmp_path):
+    out = tmp_path / "bad.md"
+    out.write_bytes(b"---\ntitle: \xff\xfe\n---\n")
+    gc = GateCriteria(
+        required_frontmatter_fields=[], min_lines=0, enforcement_tier="LIGHT"
+    )
+    ok, reason = gate_passed(out, gc)
+    assert ok is False
+    assert str(out) in reason

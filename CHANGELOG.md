@@ -4,6 +4,13 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Removed: the unused pipeline modules (issue 1768)
+
+- This removes public code.
+- `superclaude.cli.pipeline` keeps `frontmatter`, `gates`, `models`, `process` and `validation_text`. The other modules, including the pipeline executor and the trailing-gate runner, are removed, and so is `superclaude.cli.vocabulary`.
+- The package no longer re-exports names: import them from their module, for example `from superclaude.cli.pipeline.gates import gate_passed`.
+- `PipelineConfig` no longer has `allow_cosmetic_remediation` or `cosmetic_remediator`, and the `CosmeticRemediator` protocol is gone.
+
 ### Breaking: `superclaude sweep run` prints a short object by default (issue 939)
 
 - Standard output is now a compact JSON object with `schema_version` (2), `report_path` and `summary`. The new option `--json-version 1` prints the full object. A script that reads any other key from standard output must pass it. Saved files, `latest.json` included, keep the full version 1 object.
