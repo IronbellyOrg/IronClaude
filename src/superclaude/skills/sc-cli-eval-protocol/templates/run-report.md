@@ -41,4 +41,4 @@ the run dir for the failing transcript.
 
 - {{each FAIL / ERRORED / TIMEOUT / XPASS, or "none — all evals passed"}}
 - {{if all SKIPPED: "All evals SKIPPED ({{skip_reason}}). This is the canary/skip path, not a pass.
-  Real-run invocation: omit --no-pty (handle FR-G5 via the empty-HOME workaround)."}}
+  Real-run invocation: omit --no-pty (an empty HOME gets past FR-G5 but tests no installed hook)."}}

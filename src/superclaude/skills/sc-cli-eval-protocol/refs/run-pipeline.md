@@ -29,17 +29,21 @@ Confirm the EXACT command before launching. Flags to offer (from the Wave-0 dige
 
 Surface the gotchas explicitly and let the user choose:
 
-- **FR-G5 coverage gate (exit 2)** — the doctor preflight checks every `~/.claude/settings.json`
-  matcher against the suite; if the host's settings would leave matchers uncovered, the run aborts
-  with exit 2. Offer the empty-HOME workaround from the digest:
+- **FR-G5 coverage gate (exit 2)** — the check compares the `~/.claude/settings.json`
+  matchers that name an `mcp__auggie__`, `mcp__airis-mcp-gateway__` or
+  `mcp__litellm__` tool (or the other auggie server prefix) with the tool names the selected evals declare; if one is left uncovered,
+  the run aborts with exit 2. Offer the empty-HOME workaround from the digest:
 
   ```bash
   TMPHOME=$(mktemp -d) && HOME=$TMPHOME uv run superclaude eval run --suite <name> --no-mcp; rm -rf "$TMPHOME"
   ```
 
+  Say that it tests no installed hook and that no owner has ruled whether it is an accepted test
+  mode or whether the refusal is intended (open on IronClaude issue 562).
+
 - **`--no-pty` → SKIPPED** — PTY-driven evals (`no_pty: skip`) short-circuit to SKIPPED with
   `skip_reason="--no-pty"` and exit 0. That is the CI-canary path, NOT a real pass. For real
-  PASS/FAIL, omit `--no-pty` (and handle FR-G5 via the empty-HOME workaround).
+  PASS/FAIL, omit `--no-pty`; if FR-G5 refuses the run, see the coverage-gate note above.
 - Default `--output-dir` to a workspace path (e.g. `.dev/eval-workspaces/cli-eval/runs/<stem>`) so
   artifacts are easy to find; the FR-G4 layout (`.dev/eval-runs/<date>/<run-id>/`) is layered under it.
 

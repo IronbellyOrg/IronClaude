@@ -29,11 +29,11 @@ uv run superclaude eval describe --suite <name>
 uv run superclaude eval run --suite <name> --no-pty --no-mcp --json
 ```
 
-**Important preflight:** the FR-G5 coverage gate checks
-`~/.claude/settings.json` matchers against the running suite. If a suite
-doesn't cover every PostToolUse / PreToolUse matcher in your home
-settings, the gate exits 2 with `coverage gate FAILED`. Workarounds for
-each suite below; see also §"Troubleshooting".
+**Important preflight:** the FR-G5 coverage gate reads the
+`~/.claude/settings.json` matchers that name an `mcp__auggie__`,
+`mcp__auggie-mcp__`, `mcp__airis-mcp-gateway__` or `mcp__litellm__` tool.
+If the selected evals declare no tool call for one of them, it exits 2 with
+`coverage gate FAILED`. See §"Troubleshooting".
 
 ## Inventory at a glance
 
@@ -487,24 +487,23 @@ ANTHROPIC_DEFAULT_HAIKU_MODEL=llama3.1 \
 
 ### "coverage gate FAILED — uncovered matcher patterns" (exit 2)
 
-The FR-G5 doctor preflight checks every PostToolUse / PreToolUse matcher
-in your `~/.claude/settings.json` against the running suite's evals. If
-the suite doesn't fire every matcher, exit 2.
+The check reads only the matchers in `~/.claude/settings.json` that contain
+`mcp__auggie__`, `mcp__auggie-mcp__`, `mcp__airis-mcp-gateway__` or
+`mcp__litellm__`, under any hook event. It compares them with the tool names
+the selected evals declare; it does not show that a hook fired. A missing
+settings file passes; one that cannot be read or parsed is refused.
 
-Two workarounds:
+With the shipped hooks, only `real.yaml` passes: the other packaged suites
+declare no matching tool call and exit 2.
+
+An empty HOME gets past the check but tests no installed hook. No owner has
+ruled whether it is an accepted isolated test mode, or whether refusing
+unrelated suites is intended (open on IronClaude issue 562).
 
 ```bash
-# (a) Run with an empty HOME so settings.json has no matchers
 TMPHOME=$(mktemp -d) && HOME=$TMPHOME uv run superclaude eval run \
   --suite <name> --no-mcp; rm -rf "$TMPHOME"
-
-# (b) Compose your suite with real.yaml via --eval filtering
-uv run superclaude eval run --suite real --eval E1,E2.1,E2.2,E2.3
 ```
-
-Suites #5–#11 above (the targeted ones) all hit this gate when run
-standalone against a populated home. `real.yaml` is the only suite that
-covers every shipped matcher today.
 
 ### "--no-pty" skipped the whole suite
 
