@@ -298,10 +298,11 @@ class QuestionLine:
     age_text: str = ""  # "5s", "unknown" ...
     lead: str = ""  # age and, when the question left the window, the bracketed state
     shown: str = ""  # the question text shown on screen: ``ask``, else the subject
-    # Screen only: the row without the per-row "reason unknown" (the record keeps ``text``), and
-    # the reason when the source gave one (it has no such field today, so this stays "").
+    # Screen only: the row without the per-row "reason unknown", and the reason when the source
+    # gave one (it has no such field today, so this stays "").
     row_text: str = ""
     reason: str = ""
+    record_line: str = ""  # like ``text`` without the subject: saved files hold none
 
 
 @dataclass(frozen=True)
@@ -1507,6 +1508,7 @@ def _questions_panel(
                 QuestionLine(
                     qid=text_of(q.qid),
                     text="  ".join(lead + [text_of(q.subject), QUESTIONS_REASON]),
+                    record_line="  ".join(lead + [QUESTIONS_REASON]),
                     row_text="  ".join(lead + [strip_hex(text_of(q.subject))]),
                     created_at=q.created_at,
                     age_seconds=seconds,

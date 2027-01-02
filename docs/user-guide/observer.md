@@ -150,7 +150,7 @@ With the sweep group shown, the row detail also says what each session is doing:
 | `--once` | The plain-text record on standard output; a snapshot only when you add `--snapshot` | n/a |
 | `y` or `x` on a selected question | `votes.jsonl` in `${XDG_STATE_HOME:-~/.local/state}/superclaude/observe/`: one appended line per vote with `runId`, `id` (the message id), `rightCall` (true or false) and `at` (UTC time). The latest line for a question wins. Saved votes are read when the observer starts. A vote answers nothing and permits nothing; no question text is saved | 600 |
 
-The record and the snapshot hold ids, times and counts. They never hold question text, message bodies, prompts, tokens or secrets.
+The record and the snapshot hold ids, times and counts. They never hold question text, message bodies, prompts, tokens or secrets. A question line in the record holds the question's id and age, not its subject.
 
 ## Keeping the sweep file fresh
 

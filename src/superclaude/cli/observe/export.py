@@ -106,9 +106,9 @@ def _question_lines(view: View) -> list[str]:
     lines.append(panel.counts_line)
     lines.append(panel.caveat_line)
     # every question, none cut; with the link switch on the line ends in its dispatch id and
-    # link state, and never carries the question text (screen-only)
+    # link state, and never carries the subject or the question text (screen-only)
     lines.extend(
-        f"{q.qid} | {q.text}"
+        f"{q.qid} | {q.record_line}"
         + (
             f" | dispatchId={q.dispatch_id or 'unknown'} | link={q.link}"
             if q.link

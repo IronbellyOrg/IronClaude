@@ -288,7 +288,7 @@ def test_the_record_lists_every_question_with_its_full_id_and_no_escape(fake_clo
         "seen, not resolved: 3 | closed by evidence: unavailable (no source)" in lines
     )
     assert any(ln.startswith("retention reset at ") for ln in lines)
-    assert "[bold]loud[/bold]" in text  # literal text, as on the screen
+    assert "loud" not in text  # the subject is screen-only
     assert not any(ord(ch) in range(0x80, 0xA0) for ch in text)
 
 
@@ -337,6 +337,43 @@ def test_with_the_link_off_the_record_question_lines_are_unchanged(fake_clock):
     assert len(question_lines) == 2
     assert all(ln.endswith("reason unknown") for ln in question_lines)
     assert "link=" not in text and "DQ-4711" not in text
+
+
+@pytest.mark.parametrize("link", [True, False])
+def test_saved_files_hold_no_subject_body_or_payload_text(fake_clock, link):
+    def rows(start):
+        made = make_question_rows(
+            2,
+            start=start,
+            subject="CANARY-SUBJECT",
+            payload=question_payload("w-001", "CANARY-ASK"),
+        )
+        for row in made:
+            row["body"] = "CANARY-BODY"
+        return made
+
+    worker = (0, json.dumps(make_envelope(make_rows(3, 1), total=3)))
+    messages = [(0, json.dumps(make_question_envelope(rows(n)))) for n in (0, 2)]
+    runner = FakeRunner([], [routed_runner_responses(worker, messages)])
+    collector = Collector(
+        LiveSource(runner, FakeDiscover([])),
+        fake_clock,
+        run_id=QRUN,
+        questions=True,
+        link=link,
+    )
+    collector.run_once()
+    view = build_view(collector.run_once(), Session(), fake_clock)
+
+    text = record_text(view)
+    assert "CANARY" not in text and "CANARY" not in snapshot_json(view)
+    lines = [ln for ln in text.splitlines() if ln.startswith("msg_")]
+    assert len(lines) == 4  # two still in the window, two that left it
+    assert sum("no longer in source window" in ln for ln in lines) == 2
+    for ln, shown in zip(lines, view.questions.lines):
+        assert ln.startswith(f"{shown.qid} | {shown.age_text}  ")
+        assert ("link=linked" in ln) is link
+        assert ("CANARY-ASK" if link else "CANARY-SUBJECT") in shown.screen_text
 
 
 def test_the_record_with_questions_off_has_no_question_lines(fake_clock):
