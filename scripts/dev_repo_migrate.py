@@ -402,6 +402,7 @@ test -z "$(git status --porcelain --ignored --untracked-files=all -- .gitmodules
 git rm -r --cached -q .dev &&
 git config -f .gitmodules submodule..dev.path .dev &&
 git config -f .gitmodules submodule..dev.url {q(url)} &&
+git config -f .gitmodules submodule..dev.update none &&
 git update-index --add --cacheinfo "160000,$(git -C {new} rev-parse HEAD),.dev" &&
 git add .gitmodules &&
 git commit -m "chore: move .dev into its own repository"
@@ -430,7 +431,7 @@ aside=$(mktemp -d {o}/dev-before/XXXXXX) &&
 mv .dev "$aside/.dev" &&
 mkdir .dev &&
 {{ test "$(git ls-files -s .dev | cut -c1-6)" = 160000 || git reset -q HEAD -- .dev; }} &&
-git submodule update --init .dev &&
+git submodule update --init --checkout .dev &&
 {{ cp -an "$aside/.dev/." .dev/; diff -rq -x .git "$aside/.dev" .dev; echo "kept: $aside"; }}
 ```
 

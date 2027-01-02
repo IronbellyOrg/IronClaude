@@ -119,7 +119,7 @@ def read(ref: str, since: str | None = None) -> tuple[list[dict], int]:
         dev = Path(_git("rev-parse", "--show-toplevel").strip()) / ".dev"
         if not (dev / ".git").exists():
             raise TallyError(
-                ".dev is not fetched; run: git submodule update --init .dev"
+                ".dev is not fetched; run: git submodule update --init --checkout .dev"
             )
         ref = _git("rev-parse", "--verify", f"{ref}:.dev").strip()
         folder, where = FOLDER.removeprefix(".dev/"), ("-C", str(dev))

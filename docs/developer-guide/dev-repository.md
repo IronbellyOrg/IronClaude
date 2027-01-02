@@ -9,9 +9,12 @@ To move another project's `.dev`, see [the migration guide](dev-repository-migra
 
 After a clone, and in every new worktree:
 
-    git submodule update --init .dev
+    git submodule update --init --checkout .dev
 
-You need read access to the private repository.
+You need read access to the private repository. `.gitmodules` sets `update = none` for `.dev`, so that
+installing from a git address skips the private repository. Because of that setting a plain
+`git submodule update` (with or without `--init`) prints `Skipping submodule '.dev'`, exits 0 and
+neither fetches nor moves `.dev`: always pass `--checkout`.
 
 ## Without it
 
@@ -43,7 +46,7 @@ overwriting a fetched one:
     aside=$(mktemp -d ../dev-aside.XXXXXX)
     mv .dev "$aside/dev"
     mkdir .dev
-    git submodule update --init .dev
+    git submodule update --init --checkout .dev
     cp -an "$aside/dev/." .dev/
     echo "$aside"
 
@@ -69,7 +72,7 @@ Then move the plain files that are left aside and fetch:
 
     mv .dev "$save/dev"
     mkdir .dev
-    git submodule update --init .dev
+    git submodule update --init --checkout .dev
     cp -an "$save/dev/." .dev/
 
 Put the branch's changes into the `.dev` repository:

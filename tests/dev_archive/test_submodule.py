@@ -191,7 +191,7 @@ def test_an_unfetched_dev_refuses_and_writes_nothing(sub, monkeypatch, args):
     before = sub.tree()
     done = run(sub, monkeypatch, *args)
     assert done.exit_code != 0
-    assert "git submodule update --init .dev" in done.output
+    assert "git submodule update --init --checkout .dev" in done.output
     assert sub.tree() == before
 
 

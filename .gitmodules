@@ -4,3 +4,4 @@
 [submodule ".dev"]
 	path = .dev
 	url = ../IronClaude-dev.git
+	update = none

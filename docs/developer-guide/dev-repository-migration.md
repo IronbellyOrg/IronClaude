@@ -80,15 +80,16 @@ replace the `ref:` value with their full commit SHA, never a branch name.
 <!-- run:clone -->
 
 ```sh
-git clone --recurse-submodules <project url> <folder>
+git clone <project url> <folder> &&
+git -C <folder> submodule update --init --checkout .dev
 ```
 
-In a new worktree, or a clone made without that option:
+In a new worktree, or a clone made without that second command:
 
 <!-- run:fetch -->
 
 ```sh
-git submodule update --init .dev
+git submodule update --init --checkout .dev
 ```
 
 ## Recover a missing, empty or unfetched `.dev`
@@ -98,7 +99,7 @@ Missing or empty folder:
 <!-- run:missing -->
 
 ```sh
-git submodule sync .dev && git submodule update --init .dev
+git submodule sync .dev && git submodule update --init --checkout .dev
 ```
 
 The folder already holds files and the fetch refuses. This keeps them, fetches, copies back only
@@ -110,7 +111,7 @@ what is missing, and lists what differs for you to compare:
 aside=$(mktemp -d ../dev-aside.XXXXXX) &&
 mv .dev "$aside/dev" &&
 mkdir .dev &&
-git submodule update --init .dev &&
+git submodule update --init --checkout .dev &&
 { cp -an "$aside/dev/." .dev/; diff -rq -x .git "$aside/dev" .dev; echo "kept: $aside"; }
 ```
 
@@ -154,7 +155,7 @@ Then move what is left aside and fetch:
 <!-- run:old-fetch -->
 
 ```sh
-mkdir -p .dev && mv .dev "$save/dev" && mkdir .dev && git submodule update --init .dev
+mkdir -p .dev && mv .dev "$save/dev" && mkdir .dev && git submodule update --init --checkout .dev
 ```
 
 Copy back only what the new folder lacks, and compare the rest by hand. Never copy an older file over

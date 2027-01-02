@@ -691,7 +691,7 @@ def finish(
             out.fail(
                 "W-WORKTREE-COPY-FAILED",
                 f".dev is a submodule that is not fetched in {wt}; nothing was copied. "
-                f"Run: git -C {wt} submodule update --init .dev",
+                f"Run: git -C {wt} submodule update --init --checkout .dev",
             )
             return
     tracked, known = tracked_under(wt, number)

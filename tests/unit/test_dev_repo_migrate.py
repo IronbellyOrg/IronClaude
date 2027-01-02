@@ -379,7 +379,7 @@ def test_printed_steps_move_and_undo(lab):
 
     clone = lab.tmp / "clone"
     git(lab.tmp, "clone", "-q", "-b", "dev-submodule", URL + "project.git", str(clone))
-    git(clone, "submodule", "update", "--init", ".dev")
+    git(clone, "submodule", "update", "--init", "--checkout", ".dev")
     assert (clone / ".dev/tasks/newer.md").read_text() == "newer\n"
 
     lab.write(".dev/tasks/private.md", "private\n")

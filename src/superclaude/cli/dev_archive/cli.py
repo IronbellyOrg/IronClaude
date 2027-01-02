@@ -45,7 +45,7 @@ def _root() -> Path:
     if core.unfetched_dev(root):
         raise click.ClickException(
             ".dev is a submodule that is not fetched; nothing was read or written. "
-            "Run: git submodule update --init .dev"
+            "Run: git submodule update --init --checkout .dev"
         )
     return root
 

@@ -1,7 +1,7 @@
 """``.dev`` as a submodule (issue 1442): is its checkout missing?
 
 A plain file written into an unfetched ``.dev`` makes the later
-``git submodule update --init .dev`` refuse, so a ``superclaude`` process refuses such a write at the moment it happens (:func:`guard`).
+``git submodule update --init --checkout .dev`` refuse, so a ``superclaude`` process refuses such a write at the moment it happens (:func:`guard`).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 import click
 
 FETCH_HINT = (
-    ".dev is a submodule that is not fetched; run: git submodule update --init .dev"
+    ".dev is a submodule that is not fetched; run: git submodule update --init --checkout .dev"
 )
 
 
