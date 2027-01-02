@@ -21,7 +21,6 @@ CLAIM_REF = ROOT / "src/superclaude/skills/sc-issue-protocol/refs/claim.md"
 HEAD = """Guard: before running anything, check every Command: line below under the brief guard in ~/.claude/WORKER-CONTRACT.md; on a refusal run nothing and send worker_done --outcome failed with a body starting "guard refused:".
 Chain: run every Command: line in one turn without stopping between them (WC-14); write a handoff file after each (WC-15); send ack lines for coordinator answers (WC-12).
 On a blocked gate: report blocked
-Plan approval: after writing the plan, follow rule WC-17 in ~/.claude/WORKER-CONTRACT.md before any further step.
 Local commit: not authorized
 Report directory: .dev/issues/452/worker-{stage}
 Worktree: path:<existing worktree>
@@ -29,6 +28,7 @@ Outward actions: none; the coordinator performs every push, PR, comment, install
 Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.
 Relaunch: for this already claimed issue, In review and every Status other than Implement start no new watcher claim. At Implement, level none is skipped before re-arm; otherwise an approver's move can re-arm the claim only when the watcher's last observed Status was Backlog, Ready or In review and no newer coordinator advance marker blocks it; re-arm does not guarantee a worker start. After a person's recorded move out of In review to Research, Spec, Plan or Debug, the coordinator sends that stage's command into this existing session only after a fresh claim-status read confirms eligibility and the agent is live with an idle, empty prompt; a dead agent is not relaunched and a person decides. A move to Ready, Backlog, In progress or Done starts nothing for this claim.
 """
+PLAN_LINE = "Plan approval: after writing the plan, follow rule WC-17 in ~/.claude/WORKER-CONTRACT.md before any further step."
 S = '"issue 452 @.dev/issues/452/issue-summary.md"'
 D = ".dev/issues/452"
 # one row per allowed Status: (stage, route) -> the Command line
@@ -49,7 +49,7 @@ ROWS = {
     (
         "plan",
         None,
-    ): f"Command: /sc:workflow {D}/issue-summary.md --depth standard --handoff none --unattended --report-dir {D}/worker-plan\n",
+    ): f"{PLAN_LINE}\nCommand: /sc:workflow {D}/issue-summary.md --depth standard --handoff none --unattended --report-dir {D}/worker-plan\n",
     (
         "debug",
         None,
@@ -332,7 +332,9 @@ def test_a_hand_back_round_carries_no_plan_approval_line(round_no: int) -> None:
 
 @pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
 def test_the_worktree_level_keeps_one_plan_approval_line(stage: str) -> None:
-    assert _plan_lines(brief.build(452, stage, None, NONCE, "worktree")) == 1
+    lines = brief.build(452, stage, None, NONCE, "worktree").splitlines()
+    assert _plan_lines("\n".join(lines)) == 1
+    assert lines[lines.index("On a blocked gate: report blocked") + 1] == PLAN_LINE
 
 
 def test_the_full_submit_lines_equal_the_contract_section_five_copy() -> None:
@@ -451,10 +453,11 @@ def test_brief_points_at_the_plan_approval_rule_of_the_contract() -> None:
     for stage, route in ROWS:
         lines = brief.build(452, stage, route).splitlines()
         pointer = [line for line in lines if line.startswith("Plan approval:")]
-        assert len(pointer) == 1 and "WC-17" in pointer[0]
-        assert lines.index(pointer[0]) < next(
-            i for i, line in enumerate(lines) if line.startswith("Command:")
-        )
+        assert pointer == ([PLAN_LINE] if stage == "plan" else []), (stage, route)
+        if pointer:
+            assert lines.index(PLAN_LINE) < next(
+                i for i, line in enumerate(lines) if line.startswith("Command:")
+            )
 
 
 NONCE = "0123456789abcdef0123456789abcdef"
